@@ -1,0 +1,258 @@
+@import '../styles/variables';
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(135deg, $gray-50 0%, $white 100%);
+}
+
+.app-header {
+  background: linear-gradient(135deg, $primary-color 0%, $secondary-color 100%);
+  color: $white;
+  padding: $spacing-8 $spacing-6;
+  text-align: center;
+  box-shadow: $shadow-lg;
+  
+  h1 {
+    margin-bottom: $spacing-2;
+    font-size: $font-size-4xl;
+    font-weight: $font-weight-bold;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+  
+  .version {
+    font-size: $font-size-lg;
+    opacity: 0.9;
+    margin: 0;
+  }
+}
+
+.app-main {
+  flex: 1;
+  padding: $spacing-8 $spacing-6;
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.feature-card {
+  background: $white;
+  border-radius: $border-radius-lg;
+  padding: $spacing-8;
+  margin-bottom: $spacing-8;
+  box-shadow: $shadow-md;
+  border: 1px solid $gray-200;
+  
+  h2 {
+    color: $primary-color;
+    margin-bottom: $spacing-6;
+    display: flex;
+    align-items: center;
+    gap: $spacing-3;
+  }
+  
+  ul {
+    list-style: none;
+    padding: 0;
+    
+    li {
+      padding: $spacing-3 0;
+      border-bottom: 1px solid $gray-100;
+      display: flex;
+      align-items: center;
+      gap: $spacing-3;
+      
+      &:last-child {
+        border-bottom: none;
+      }
+      
+      &::before {
+        content: '✓';
+        color: $success-color;
+        font-weight: $font-weight-bold;
+        font-size: $font-size-lg;
+      }
+    }
+  }
+}
+
+.chat-section {
+  background: $white;
+  border-radius: $border-radius-lg;
+  padding: $spacing-8;
+  margin-bottom: $spacing-8;
+  box-shadow: $shadow-md;
+  border: 1px solid $gray-200;
+  
+  h2 {
+    color: $accent-color;
+    margin-bottom: $spacing-6;
+    display: flex;
+    align-items: center;
+    gap: $spacing-3;
+  }
+  
+  .messages {
+    max-height: 300px;
+    overflow-y: auto;
+    margin-bottom: $spacing-6;
+    padding: $spacing-4;
+    background: $gray-50;
+    border-radius: $border-radius;
+    border: 1px solid $gray-200;
+    
+    .message {
+      padding: $spacing-3;
+      margin-bottom: $spacing-2;
+      background: $white;
+      border-radius: $border-radius;
+      border-left: 4px solid $primary-color;
+      box-shadow: $shadow-sm;
+      
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+  }
+  
+  .input-group {
+    display: flex;
+    gap: $spacing-3;
+    
+    .message-input {
+      flex: 1;
+      font-size: $font-size-base;
+    }
+    
+    .send-button {
+      background: $primary-color;
+      color: $white;
+      padding: $spacing-3 $spacing-6;
+      border-radius: $border-radius;
+      font-weight: $font-weight-medium;
+      min-width: 80px;
+      
+      &:hover {
+        background: $primary-hover;
+        transform: translateY(-1px);
+        box-shadow: $shadow-md;
+      }
+      
+      &:active {
+        transform: translateY(0);
+      }
+    }
+  }
+}
+
+.action-buttons {
+  text-align: center;
+  margin-bottom: $spacing-8;
+  
+  .github-button {
+    background: linear-gradient(135deg, $gray-800 0%, $gray-900 100%);
+    color: $white;
+    padding: $spacing-4 $spacing-8;
+    border-radius: $border-radius-lg;
+    font-size: $font-size-lg;
+    font-weight: $font-weight-medium;
+    box-shadow: $shadow-md;
+    transition: all $transition-normal;
+    
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: $shadow-xl;
+      background: linear-gradient(135deg, $gray-900 0%, $black 100%);
+    }
+    
+    &:active {
+      transform: translateY(0);
+    }
+  }
+}
+
+.app-footer {
+  background: $gray-800;
+  color: $gray-300;
+  text-align: center;
+  padding: $spacing-6;
+  margin-top: auto;
+  
+  p {
+    margin: 0;
+    font-size: $font-size-sm;
+  }
+}
+
+// Responsive design
+@media (max-width: $breakpoint-md) {
+  .app-header {
+    padding: $spacing-6 $spacing-4;
+    
+    h1 {
+      font-size: $font-size-3xl;
+    }
+  }
+  
+  .app-main {
+    padding: $spacing-6 $spacing-4;
+  }
+  
+  .feature-card,
+  .chat-section {
+    padding: $spacing-6;
+  }
+  
+  .input-group {
+    flex-direction: column;
+    
+    .send-button {
+      width: 100%;
+    }
+  }
+}
+
+@media (max-width: $breakpoint-sm) {
+  .app-header h1 {
+    font-size: $font-size-2xl;
+  }
+  
+  .feature-card,
+  .chat-section {
+    padding: $spacing-4;
+  }
+}
+
+// Dark mode support (if system prefers it)
+@media (prefers-color-scheme: dark) {
+  .app {
+    background: linear-gradient(135deg, $gray-900 0%, $gray-800 100%);
+  }
+  
+  .feature-card,
+  .chat-section {
+    background: $gray-800;
+    border-color: $gray-700;
+    color: $gray-100;
+  }
+  
+  .messages {
+    background: $gray-900 !important;
+    
+    .message {
+      background: $gray-800;
+      border-color: $gray-600;
+    }
+  }
+  
+  input, textarea {
+    background: $gray-800;
+    border-color: $gray-600;
+    color: $gray-100;
+    
+    &::placeholder {
+      color: $gray-500;
+    }
+  }
+}
