@@ -1,11 +1,13 @@
-@import '../styles/variables';
+@use '../styles/variables' as *;
 
+// App-specific styles
 .app {
   min-height: 100vh;
-  display: flex;
-  flex-direction: column;
   background: linear-gradient(135deg, $gray-50 0%, $white 100%);
+  font-family: $font-family-sans;
 }
+
+// Add any additional app-specific styles here
 
 .app-header {
   background: linear-gradient(135deg, $primary-color 0%, $secondary-color 100%);

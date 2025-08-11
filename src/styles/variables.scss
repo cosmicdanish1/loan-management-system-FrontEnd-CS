@@ -39,6 +39,15 @@ $font-weight-medium: 500;
 $font-weight-semibold: 600;
 $font-weight-bold: 700;
 
+$line-height-base: 1.6;
+
+// Text colors
+$text-color: $gray-900;
+$body-bg: $gray-50;
+
+// Container
+$container-max-width: 1200px;
+
 // Spacing
 $spacing-1: 0.25rem;
 $spacing-2: 0.5rem;

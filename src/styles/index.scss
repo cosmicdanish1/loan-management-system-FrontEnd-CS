@@ -1,4 +1,4 @@
-@import 'variables';
+@use 'variables' as *;
 
 // Reset and base styles
 * {
@@ -7,19 +7,43 @@
   box-sizing: border-box;
 }
 
-html {
-  font-size: 16px;
-  scroll-behavior: smooth;
-}
-
-body {
+html, body {
+  height: 100%;
   font-family: $font-family-sans;
   font-size: $font-size-base;
-  line-height: 1.6;
-  color: $gray-900;
-  background-color: $gray-50;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  line-height: $line-height-base;
+  color: $text-color;
+  background-color: $body-bg;
+}
+
+#root {
+  height: 100%;
+}
+
+// Global utility classes
+.container {
+  max-width: $container-max-width;
+  margin: 0 auto;
+  padding: 0 $spacing-4;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.text-left {
+  text-align: left;
+}
+
+.text-right {
+  text-align: right;
+}
+
+// Responsive utilities
+@media (max-width: $breakpoint-sm) {
+  .container {
+    padding: 0 $spacing-3;
+  }
 }
 
 // Typography

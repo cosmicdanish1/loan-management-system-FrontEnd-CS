@@ -1,5 +1,9 @@
 # 🚀 Electron React TypeScript App
 
+> Bican Pvt. Ltd
+>
+> Electron App Watcher and Runner — Smart development tool (build, watch, restart)
+
 A modern desktop application built with Electron, React, TypeScript, and SCSS. Features a beautiful UI with secure IPC communication between main and renderer processes.
 
 ## ✨ Features
