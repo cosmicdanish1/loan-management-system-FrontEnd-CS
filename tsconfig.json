@@ -43,5 +43,17 @@
     "noUncheckedSideEffectImports": true,
     "moduleDetection": "force",
     "skipLibCheck": true,
-  }
+  },
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "dist",
+    "node_modules",
+    "vite.config.ts",
+    "tsconfig.electron.json",
+    "tailwind.config.js",
+    "postcss.config.js",
+    "electron-builder.config.*"
+  ]
 }

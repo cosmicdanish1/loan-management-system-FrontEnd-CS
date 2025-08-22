@@ -4,8 +4,8 @@
   "main": "dist/main.js",
   "scripts": {
     "dev": "concurrently \"npm run dev:vite\" \"npm run dev:electron\"",
-    "dev:vite": "vite",
-    "dev:electron": "wait-on tcp:5173 && cross-env IS_DEV=true electron .",
+    "dev:vite": "vite --port 5177",
+    "dev:electron": "wait-on tcp:5177 && cross-env IS_DEV=true electron .",
     "build": "npm run build:vite && npm run build:electron",
     "build:vite": "vite build",
     "build:electron": "tsc -p tsconfig.electron.json",
@@ -36,10 +36,13 @@
   "devDependencies": {
     "@types/node": "^22.17.1",
     "@vitejs/plugin-react": "^5.0.0",
+    "autoprefixer": "^10.4.21",
     "concurrently": "^9.2.0",
     "cross-env": "^10.0.0",
     "electron-is-dev": "^3.0.1",
+    "postcss": "^8.5.6",
     "sass": "^1.72.0",
+    "tailwindcss": "^3.4.17",
     "vite": "^7.1.1",
     "wait-on": "^8.0.4"
   }

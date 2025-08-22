@@ -5,6 +5,7 @@ import { resolve } from 'path'
 export default defineConfig({
   plugins: [react()],
   base: './',
+  // Removed css.preprocessorOptions.scss.additionalData to prevent injecting @import
   build: {
     outDir: 'dist/renderer',
     emptyOutDir: true,
@@ -15,6 +16,6 @@ export default defineConfig({
     }
   },
   server: {
-    port: 5173
+    port: 5177
   }
 })

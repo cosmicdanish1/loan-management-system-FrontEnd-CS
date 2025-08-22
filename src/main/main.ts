@@ -1,6 +1,6 @@
-const { app, BrowserWindow, shell } = require('electron')
-const path = require('path')
-const isDev = require('electron-is-dev')
+import { app, BrowserWindow, shell } from 'electron'
+import * as path from 'path'
+import * as isDev from 'electron-is-dev'
 
 let mainWindow: any = null
 
@@ -20,7 +20,7 @@ function createWindow(): void {
 
   // Load the app
   if (isDev) {
-    mainWindow.loadURL('http://localhost:5173')
+    mainWindow.loadURL('http://localhost:5177')
     mainWindow.webContents.openDevTools()
   } else {
     mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'))
