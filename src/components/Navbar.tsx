@@ -362,15 +362,15 @@ const Navbar: React.FC = () => {
   };
 
   return (
-    <nav ref={navbarRef} className="bg-white border-b border-gray-200 shadow-sm relative z-50">
-      <div className="max-w-screen-xl mx-auto px-2 flex justify-between items-center h-10 relative">
-        <div className="flex">
-          <ul className="list-none m-0 p-0 flex gap-5 flex-wrap">
+    <nav ref={navbarRef} className="bg-white border-b border-gray-200  relative z-50">
+      <div className="w-full mx-auto flex items-start h-10 relative ">
+        <div className="flex ">
+          <ul className="list-none m-0 p-0 flex gap-5">
             {navConfig.map(navItem => (
               <li key={navItem.id} className="relative">
                 <a 
                   href="#" 
-                  className="no-underline text-gray-600 font-medium px-3 py-2 transition-all duration-200 whitespace-nowrap rounded flex items-center gap-1 hover:text-blue-600 hover:bg-blue-50"
+                  className="no-underline text-gray-600 font-medium px-3 py-2 transition-all duration-200 whitespace-nowrap flex items-center gap-1 hover:text-blue-600 hover:bg-blue-50"
                   onClick={(e) => {
                     e.preventDefault();
                     handleMenuClick(navItem.id);

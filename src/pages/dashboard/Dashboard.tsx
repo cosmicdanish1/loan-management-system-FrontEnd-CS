@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
 import Navbar from '../../components/Navbar'
+import SubNavbar from '../../components/SubNavbar'
 
 
 const Dashboard: React.FC = () => {
@@ -8,6 +9,9 @@ const Dashboard: React.FC = () => {
         <div className="relative flex flex-col min-h-screen font-sans overflow-hidden">
       {/* Top Navigation Bar */}
       <Navbar />
+
+      {/* Sub Navigation Bar */}
+      <SubNavbar />
 
       {/* Main Content Area */}
       <div className="flex-grow flex items-center justify-center">
