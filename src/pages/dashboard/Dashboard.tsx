@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
-import Navbar from '../../components/Navbar'
-import SubNavbar from '../../components/SubNavbar'
+import Navbar from '../../components/navigation/Navbar'
+import SubNavbar from '../../components/navigation/SubNavbar'
 
 
 const Dashboard: React.FC = () => {
