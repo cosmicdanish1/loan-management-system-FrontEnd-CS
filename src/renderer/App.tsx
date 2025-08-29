@@ -25,6 +25,19 @@ import CertificateParameterSetting from '../service/Administration/CertificateSe
 import FixedDepositCertificatePrinting from '../service/Administration/CertificateSettingAndPrinting/FixedDepositCertificatePrinting/page/FixedDepositCertificatePrinting';
 import ShareCertificatePrinting from '../service/Administration/CertificateSettingAndPrinting/ShareCertificatePrinting/page/ShareCertificatePrinting';
 import PassbookParameterSetting from '../service/Administration/CertificateSettingAndPrinting/PassbookParameterSetting/page/PassbookParameterSetting';
+import MemberMaster from '../service/Masters/MemberMaster/page/MemberMaster';
+import SignatureScanning from '../service/Masters/SignatureScanning/page/SignatureScanning';
+import RdAccount from '../service/Masters/RdAccount/page/RdAccount';
+import RdAccountOpening from '../service/Masters/RdAccount/RdAccountOpening/page/RdAccountOpening';
+import PassRdAccount from '../service/Masters/RdAccount/PassRdAccount/page/PassRdAccount';
+import SavingAccountOpening from '../service/Masters/SavingAccountOpening/page/SavingAccountOpening';
+import WingOfficeMaster from '../service/Masters/WingOfficeMaster/page/WingOfficeMaster';
+import ModifyFdAccount from '../service/Masters/ModifyFdAccount/page/ModifyFdAccount';
+import ModifyMemberBalance from '../service/Masters/ModifyMemberBalance/page/ModifyMemberBalance';
+import CastCategory from '../service/Masters/CastCategory/page/CastCategory';
+import DesignationMaster from '../service/Masters/DesignationMaster/page/DesignationMaster';
+import DataEntry from '../service/Masters/DataEntry/page/DataEntry';
+import DataEntryOption1 from '../service/Masters/DataEntry/DataEntryOption1/page/DataEntryOption1';
 
 function App() {
   return (
@@ -57,6 +70,27 @@ function App() {
         <Route path="/certificate/fd-printing" element={<FixedDepositCertificatePrinting />} />
         <Route path="/certificate/share-printing" element={<ShareCertificatePrinting />} />
         <Route path="/certificate/passbook-parameter" element={<PassbookParameterSetting />} />
+        
+        {/* Masters Routes */}
+        <Route path="/masters/member" element={<MemberMaster />} />
+        <Route path="/masters/signature-scanning" element={<SignatureScanning />} />
+        <Route path="/masters/saving-account-opening" element={<SavingAccountOpening />} />
+        <Route path="/masters/wing-office" element={<WingOfficeMaster />} />
+        <Route path="/masters/modify-fd-account" element={<ModifyFdAccount />} />
+        <Route path="/masters/modify-member-balance" element={<ModifyMemberBalance />} />
+        <Route path="/masters/cast-category" element={<CastCategory />} />
+        <Route path="/masters/designation" element={<DesignationMaster />} />
+        
+        {/* Data Entry */}
+        <Route path="/masters/data-entry" element={<DataEntry />}>
+          <Route path="option1" element={<DataEntryOption1 />} />
+        </Route>
+        
+        {/* RD Account Routes */}
+        <Route path="/masters/rd-account" element={<RdAccount />}>
+          <Route path="opening" element={<RdAccountOpening />} />
+          <Route path="pass" element={<PassRdAccount />} />
+        </Route>
       </Routes>
     </Router>
   );

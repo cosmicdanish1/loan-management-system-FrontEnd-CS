@@ -342,6 +342,20 @@ const Navbar: React.FC = () => {
       'FD_CERT_PRINT': { route: '/certificate/fd-printing', electronMethod: 'openNewWindow' },
       'SHARE_CERT_PRINT': { route: '/certificate/share-printing', electronMethod: 'openNewWindow' },
       'PASSBOOK_PARAM_SETTING': { route: '/certificate/passbook-parameter', electronMethod: 'openNewWindow' },
+      
+      // Masters
+      'MEMBER_MASTER': { route: '/masters/member', electronMethod: 'openNewWindow' },
+      'SIGNATURE_SCANNING': { route: '/masters/signature-scanning', electronMethod: 'openNewWindow' },
+      'SAVING_AC_OPENING': { route: '/masters/saving-account-opening', electronMethod: 'openNewWindow' },
+      'WING_OFFICE_MASTER': { route: '/masters/wing-office', electronMethod: 'openNewWindow' },
+      'MODIFY_FD_AC': { route: '/masters/modify-fd-account', electronMethod: 'openNewWindow' },
+      'MODIFY_MEMBER_BAL': { route: '/masters/modify-member-balance', electronMethod: 'openNewWindow' },
+      'CAST_CATEGORY': { route: '/masters/cast-category', electronMethod: 'openNewWindow' },
+      'DESIGNATION_MASTER': { route: '/masters/designation', electronMethod: 'openNewWindow' },
+      'DATA_ENTRY': { route: '/masters/data-entry', electronMethod: 'openNewWindow' },
+      'DATA_ENTRY_1': { route: '/masters/data-entry/option1', electronMethod: 'openNewWindow' },
+      'RD_AC_OPENING': { route: '/masters/rd-account/opening', electronMethod: 'openNewWindow' },
+      'PASS_RD_AC': { route: '/masters/rd-account/pass', electronMethod: 'openNewWindow' },
     };
 
     const service = serviceMap[action];
