@@ -451,6 +451,9 @@ const Navbar: React.FC = () => {
       'UPDATE_SAVING_INTT': { route: '/utility/update-saving-interest', electronMethod: 'openNewWindow' },
       'INTEREST_RECEIVABLE_RECEIVED_STATEMENT': { route: '/utility/interest-receivable-received-statement', electronMethod: 'openNewWindow' },
       'ANDAJPATRAKFORMAT': { route: '/utility/andaj-patrak-format', electronMethod: 'openNewWindow' },
+      // Help Routes
+      'ABOUT': { route: '/help/about', electronMethod: 'openNewWindow' },
+      'CONTENTS': { route: '/help/contents', electronMethod: 'openNewWindow' },
       'FIXED_DEPOSIT_CERTIFICATE': { route: '/reports/account-reports/fixed-deposit-certificate', electronMethod: 'openNewWindow' },
       'SHARE_CERTIFICATE': { route: '/reports/account-reports/share-certificate', electronMethod: 'openNewWindow' },
       'RECURRING_DETAILS': { route: '/reports/account-reports/recurring-details', electronMethod: 'openNewWindow' },

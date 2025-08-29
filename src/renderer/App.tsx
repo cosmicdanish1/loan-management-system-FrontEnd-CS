@@ -118,6 +118,10 @@ import UpdateSavingInterest from '../service/Utility/UpdateSavingInterest/page/U
 import InterestReceivableReceivedStatement from '../service/Utility/InterestReceivableReceivedStatement/page/InterestReceivableReceivedStatement';
 import AndajPatrakFormat from '../service/Utility/AndajPatrakFormat/page/AndajPatrakFormat';
 
+// Help Components
+import About from '../service/Help/About/page/About';
+import Contents from '../service/Help/Contents/page/Contents';
+
 // Account Reports
 import FixedDepositCertificate from '../service/Reports/AccountReports/FixedDepositCertificate/page/FixedDepositCertificate';
 import ShareCertificate from '../service/Reports/AccountReports/ShareCertificate/page/ShareCertificate';
@@ -240,6 +244,10 @@ function App() {
         <Route path="/utility/update-saving-interest" element={<UpdateSavingInterest />} />
         <Route path="/utility/interest-receivable-received-statement" element={<InterestReceivableReceivedStatement />} />
         <Route path="/utility/andaj-patrak-format" element={<AndajPatrakFormat />} />
+        
+        {/* Help Routes */}
+        <Route path="/help/about" element={<About />} />
+        <Route path="/help/contents" element={<Contents />} />
         <Route path="/reports/pass-book-printing" element={<PassBookPrinting />} />
 
         {/* Daily Report Routes */}
