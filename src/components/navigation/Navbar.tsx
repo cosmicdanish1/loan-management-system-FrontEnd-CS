@@ -30,7 +30,7 @@ const navConfig: NavItem[] = [
   {
     id: 'admin',
     title: 'Administration',
-    items: [
+    items: [ 
         { 
             title: 'Loan', 
             submenu: [
@@ -308,11 +308,40 @@ const Navbar: React.FC = () => {
     console.log(`${action} clicked`);
     
     const serviceMap: Record<string, { route: string; electronMethod: string }> = {
+      // Loan related
       'LOAN_APP': { route: '/loan-application', electronMethod: 'openLoanAppWindow' },
       'CHANGE_LOAN_SURETY': { route: '/change-loan-surety', electronMethod: 'openNewWindow' },
       'INTEREST_CALC_POST': { route: '/interest-calculation-posting', electronMethod: 'openNewWindow' },
+      
+      // Administration
       'DAY_END': { route: '/day-end', electronMethod: 'openNewWindow' },
       'INTEREST_CALC': { route: '/interest-calculation', electronMethod: 'openNewWindow' },
+      'DEPOSIT_LOAN_SLAB': { route: '/deposit-loan-slab', electronMethod: 'openNewWindow' },
+      'HEAD_ADD_MOD': { route: '/head-addition-modification', electronMethod: 'openNewWindow' },
+      'HEAD_OPEN_BAL': { route: '/head-opening-balance', electronMethod: 'openNewWindow' },
+      'BACKUP_RESTORE': { route: '/backup-restore', electronMethod: 'openNewWindow' },
+      
+      // Security
+      'USER_MANAGEMENT': { route: '/user-management', electronMethod: 'openNewWindow' },
+      'ROLE_MANAGEMENT': { route: '/role-management', electronMethod: 'openNewWindow' },
+      'CHANGE_PASSWORD': { route: '/change-password', electronMethod: 'openNewWindow' },
+      'LOGOUT_USER': { route: '/logout-user', electronMethod: 'openNewWindow' },
+      
+      // Financial Year
+      'FIN_YEAR_TRANSFER': { route: '/financial-year/transfer-entries', electronMethod: 'openNewWindow' },
+      'FIN_YEAR_CLOSING': { route: '/financial-year/closing', electronMethod: 'openNewWindow' },
+      'FIN_YEAR_BALANCE_TRANSFER': { route: '/financial-year/balance-transfer', electronMethod: 'openNewWindow' },
+      'FIN_YEAR_PL_PROCESS': { route: '/financial-year/pl-process', electronMethod: 'openNewWindow' },
+      
+      // Business Rules and Printing
+      'MODIFY_BIZ_RULES': { route: '/modify-business-rules', electronMethod: 'openNewWindow' },
+      'DEMAND_PRINT_ORDER': { route: '/demand-print-order', electronMethod: 'openNewWindow' },
+      
+      // Certificate Setting and Printing
+      'CERT_PARAM_SETTING': { route: '/certificate/parameter-setting', electronMethod: 'openNewWindow' },
+      'FD_CERT_PRINT': { route: '/certificate/fd-printing', electronMethod: 'openNewWindow' },
+      'SHARE_CERT_PRINT': { route: '/certificate/share-printing', electronMethod: 'openNewWindow' },
+      'PASSBOOK_PARAM_SETTING': { route: '/certificate/passbook-parameter', electronMethod: 'openNewWindow' },
     };
 
     const service = serviceMap[action];
