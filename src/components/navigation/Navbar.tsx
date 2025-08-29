@@ -108,23 +108,23 @@ const navConfig: NavItem[] = [
     title: 'Transaction',
     items: [
         {
-            title: 'Receipt / Payment',
+            title: 'Receipt & Payment',
             submenu: [
-                { title: 'Payment Voucher Creation', action: 'PAYMENT_VOUCHER_CREATION' },
-                { title: 'Voucher Payment', action: 'VOUCHER_PAYMENT' },
-                { title: 'Receipt', action: 'RECEIPT' },
-                { title: 'Dividend Payment', action: 'DIVIDEND_PAYMENT' },
+                { title: 'Payment Voucher Creation', action: 'RECEIPT_PAYMENT_VOUCHER_CREATION' },
+                { title: 'Voucher Payment', action: 'RECEIPT_PAYMENT_VOUCHER' },
+                { title: 'Receipt', action: 'RECEIPT_PAYMENT' },
+                { title: 'Dividend Payment', action: 'RECEIPT_DIVIDEND_PAYMENT' },
             ]
         },
-        { title: 'Saving [Receipt -- Payment]', action: 'SAVING_RECEIPT_PAYMENT' },
         {
             title: 'Fixed Deposit',
             submenu: [
                 { title: 'Fixed Deposit Receipt', action: 'FD_RECEIPT' },
                 { title: 'FD / Interest Voucher Posting', action: 'FD_INTEREST_VOUCHER_POSTING' },
-                { title: 'FD Withdrawl / Int. Payment', action: 'FD_WITHDRAWL_INT_PAYMENT' },
+                { title: 'FD Withdrawal / Int. Payment', action: 'FD_WITHDRAWAL_INT_PAYMENT' },
             ]
         },
+        { title: 'Saving [Receipt -- Payment]', action: 'SAVING_RECEIPT_PAYMENT' },
         { title: 'Journal / Transfer Entry', action: 'JOURNAL_TRANSFER_ENTRY' },
         { title: 'Loan Payment', action: 'LOAN_PAYMENT' },
         { title: 'Compulsory Deposit Transaction', action: 'COMPULSORY_DEPOSIT_TRANSACTION' },
@@ -313,6 +313,25 @@ const Navbar: React.FC = () => {
       'CHANGE_LOAN_SURETY': { route: '/change-loan-surety', electronMethod: 'openNewWindow' },
       'INTEREST_CALC_POST': { route: '/interest-calculation-posting', electronMethod: 'openNewWindow' },
       
+      // Payment related
+      'RECEIPT_PAYMENT_VOUCHER_CREATION': { route: '/transaction/receipt-payment/payment-voucher-creation', electronMethod: 'openNewWindow' },
+      'RECEIPT_PAYMENT_VOUCHER': { route: '/transaction/receipt-payment/voucher-payment', electronMethod: 'openNewWindow' },
+      'RECEIPT_PAYMENT': { route: '/transaction/receipt-payment/receipt', electronMethod: 'openNewWindow' },
+      'RECEIPT_DIVIDEND_PAYMENT': { route: '/transaction/receipt-payment/dividend-payment', electronMethod: 'openNewWindow' },
+      
+      // Fixed Deposit related
+      'FD_RECEIPT': { route: '/transaction/fixed-deposit/receipt', electronMethod: 'openNewWindow' },
+      'FD_INTEREST_VOUCHER_POSTING': { route: '/transaction/fixed-deposit/interest-voucher-posting', electronMethod: 'openNewWindow' },
+      'FD_WITHDRAWAL_INT_PAYMENT': { route: '/transaction/fixed-deposit/withdrawal-interest-payment', electronMethod: 'openNewWindow' },
+      
+      // Transaction components
+      'SAVING_RECEIPT_PAYMENT': { route: '/transaction/saving', electronMethod: 'openNewWindow' },
+      'JOURNAL_TRANSFER_ENTRY': { route: '/transaction/journal-transfer', electronMethod: 'openNewWindow' },
+      'LOAN_PAYMENT': { route: '/transaction/loan-payment', electronMethod: 'openNewWindow' },
+      'COMPULSORY_DEPOSIT_TRANSACTION': { route: '/transaction/compulsory-deposit', electronMethod: 'openNewWindow' },
+      'MEMBER_BALANCE_TRANSFER': { route: '/transaction/member-balance-transfer', electronMethod: 'openNewWindow' },
+      'PASS_TRANSACTIONS': { route: '/transaction/pass-transactions', electronMethod: 'openNewWindow' },
+      
       // Administration
       'DAY_END': { route: '/day-end', electronMethod: 'openNewWindow' },
       'INTEREST_CALC': { route: '/interest-calculation', electronMethod: 'openNewWindow' },
@@ -356,6 +375,14 @@ const Navbar: React.FC = () => {
       'DATA_ENTRY_1': { route: '/masters/data-entry/option1', electronMethod: 'openNewWindow' },
       'RD_AC_OPENING': { route: '/masters/rd-account/opening', electronMethod: 'openNewWindow' },
       'PASS_RD_AC': { route: '/masters/rd-account/pass', electronMethod: 'openNewWindow' },
+      
+      // Demand & Recovery List
+      'IMPORT_DEMAND_LIST': { route: '/transaction/demand-recovery/import-demand-list', electronMethod: 'openNewWindow' },
+      'GENERATE': { route: '/transaction/demand-recovery/generate', electronMethod: 'openNewWindow' },
+      'UPDATION_LEDGER_POSTING': { route: '/transaction/demand-recovery/updation-ledger-posting', electronMethod: 'openNewWindow' },
+      'PRINT_MEMBERS_DEMAND_LIST': { route: '/transaction/demand-recovery/print-members-demand-list', electronMethod: 'openNewWindow' },
+      'CHANGE_MEMBER_OFFICE': { route: '/transaction/demand-recovery/change-member-office', electronMethod: 'openNewWindow' },
+      'MODIFY_SHORT_RECOVERY': { route: '/transaction/demand-recovery/modify-short-recovery', electronMethod: 'openNewWindow' }
     };
 
     const service = serviceMap[action];

@@ -39,6 +39,33 @@ import DesignationMaster from '../service/Masters/DesignationMaster/page/Designa
 import DataEntry from '../service/Masters/DataEntry/page/DataEntry';
 import DataEntryOption1 from '../service/Masters/DataEntry/DataEntryOption1/page/DataEntryOption1';
 
+// Transaction Components
+import PaymentVoucherCreation from '../service/Transaction/Receipt&Payment/PaymentVoucherCreation/page/PaymentVoucherCreation';
+import VoucherPayment from '../service/Transaction/Receipt&Payment/VoucherPayment/page/VoucherPayment';
+import Receipt from '../service/Transaction/Receipt&Payment/Receipt/page/Receipt';
+import DividendPayment from '../service/Transaction/Receipt&Payment/DividendPayment/page/DividendPayment';
+
+// Fixed Deposit Components
+import FixedDepositReceipt from '../service/Transaction/FixedDeposit/FixedDepositReceipt/page/FixedDepositReceipt';
+import FDInterestVoucherPosting from '../service/Transaction/FixedDeposit/FDInterestVoucherPosting/page/FDInterestVoucherPosting';
+
+// New Transaction Components
+import Saving from '../service/Transaction/Saving/page/Saving';
+import JournalTransferEntry from '../service/Transaction/JournalTransferEntry/page/JournalTransferEntry';
+import LoanPayment from '../service/Transaction/LoanPayment/page/LoanPayment';
+import CompulsoryDepositTransaction from '../service/Transaction/CompulsoryDepositTransaction/page/CompulsoryDepositTransaction';
+import MemberBalanceTransfer from '../service/Transaction/MemberBalanceTransfer/page/MemberBalanceTransfer';
+import PassTransactions from '../service/Transaction/PassTransactions/page/PassTransactions';
+import FDWithdrawalInterestPayment from '../service/Transaction/FixedDeposit/FDWithdrawalInterestPayment/page/FDWithdrawalInterestPayment';
+
+// Demand & Recovery List Components
+import ImportDemandList from '../service/Transaction/Demand&RecoveryList/ImportDemandList/page/ImportDemandList';
+import Generate from '../service/Transaction/Demand&RecoveryList/Generate/page/Generate';
+import UpdationLedgerPosting from '../service/Transaction/Demand&RecoveryList/UpdationLedgerPosting/page/UpdationLedgerPosting';
+import PrintMembersDemandList from '../service/Transaction/Demand&RecoveryList/PrintMembersDemandList/page/PrintMembersDemandList';
+import ChangeMemberOffice from '../service/Transaction/Demand&RecoveryList/ChangeMemberOffice/page/ChangeMemberOffice';
+import ModifyShortRecovery from '../service/Transaction/Demand&RecoveryList/ModifyShortRecovery/page/ModifyShortRecovery';
+
 function App() {
   return (
     <Router>
@@ -90,6 +117,39 @@ function App() {
         <Route path="/masters/rd-account" element={<RdAccount />}>
           <Route path="opening" element={<RdAccountOpening />} />
           <Route path="pass" element={<PassRdAccount />} />
+        </Route>
+
+        {/* Transaction Routes */}
+        <Route path="/transaction/receipt-payment">
+          <Route path="payment-voucher-creation" element={<PaymentVoucherCreation />} />
+          <Route path="voucher-payment" element={<VoucherPayment />} />
+          <Route path="receipt" element={<Receipt />} />
+          <Route path="dividend-payment" element={<DividendPayment />} />
+        </Route>
+
+        {/* Fixed Deposit Routes */}
+        <Route path="/transaction/fixed-deposit">
+          <Route path="receipt" element={<FixedDepositReceipt />} />
+          <Route path="interest-voucher-posting" element={<FDInterestVoucherPosting />} />
+          <Route path="withdrawal-interest-payment" element={<FDWithdrawalInterestPayment />} />
+        </Route>
+
+        {/* New Transaction Routes */}
+        <Route path="/transaction/saving" element={<Saving />} />
+        <Route path="/transaction/journal-transfer" element={<JournalTransferEntry />} />
+        <Route path="/transaction/loan-payment" element={<LoanPayment />} />
+        <Route path="/transaction/compulsory-deposit" element={<CompulsoryDepositTransaction />} />
+        <Route path="/transaction/member-balance-transfer" element={<MemberBalanceTransfer />} />
+        <Route path="/transaction/pass-transactions" element={<PassTransactions />} />
+
+        {/* Demand & Recovery List Routes */}
+        <Route path="/transaction/demand-recovery">
+          <Route path="import-demand-list" element={<ImportDemandList />} />
+          <Route path="generate" element={<Generate />} />
+          <Route path="updation-ledger-posting" element={<UpdationLedgerPosting />} />
+          <Route path="print-members-demand-list" element={<PrintMembersDemandList />} />
+          <Route path="change-member-office" element={<ChangeMemberOffice />} />
+          <Route path="modify-short-recovery" element={<ModifyShortRecovery />} />
         </Route>
       </Routes>
     </Router>
