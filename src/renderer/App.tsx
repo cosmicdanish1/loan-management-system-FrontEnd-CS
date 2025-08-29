@@ -106,6 +106,18 @@ import NewShareCertificate from '../service/Reports/Yearly/MemberStatement/NewSh
 import InterestCertificate from '../service/Reports/Yearly/MemberStatement/InterestCertificate/page/InterestCertificate';
 import LoanNilCertificate from '../service/Reports/Yearly/MemberStatement/LoanNilCertificate/page/LoanNilCertificate';
 
+// Utility Components
+import PrematureInformationRD from '../service/Utility/PrematureInformation/RD/page/PrematureInformationRD';
+import PrematureInformationSB from '../service/Utility/PrematureInformation/SB/page/PrematureInformationSB';
+import Calculator from '../service/Utility/Calculator/page/Calculator';
+import Find from '../service/Utility/Find/page/Find';
+import MemberBalance from '../service/Utility/MemberBalance/page/MemberBalance';
+import EMIChart from '../service/Utility/EMIChart/page/EMIChart';
+import DatabaseBackup from '../service/Utility/DatabaseBackup/page/DatabaseBackup';
+import UpdateSavingInterest from '../service/Utility/UpdateSavingInterest/page/UpdateSavingInterest';
+import InterestReceivableReceivedStatement from '../service/Utility/InterestReceivableReceivedStatement/page/InterestReceivableReceivedStatement';
+import AndajPatrakFormat from '../service/Utility/AndajPatrakFormat/page/AndajPatrakFormat';
+
 // Account Reports
 import FixedDepositCertificate from '../service/Reports/AccountReports/FixedDepositCertificate/page/FixedDepositCertificate';
 import ShareCertificate from '../service/Reports/AccountReports/ShareCertificate/page/ShareCertificate';
@@ -216,6 +228,18 @@ function App() {
         <Route path="/reports/account-reports/recurring-details" element={<RecurringDetails />} />
         <Route path="/reports/account-reports/recovery-details" element={<RecoveryDetails />} />
         <Route path="/reports/account-reports/lien-account-information" element={<LienAccountInformation />} />
+        
+        {/* Utility Routes */}
+        <Route path="/utility/premature-information/rd" element={<PrematureInformationRD />} />
+        <Route path="/utility/premature-information/sb" element={<PrematureInformationSB />} />
+        <Route path="/utility/calculator" element={<Calculator />} />
+        <Route path="/utility/find" element={<Find />} />
+        <Route path="/utility/member-balance" element={<MemberBalance />} />
+        <Route path="/utility/emi-chart" element={<EMIChart />} />
+        <Route path="/utility/database-backup" element={<DatabaseBackup />} />
+        <Route path="/utility/update-saving-interest" element={<UpdateSavingInterest />} />
+        <Route path="/utility/interest-receivable-received-statement" element={<InterestReceivableReceivedStatement />} />
+        <Route path="/utility/andaj-patrak-format" element={<AndajPatrakFormat />} />
         <Route path="/reports/pass-book-printing" element={<PassBookPrinting />} />
 
         {/* Daily Report Routes */}
