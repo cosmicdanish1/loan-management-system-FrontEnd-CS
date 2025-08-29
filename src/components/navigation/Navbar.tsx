@@ -111,7 +111,7 @@ const navConfig: NavItem[] = [
             title: 'Receipt & Payment',
             submenu: [
                 { title: 'Payment Voucher Creation', action: 'RECEIPT_PAYMENT_VOUCHER_CREATION' },
-                { title: 'Voucher Payment', action: 'RECEIPT_PAYMENT_VOUCHER' },
+                { title: 'Voucher Payment', action: 'VOUCHER_PAYMENT' },
                 { title: 'Receipt', action: 'RECEIPT_PAYMENT' },
                 { title: 'Dividend Payment', action: 'RECEIPT_DIVIDEND_PAYMENT' },
             ]
@@ -201,10 +201,10 @@ const navConfig: NavItem[] = [
                     submenu: [
                         { title: '5.4.1 Define Trial Balance', action: 'DEFINE_TRIAL_BALANCE' },
                         { title: '5.4.2 Open Trial Balance', action: 'OPEN_TRIAL_BALANCE' },
-                        { title: '5.4.3 Define BalanceSheet', action: 'DEFINE_BALANCESHEET' },
-                        { title: '5.4.4 Open BalanceSheet', action: 'OPEN_BALANCESHEET' },
-                        { title: '5.4.5 Define P & L', action: 'DEFINE_P_L' },
-                        { title: '5.4.6 Open P & L', action: 'OPEN_P_L' },
+                        { title: '5.4.3 Define BalanceSheet', action: 'DEFINE_BALANCE_SHEET' },
+                        { title: '5.4.4 Open BalanceSheet', action: 'OPEN_BALANCE_SHEET' },
+                        { title: '5.4.5 Define P & L', action: 'DEFINE_PL' },
+                        { title: '5.4.6 Open P & L', action: 'OPEN_PL' },
                     ]
                 },
                 { title: '5.5 Member Loan Detail', action: 'MEMBER_LOAN_DETAIL' },
@@ -315,7 +315,7 @@ const Navbar: React.FC = () => {
       
       // Payment related
       'RECEIPT_PAYMENT_VOUCHER_CREATION': { route: '/transaction/receipt-payment/payment-voucher-creation', electronMethod: 'openNewWindow' },
-      'RECEIPT_PAYMENT_VOUCHER': { route: '/transaction/receipt-payment/voucher-payment', electronMethod: 'openNewWindow' },
+      'VOUCHER_PAYMENT': { route: '/transaction/receipt-payment/voucher-payment', electronMethod: 'openNewWindow' },
       'RECEIPT_PAYMENT': { route: '/transaction/receipt-payment/receipt', electronMethod: 'openNewWindow' },
       'RECEIPT_DIVIDEND_PAYMENT': { route: '/transaction/receipt-payment/dividend-payment', electronMethod: 'openNewWindow' },
       
@@ -382,7 +382,69 @@ const Navbar: React.FC = () => {
       'UPDATION_LEDGER_POSTING': { route: '/transaction/demand-recovery/updation-ledger-posting', electronMethod: 'openNewWindow' },
       'PRINT_MEMBERS_DEMAND_LIST': { route: '/transaction/demand-recovery/print-members-demand-list', electronMethod: 'openNewWindow' },
       'CHANGE_MEMBER_OFFICE': { route: '/transaction/demand-recovery/change-member-office', electronMethod: 'openNewWindow' },
-      'MODIFY_SHORT_RECOVERY': { route: '/transaction/demand-recovery/modify-short-recovery', electronMethod: 'openNewWindow' }
+      'MODIFY_SHORT_RECOVERY': { route: '/transaction/demand-recovery/modify-short-recovery', electronMethod: 'openNewWindow' },
+      
+      // Print Vouchers
+      'RECEIPT_PAYMENT_VOUCHER': { route: '/reports/print-vouchers/receipt-payment', electronMethod: 'openNewWindow' },
+      'JOURNAL_TRANSFER_VOUCHER': { route: '/reports/print-vouchers/journal-transfer', electronMethod: 'openNewWindow' },
+      
+      // Reports
+      'MEMBER_LEDGER_REPORT': { route: '/reports/member-ledger', electronMethod: 'openNewWindow' },
+      'GENERAL_LEDGER': { route: '/reports/general-ledger', electronMethod: 'openNewWindow' },
+      'MEMBER_DETAIL_LEDGER': { route: '/reports/member-detail-ledger', electronMethod: 'openNewWindow' },
+      'JOTTING_REPORT': { route: '/reports/jotting-report', electronMethod: 'openNewWindow' },
+      'ACCOUNT_BALANCE': { route: '/reports/account-balance', electronMethod: 'openNewWindow' },
+      'SURETY_REGISTER': { route: '/reports/surety-register', electronMethod: 'openNewWindow' },
+      'DEPOSIT_DUE_DATE_REGISTER': { route: '/reports/deposit-due-date-register', electronMethod: 'openNewWindow' },
+      'ADHOC_REPORTS': { route: '/reports/adhoc-reports', electronMethod: 'openNewWindow' },
+      'PASS_BOOK_PRINTING': { route: '/reports/pass-book-printing', electronMethod: 'openNewWindow' },
+
+      // Daily Reports
+      'CASH_BOOK_RECEIPTWISE': { route: '/reports/daily/cash-book-receiptwise', electronMethod: 'openNewWindow' },
+      'CASH_BOOK': { route: '/reports/daily/cash-book', electronMethod: 'openNewWindow' },
+      'DAY_BOOK': { route: '/reports/daily/day-book', electronMethod: 'openNewWindow' },
+      'DAY_BOOK_SB': { route: '/reports/daily/day-book-sb', electronMethod: 'openNewWindow' },
+      'CONSOLIDATION_DAILY_ACCOUNT': { route: '/reports/daily/consolidation', electronMethod: 'openNewWindow' },
+      
+      // Monthly Reports
+      'CASH_BOOK_MONTHLY': { route: '/reports/monthly/cash-book-monthly', electronMethod: 'openNewWindow' },
+      'DETAIL_LEDGER': { route: '/reports/monthly/detail-ledger', electronMethod: 'openNewWindow' },
+      'BANK_DETAIL_LEDGER': { route: '/reports/monthly/bank-detail-ledger', electronMethod: 'openNewWindow' },
+      'DEFAULTER_LIST': { route: '/reports/monthly/defaulter-list', electronMethod: 'openNewWindow' },
+      'NEW_LOAN_DISBURSED': { route: '/reports/monthly/new-loan-disbursed', electronMethod: 'openNewWindow' },
+      'MEMBER_LOAN_LEDGER': { route: '/reports/monthly/member-loan-ledger', electronMethod: 'openNewWindow' },
+      
+      // Yearly Reports
+      'PL_BALANCE_SHEET': { route: '/reports/yearly/pl-balance-sheet', electronMethod: 'openNewWindow' },
+      'VOTERS_WITHDRAWAL_LIST': { route: '/reports/yearly/members/voters-withdrawal-list', electronMethod: 'openNewWindow' },
+      'DIVIDEND_REPORT': { route: '/reports/yearly/interest-list/dividend-report', electronMethod: 'openNewWindow' },
+      'DIVIDEND_PAID': { route: '/reports/yearly/interest-list/dividend-paid', electronMethod: 'openNewWindow' },
+      'INTEREST_LIST_CD_MD_SHRT': { route: '/reports/yearly/interest-list/cd-md-shrt', electronMethod: 'openNewWindow' },
+      'DIVIDEND_WARRANT': { route: '/reports/yearly/interest-list/dividend-warrant', electronMethod: 'openNewWindow' },
+      'DEFINE_TRIAL_BALANCE': { route: '/reports/yearly/customized-trial-balance/define-trial-balance', electronMethod: 'openNewWindow' },
+      'OPEN_TRIAL_BALANCE': { route: '/reports/yearly/customized-trial-balance/open-trial-balance', electronMethod: 'openNewWindow' },
+      'DEFINE_BALANCE_SHEET': { route: '/reports/yearly/customized-trial-balance/define-balance-sheet', electronMethod: 'openNewWindow' },
+      'OPEN_BALANCE_SHEET': { route: '/reports/yearly/customized-trial-balance/open-balance-sheet', electronMethod: 'openNewWindow' },
+      'DEFINE_PL': { route: '/reports/yearly/customized-trial-balance/define-pl', electronMethod: 'openNewWindow' },
+      'OPEN_PL': { route: '/reports/yearly/customized-trial-balance/open-pl', electronMethod: 'openNewWindow' },
+      'MEMBER_LOAN_DETAIL': { route: '/reports/yearly/member-loan-detail', electronMethod: 'openNewWindow' },
+      'SHARE_WARRANT_PRINTING': { route: '/reports/yearly/share-warrant-printing', electronMethod: 'openNewWindow' },
+      'ANNUAL_MEMBER_STATEMENT': { route: '/reports/yearly/annual-member-statement', electronMethod: 'openNewWindow' },
+      'MEMBER_LEDGER_YEARLY': { route: '/reports/yearly/member-ledger', electronMethod: 'openNewWindow' },
+      'MEMBER_STATEMENT': { route: '/reports/yearly/member-statement', electronMethod: 'openNewWindow' },
+      'SAVING_STATEMENT': { route: '/reports/yearly/member-statement/saving-statement', electronMethod: 'openNewWindow' },
+      'RD_STATEMENT': { route: '/reports/yearly/member-statement/rd-statement', electronMethod: 'openNewWindow' },
+      'FD_STATEMENT': { route: '/reports/yearly/member-statement/fd-statement', electronMethod: 'openNewWindow' },
+      'RD_STATEMENT_NEW': { route: '/reports/yearly/member-statement/rd-statement-new', electronMethod: 'openNewWindow' },
+      'FD_STATEMENT_NEW': { route: '/reports/yearly/member-statement/fd-statement-new', electronMethod: 'openNewWindow' },
+      'NEW_SHARE_CERTIFICATE': { route: '/reports/yearly/member-statement/new-share-certificate', electronMethod: 'openNewWindow' },
+      'INTEREST_CERTIFICATE': { route: '/reports/yearly/member-statement/interest-certificate', electronMethod: 'openNewWindow' },
+      'LOAN_NIL_CERTIFICATE': { route: '/reports/yearly/member-statement/loan-nil-certificate', electronMethod: 'openNewWindow' },
+      'FIXED_DEPOSIT_CERTIFICATE': { route: '/reports/account-reports/fixed-deposit-certificate', electronMethod: 'openNewWindow' },
+      'SHARE_CERTIFICATE': { route: '/reports/account-reports/share-certificate', electronMethod: 'openNewWindow' },
+      'RECURRING_DETAILS': { route: '/reports/account-reports/recurring-details', electronMethod: 'openNewWindow' },
+      'RECOVERY_DETAILS': { route: '/reports/account-reports/recovery-details', electronMethod: 'openNewWindow' },
+      'LIEN_ACCOUNT_INFORMATION': { route: '/reports/account-reports/lien-account-information', electronMethod: 'openNewWindow' },
     };
 
     const service = serviceMap[action];

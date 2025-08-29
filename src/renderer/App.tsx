@@ -49,6 +49,70 @@ import DividendPayment from '../service/Transaction/Receipt&Payment/DividendPaym
 import FixedDepositReceipt from '../service/Transaction/FixedDeposit/FixedDepositReceipt/page/FixedDepositReceipt';
 import FDInterestVoucherPosting from '../service/Transaction/FixedDeposit/FDInterestVoucherPosting/page/FDInterestVoucherPosting';
 
+// Report Components
+import MemberLedgerReport from '../service/Reports/MemberLedgerReport/page/MemberLedgerReport';
+import GeneralLedger from '../service/Reports/GeneralLedger/page/GeneralLedger';
+import MemberDetailLedger from '../service/Reports/MemberDetailLedger/page/MemberDetailLedger';
+import JottingReport from '../service/Reports/JottingReport/page/JottingReport';
+import AccountBalance from '../service/Reports/AccountBalance/page/AccountBalance';
+import SuretyRegister from '../service/Reports/SuretyRegister/page/SuretyRegister';
+import DepositDueDateRegister from '../service/Reports/DepositDueDateRegister/page/DepositDueDateRegister';
+import AdHocReports from '../service/Reports/AdHocReports/page/AdHocReports';
+import PassBookPrinting from '../service/Reports/PassBookPrinting/page/PassBookPrinting';
+
+// Report Components - Daily
+import CashBookReceiptwiseRough from '../service/Reports/Daily/CashBookReceiptwiseRough/page/CashBookReceiptwiseRough';
+import CashBook from '../service/Reports/Daily/CashBook/page/CashBook';
+import DayBook from '../service/Reports/Daily/DayBook/page/DayBook';
+import DayBookSB from '../service/Reports/Daily/DayBookSB/page/DayBookSB';
+import ConsolidationOfDailyAccount from '../service/Reports/Daily/ConsolidationOfDailyAccount/page/ConsolidationOfDailyAccount';
+
+// Report Components - Monthly
+import CashBookMonthly from '../service/Reports/Monthly/CashBookMonthly/page/CashBookMonthly';
+import DetailLedger from '../service/Reports/Monthly/DetailLedger/page/DetailLedger';
+import BankDetailLedger from '../service/Reports/Monthly/BankDetailLedger/page/BankDetailLedger';
+import DefaulterList from '../service/Reports/Monthly/DefaulterList/page/DefaulterList';
+import NewLoanDisbursed from '../service/Reports/Monthly/NewLoanDisbursed/page/NewLoanDisbursed';
+import MemberLoanLedger from '../service/Reports/Monthly/MemberLoanLedger/page/MemberLoanLedger';
+
+// Print Vouchers
+import ReceiptPaymentVoucher from '../service/Reports/Monthly/PrintVouchers/ReceiptPaymentVoucher/page/ReceiptPaymentVoucher';
+import JournalTransferVoucher from '../service/Reports/Monthly/PrintVouchers/JournalTransferVoucher/page/JournalTransferVoucher';
+
+// Yearly Reports
+import PLBalanceSheet from '../service/Reports/Yearly/PLBalanceSheet/page/PLBalanceSheet';
+import VotersWithdrawalList from '../service/Reports/Yearly/MembersList/VotersWithdrawalList/page/VotersWithdrawalList';
+import DividendReport from '../service/Reports/Yearly/InterestList/DividendReport/page/DividendReport';
+import DividendPaid from '../service/Reports/Yearly/InterestList/DividendPaid/page/DividendPaid';
+import InterestListCDMDSHRt from '../service/Reports/Yearly/InterestList/InterestListCDMDSHRt/page/InterestListCDMDSHRt';
+import DividendWarrant from '../service/Reports/Yearly/InterestList/DividendWarrant/page/DividendWarrant';
+import DefineTrialBalance from '../service/Reports/Yearly/CustomizedTrialBalance/DefineTrialBalance/page/DefineTrialBalance';
+import OpenTrialBalance from '../service/Reports/Yearly/CustomizedTrialBalance/OpenTrialBalance/page/OpenTrialBalance';
+import DefineBalanceSheet from '../service/Reports/Yearly/CustomizedTrialBalance/DefineBalanceSheet/page/DefineBalanceSheet';
+import OpenBalanceSheet from '../service/Reports/Yearly/CustomizedTrialBalance/OpenBalanceSheet/page/OpenBalanceSheet';
+import DefinePL from '../service/Reports/Yearly/CustomizedTrialBalance/DefinePL/page/DefinePL';
+import OpenPL from '../service/Reports/Yearly/CustomizedTrialBalance/OpenPL/page/OpenPL';
+import MemberLoanDetail from '../service/Reports/Yearly/MemberLoanDetail/page/MemberLoanDetail';
+import ShareWarrantPrinting from '../service/Reports/Yearly/ShareWarrantPrinting/page/ShareWarrantPrinting';
+import AnnualMemberStatement from '../service/Reports/Yearly/AnnualMemberStatement/page/AnnualMemberStatement';
+import MemberLedgerYearly from '../service/Reports/Yearly/MemberLedger/page/MemberLedger';
+import MemberStatement from '../service/Reports/Yearly/MemberStatement/MemberStatement/page/MemberStatement';
+import SavingStatement from '../service/Reports/Yearly/MemberStatement/SavingStatement/page/SavingStatement';
+import RDStatement from '../service/Reports/Yearly/MemberStatement/RDStatement/page/RDStatement';
+import FDStatement from '../service/Reports/Yearly/MemberStatement/FDStatement/page/FDStatement';
+import RDStatementNew from '../service/Reports/Yearly/MemberStatement/RDStatementNew/page/RDStatementNew';
+import FDStatementNew from '../service/Reports/Yearly/MemberStatement/FDStatementNew/page/FDStatementNew';
+import NewShareCertificate from '../service/Reports/Yearly/MemberStatement/NewShareCertificate/page/NewShareCertificate';
+import InterestCertificate from '../service/Reports/Yearly/MemberStatement/InterestCertificate/page/InterestCertificate';
+import LoanNilCertificate from '../service/Reports/Yearly/MemberStatement/LoanNilCertificate/page/LoanNilCertificate';
+
+// Account Reports
+import FixedDepositCertificate from '../service/Reports/AccountReports/FixedDepositCertificate/page/FixedDepositCertificate';
+import ShareCertificate from '../service/Reports/AccountReports/ShareCertificate/page/ShareCertificate';
+import RecurringDetails from '../service/Reports/AccountReports/RecurringDetails/page/RecurringDetails';
+import RecoveryDetails from '../service/Reports/AccountReports/RecoveryDetails/page/RecoveryDetails';
+import LienAccountInformation from '../service/Reports/AccountReports/LienAccountInformation/page/LienAccountInformation';
+
 // New Transaction Components
 import Saving from '../service/Transaction/Saving/page/Saving';
 import JournalTransferEntry from '../service/Transaction/JournalTransferEntry/page/JournalTransferEntry';
@@ -97,6 +161,77 @@ function App() {
         <Route path="/certificate/fd-printing" element={<FixedDepositCertificatePrinting />} />
         <Route path="/certificate/share-printing" element={<ShareCertificatePrinting />} />
         <Route path="/certificate/passbook-parameter" element={<PassbookParameterSetting />} />
+        
+        {/* Print Voucher Routes */}
+        <Route path="/reports/print-vouchers/receipt-payment" element={<ReceiptPaymentVoucher />} />
+        <Route path="/reports/print-vouchers/journal-transfer" element={<JournalTransferVoucher />} />
+
+        {/* Yearly Report Routes */}
+        <Route path="/reports/yearly/pl-balance-sheet" element={<PLBalanceSheet />} />
+        <Route path="/reports/yearly/members/voters-withdrawal-list" element={<VotersWithdrawalList />} />
+        
+        {/* Interest List Reports */}
+        <Route path="/reports/yearly/interest-list/dividend-report" element={<DividendReport />} />
+        <Route path="/reports/yearly/interest-list/dividend-paid" element={<DividendPaid />} />
+        <Route path="/reports/yearly/interest-list/cd-md-shrt" element={<InterestListCDMDSHRt />} />
+        <Route path="/reports/yearly/interest-list/dividend-warrant" element={<DividendWarrant />} />
+        
+        {/* Customized Trial Balance Reports */}
+        <Route path="/reports/yearly/customized-trial-balance/define-trial-balance" element={<DefineTrialBalance />} />
+        <Route path="/reports/yearly/customized-trial-balance/open-trial-balance" element={<OpenTrialBalance />} />
+        <Route path="/reports/yearly/customized-trial-balance/define-balance-sheet" element={<DefineBalanceSheet />} />
+        <Route path="/reports/yearly/customized-trial-balance/open-balance-sheet" element={<OpenBalanceSheet />} />
+        <Route path="/reports/yearly/customized-trial-balance/define-pl" element={<DefinePL />} />
+        <Route path="/reports/yearly/customized-trial-balance/open-pl" element={<OpenPL />} />
+        
+        <Route path="/reports/yearly/member-loan-detail" element={<MemberLoanDetail />} />
+        <Route path="/reports/yearly/share-warrant-printing" element={<ShareWarrantPrinting />} />
+        <Route path="/reports/yearly/annual-member-statement" element={<AnnualMemberStatement />} />
+        <Route path="/reports/yearly/member-ledger" element={<MemberLedgerYearly />} />
+        <Route path="/reports/yearly/member-statement" element={<MemberStatement />} />
+        
+        {/* Member Statement Reports */}
+        <Route path="/reports/yearly/member-statement/saving-statement" element={<SavingStatement />} />
+        <Route path="/reports/yearly/member-statement/rd-statement" element={<RDStatement />} />
+        <Route path="/reports/yearly/member-statement/fd-statement" element={<FDStatement />} />
+        <Route path="/reports/yearly/member-statement/rd-statement-new" element={<RDStatementNew />} />
+        <Route path="/reports/yearly/member-statement/fd-statement-new" element={<FDStatementNew />} />
+        <Route path="/reports/yearly/member-statement/new-share-certificate" element={<NewShareCertificate />} />
+        <Route path="/reports/yearly/member-statement/interest-certificate" element={<InterestCertificate />} />
+        <Route path="/reports/yearly/member-statement/loan-nil-certificate" element={<LoanNilCertificate />} />
+
+        {/* Report Routes */}
+        <Route path="/reports/member-ledger" element={<MemberLedgerReport />} />
+        <Route path="/reports/general-ledger" element={<GeneralLedger />} />
+        <Route path="/reports/member-detail-ledger" element={<MemberDetailLedger />} />
+        <Route path="/reports/jotting-report" element={<JottingReport />} />
+        <Route path="/reports/account-balance" element={<AccountBalance />} />
+        <Route path="/reports/surety-register" element={<SuretyRegister />} />
+        <Route path="/reports/deposit-due-date-register" element={<DepositDueDateRegister />} />
+        <Route path="/reports/adhoc-reports" element={<AdHocReports />} />
+        
+        {/* Account Reports */}
+        <Route path="/reports/account-reports/fixed-deposit-certificate" element={<FixedDepositCertificate />} />
+        <Route path="/reports/account-reports/share-certificate" element={<ShareCertificate />} />
+        <Route path="/reports/account-reports/recurring-details" element={<RecurringDetails />} />
+        <Route path="/reports/account-reports/recovery-details" element={<RecoveryDetails />} />
+        <Route path="/reports/account-reports/lien-account-information" element={<LienAccountInformation />} />
+        <Route path="/reports/pass-book-printing" element={<PassBookPrinting />} />
+
+        {/* Daily Report Routes */}
+        <Route path="/reports/daily/cash-book-receiptwise" element={<CashBookReceiptwiseRough />} />
+        <Route path="/reports/daily/cash-book" element={<CashBook />} />
+        <Route path="/reports/daily/day-book" element={<DayBook />} />
+        <Route path="/reports/daily/day-book-sb" element={<DayBookSB />} />
+        <Route path="/reports/daily/consolidation" element={<ConsolidationOfDailyAccount />} />
+
+        {/* Monthly Report Routes */}
+        <Route path="/reports/monthly/cash-book-monthly" element={<CashBookMonthly />} />
+        <Route path="/reports/monthly/detail-ledger" element={<DetailLedger />} />
+        <Route path="/reports/monthly/bank-detail-ledger" element={<BankDetailLedger />} />
+        <Route path="/reports/monthly/defaulter-list" element={<DefaulterList />} />
+        <Route path="/reports/monthly/new-loan-disbursed" element={<NewLoanDisbursed />} />
+        <Route path="/reports/monthly/member-loan-ledger" element={<MemberLoanLedger />} />
         
         {/* Masters Routes */}
         <Route path="/masters/member" element={<MemberMaster />} />
