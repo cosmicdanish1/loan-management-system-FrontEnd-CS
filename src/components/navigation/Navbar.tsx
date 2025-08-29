@@ -306,6 +306,29 @@ const Navbar: React.FC = () => {
 
   const handleMenuItemClick = (action: string) => {
     console.log(`${action} clicked`);
+    
+    const serviceMap: Record<string, { route: string; electronMethod: string }> = {
+      'LOAN_APP': { route: '/loan-application', electronMethod: 'openLoanAppWindow' },
+      'CHANGE_LOAN_SURETY': { route: '/change-loan-surety', electronMethod: 'openNewWindow' },
+      'INTEREST_CALC_POST': { route: '/interest-calculation-posting', electronMethod: 'openNewWindow' },
+      'DAY_END': { route: '/day-end', electronMethod: 'openNewWindow' },
+      'INTEREST_CALC': { route: '/interest-calculation', electronMethod: 'openNewWindow' },
+    };
+
+    const service = serviceMap[action];
+    
+    if (service) {
+      if (window.electronAPI) {
+        // Use the appropriate electron method if it exists, otherwise fallback to openNewWindow
+        const method = window.electronAPI[service.electronMethod] || window.electronAPI.openNewWindow;
+        method(service.route);
+      } else {
+        console.warn('electronAPI not available');
+        // Fallback for development
+        window.open(service.route, '_blank');
+      }
+    }
+    
     setMenuState({ activeMenu: null, activeSubmenus: {} });
   };
 

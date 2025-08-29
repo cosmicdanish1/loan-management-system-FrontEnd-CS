@@ -3,6 +3,10 @@ const { contextBridge, ipcRenderer } = require('electron')
 // Expose protected methods that allow the renderer process to use
 // the ipcRenderer without exposing the entire object
 contextBridge.exposeInMainWorld('electronAPI', {
+  // Window management
+  openLoanAppWindow: () => ipcRenderer.send('open-loan-app-window'),
+  openNewWindow: (route: string) => ipcRenderer.send('open-new-window', route),
+  
   // Example: Send a message to the main process
   sendMessage: (message: string) => ipcRenderer.send('message', message),
   

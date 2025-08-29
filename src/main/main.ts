@@ -1,4 +1,4 @@
-import { app, BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, shell, ipcMain } from 'electron'
 import * as path from 'path'
 import * as isDev from 'electron-is-dev'
 
@@ -44,6 +44,75 @@ function createWindow(): void {
 }
 
 // This method will be called when Electron has finished initialization
+// Handle creating/removing shortcuts on Windows when installing/uninstalling
+if (require('electron-squirrel-startup')) {
+  app.quit()
+}
+
+// Handle creating/removing shortcuts on Windows when installing/uninstalling
+if (require('electron-squirrel-startup')) {
+  app.quit()
+}
+
+// IPC handler for opening loan application window
+ipcMain.on('open-loan-app-window', () => {
+  const loanAppWindow = new BrowserWindow({
+    width: 1000,
+    height: 700,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      preload: path.join(__dirname, 'preload.js')
+    },
+    show: false,
+    title: 'Loan Application',
+    parent: mainWindow,
+    modal: true
+  })
+
+  // Load the loan app content
+  if (isDev) {
+    loanAppWindow.loadURL('http://localhost:5177/loan-application')
+  } else {
+    loanAppWindow.loadFile(path.join(__dirname, '../renderer/loan-application.html'))
+  }
+
+  // Show window when ready
+  loanAppWindow.once('ready-to-show', () => {
+    loanAppWindow.show()
+  });
+});
+
+// IPC handler for opening generic new windows
+ipcMain.on('open-new-window', (event, route: string) => {
+  const newWindow = new BrowserWindow({
+    width: 1000,
+    height: 700,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      preload: path.join(__dirname, 'preload.js')
+    },
+    show: false,
+    title: 'Application',
+    parent: mainWindow,
+    modal: true
+  });
+
+  // Load the content based on the route
+  if (isDev) {
+    newWindow.loadURL(`http://localhost:5177${route}`);
+  } else {
+    // In production, you might want to handle this differently
+    newWindow.loadFile(path.join(__dirname, `../renderer${route}.html`));
+  }
+
+  // Show window when ready
+  newWindow.once('ready-to-show', () => {
+    newWindow.show();
+  });
+});
+
 app.whenReady().then(() => {
   createWindow()
 
