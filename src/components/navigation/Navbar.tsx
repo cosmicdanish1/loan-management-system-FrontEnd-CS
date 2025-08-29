@@ -454,6 +454,8 @@ const Navbar: React.FC = () => {
       // Help Routes
       'ABOUT': { route: '/help/about', electronMethod: 'openNewWindow' },
       'CONTENTS': { route: '/help/contents', electronMethod: 'openNewWindow' },
+      // Exit Routes
+      'EXIT_OPTION_1': { route: '/exit/option1', electronMethod: 'openNewWindow' },
       'FIXED_DEPOSIT_CERTIFICATE': { route: '/reports/account-reports/fixed-deposit-certificate', electronMethod: 'openNewWindow' },
       'SHARE_CERTIFICATE': { route: '/reports/account-reports/share-certificate', electronMethod: 'openNewWindow' },
       'RECURRING_DETAILS': { route: '/reports/account-reports/recurring-details', electronMethod: 'openNewWindow' },

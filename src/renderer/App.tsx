@@ -122,6 +122,9 @@ import AndajPatrakFormat from '../service/Utility/AndajPatrakFormat/page/AndajPa
 import About from '../service/Help/About/page/About';
 import Contents from '../service/Help/Contents/page/Contents';
 
+// Exit Components
+import ExitOption1 from '../service/Exit/ExitOption1/page/ExitOption1';
+
 // Account Reports
 import FixedDepositCertificate from '../service/Reports/AccountReports/FixedDepositCertificate/page/FixedDepositCertificate';
 import ShareCertificate from '../service/Reports/AccountReports/ShareCertificate/page/ShareCertificate';
@@ -248,6 +251,9 @@ function App() {
         {/* Help Routes */}
         <Route path="/help/about" element={<About />} />
         <Route path="/help/contents" element={<Contents />} />
+        
+        {/* Exit Routes */}
+        <Route path="/exit/option1" element={<ExitOption1 />} />
         <Route path="/reports/pass-book-printing" element={<PassBookPrinting />} />
 
         {/* Daily Report Routes */}
