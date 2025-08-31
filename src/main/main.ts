@@ -85,7 +85,8 @@ ipcMain.on('open-loan-app-window', () => {
 
 // IPC handler for opening generic new windows
 ipcMain.on('open-new-window', (event, route: string) => {
-  const newWindow = new BrowserWindow({
+  // Default window options
+  const defaultOptions = {
     width: 1000,
     height: 700,
     webPreferences: {
@@ -97,17 +98,26 @@ ipcMain.on('open-new-window', (event, route: string) => {
     title: 'Application',
     parent: mainWindow,
     modal: true
-  });
+  };
+
+  // Customize options based on route
+  const windowOptions = { ...defaultOptions };
+  
+  // Set specific size for Change Loan Surety
+  if (route === '/change-loan-surety') {
+    windowOptions.width = 945;  // Your desired width
+    windowOptions.height = 580;  // Your desired height
+  }
+
+  const newWindow = new BrowserWindow(windowOptions);
 
   // Load the content based on the route
   if (isDev) {
     newWindow.loadURL(`http://localhost:5177${route}`);
   } else {
-    // In production, you might want to handle this differently
     newWindow.loadFile(path.join(__dirname, `../renderer${route}.html`));
   }
-
-  // Show window when ready
+  
   newWindow.once('ready-to-show', () => {
     newWindow.show();
   });
