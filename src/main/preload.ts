@@ -7,6 +7,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   openLoanAppWindow: () => ipcRenderer.send('open-loan-app-window'),
   openNewWindow: (route: string) => ipcRenderer.send('open-new-window', route),
   
+  // Application control
+  quitApp: () => ipcRenderer.send('app-quit'),
+  forceQuitApp: () => ipcRenderer.send('app-quit-force'),
+  
   // Example: Send a message to the main process
   sendMessage: (message: string) => ipcRenderer.send('message', message),
   
@@ -21,6 +25,38 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Example: Open external link
   openExternal: (url: string) => ipcRenderer.invoke('open-external', url)
 })
+
+// For backward compatibility
+declare global {
+  interface Window {
+    electron?: {
+      ipcRenderer: {
+        send: (channel: string, ...args: any[]) => void;
+        on: (channel: string, func: (...args: any[]) => void) => void;
+        removeAllListeners: (channel: string) => void;
+      };
+    };
+  }
+}
+
+// Expose ipcRenderer for legacy code
+if (process.contextIsolated) {
+  try {
+    contextBridge.exposeInMainWorld('electron', {
+      ipcRenderer: {
+        send: (channel: string, ...args: any[]) => ipcRenderer.send(channel, ...args),
+        on: (channel: string, func: (...args: any[]) => void) => {
+          ipcRenderer.on(channel, (_event, ...args) => func(...args));
+        },
+        removeAllListeners: (channel: string) => {
+          ipcRenderer.removeAllListeners(channel);
+        }
+      }
+    });
+  } catch (error) {
+    console.error('Failed to expose electron API:', error);
+  }
+}
 
 // Remove all listeners when the window is closed
 if (typeof window !== 'undefined') {

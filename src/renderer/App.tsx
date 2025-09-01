@@ -11,7 +11,7 @@ import DepositLoanSlab from '../service/Administration/DepositLoanSlab/page/Depo
 import HeadAdditionModification from '../service/Administration/HeadAdditionModification/page/HeadAdditionModification';
 import HeadOpeningBalance from '../service/Administration/HeadOpeningBalance/page/HeadOpeningBalance';
 import BackupRestore from '../service/Administration/BackupRestore/page/BackupRestore';
-import UserManagement from '../service/Administration/Security/UserManagement/page/UserManagement';
+import UserManagement from '../service/Administration/Security/CreateModifyUsers/page/CreateModifyUsers';
 import RoleManagement from '../service/Administration/Security/RoleManagement/page/RoleManagement';
 import ChangePassword from '../service/Administration/Security/ChangePassword/page/ChangePassword';
 import LogoutUser from '../service/Administration/Security/LogoutUser/page/LogoutUser';

@@ -123,6 +123,28 @@ ipcMain.on('open-new-window', (event, route: string) => {
   });
 });
 
+// Handle graceful quit
+ipcMain.on('app-quit', () => {
+  // Close all windows gracefully
+  const windows = BrowserWindow.getAllWindows();
+  windows.forEach(win => {
+    if (!win.isDestroyed()) {
+      win.close();
+    }
+  });
+  
+  // Give some time for cleanup
+  setTimeout(() => {
+    app.quit();
+  }, 100);
+});
+
+// Handle force quit
+ipcMain.on('app-quit-force', () => {
+  // Force quit the application
+  app.exit(0);
+});
+
 app.whenReady().then(() => {
   createWindow()
 
