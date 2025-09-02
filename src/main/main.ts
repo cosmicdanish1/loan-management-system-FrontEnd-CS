@@ -1,27 +1,68 @@
-import { app, BrowserWindow, shell, ipcMain } from 'electron'
+import { app, BrowserWindow, shell, ipcMain, screen } from 'electron'
 import * as path from 'path'
 import * as isDev from 'electron-is-dev'
+
+// Store settings window reference
+let settingsWindow: BrowserWindow | null = null
 
 let mainWindow: any = null
 
 function createWindow(): void {
-  // Create the browser window
+  // Create the browser window with security-focused settings
   mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
-      preload: path.join(__dirname, 'preload.js')
+      preload: path.join(__dirname, 'preload.js'),
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+      webgl: false,
+      plugins: false,
+      experimentalFeatures: false
     },
     show: false,
-    titleBarStyle: 'default'
+    titleBarStyle: 'default',
+    autoHideMenuBar: true
   })
+
+  // Set up CSP headers
+  const csp = [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval'", // 'unsafe-eval' is required for some dev tools
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: https:",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self' http://localhost:* ws://localhost:*", // Allow localhost for development
+    "frame-src 'self'"
+  ].join('; ');
+
+  // Set CSP and other security headers
+  mainWindow.webContents.session.webRequest.onHeadersReceived(
+    (details: Electron.OnHeadersReceivedListenerDetails, 
+     callback: (response: Electron.HeadersReceivedResponse) => void) => {
+      callback({
+        responseHeaders: {
+          ...details.responseHeaders,
+          'Content-Security-Policy': [csp],
+          'X-Content-Type-Options': ['nosniff'],
+          'X-Frame-Options': ['SAMEORIGIN'],
+          'X-XSS-Protection': ['1; mode=block']
+        }
+      });
+    }
+  );
 
   // Load the app
   if (isDev) {
     mainWindow.loadURL('http://localhost:5177')
-    mainWindow.webContents.openDevTools()
+    // Open DevTools in a separate window for better security
+    mainWindow.webContents.on('did-frame-finish-load', () => {
+      mainWindow?.webContents.openDevTools({ mode: 'detach' });
+    });
   } else {
     mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'))
   }
@@ -34,6 +75,73 @@ function createWindow(): void {
   // Handle window closed
   mainWindow.on('closed', () => {
     mainWindow = null
+  })
+  
+  // IPC handler for opening settings window
+  ipcMain.on('open-settings-window', () => {
+    if (settingsWindow) {
+      settingsWindow.focus()
+      return
+    }
+
+    const { width, height } = screen.getPrimaryDisplay().workAreaSize
+    settingsWindow = new BrowserWindow({
+      width: 800,
+      height: 600,
+      x: Math.round((width - 800) / 2),
+      y: Math.round((height - 600) / 2),
+      webPreferences: {
+        nodeIntegration: false,
+        contextIsolation: true,
+        preload: path.join(__dirname, 'preload.js'),
+        webSecurity: true
+      },
+      parent: mainWindow,
+      modal: true,
+      show: false,
+      title: 'Settings',
+      resizable: true,
+      minimizable: false,
+      maximizable: false,
+      fullscreenable: false,
+      autoHideMenuBar: true
+    });
+
+    // Handle settings updates from the settings window
+    ipcMain.on('update-settings', (event, settings) => {
+      // Broadcast to all windows
+      const windows = BrowserWindow.getAllWindows();
+      windows.forEach(win => {
+        if (win.webContents && !win.isDestroyed()) {
+          win.webContents.send('settings-updated', settings);
+        }
+      });
+      
+      // Also update the main window directly
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('settings-updated', settings);
+      }
+    });
+
+    // Load the settings page
+    if (isDev) {
+      settingsWindow.loadURL('http://localhost:5177/settings')
+      settingsWindow.webContents.openDevTools()
+    } else {
+      settingsWindow.loadFile(path.join(__dirname, '../renderer/index.html'), {
+        hash: '/settings'
+      })
+    }
+
+    // Show window when ready
+    settingsWindow.once('ready-to-show', () => {
+      settingsWindow?.show()
+    })
+
+    // Handle window closed
+    settingsWindow.on('closed', () => {
+      settingsWindow = null
+    })
   })
 
   // Handle external links
@@ -157,7 +265,10 @@ app.whenReady().then(() => {
 
 // Quit when all windows are closed, except on macOS
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
+  if (process.platform !== 'darwin') {
+    app.quit()
+  }
+  settingsWindow = null
 })
 
 // Security: Prevent new window creation

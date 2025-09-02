@@ -1,5 +1,26 @@
-import { Save, X, Trash2, RefreshCw, Printer, Search, LogOut, type LucideIcon } from 'lucide-react';
+import { Save, X, Trash2, RefreshCw, Printer, Search, LogOut, Settings, type LucideIcon } from 'lucide-react';
 import React from 'react';
+
+// Function to open settings window
+const openSettingsWindow = () => {
+  if (window.electronAPI) {
+    // Use Electron's IPC in production
+    window.electronAPI.openSettingsWindow();
+  } else {
+    // Fallback for development
+    console.log('Opening settings in development mode...');
+    const width = 800;
+    const height = 600;
+    const left = (window.screen.width - width) / 2;
+    const top = (window.screen.height - height) / 4;
+    
+    window.open(
+      '/settings', 
+      'Settings', 
+      `width=${width},height=${height},top=${top},left=${left},resizable=yes`
+    );
+  }
+};
 
 interface SubNavbarProps {
   onSave?: () => void;
@@ -9,6 +30,7 @@ interface SubNavbarProps {
   onPrint?: () => void;
   onFind?: () => void;
   onExit?: () => void;
+  onSettings?: () => void;
 }
 
 interface NavItem {
@@ -24,7 +46,8 @@ const SubNavbar: React.FC<SubNavbarProps> = ({
   onRefresh, 
   onPrint, 
   onFind, 
-  onExit 
+  onExit,
+  onSettings = openSettingsWindow // Default to our openSettingsWindow function
 }) => {
   const navItems: NavItem[] = [
     { icon: Save, label: 'Save', onClick: onSave },
@@ -33,7 +56,8 @@ const SubNavbar: React.FC<SubNavbarProps> = ({
     { icon: RefreshCw, label: 'Refresh', onClick: onRefresh },
     { icon: Printer, label: 'Print', onClick: onPrint },
     { icon: Search, label: 'Find', onClick: onFind },
-    { icon: LogOut, label: 'Exit', onClick: onExit }
+    { icon: LogOut, label: 'Exit', onClick: onExit },
+    { icon: Settings, label: 'Settings', onClick: onSettings }
   ].map(item => ({
     ...item,
     onClick: item.onClick || (() => {})  

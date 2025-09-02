@@ -113,6 +113,7 @@ import Calculator from '../service/Utility/Calculator/page/Calculator';
 import Find from '../service/Utility/Find/page/Find';
 import MemberBalance from '../service/Utility/MemberBalance/page/MemberBalance';
 import EMIChart from '../service/Utility/EMIChart/page/EMIChart';
+import SettingsPage from '../components/settings/SettingsPage';
 import DatabaseBackup from '../service/Utility/DatabaseBackup/page/DatabaseBackup';
 import UpdateSavingInterest from '../service/Utility/UpdateSavingInterest/page/UpdateSavingInterest';
 import InterestReceivableReceivedStatement from '../service/Utility/InterestReceivableReceivedStatement/page/InterestReceivableReceivedStatement';
@@ -167,6 +168,7 @@ function App() {
         <Route path="/role-management" element={<RoleManagement />} />
         <Route path="/change-password" element={<ChangePassword />} />
         <Route path="/logout-user" element={<LogoutUser />} />
+        <Route path="/settings" element={<SettingsPage />} />
         {/* Financial Year Routes */}
         <Route path="/financial-year/transfer-entries" element={<TransferEntriesForClosing />} />
         <Route path="/financial-year/closing" element={<FinancialYearClosing />} />

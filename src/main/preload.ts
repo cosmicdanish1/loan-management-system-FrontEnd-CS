@@ -23,7 +23,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
   
   // Example: Open external link
-  openExternal: (url: string) => ipcRenderer.invoke('open-external', url)
+  openExternal: (url: string) => ipcRenderer.invoke('open-external', url),
+  
+  // Settings window
+  openSettingsWindow: () => ipcRenderer.send('open-settings-window'),
+  onSettingsUpdate: (callback: (settings: any) => void) => {
+    ipcRenderer.on('settings-updated', (_event: any, settings: any) => callback(settings))
+  }
 })
 
 // For backward compatibility
@@ -44,9 +50,9 @@ if (process.contextIsolated) {
   try {
     contextBridge.exposeInMainWorld('electron', {
       ipcRenderer: {
-        send: (channel: string, ...args: any[]) => ipcRenderer.send(channel, ...args),
-        on: (channel: string, func: (...args: any[]) => void) => {
-          ipcRenderer.on(channel, (_event, ...args) => func(...args));
+        send: (channel: string, ...args: unknown[]) => ipcRenderer.send(channel, ...args),
+        on: (channel: string, func: (...args: unknown[]) => void) => {
+          ipcRenderer.on(channel, (_event: Electron.IpcRendererEvent, ...args: unknown[]) => func(...args));
         },
         removeAllListeners: (channel: string) => {
           ipcRenderer.removeAllListeners(channel);
