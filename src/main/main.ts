@@ -13,14 +13,31 @@ function createWindow(): void {
     width: 1200,
     height: 800,
     webPreferences: {
+      // Security settings
       nodeIntegration: false,
       contextIsolation: true,
-      preload: path.join(__dirname, 'preload.js'),
+      sandbox: true,
       webSecurity: true,
       allowRunningInsecureContent: false,
+      
+      // Performance settings
       webgl: false,
       plugins: false,
-      experimentalFeatures: false
+      experimentalFeatures: false,
+      
+      // Required settings
+      preload: path.join(__dirname, 'preload.js'),
+      
+      // Additional security settings
+      nodeIntegrationInWorker: false,
+      nodeIntegrationInSubFrames: false,
+      
+      // Disable features that could be exploited
+      webviewTag: false,
+      navigateOnDragDrop: false,
+      
+      // Enable additional security features
+      disableBlinkFeatures: 'Auxclick'
     },
     show: false,
     titleBarStyle: 'default',
@@ -28,16 +45,28 @@ function createWindow(): void {
   })
 
   // Set up CSP headers
-  const csp = [
+  let csp = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval'", // 'unsafe-eval' is required for some dev tools
+    // Restrict script sources to only what's necessary
+    "script-src 'self' 'unsafe-inline'" + (isDev ? " 'unsafe-eval'" : "") + " https://unpkg.com",
+    // Restrict style sources
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    // Font sources
     "font-src 'self' https://fonts.gstatic.com data:",
-    "img-src 'self' data: https:",
-    "img-src 'self' data: blob:",
-    "font-src 'self' data:",
-    "connect-src 'self' http://localhost:* ws://localhost:*", // Allow localhost for development
-    "frame-src 'self'"
+    // Image sources
+    "img-src 'self' data: blob: https:",
+    // Connect sources - restrict to necessary domains
+    "connect-src 'self' http://localhost:* ws://localhost:5177 https://api.example.com",
+    // Media sources
+    "media-src 'self'",
+    // Object sources
+    "object-src 'none'",
+    // Frame sources
+    "frame-src 'self' https://www.youtube.com",
+    // Form actions
+    "form-action 'self'",
+    // Base URI
+    "base-uri 'self'"
   ].join('; ');
 
   // Set CSP and other security headers
@@ -57,15 +86,30 @@ function createWindow(): void {
   );
 
   // Load the app
-  if (isDev) {
-    mainWindow.loadURL('http://localhost:5177')
-    // Open DevTools in a separate window for better security
-    mainWindow.webContents.on('did-frame-finish-load', () => {
-      mainWindow?.webContents.openDevTools({ mode: 'detach' });
-    });
-  } else {
-    mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'))
-  }
+  const loadApp = () => {
+    if (isDev) {
+      // In development, load from the Vite dev server
+      mainWindow.loadURL('http://localhost:5177')
+        .catch((err: Error) => {
+          console.error('Failed to load dev server:', err);
+          setTimeout(loadApp, 1000); // Retry after 1 second
+        });
+      
+      // Open DevTools in a separate window for better security
+      mainWindow.webContents.on('did-frame-finish-load', () => {
+        mainWindow?.webContents.openDevTools({ mode: 'detach' });
+      });
+    } else {
+      // In production, load the built files
+      mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'))
+        .catch((err: Error) => {
+          console.error('Failed to load production build:', err);
+        });
+    }
+  };
+  
+  // Initial load
+  loadApp();
 
   // Show window when ready
   mainWindow.once('ready-to-show', () => {

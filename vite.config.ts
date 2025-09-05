@@ -1,21 +1,68 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import { resolve } from 'path'
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { resolve } from 'path';
 
 export default defineConfig({
   plugins: [react()],
   base: './',
-  // Removed css.preprocessorOptions.scss.additionalData to prevent injecting @import
+  
+  // Configure the development server
+  server: {
+    port: 5177,
+    strictPort: true,
+    headers: {
+      'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;"
+    },
+    hmr: {
+      protocol: 'ws',
+      host: 'localhost'
+    }
+  },
+  
+  // Build configuration
   build: {
     outDir: 'dist/renderer',
     emptyOutDir: true,
+    sourcemap: process.env.NODE_ENV !== 'production',
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html')
+      },
+      output: {
+        manualChunks: {
+          vendor: ['react', 'react-dom', 'react-router-dom']
+        },
+        // This will help with chunk size warnings
+        chunkFileNames: 'assets/[name]-[hash].js',
+        entryFileNames: 'assets/[name]-[hash].js',
+        assetFileNames: 'assets/[name]-[hash][extname]'
       }
+    },
+    // Increase chunk size warning limit
+    chunkSizeWarningLimit: 1000,
+    // Minify for production
+    minify: 'esbuild',
+    // Target modern browsers
+    target: 'esnext',
+    // Reduce console noise
+    reportCompressedSize: false
+  },
+  
+  // Resolve configuration
+  resolve: {
+    alias: {
+      '@': resolve(__dirname, 'src')
     }
   },
-  server: {
-    port: 5177
+  
+  // Environment variables
+  define: {
+    'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'development')
+  },
+  
+  // Optimize dependencies
+  optimizeDeps: {
+    include: ['react', 'react-dom', 'react-router-dom'],
+    exclude: ['@electron-toolkit/utils']
   }
-})
+});

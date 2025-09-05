@@ -1,36 +1,124 @@
-const { contextBridge, ipcRenderer } = require('electron')
+import { contextBridge, ipcRenderer } from 'electron';
+import type { IpcRendererEvent } from 'electron';
 
-// Expose protected methods that allow the renderer process to use
-// the ipcRenderer without exposing the entire object
+// List of valid IPC channels
+const validSendChannels = [
+  'open-loan-app-window',
+  'open-new-window',
+  'app-quit',
+  'app-quit-force',
+  'message',
+  'open-settings-window'
+];
+
+const validReceiveChannels = [
+  'message',
+  'settings-updated'
+];
+
+const validInvokeChannels = [
+  'get-app-version',
+  'open-external'
+];
+
+// Validate IPC channel names
+const isValidChannel = (channel: string, validChannels: string[]): boolean => {
+  return validChannels.includes(channel);
+};
+
+// Secure IPC bridge
+const secureIpcRenderer = {
+  send: (channel: string, ...args: unknown[]) => {
+    if (isValidChannel(channel, validSendChannels)) {
+      ipcRenderer.send(channel, ...args);
+    } else {
+      console.warn(`Blocked attempt to send on channel: ${channel}`);
+    }
+  },
+  on: (channel: string, callback: (...args: unknown[]) => void) => {
+    if (isValidChannel(channel, validReceiveChannels)) {
+      const subscription = (_event: IpcRendererEvent, ...args: unknown[]) => callback(...args);
+      ipcRenderer.on(channel, subscription);
+      return () => ipcRenderer.removeListener(channel, subscription);
+    }
+    return () => {}; // Return empty cleanup function for invalid channels
+  },
+  invoke: async (channel: string, ...args: unknown[]) => {
+    if (isValidChannel(channel, validInvokeChannels)) {
+      return await ipcRenderer.invoke(channel, ...args);
+    }
+    console.warn(`Blocked attempt to invoke on channel: ${channel}`);
+    return null;
+  },
+  removeAllListeners: (channel: string) => {
+    if (isValidChannel(channel, validReceiveChannels)) {
+      ipcRenderer.removeAllListeners(channel);
+    }
+  }
+};
+
+// Expose a minimal, secure API to the renderer process
 contextBridge.exposeInMainWorld('electronAPI', {
   // Window management
-  openLoanAppWindow: () => ipcRenderer.send('open-loan-app-window'),
-  openNewWindow: (route: string) => ipcRenderer.send('open-new-window', route),
-  
-  // Application control
-  quitApp: () => ipcRenderer.send('app-quit'),
-  forceQuitApp: () => ipcRenderer.send('app-quit-force'),
-  
-  // Example: Send a message to the main process
-  sendMessage: (message: string) => ipcRenderer.send('message', message),
-  
-  // Example: Receive a message from the main process
-  onMessage: (callback: (message: string) => void) => {
-    ipcRenderer.on('message', (_event: any, message: string) => callback(message))
+  openLoanAppWindow: () => secureIpcRenderer.send('open-loan-app-window'),
+  openNewWindow: (route: string) => {
+    if (typeof route === 'string') {
+      secureIpcRenderer.send('open-new-window', route);
+    }
   },
   
-  // Example: Get app version
-  getAppVersion: () => ipcRenderer.invoke('get-app-version'),
+  // Application control
+  quitApp: () => secureIpcRenderer.send('app-quit'),
+  forceQuitApp: () => secureIpcRenderer.send('app-quit-force'),
   
-  // Example: Open external link
-  openExternal: (url: string) => ipcRenderer.invoke('open-external', url),
+  // Messaging
+  sendMessage: (message: string) => {
+    if (typeof message === 'string') {
+      secureIpcRenderer.send('message', message);
+    }
+  },
   
-  // Settings window
-  openSettingsWindow: () => ipcRenderer.send('open-settings-window'),
-  onSettingsUpdate: (callback: (settings: any) => void) => {
-    ipcRenderer.on('settings-updated', (_event: any, settings: any) => callback(settings))
+  onMessage: (callback: (message: string) => void) => {
+    if (typeof callback === 'function') {
+      return secureIpcRenderer.on('message', (message) => {
+        if (typeof message === 'string') {
+          callback(message);
+        }
+      });
+    }
+    return () => {}; // Return empty cleanup function for invalid callbacks
+  },
+  
+  // App info
+  getAppVersion: () => secureIpcRenderer.invoke('get-app-version'),
+  
+  // External links
+  openExternal: (url: string) => {
+    try {
+      const urlObj = new URL(url);
+      if (['http:', 'https:'].includes(urlObj.protocol)) {
+        return secureIpcRenderer.invoke('open-external', url);
+      }
+    } catch (e) {
+      console.warn('Invalid URL provided to openExternal:', url);
+    }
+    return Promise.resolve(false);
+  },
+  
+  // Settings
+  openSettingsWindow: () => secureIpcRenderer.send('open-settings-window'),
+  
+  onSettingsUpdate: (callback: (settings: unknown) => void) => {
+    if (typeof callback === 'function') {
+      return secureIpcRenderer.on('settings-updated', (settings) => {
+        if (settings && typeof settings === 'object') {
+          callback(settings);
+        }
+      });
+    }
+    return () => {}; // Return empty cleanup function for invalid callbacks
   }
-})
+});
 
 // For backward compatibility
 declare global {

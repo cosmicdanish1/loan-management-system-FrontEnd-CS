@@ -1,9 +1,13 @@
 import React from 'react';
+import { useRDMaster } from '../hooks/useRDMaster';
+import RDMasterForm from '../components/RDMasterForm';
 
 const RdAccountOpening: React.FC = () => {
+  const rdMasterProps = useRDMaster();
+  
   return (
-    <div className="flex items-center justify-center h-screen">
-      <h1 className="text-4xl font-bold">RD A/c Opening</h1>
+    <div className="min-h-screen bg-gray-100 p-4">
+      <RDMasterForm {...rdMasterProps} />
     </div>
   );
 };

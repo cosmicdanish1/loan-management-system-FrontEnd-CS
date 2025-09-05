@@ -27,7 +27,6 @@ import ShareCertificatePrinting from '../service/Administration/CertificateSetti
 import PassbookParameterSetting from '../service/Administration/CertificateSettingAndPrinting/PassbookParameterSetting/page/PassbookParameterSetting';
 import MemberMaster from '../service/Masters/MemberMaster/page/MemberMaster';
 import SignatureScanning from '../service/Masters/SignatureScanning/page/SignatureScanning';
-import RdAccount from '../service/Masters/RdAccount/page/RdAccount';
 import RdAccountOpening from '../service/Masters/RdAccount/RdAccountOpening/page/RdAccountOpening';
 import PassRdAccount from '../service/Masters/RdAccount/PassRdAccount/page/PassRdAccount';
 import SavingAccountOpening from '../service/Masters/SavingAccountOpening/page/SavingAccountOpening';
@@ -289,10 +288,8 @@ function App() {
         </Route>
         
         {/* RD Account Routes */}
-        <Route path="/masters/rd-account" element={<RdAccount />}>
-          <Route path="opening" element={<RdAccountOpening />} />
-          <Route path="pass" element={<PassRdAccount />} />
-        </Route>
+        <Route path="/masters/rd-account/opening" element={<RdAccountOpening />} />
+        <Route path="/masters/rd-account/pass" element={<PassRdAccount />} />
 
         {/* Transaction Routes */}
         <Route path="/transaction/receipt-payment">
