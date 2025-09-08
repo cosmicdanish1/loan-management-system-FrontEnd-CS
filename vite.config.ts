@@ -4,6 +4,22 @@ import { resolve } from 'path';
 
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    alias: {
+      '@': resolve(__dirname, 'src'),
+    },
+  },
+  css: {
+    modules: {
+      localsConvention: 'camelCase',
+      generateScopedName: '[name]__[local]___[hash:base64:5]',
+    },
+    preprocessorOptions: {
+      less: {
+        javascriptEnabled: true,
+      },
+    },
+  },
   base: './',
   
   // Configure the development server
@@ -15,7 +31,8 @@ export default defineConfig({
     },
     hmr: {
       protocol: 'ws',
-      host: 'localhost'
+      host: 'localhost',
+      port: 5177
     }
   },
   
@@ -46,13 +63,6 @@ export default defineConfig({
     target: 'esnext',
     // Reduce console noise
     reportCompressedSize: false
-  },
-  
-  // Resolve configuration
-  resolve: {
-    alias: {
-      '@': resolve(__dirname, 'src')
-    }
   },
   
   // Environment variables

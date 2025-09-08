@@ -150,11 +150,11 @@ const navConfig: NavItem[] = [
         {
             title: '1. Daily',
             submenu: [
-                { title: '1.1 Cash Book (Receiptwise Rough)', action: 'CASH_BOOK_RECEIPTWISE_ROUGH' },
+                { title: '1.1 Cash Book (Receiptwise Rough)', action: 'CASH_BOOK_RECEIPTWISE' },
                 { title: '1.2 Cash-Book', action: 'CASH_BOOK' },
                 { title: '1.3 Day-Book', action: 'DAY_BOOK' },
                 { title: '1.4 Day-Book [SB]', action: 'DAY_BOOK_SB' },
-                { title: '1.5 Consolidation Of Daily A/c', action: 'CONSOLIDATION_OF_DAILY_AC' },
+                { title: '1.5 Consolidation Of Daily A/c', action: 'CONSOLIDATION_DAILY_AC' },
             ]
         },
         { title: '2. Member Ledger Report', action: 'MEMBER_LEDGER_REPORT' },
@@ -305,7 +305,7 @@ const Navbar: React.FC = () => {
   };
 
   const handleMenuItemClick = (action: string) => {
-    console.log(`${action} clicked`);
+    console.log(`[DEBUG] Menu item clicked: ${action}`);
     
     const serviceMap: Record<string, { route: string; electronMethod: string }> = {
       // Loan related
@@ -404,7 +404,7 @@ const Navbar: React.FC = () => {
       'CASH_BOOK': { route: '/reports/daily/cash-book', electronMethod: 'openNewWindow' },
       'DAY_BOOK': { route: '/reports/daily/day-book', electronMethod: 'openNewWindow' },
       'DAY_BOOK_SB': { route: '/reports/daily/day-book-sb', electronMethod: 'openNewWindow' },
-      'CONSOLIDATION_DAILY_ACCOUNT': { route: '/reports/daily/consolidation', electronMethod: 'openNewWindow' },
+      'CONSOLIDATION_DAILY_AC': { route: '/reports/daily/consolidation', electronMethod: 'openNewWindow' },
       
       // Monthly Reports
       'CASH_BOOK_MONTHLY': { route: '/reports/monthly/cash-book-monthly', electronMethod: 'openNewWindow' },
@@ -464,17 +464,25 @@ const Navbar: React.FC = () => {
     };
 
     const service = serviceMap[action];
-    
     if (service) {
-      if (window.electronAPI) {
-        // Use the appropriate electron method if it exists, otherwise fallback to openNewWindow
-        const method = window.electronAPI[service.electronMethod] || window.electronAPI.openNewWindow;
-        method(service.route);
+      const { route, electronMethod } = service;
+      console.log(`[DEBUG] Found service mapping for ${action}:`, { route, electronMethod });
+      
+      if (window.electronAPI && window.electronAPI[electronMethod]) {
+        console.log(`[DEBUG] Calling electronAPI.${electronMethod}('${route}')`);
+        try {
+          window.electronAPI[electronMethod](route);
+          console.log(`[DEBUG] Successfully initiated window creation for ${action}`);
+        } catch (error) {
+          console.error(`[ERROR] Error calling electronAPI.${electronMethod}:`, error);
+        }
       } else {
-        console.warn('electronAPI not available');
-        // Fallback for development
-        window.open(service.route, '_blank');
+        console.error(`[ERROR] Electron API method '${electronMethod}' not available`);
+        console.log('[DEBUG] Available electronAPI methods:', Object.keys(window.electronAPI || {}));
       }
+    } else {
+      console.error(`[ERROR] No service mapping found for action: ${action}`);
+      console.log('[DEBUG] Available actions in serviceMap:', Object.keys(serviceMap));
     }
     
     setMenuState({ activeMenu: null, activeSubmenus: {} });

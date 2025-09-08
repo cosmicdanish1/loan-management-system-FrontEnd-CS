@@ -1,330 +1,398 @@
 // src/renderer/App.tsx
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import Dashboard from '../pages/dashboard';
-import LoanApplication from '../service/Administration/loan/Loan Application/page/LoanApplication';
-import ChangeLoanSurety from '../service/Administration/loan/Change Loan Surety/pages/ChangeLoanSurety';
-import InterestCalculationPosting from '../service/Administration/loan/Interest Calculation Posting/page/InterestCalculationPosting';
-import DayEnd from '../service/Administration/DayEnd/page/DayEnd';
-import InterestCalculation from '../service/Administration/InterestCalculation/page/InterestCalculation';
-import DepositLoanSlab from '../service/Administration/DepositLoanSlab/page/DepositLoanSlab';
-import HeadAdditionModification from '../service/Administration/HeadAdditionModification/page/HeadAdditionModification';
-import HeadOpeningBalance from '../service/Administration/HeadOpeningBalance/page/HeadOpeningBalance';
-import BackupRestore from '../service/Administration/BackupRestore/page/BackupRestore';
-import UserManagement from '../service/Administration/Security/CreateModifyUsers/page/CreateModifyUsers';
-import RoleManagement from '../service/Administration/Security/RoleManagement/page/RoleManagement';
-import ChangePassword from '../service/Administration/Security/ChangePassword/page/ChangePassword';
-import LogoutUser from '../service/Administration/Security/LogoutUser/page/LogoutUser';
-import TransferEntriesForClosing from '../service/Administration/FinancialYear/TransferEntriesForClosing/page/TransferEntriesForClosing';
-import FinancialYearClosing from '../service/Administration/FinancialYear/FinancialYearClosing/page/FinancialYearClosing';
-import BalanceTransfer from '../service/Administration/FinancialYear/BalanceTransfer/page/BalanceTransfer';
-import PLYearEndProcess from '../service/Administration/FinancialYear/PLYearEndProcess/page/PLYearEndProcess';
-import ModifyBusinessRules from '../service/Administration/ModifyBusinessRules/page/ModifyBusinessRules';
-import DemandPrintOrder from '../service/Administration/DemandPrintOrder/page/DemandPrintOrder';
-import CertificateParameterSetting from '../service/Administration/CertificateSettingAndPrinting/CertificateParameterSetting/page/CertificateParameterSetting';
-import FixedDepositCertificatePrinting from '../service/Administration/CertificateSettingAndPrinting/FixedDepositCertificatePrinting/page/FixedDepositCertificatePrinting';
-import ShareCertificatePrinting from '../service/Administration/CertificateSettingAndPrinting/ShareCertificatePrinting/page/ShareCertificatePrinting';
-import PassbookParameterSetting from '../service/Administration/CertificateSettingAndPrinting/PassbookParameterSetting/page/PassbookParameterSetting';
-import MemberMaster from '../service/Masters/MemberMaster/page/MemberMaster';
-import SignatureScanning from '../service/Masters/SignatureScanning/page/SignatureScanning';
-import RdAccountOpening from '../service/Masters/RdAccount/RdAccountOpening/page/RdAccountOpening';
-import PassRdAccount from '../service/Masters/RdAccount/PassRdAccount/page/PassRdAccount';
-import SavingAccountOpening from '../service/Masters/SavingAccountOpening/page/SavingAccountOpening';
-import WingOfficeMaster from '../service/Masters/WingOfficeMaster/page/WingOfficeMaster';
-import ModifyFdAccount from '../service/Masters/ModifyFdAccount/page/ModifyFdAccount';
-import ModifyMemberBalance from '../service/Masters/ModifyMemberBalance/page/ModifyMemberBalance';
-import CastCategory from '../service/Masters/CastCategory/page/CastCategory';
-import DesignationMaster from '../service/Masters/DesignationMaster/page/DesignationMaster';
-import DataEntry from '../service/Masters/DataEntry/page/DataEntry';
-import DataEntryOption1 from '../service/Masters/DataEntry/DataEntryOption1/page/DataEntryOption1';
+import React, { lazy, Suspense } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { Spin } from 'antd';
+import { AuthProvider } from '../auth/context/AuthContext';
+import ProtectedRoute from '../auth/components/ProtectedRoute';
 
-// Transaction Components
-import PaymentVoucherCreation from '../service/Transaction/Receipt&Payment/PaymentVoucherCreation/page/PaymentVoucherCreation';
-import VoucherPayment from '../service/Transaction/Receipt&Payment/VoucherPayment/page/VoucherPayment';
-import Receipt from '../service/Transaction/Receipt&Payment/Receipt/page/Receipt';
-import DividendPayment from '../service/Transaction/Receipt&Payment/DividendPayment/page/DividendPayment';
+// Lazy load pages
+const LoginPage = lazy(() => import('../pages/LoginPage'));
+const Dashboard = lazy(() => import('../pages/dashboard'));
 
-// Fixed Deposit Components
-import FixedDepositReceipt from '../service/Transaction/FixedDeposit/FixedDepositReceipt/page/FixedDepositReceipt';
-import FDInterestVoucherPosting from '../service/Transaction/FixedDeposit/FDInterestVoucherPosting/page/FDInterestVoucherPosting';
+// Lazy load administration components
+const LoanApplication = lazy(() => import('../service/Administration/loan/Loan Application/page/LoanApplication'));
+const ChangeLoanSurety = lazy(() => import('../service/Administration/loan/Change Loan Surety/pages/ChangeLoanSurety'));
+const InterestCalculationPosting = lazy(() => import('../service/Administration/loan/Interest Calculation Posting/page/InterestCalculationPosting'));
+const DayEnd = lazy(() => import('../service/Administration/DayEnd/page/DayEnd'));
+const InterestCalculation = lazy(() => import('../service/Administration/InterestCalculation/page/InterestCalculation'));
+const DepositLoanSlab = lazy(() => import('../service/Administration/DepositLoanSlab/page/DepositLoanSlab'));
+const HeadAdditionModification = lazy(() => import('../service/Administration/HeadAdditionModification/page/HeadAdditionModification'));
+const HeadOpeningBalance = lazy(() => import('../service/Administration/HeadOpeningBalance/page/HeadOpeningBalance'));
+const BackupRestore = lazy(() => import('../service/Administration/BackupRestore/page/BackupRestore'));
 
-// Report Components
-import MemberLedgerReport from '../service/Reports/MemberLedgerReport/page/MemberLedgerReport';
-import GeneralLedger from '../service/Reports/GeneralLedger/page/GeneralLedger';
-import MemberDetailLedger from '../service/Reports/MemberDetailLedger/page/MemberDetailLedger';
-import JottingReport from '../service/Reports/JottingReport/page/JottingReport';
-import AccountBalance from '../service/Reports/AccountBalance/page/AccountBalance';
-import SuretyRegister from '../service/Reports/SuretyRegister/page/SuretyRegister';
-import DepositDueDateRegister from '../service/Reports/DepositDueDateRegister/page/DepositDueDateRegister';
-import AdHocReports from '../service/Reports/AdHocReports/page/AdHocReports';
-import PassBookPrinting from '../service/Reports/PassBookPrinting/page/PassBookPrinting';
+// Loading component
+const Loading = () => (
+  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+    <Spin size="large" />
+  </div>
+);
+// Lazy load security components
+const UserManagement = lazy(() => import('../service/Administration/Security/CreateModifyUsers/page/CreateModifyUsers'));
+const RoleManagement = lazy(() => import('../service/Administration/Security/RoleManagement/page/RoleManagement'));
+const ChangePassword = lazy(() => import('../service/Administration/Security/ChangePassword/page/ChangePassword'));
+const LogoutUser = lazy(() => import('../service/Administration/Security/LogoutUser/page/LogoutUser'));
 
-// Report Components - Daily
-import CashBookReceiptwiseRough from '../service/Reports/Daily/CashBookReceiptwiseRough/page/CashBookReceiptwiseRough';
-import CashBook from '../service/Reports/Daily/CashBook/page/CashBook';
-import DayBook from '../service/Reports/Daily/DayBook/page/DayBook';
-import DayBookSB from '../service/Reports/Daily/DayBookSB/page/DayBookSB';
-import ConsolidationOfDailyAccount from '../service/Reports/Daily/ConsolidationOfDailyAccount/page/ConsolidationOfDailyAccount';
+// Lazy load financial year components
+const TransferEntriesForClosing = lazy(() => import('../service/Administration/FinancialYear/TransferEntriesForClosing/page/TransferEntriesForClosing'));
+const FinancialYearClosing = lazy(() => import('../service/Administration/FinancialYear/FinancialYearClosing/page/FinancialYearClosing'));
+const BalanceTransfer = lazy(() => import('../service/Administration/FinancialYear/BalanceTransfer/page/BalanceTransfer'));
+const PLYearEndProcess = lazy(() => import('../service/Administration/FinancialYear/PLYearEndProcess/page/PLYearEndProcess'));
 
-// Report Components - Monthly
-import CashBookMonthly from '../service/Reports/Monthly/CashBookMonthly/page/CashBookMonthly';
-import DetailLedger from '../service/Reports/Monthly/DetailLedger/page/DetailLedger';
-import BankDetailLedger from '../service/Reports/Monthly/BankDetailLedger/page/BankDetailLedger';
-import DefaulterList from '../service/Reports/Monthly/DefaulterList/page/DefaulterList';
-import NewLoanDisbursed from '../service/Reports/Monthly/NewLoanDisbursed/page/NewLoanDisbursed';
-import MemberLoanLedger from '../service/Reports/Monthly/MemberLoanLedger/page/MemberLoanLedger';
+// Lazy load other administration components
+const ModifyBusinessRules = lazy(() => import('../service/Administration/ModifyBusinessRules/page/ModifyBusinessRules'));
+const DemandPrintOrder = lazy(() => import('../service/Administration/DemandPrintOrder/page/DemandPrintOrder'));
+// Lazy load certificate setting components
+const CertificateParameterSetting = lazy(() => import('../service/Administration/CertificateSettingAndPrinting/CertificateParameterSetting/page/CertificateParameterSetting'));
+const FixedDepositCertificatePrinting = lazy(() => import('../service/Administration/CertificateSettingAndPrinting/FixedDepositCertificatePrinting/page/FixedDepositCertificatePrinting'));
+const ShareCertificatePrinting = lazy(() => import('../service/Administration/CertificateSettingAndPrinting/ShareCertificatePrinting/page/ShareCertificatePrinting'));
+const PassbookParameterSetting = lazy(() => import('../service/Administration/CertificateSettingAndPrinting/PassbookParameterSetting/page/PassbookParameterSetting'));
 
-// Print Vouchers
-import ReceiptPaymentVoucher from '../service/Reports/Monthly/PrintVouchers/ReceiptPaymentVoucher/page/ReceiptPaymentVoucher';
-import JournalTransferVoucher from '../service/Reports/Monthly/PrintVouchers/JournalTransferVoucher/page/JournalTransferVoucher';
+// Lazy load master components
+const MemberMaster = lazy(() => import('../service/Masters/MemberMaster/page/MemberMaster'));
+const SignatureScanning = lazy(() => import('../service/Masters/SignatureScanning/page/SignatureScanning'));
+const RdAccountOpening = lazy(() => import('../service/Masters/RdAccount/RdAccountOpening/page/RdAccountOpening'));
+const PassRdAccount = lazy(() => import('../service/Masters/RdAccount/PassRdAccount/page/PassRdAccount'));
+const SavingAccountOpening = lazy(() => import('../service/Masters/SavingAccountOpening/page/SavingAccountOpening'));
+const WingOfficeMaster = lazy(() => import('../service/Masters/WingOfficeMaster/page/WingOfficeMaster'));
+// Lazy load more master components
+const ModifyFdAccount = lazy(() => import('../service/Masters/ModifyFdAccount/page/ModifyFdAccount'));
+const ModifyMemberBalance = lazy(() => import('../service/Masters/ModifyMemberBalance/page/ModifyMemberBalance'));
+const CastCategory = lazy(() => import('../service/Masters/CastCategory/page/CastCategory'));
+const DesignationMaster = lazy(() => import('../service/Masters/DesignationMaster/page/DesignationMaster'));
+const DataEntry = lazy(() => import('../service/Masters/DataEntry/page/DataEntry'));
+const DataEntryOption1 = lazy(() => import('../service/Masters/DataEntry/DataEntryOption1/page/DataEntryOption1'));
 
-// Yearly Reports
-import PLBalanceSheet from '../service/Reports/Yearly/PLBalanceSheet/page/PLBalanceSheet';
-import VotersWithdrawalList from '../service/Reports/Yearly/MembersList/VotersWithdrawalList/page/VotersWithdrawalList';
-import DividendReport from '../service/Reports/Yearly/InterestList/DividendReport/page/DividendReport';
-import DividendPaid from '../service/Reports/Yearly/InterestList/DividendPaid/page/DividendPaid';
-import InterestListCDMDSHRt from '../service/Reports/Yearly/InterestList/InterestListCDMDSHRt/page/InterestListCDMDSHRt';
-import DividendWarrant from '../service/Reports/Yearly/InterestList/DividendWarrant/page/DividendWarrant';
-import DefineTrialBalance from '../service/Reports/Yearly/CustomizedTrialBalance/DefineTrialBalance/page/DefineTrialBalance';
-import OpenTrialBalance from '../service/Reports/Yearly/CustomizedTrialBalance/OpenTrialBalance/page/OpenTrialBalance';
-import DefineBalanceSheet from '../service/Reports/Yearly/CustomizedTrialBalance/DefineBalanceSheet/page/DefineBalanceSheet';
-import OpenBalanceSheet from '../service/Reports/Yearly/CustomizedTrialBalance/OpenBalanceSheet/page/OpenBalanceSheet';
-import DefinePL from '../service/Reports/Yearly/CustomizedTrialBalance/DefinePL/page/DefinePL';
-import OpenPL from '../service/Reports/Yearly/CustomizedTrialBalance/OpenPL/page/OpenPL';
-import MemberLoanDetail from '../service/Reports/Yearly/MemberLoanDetail/page/MemberLoanDetail';
-import ShareWarrantPrinting from '../service/Reports/Yearly/ShareWarrantPrinting/page/ShareWarrantPrinting';
-import AnnualMemberStatement from '../service/Reports/Yearly/AnnualMemberStatement/page/AnnualMemberStatement';
-import MemberLedgerYearly from '../service/Reports/Yearly/MemberLedger/page/MemberLedger';
-import MemberStatement from '../service/Reports/Yearly/MemberStatement/MemberStatement/page/MemberStatement';
-import SavingStatement from '../service/Reports/Yearly/MemberStatement/SavingStatement/page/SavingStatement';
-import RDStatement from '../service/Reports/Yearly/MemberStatement/RDStatement/page/RDStatement';
-import FDStatement from '../service/Reports/Yearly/MemberStatement/FDStatement/page/FDStatement';
-import RDStatementNew from '../service/Reports/Yearly/MemberStatement/RDStatementNew/page/RDStatementNew';
-import FDStatementNew from '../service/Reports/Yearly/MemberStatement/FDStatementNew/page/FDStatementNew';
-import NewShareCertificate from '../service/Reports/Yearly/MemberStatement/NewShareCertificate/page/NewShareCertificate';
-import InterestCertificate from '../service/Reports/Yearly/MemberStatement/InterestCertificate/page/InterestCertificate';
-import LoanNilCertificate from '../service/Reports/Yearly/MemberStatement/LoanNilCertificate/page/LoanNilCertificate';
+// Lazy load transaction components
+const PaymentVoucherCreation = lazy(() => import('../service/Transaction/Receipt&Payment/PaymentVoucherCreation/page/PaymentVoucherCreation'));
+const VoucherPayment = lazy(() => import('../service/Transaction/Receipt&Payment/VoucherPayment/page/VoucherPayment'));
+// Lazy load more transaction components
+const Receipt = lazy(() => import('../service/Transaction/Receipt&Payment/Receipt/page/Receipt'));
+const DividendPayment = lazy(() => import('../service/Transaction/Receipt&Payment/DividendPayment/page/DividendPayment'));
 
-// Utility Components
-import PrematureInformationRD from '../service/Utility/PrematureInformation/RD/page/PrematureInformationRD';
-import PrematureInformationSB from '../service/Utility/PrematureInformation/SB/page/PrematureInformationSB';
-import Calculator from '../service/Utility/Calculator/page/Calculator';
-import Find from '../service/Utility/Find/page/Find';
-import MemberBalance from '../service/Utility/MemberBalance/page/MemberBalance';
-import EMIChart from '../service/Utility/EMIChart/page/EMIChart';
-import SettingsPage from '../components/settings/SettingsPage';
-import DatabaseBackup from '../service/Utility/DatabaseBackup/page/DatabaseBackup';
-import UpdateSavingInterest from '../service/Utility/UpdateSavingInterest/page/UpdateSavingInterest';
-import InterestReceivableReceivedStatement from '../service/Utility/InterestReceivableReceivedStatement/page/InterestReceivableReceivedStatement';
-import AndajPatrakFormat from '../service/Utility/AndajPatrakFormat/page/AndajPatrakFormat';
+// Lazy load fixed deposit components
+const FixedDepositReceipt = lazy(() => import('../service/Transaction/FixedDeposit/FixedDepositReceipt/page/FixedDepositReceipt'));
+const FDInterestVoucherPosting = lazy(() => import('../service/Transaction/FixedDeposit/FDInterestVoucherPosting/page/FDInterestVoucherPosting'));
 
-// Help Components
-import About from '../service/Help/About/page/About';
-import Contents from '../service/Help/Contents/page/Contents';
+// Lazy load report components
+const MemberLedgerReport = lazy(() => import('../service/Reports/MemberLedgerReport/page/page/MemberLedgerReport'));
+const GeneralLedger = lazy(() => import('../service/Reports/GeneralLedger/page/GeneralLedger'));
+// Lazy load more report components
+// MemberDetailLedger is a component within MemberLedgerReport
+const JottingReport = lazy(() => import('../service/Reports/JottingReport/page/JottingReport'));
+const AccountBalance = lazy(() => import('../service/Reports/AccountBalance/page/AccountBalance'));
+const SuretyRegister = lazy(() => import('../service/Reports/SuretyRegister/page/SuretyRegister'));
+const DepositDueDateRegister = lazy(() => import('../service/Reports/DepositDueDateRegister/page/DepositDueDateRegister'));
+const AdHocReports = lazy(() => import('../service/Reports/AdHocReports/page/AdHocReports'));
+const PassBookPrinting = lazy(() => import('../service/Reports/PassBookPrinting/page/PassBookPrinting'));
 
-  // Exit Components
-import ExitOption1 from '../service/Exit/ExitOption1/page/ExitOption1';
+// Lazy load daily report components
+const CashBookReceiptwiseRough = lazy(() => import('../service/Reports/Daily/CashBookReceiptwiseRough/page/CashBookReceiptwiseRough'));
+// Lazy load more daily report components
+const CashBook = lazy(() => import('../service/Reports/Daily/CashBook/page/CashBook'));
+const DayBook = lazy(() => import('../service/Reports/Daily/DayBook/page/DayBook'));
+const DayBookSB = lazy(() => import('../service/Reports/Daily/DayBookSB/page/DayBookSB'));
+const ConsolidationOfDailyAccount = lazy(() => import('../service/Reports/Daily/ConsolidationOfDailyAccount/page/ConsolidationOfDailyAccount'));
 
-// Account Reports
-import FixedDepositCertificate from '../service/Reports/AccountReports/FixedDepositCertificate/page/FixedDepositCertificate';
-import ShareCertificate from '../service/Reports/AccountReports/ShareCertificate/page/ShareCertificate';
-import RecurringDetails from '../service/Reports/AccountReports/RecurringDetails/page/RecurringDetails';
-import RecoveryDetails from '../service/Reports/AccountReports/RecoveryDetails/page/RecoveryDetails';
-import LienAccountInformation from '../service/Reports/AccountReports/LienAccountInformation/page/LienAccountInformation';
+// Lazy load monthly report components
+const CashBookMonthly = lazy(() => import('../service/Reports/Monthly/CashBookMonthly/page/CashBookMonthly'));
+const DetailLedger = lazy(() => import('../service/Reports/Monthly/DetailLedger/page/DetailLedger'));
+const BankDetailLedger = lazy(() => import('../service/Reports/Monthly/BankDetailLedger/page/BankDetailLedger'));
+const DefaulterList = lazy(() => import('../service/Reports/Monthly/DefaulterList/page/DefaulterList'));
+// Lazy load more monthly report components
+const NewLoanDisbursed = lazy(() => import('../service/Reports/Monthly/NewLoanDisbursed/page/NewLoanDisbursed'));
+const MemberLoanLedger = lazy(() => import('../service/Reports/Monthly/MemberLoanLedger/page/MemberLoanLedger'));
 
-// New Transaction Components
-import Saving from '../service/Transaction/Saving/page/Saving';
-import JournalTransferEntry from '../service/Transaction/JournalTransferEntry/page/JournalTransferEntry';
-import LoanPayment from '../service/Transaction/LoanPayment/page/LoanPayment';
-import CompulsoryDepositTransaction from '../service/Transaction/CompulsoryDepositTransaction/page/CompulsoryDepositTransaction';
-import MemberBalanceTransfer from '../service/Transaction/MemberBalanceTransfer/page/MemberBalanceTransfer';
-import PassTransactions from '../service/Transaction/PassTransactions/page/PassTransactions';
-import FDWithdrawalInterestPayment from '../service/Transaction/FixedDeposit/FDWithdrawalInterestPayment/page/FDWithdrawalInterestPayment';
+// Lazy load print voucher components
+const ReceiptPaymentVoucher = lazy(() => import('../service/Reports/Monthly/PrintVouchers/ReceiptPaymentVoucher/page/ReceiptPaymentVoucher'));
+const JournalTransferVoucher = lazy(() => import('../service/Reports/Monthly/PrintVouchers/JournalTransferVoucher/page/JournalTransferVoucher'));
 
-// Demand & Recovery List Components
-import ImportDemandList from '../service/Transaction/Demand&RecoveryList/ImportDemandList/page/ImportDemandList';
-import Generate from '../service/Transaction/Demand&RecoveryList/Generate/page/Generate';
-import UpdationLedgerPosting from '../service/Transaction/Demand&RecoveryList/UpdationLedgerPosting/page/UpdationLedgerPosting';
-import PrintMembersDemandList from '../service/Transaction/Demand&RecoveryList/PrintMembersDemandList/page/PrintMembersDemandList';
-import ChangeMemberOffice from '../service/Transaction/Demand&RecoveryList/ChangeMemberOffice/page/ChangeMemberOffice';
-import ModifyShortRecovery from '../service/Transaction/Demand&RecoveryList/ModifyShortRecovery/page/ModifyShortRecovery';
+// Lazy load yearly report components
+const PLBalanceSheet = lazy(() => import('../service/Reports/Yearly/PLBalanceSheet/page/PLBalanceSheet'));
+const VotersWithdrawalList = lazy(() => import('../service/Reports/Yearly/MembersList/VotersWithdrawalList/page/VotersWithdrawalList'));
+// Lazy load more yearly report components
+const DividendReport = lazy(() => import('../service/Reports/Yearly/InterestList/DividendReport/page/DividendReport'));
+const DividendPaid = lazy(() => import('../service/Reports/Yearly/InterestList/DividendPaid/page/DividendPaid'));
+const InterestListCDMDSHRt = lazy(() => import('../service/Reports/Yearly/InterestList/InterestListCDMDSHRt/page/InterestListCDMDSHRt'));
+const DividendWarrant = lazy(() => import('../service/Reports/Yearly/InterestList/DividendWarrant/page/DividendWarrant'));
 
-function App() {
+// Lazy load trial balance components
+const DefineTrialBalance = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/DefineTrialBalance/page/DefineTrialBalance'));
+const OpenTrialBalance = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/OpenTrialBalance/page/OpenTrialBalance'));
+const DefineBalanceSheet = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/DefineBalanceSheet/page/DefineBalanceSheet'));
+const OpenBalanceSheet = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/OpenBalanceSheet/page/OpenBalanceSheet'));
+const DefinePL = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/DefinePL/page/DefinePL'));
+const OpenPL = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/OpenPL/page/OpenPL'));
+// Lazy load member statement components
+const MemberLoanDetail = lazy(() => import('../service/Reports/Yearly/MemberLoanDetail/page/MemberLoanDetail'));
+const ShareWarrantPrinting = lazy(() => import('../service/Reports/Yearly/ShareWarrantPrinting/page/ShareWarrantPrinting'));
+const AnnualMemberStatement = lazy(() => import('../service/Reports/Yearly/AnnualMemberStatement/page/AnnualMemberStatement'));
+const MemberLedgerYearly = lazy(() => import('../service/Reports/Yearly/MemberLedger/page/MemberLedger'));
+const MemberStatement = lazy(() => import('../service/Reports/Yearly/MemberStatement/MemberStatement/page/MemberStatement'));
+const SavingStatement = lazy(() => import('../service/Reports/Yearly/MemberStatement/SavingStatement/page/SavingStatement'));
+const RDStatement = lazy(() => import('../service/Reports/Yearly/MemberStatement/RDStatement/page/RDStatement'));
+const FDStatement = lazy(() => import('../service/Reports/Yearly/MemberStatement/FDStatement/page/FDStatement'));
+const RDStatementNew = lazy(() => import('../service/Reports/Yearly/MemberStatement/RDStatementNew/page/RDStatementNew'));
+const FDStatementNew = lazy(() => import('../service/Reports/Yearly/MemberStatement/FDStatementNew/page/FDStatementNew'));
+// Lazy load certificate components
+const NewShareCertificate = lazy(() => import('../service/Reports/Yearly/MemberStatement/NewShareCertificate/page/NewShareCertificate'));
+const InterestCertificate = lazy(() => import('../service/Reports/Yearly/MemberStatement/InterestCertificate/page/InterestCertificate'));
+const LoanNilCertificate = lazy(() => import('../service/Reports/Yearly/MemberStatement/LoanNilCertificate/page/LoanNilCertificate'));
+
+// Lazy load utility components
+const PrematureInformationRD = lazy(() => import('../service/Utility/PrematureInformation/RD/page/PrematureInformationRD'));
+const PrematureInformationSB = lazy(() => import('../service/Utility/PrematureInformation/SB/page/PrematureInformationSB'));
+const Calculator = lazy(() => import('../service/Utility/Calculator/page/Calculator'));
+const Find = lazy(() => import('../service/Utility/Find/page/Find'));
+const MemberBalance = lazy(() => import('../service/Utility/MemberBalance/page/MemberBalance'));
+// Lazy load more utility components
+const EMIChart = lazy(() => import('../service/Utility/EMIChart/page/EMIChart'));
+const SettingsPage = lazy(() => import('../components/settings/SettingsPage'));
+const DatabaseBackup = lazy(() => import('../service/Utility/DatabaseBackup/page/DatabaseBackup'));
+const UpdateSavingInterest = lazy(() => import('../service/Utility/UpdateSavingInterest/page/UpdateSavingInterest'));
+const InterestReceivableReceivedStatement = lazy(() => import('../service/Utility/InterestReceivableReceivedStatement/page/InterestReceivableReceivedStatement'));
+const AndajPatrakFormat = lazy(() => import('../service/Utility/AndajPatrakFormat/page/AndajPatrakFormat'));
+
+// Lazy load help components
+const About = lazy(() => import('../service/Help/About/page/About'));
+const Contents = lazy(() => import('../service/Help/Contents/page/Contents'));
+
+// Lazy load exit components
+const ExitOption1 = lazy(() => import('../service/Exit/ExitOption1/page/ExitOption1'));
+
+// Lazy load account report components
+const FixedDepositCertificate = lazy(() => import('../service/Reports/AccountReports/FixedDepositCertificate/page/FixedDepositCertificate'));
+const ShareCertificate = lazy(() => import('../service/Reports/AccountReports/ShareCertificate/page/ShareCertificate'));
+const RecurringDetails = lazy(() => import('../service/Reports/AccountReports/RecurringDetails/page/RecurringDetails'));
+const RecoveryDetails = lazy(() => import('../service/Reports/AccountReports/RecoveryDetails/page/RecoveryDetails'));
+const LienAccountInformation = lazy(() => import('../service/Reports/AccountReports/LienAccountInformation/page/LienAccountInformation'));
+
+// Lazy load transaction components
+const Saving = lazy(() => import('../service/Transaction/Saving/page/Saving'));
+const JournalTransferEntry = lazy(() => import('../service/Transaction/JournalTransferEntry/page/JournalTransferEntry'));
+const LoanPayment = lazy(() => import('../service/Transaction/LoanPayment/page/LoanPayment'));
+const CompulsoryDepositTransaction = lazy(() => import('../service/Transaction/CompulsoryDepositTransaction/page/CompulsoryDepositTransaction'));
+const MemberBalanceTransfer = lazy(() => import('../service/Transaction/MemberBalanceTransfer/page/MemberBalanceTransfer'));
+const PassTransactions = lazy(() => import('../service/Transaction/PassTransactions/page/PassTransactions'));
+const FDWithdrawalInterestPayment = lazy(() => import('../service/Transaction/FixedDeposit/FDWithdrawalInterestPayment/page/FDWithdrawalInterestPayment'));
+
+// Lazy load demand & recovery list components
+const ImportDemandList = lazy(() => import('../service/Transaction/Demand&RecoveryList/ImportDemandList/page/ImportDemandList'));
+const Generate = lazy(() => import('../service/Transaction/Demand&RecoveryList/Generate/page/Generate'));
+const UpdationLedgerPosting = lazy(() => import('../service/Transaction/Demand&RecoveryList/UpdationLedgerPosting/page/UpdationLedgerPosting'));
+const PrintMembersDemandList = lazy(() => import('../service/Transaction/Demand&RecoveryList/PrintMembersDemandList/page/PrintMembersDemandList'));
+const ChangeMemberOffice = lazy(() => import('../service/Transaction/Demand&RecoveryList/ChangeMemberOffice/page/ChangeMemberOffice'));
+const ModifyShortRecovery = lazy(() => import('../service/Transaction/Demand&RecoveryList/ModifyShortRecovery/page/ModifyShortRecovery'));
+
+const App: React.FC = () => {
   return (
-    <Router>
-      <Routes>
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/loan-application" element={<LoanApplication />} />
-        <Route path="/change-loan-surety" element={<ChangeLoanSurety />} />
-        <Route path="/interest-calculation-posting" element={<InterestCalculationPosting />} />
-        <Route path="/day-end" element={<DayEnd />} />
-        <Route path="/interest-calculation" element={<InterestCalculation />} />
-        <Route path="/deposit-loan-slab" element={<DepositLoanSlab />} />
-        <Route path="/head-addition-modification" element={<HeadAdditionModification />} />
-        <Route path="/head-opening-balance" element={<HeadOpeningBalance />} />
-        <Route path="/backup-restore" element={<BackupRestore />} />
-        <Route path="/user-management" element={<UserManagement />} />
-        <Route path="/role-management" element={<RoleManagement />} />
-        <Route path="/change-password" element={<ChangePassword />} />
-        <Route path="/logout-user" element={<LogoutUser />} />
-        <Route path="/settings" element={<SettingsPage />} />
-        {/* Financial Year Routes */}
-        <Route path="/financial-year/transfer-entries" element={<TransferEntriesForClosing />} />
-        <Route path="/financial-year/closing" element={<FinancialYearClosing />} />
-        <Route path="/financial-year/balance-transfer" element={<BalanceTransfer />} />
-        <Route path="/financial-year/pl-process" element={<PLYearEndProcess />} />
-        <Route path="/modify-business-rules" element={<ModifyBusinessRules />} />
-        <Route path="/demand-print-order" element={<DemandPrintOrder />} />
-        
-        {/* Certificate Setting and Printing Routes */}
-        <Route path="/certificate/parameter-setting" element={<CertificateParameterSetting />} />
-        <Route path="/certificate/fd-printing" element={<FixedDepositCertificatePrinting />} />
-        <Route path="/certificate/share-printing" element={<ShareCertificatePrinting />} />
-        <Route path="/certificate/passbook-parameter" element={<PassbookParameterSetting />} />
-        
-        {/* Print Voucher Routes */}
-        <Route path="/reports/print-vouchers/receipt-payment" element={<ReceiptPaymentVoucher />} />
-        <Route path="/reports/print-vouchers/journal-transfer" element={<JournalTransferVoucher />} />
+    <AuthProvider>
+      <Router>
+        <Suspense fallback={<Loading />}>
+          <Routes>
+            {/* Public Routes */}
+            <Route path="/login" element={<LoginPage />} />
+            
+            {/* Protected Routes */}
+            <Route element={
+              <ProtectedRoute>
+                <div className="min-h-screen bg-gray-100">
+                  <Outlet />
+                </div>
+              </ProtectedRoute>
+            }>
+              {/* Dashboard */}
+              <Route path="/" element={<Dashboard />} />
+              
+              {/* Loan Routes */}
+              <Route path="/loan-application" element={<LoanApplication />} />
+              <Route path="/change-loan-surety" element={<ChangeLoanSurety />} />
+              <Route path="/interest-calculation-posting" element={<InterestCalculationPosting />} />
+              
+              {/* Daily Operations */}
+              <Route path="/day-end" element={<DayEnd />} />
+              <Route path="/interest-calculation" element={<InterestCalculation />} />
+              
+              {/* Master Data */}
+              <Route path="/deposit-loan-slab" element={<DepositLoanSlab />} />
+              <Route path="/head-addition-modification" element={<HeadAdditionModification />} />
+              <Route path="/head-opening-balance" element={<HeadOpeningBalance />} />
+              
+              {/* Administration */}
+              <Route path="/backup-restore" element={<BackupRestore />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              
+              {/* Security */}
+              <Route path="/user-management" element={<UserManagement />} />
+              <Route path="/role-management" element={<RoleManagement />} />
+              <Route path="/change-password" element={<ChangePassword />} />
+              <Route path="/logout-user" element={<LogoutUser />} />
+              
+              {/* Financial Year */}
+              <Route path="/financial-year/transfer-entries" element={<TransferEntriesForClosing />} />
+              <Route path="/financial-year/closing" element={<FinancialYearClosing />} />
+              <Route path="/financial-year/balance-transfer" element={<BalanceTransfer />} />
+              <Route path="/financial-year/pl-process" element={<PLYearEndProcess />} />
+              
+              {/* Business Rules */}
+              <Route path="/modify-business-rules" element={<ModifyBusinessRules />} />
+              <Route path="/demand-print-order" element={<DemandPrintOrder />} />
+              
+              {/* Certificate Management */}
+              <Route path="/certificate/parameter-setting" element={<CertificateParameterSetting />} />
+              <Route path="/certificate/fd-printing" element={<FixedDepositCertificatePrinting />} />
+              <Route path="/certificate/share-printing" element={<ShareCertificatePrinting />} />
+              <Route path="/certificate/passbook-parameter" element={<PassbookParameterSetting />} />
+              
+              {/* Reports - Print Vouchers */}
+              <Route path="/reports/print-vouchers/receipt-payment" element={<ReceiptPaymentVoucher />} />
+              <Route path="/reports/print-vouchers/journal-transfer" element={<JournalTransferVoucher />} />
 
-        {/* Yearly Report Routes */}
-        <Route path="/reports/yearly/pl-balance-sheet" element={<PLBalanceSheet />} />
-        <Route path="/reports/yearly/members/voters-withdrawal-list" element={<VotersWithdrawalList />} />
-        
-        {/* Interest List Reports */}
-        <Route path="/reports/yearly/interest-list/dividend-report" element={<DividendReport />} />
-        <Route path="/reports/yearly/interest-list/dividend-paid" element={<DividendPaid />} />
-        <Route path="/reports/yearly/interest-list/cd-md-shrt" element={<InterestListCDMDSHRt />} />
-        <Route path="/reports/yearly/interest-list/dividend-warrant" element={<DividendWarrant />} />
-        
-        {/* Customized Trial Balance Reports */}
-        <Route path="/reports/yearly/customized-trial-balance/define-trial-balance" element={<DefineTrialBalance />} />
-        <Route path="/reports/yearly/customized-trial-balance/open-trial-balance" element={<OpenTrialBalance />} />
-        <Route path="/reports/yearly/customized-trial-balance/define-balance-sheet" element={<DefineBalanceSheet />} />
-        <Route path="/reports/yearly/customized-trial-balance/open-balance-sheet" element={<OpenBalanceSheet />} />
-        <Route path="/reports/yearly/customized-trial-balance/define-pl" element={<DefinePL />} />
-        <Route path="/reports/yearly/customized-trial-balance/open-pl" element={<OpenPL />} />
-        
-        <Route path="/reports/yearly/member-loan-detail" element={<MemberLoanDetail />} />
-        <Route path="/reports/yearly/share-warrant-printing" element={<ShareWarrantPrinting />} />
-        <Route path="/reports/yearly/annual-member-statement" element={<AnnualMemberStatement />} />
-        <Route path="/reports/yearly/member-ledger" element={<MemberLedgerYearly />} />
-        <Route path="/reports/yearly/member-statement" element={<MemberStatement />} />
-        
-        {/* Member Statement Reports */}
-        <Route path="/reports/yearly/member-statement/saving-statement" element={<SavingStatement />} />
-        <Route path="/reports/yearly/member-statement/rd-statement" element={<RDStatement />} />
-        <Route path="/reports/yearly/member-statement/fd-statement" element={<FDStatement />} />
-        <Route path="/reports/yearly/member-statement/rd-statement-new" element={<RDStatementNew />} />
-        <Route path="/reports/yearly/member-statement/fd-statement-new" element={<FDStatementNew />} />
-        <Route path="/reports/yearly/member-statement/new-share-certificate" element={<NewShareCertificate />} />
-        <Route path="/reports/yearly/member-statement/interest-certificate" element={<InterestCertificate />} />
-        <Route path="/reports/yearly/member-statement/loan-nil-certificate" element={<LoanNilCertificate />} />
+              {/* Reports - Yearly */}
+              <Route path="/reports/yearly/pl-balance-sheet" element={<PLBalanceSheet />} />
+              <Route path="/reports/yearly/members/voters-withdrawal-list" element={<VotersWithdrawalList />} />
+              
+              {/* Reports - Interest List */}
+              <Route path="/reports/yearly/interest-list/dividend-report" element={<DividendReport />} />
+              <Route path="/reports/yearly/interest-list/dividend-paid" element={<DividendPaid />} />
+              <Route path="/reports/yearly/interest-list/cd-md-shrt" element={<InterestListCDMDSHRt />} />
+              <Route path="/reports/yearly/interest-list/dividend-warrant" element={<DividendWarrant />} />
+              
+              {/* Reports - Trial Balance */}
+              <Route path="/reports/yearly/customized-trial-balance/define-trial-balance" element={<DefineTrialBalance />} />
+              <Route path="/reports/yearly/customized-trial-balance/open-trial-balance" element={<OpenTrialBalance />} />
+              <Route path="/reports/yearly/customized-trial-balance/define-balance-sheet" element={<DefineBalanceSheet />} />
+              <Route path="/reports/yearly/customized-trial-balance/open-balance-sheet" element={<OpenBalanceSheet />} />
+              <Route path="/reports/yearly/customized-trial-balance/define-pl" element={<DefinePL />} />
+              <Route path="/reports/yearly/customized-trial-balance/open-pl" element={<OpenPL />} />
+              
+              {/* Reports - Member Reports */}
+              <Route path="/reports/yearly/member-loan-detail" element={<MemberLoanDetail />} />
+              <Route path="/reports/yearly/share-warrant-printing" element={<ShareWarrantPrinting />} />
+              <Route path="/reports/yearly/annual-member-statement" element={<AnnualMemberStatement />} />
+              <Route path="/reports/yearly/member-ledger" element={<MemberLedgerYearly />} />
+              
+              {/* Reports - Member Statements */}
+              <Route path="/reports/yearly/member-statement" element={<MemberStatement />} />
+              <Route path="/reports/yearly/member-statement/saving-statement" element={<SavingStatement />} />
+              <Route path="/reports/yearly/member-statement/rd-statement" element={<RDStatement />} />
+              <Route path="/reports/yearly/member-statement/fd-statement" element={<FDStatement />} />
+              <Route path="/reports/yearly/member-statement/rd-statement-new" element={<RDStatementNew />} />
+              <Route path="/reports/yearly/member-statement/fd-statement-new" element={<FDStatementNew />} />
+              <Route path="/reports/yearly/member-statement/new-share-certificate" element={<NewShareCertificate />} />
+              <Route path="/reports/yearly/member-statement/interest-certificate" element={<InterestCertificate />} />
+              <Route path="/reports/yearly/member-statement/loan-nil-certificate" element={<LoanNilCertificate />} />
 
-        {/* Report Routes */}
-        <Route path="/reports/member-ledger" element={<MemberLedgerReport />} />
-        <Route path="/reports/general-ledger" element={<GeneralLedger />} />
-        <Route path="/reports/member-detail-ledger" element={<MemberDetailLedger />} />
-        <Route path="/reports/jotting-report" element={<JottingReport />} />
-        <Route path="/reports/account-balance" element={<AccountBalance />} />
-        <Route path="/reports/surety-register" element={<SuretyRegister />} />
-        <Route path="/reports/deposit-due-date-register" element={<DepositDueDateRegister />} />
-        <Route path="/reports/adhoc-reports" element={<AdHocReports />} />
-        
-        {/* Account Reports */}
-        <Route path="/reports/account-reports/fixed-deposit-certificate" element={<FixedDepositCertificate />} />
-        <Route path="/reports/account-reports/share-certificate" element={<ShareCertificate />} />
-        <Route path="/reports/account-reports/recurring-details" element={<RecurringDetails />} />
-        <Route path="/reports/account-reports/recovery-details" element={<RecoveryDetails />} />
-        <Route path="/reports/account-reports/lien-account-information" element={<LienAccountInformation />} />
-        
-        {/* Utility Routes */}
-        <Route path="/utility/premature-information/rd" element={<PrematureInformationRD />} />
-        <Route path="/utility/premature-information/sb" element={<PrematureInformationSB />} />
-        <Route path="/utility/calculator" element={<Calculator />} />
-        <Route path="/utility/find" element={<Find />} />
-        <Route path="/utility/member-balance" element={<MemberBalance />} />
-        <Route path="/utility/emi-chart" element={<EMIChart />} />
-        <Route path="/utility/database-backup" element={<DatabaseBackup />} />
-        <Route path="/utility/update-saving-interest" element={<UpdateSavingInterest />} />
-        <Route path="/utility/interest-receivable-received-statement" element={<InterestReceivableReceivedStatement />} />
-        <Route path="/utility/andaj-patrak-format" element={<AndajPatrakFormat />} />
-        
-        {/* Help Routes */}
-        <Route path="/help/about" element={<About />} />
-        <Route path="/help/contents" element={<Contents />} />
-        
-        {/* Exit Routes */}
-        <Route path="/exit/option1" element={<ExitOption1 />} />
-        <Route path="/reports/pass-book-printing" element={<PassBookPrinting />} />
+              {/* Reports - General */}
+              <Route path="/reports/member-ledger" element={<MemberLedgerReport />} />
+              <Route path="/reports/general-ledger" element={<GeneralLedger />} />
+              <Route path="/reports/member-detail-ledger" element={<MemberLedgerReport />} />
+              <Route path="/reports/jotting-report" element={<JottingReport />} />
+              <Route path="/reports/account-balance" element={<AccountBalance />} />
+              <Route path="/reports/surety-register" element={<SuretyRegister />} />
+              <Route path="/reports/deposit-due-date-register" element={<DepositDueDateRegister />} />
+              <Route path="/reports/adhoc-reports" element={<AdHocReports />} />
+              
+              {/* Reports - Account Reports */}
+              <Route path="/reports/account-reports/fixed-deposit-certificate" element={<FixedDepositCertificate />} />
+              <Route path="/reports/account-reports/share-certificate" element={<ShareCertificate />} />
+              <Route path="/reports/account-reports/recurring-details" element={<RecurringDetails />} />
+              <Route path="/reports/account-reports/recovery-details" element={<RecoveryDetails />} />
+              <Route path="/reports/account-reports/lien-account-information" element={<LienAccountInformation />} />
+              
+              {/* Reports - Pass Book */}
+              <Route path="/reports/pass-book-printing" element={<PassBookPrinting />} />
+              
+              {/* Reports - Daily */}
+              <Route path="/reports/daily/cash-book-receiptwise" element={<CashBookReceiptwiseRough />} />
+              <Route path="/reports/daily/cash-book" element={<CashBook />} />
+              <Route path="/reports/daily/day-book" element={<DayBook />} />
+              <Route path="/reports/daily/day-book-sb" element={<DayBookSB />} />
+              <Route path="/reports/daily/consolidation" element={<ConsolidationOfDailyAccount />} />
 
-        {/* Daily Report Routes */}
-        <Route path="/reports/daily/cash-book-receiptwise" element={<CashBookReceiptwiseRough />} />
-        <Route path="/reports/daily/cash-book" element={<CashBook />} />
-        <Route path="/reports/daily/day-book" element={<DayBook />} />
-        <Route path="/reports/daily/day-book-sb" element={<DayBookSB />} />
-        <Route path="/reports/daily/consolidation" element={<ConsolidationOfDailyAccount />} />
+              {/* Reports - Monthly */}
+              <Route path="/reports/monthly/cash-book-monthly" element={<CashBookMonthly />} />
+              <Route path="/reports/monthly/detail-ledger" element={<DetailLedger />} />
+              <Route path="/reports/monthly/bank-detail-ledger" element={<BankDetailLedger />} />
+              <Route path="/reports/monthly/defaulter-list" element={<DefaulterList />} />
+              <Route path="/reports/monthly/new-loan-disbursed" element={<NewLoanDisbursed />} />
+              <Route path="/reports/monthly/member-loan-ledger" element={<MemberLoanLedger />} />
+              
+              {/* Utility Routes */}
+              <Route path="/utility/premature-information/rd" element={<PrematureInformationRD />} />
+              <Route path="/utility/premature-information/sb" element={<PrematureInformationSB />} />
+              <Route path="/utility/calculator" element={<Calculator />} />
+              <Route path="/utility/find" element={<Find />} />
+              <Route path="/utility/member-balance" element={<MemberBalance />} />
+              <Route path="/utility/emi-chart" element={<EMIChart />} />
+              <Route path="/utility/database-backup" element={<DatabaseBackup />} />
+              <Route path="/utility/update-saving-interest" element={<UpdateSavingInterest />} />
+              <Route path="/utility/interest-receivable-received-statement" element={<InterestReceivableReceivedStatement />} />
+              <Route path="/utility/andaj-patrak-format" element={<AndajPatrakFormat />} />
+              
+              {/* Help Routes */}
+              <Route path="/help/about" element={<About />} />
+              <Route path="/help/contents" element={<Contents />} />
+              
+              {/* Exit Routes */}
+              <Route path="/exit/option1" element={<ExitOption1 />} />
+              
+              {/* Masters Routes */}
+              <Route path="/masters/member" element={<MemberMaster />} />
+              <Route path="/masters/signature-scanning" element={<SignatureScanning />} />
+              <Route path="/masters/rd-account/opening" element={<RdAccountOpening />} />
+              <Route path="/masters/rd-account/pass" element={<PassRdAccount />} />
+              <Route path="/masters/saving-account-opening" element={<SavingAccountOpening />} />
+              <Route path="/masters/wing-office" element={<WingOfficeMaster />} />
+              <Route path="/masters/modify-fd-account" element={<ModifyFdAccount />} />
+              <Route path="/masters/modify-member-balance" element={<ModifyMemberBalance />} />
+              <Route path="/masters/cast-category" element={<CastCategory />} />
+              <Route path="/masters/designation" element={<DesignationMaster />} />
+              
+              {/* Data Entry */}
+              <Route path="/masters/data-entry" element={<DataEntry />}>
+                <Route path="option1" element={<DataEntryOption1 />} />
+              </Route>
+              
+              {/* Transaction - Receipt & Payment */}
+              <Route path="/transaction/receipt-payment">
+                <Route path="payment-voucher-creation" element={<PaymentVoucherCreation />} />
+                <Route path="voucher-payment" element={<VoucherPayment />} />
+                <Route path="receipt" element={<Receipt />} />
+                <Route path="dividend-payment" element={<DividendPayment />} />
+              </Route>
 
-        {/* Monthly Report Routes */}
-        <Route path="/reports/monthly/cash-book-monthly" element={<CashBookMonthly />} />
-        <Route path="/reports/monthly/detail-ledger" element={<DetailLedger />} />
-        <Route path="/reports/monthly/bank-detail-ledger" element={<BankDetailLedger />} />
-        <Route path="/reports/monthly/defaulter-list" element={<DefaulterList />} />
-        <Route path="/reports/monthly/new-loan-disbursed" element={<NewLoanDisbursed />} />
-        <Route path="/reports/monthly/member-loan-ledger" element={<MemberLoanLedger />} />
-        
-        {/* Masters Routes */}
-        <Route path="/masters/member" element={<MemberMaster />} />
-        <Route path="/masters/signature-scanning" element={<SignatureScanning />} />
-        <Route path="/masters/saving-account-opening" element={<SavingAccountOpening />} />
-        <Route path="/masters/wing-office" element={<WingOfficeMaster />} />
-        <Route path="/masters/modify-fd-account" element={<ModifyFdAccount />} />
-        <Route path="/masters/modify-member-balance" element={<ModifyMemberBalance />} />
-        <Route path="/masters/cast-category" element={<CastCategory />} />
-        <Route path="/masters/designation" element={<DesignationMaster />} />
-        
-        {/* Data Entry */}
-        <Route path="/masters/data-entry" element={<DataEntry />}>
-          <Route path="option1" element={<DataEntryOption1 />} />
-        </Route>
-        
-        {/* RD Account Routes */}
-        <Route path="/masters/rd-account/opening" element={<RdAccountOpening />} />
-        <Route path="/masters/rd-account/pass" element={<PassRdAccount />} />
+              {/* Transaction - Fixed Deposit */}
+              <Route path="/transaction/fixed-deposit">
+                <Route path="receipt" element={<FixedDepositReceipt />} />
+                <Route path="interest-voucher-posting" element={<FDInterestVoucherPosting />} />
+                <Route path="withdrawal-interest-payment" element={<FDWithdrawalInterestPayment />} />
+              </Route>
 
-        {/* Transaction Routes */}
-        <Route path="/transaction/receipt-payment">
-          <Route path="payment-voucher-creation" element={<PaymentVoucherCreation />} />
-          <Route path="voucher-payment" element={<VoucherPayment />} />
-          <Route path="receipt" element={<Receipt />} />
-          <Route path="dividend-payment" element={<DividendPayment />} />
-        </Route>
+              {/* Transaction - Other Types */}
+              <Route path="/transaction/saving" element={<Saving />} />
+              <Route path="/transaction/journal-transfer" element={<JournalTransferEntry />} />
+              <Route path="/transaction/loan-payment" element={<LoanPayment />} />
+              <Route path="/transaction/compulsory-deposit" element={<CompulsoryDepositTransaction />} />
+              <Route path="/transaction/member-balance-transfer" element={<MemberBalanceTransfer />} />
+              <Route path="/transaction/pass-transactions" element={<PassTransactions />} />
 
-        {/* Fixed Deposit Routes */}
-        <Route path="/transaction/fixed-deposit">
-          <Route path="receipt" element={<FixedDepositReceipt />} />
-          <Route path="interest-voucher-posting" element={<FDInterestVoucherPosting />} />
-          <Route path="withdrawal-interest-payment" element={<FDWithdrawalInterestPayment />} />
-        </Route>
-
-        {/* New Transaction Routes */}
-        <Route path="/transaction/saving" element={<Saving />} />
-        <Route path="/transaction/journal-transfer" element={<JournalTransferEntry />} />
-        <Route path="/transaction/loan-payment" element={<LoanPayment />} />
-        <Route path="/transaction/compulsory-deposit" element={<CompulsoryDepositTransaction />} />
-        <Route path="/transaction/member-balance-transfer" element={<MemberBalanceTransfer />} />
-        <Route path="/transaction/pass-transactions" element={<PassTransactions />} />
-
-        {/* Demand & Recovery List Routes */}
-        <Route path="/transaction/demand-recovery">
-          <Route path="import-demand-list" element={<ImportDemandList />} />
-          <Route path="generate" element={<Generate />} />
-          <Route path="updation-ledger-posting" element={<UpdationLedgerPosting />} />
-          <Route path="print-members-demand-list" element={<PrintMembersDemandList />} />
-          <Route path="change-member-office" element={<ChangeMemberOffice />} />
-          <Route path="modify-short-recovery" element={<ModifyShortRecovery />} />
-        </Route>
-      </Routes>
-    </Router>
+              {/* Transaction - Demand & Recovery */}
+              <Route path="/transaction/demand-recovery">
+                <Route path="import-demand-list" element={<ImportDemandList />} />
+                <Route path="generate" element={<Generate />} />
+                <Route path="updation-ledger-posting" element={<UpdationLedgerPosting />} />
+                <Route path="print-members-demand-list" element={<PrintMembersDemandList />} />
+                <Route path="change-member-office" element={<ChangeMemberOffice />} />
+                <Route path="modify-short-recovery" element={<ModifyShortRecovery />} />
+              </Route>
+            </Route>
+            
+            {/* Redirect any unknown routes to dashboard */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </Router>
+    </AuthProvider>
   );
 }
 

@@ -1,11 +1,27 @@
-import { app, BrowserWindow, shell, ipcMain, screen } from 'electron'
-import * as path from 'path'
-import * as isDev from 'electron-is-dev'
+import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import * as path from 'path';
+import * as isDev from 'electron-is-dev';
 
-// Store settings window reference
-let settingsWindow: BrowserWindow | null = null
+// Global references to windows
+let mainWindow: BrowserWindow | null = null;
+let settingsWindow: BrowserWindow | null = null;
 
-let mainWindow: any = null
+// Type declarations for Electron modules
+declare global {
+  namespace Electron {
+    interface Screen {
+      getPrimaryDisplay(): { workAreaSize: { width: number; height: number } };
+    }
+  }
+}
+
+// Helper function to safely access mainWindow
+function getMainWindow(): BrowserWindow {
+  if (!mainWindow) {
+    throw new Error('Main window is not initialized');
+  }
+  return mainWindow;
+}
 
 function createWindow(): void {
   // Create the browser window with security-focused settings
@@ -26,7 +42,9 @@ function createWindow(): void {
       experimentalFeatures: false,
       
       // Required settings
-      preload: path.join(__dirname, 'preload.js'),
+      preload: isDev
+        ? path.join(__dirname, 'preload.js')
+        : path.join(__dirname, 'preload.js'),
       
       // Additional security settings
       nodeIntegrationInWorker: false,
@@ -87,23 +105,23 @@ function createWindow(): void {
 
   // Load the app
   const loadApp = () => {
+    const window = getMainWindow();
     if (isDev) {
-      // In development, load from the Vite dev server
-      mainWindow.loadURL('http://localhost:5177')
-        .catch((err: Error) => {
+      // In development, load from Vite dev server
+      window.loadURL('http://localhost:5177')
+        .catch(err => {
           console.error('Failed to load dev server:', err);
-          setTimeout(loadApp, 1000); // Retry after 1 second
         });
-      
-      // Open DevTools in a separate window for better security
-      mainWindow.webContents.on('did-frame-finish-load', () => {
-        mainWindow?.webContents.openDevTools({ mode: 'detach' });
+
+      // Open the DevTools in development mode
+      window.webContents.on('did-frame-finish-load', () => {
+        window.webContents.openDevTools();
       });
     } else {
-      // In production, load the built files
-      mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'))
-        .catch((err: Error) => {
-          console.error('Failed to load production build:', err);
+      // In production, load from file
+      window.loadFile(path.join(__dirname, '../renderer/index.html'))
+        .catch(err => {
+          console.error('Failed to load index.html:', err);
         });
     }
   };
@@ -124,35 +142,33 @@ function createWindow(): void {
   // IPC handler for opening settings window
   ipcMain.on('open-settings-window', () => {
     if (settingsWindow) {
-      settingsWindow.focus()
-      return
+      settingsWindow.focus();
+      return;
     }
 
-    const { width, height } = screen.getPrimaryDisplay().workAreaSize
-    settingsWindow = new BrowserWindow({
+    const settingsWindowOptions: Electron.BrowserWindowConstructorOptions = {
       width: 800,
       height: 600,
-      x: Math.round((width - 800) / 2),
-      y: Math.round((height - 600) / 2),
       webPreferences: {
         nodeIntegration: false,
         contextIsolation: true,
         preload: path.join(__dirname, 'preload.js'),
         webSecurity: true
       },
-      parent: mainWindow,
-      modal: true,
       show: false,
       title: 'Settings',
-      resizable: true,
-      minimizable: false,
-      maximizable: false,
-      fullscreenable: false,
-      autoHideMenuBar: true
-    });
+      modal: true
+    };
+    
+    // Only add parent if mainWindow exists and is not destroyed
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      settingsWindowOptions.parent = mainWindow;
+    }
+    
+    settingsWindow = new BrowserWindow(settingsWindowOptions);
 
     // Handle settings updates from the settings window
-    ipcMain.on('update-settings', (event, settings) => {
+    ipcMain.on('update-settings', (_event, settings) => {
       // Broadcast to all windows
       const windows = BrowserWindow.getAllWindows();
       windows.forEach(win => {
@@ -169,24 +185,24 @@ function createWindow(): void {
 
     // Load the settings page
     if (isDev) {
-      settingsWindow.loadURL('http://localhost:5177/settings')
-      settingsWindow.webContents.openDevTools()
+      settingsWindow.loadURL('http://localhost:5177/settings');
+      settingsWindow.webContents.openDevTools();
     } else {
       settingsWindow.loadFile(path.join(__dirname, '../renderer/index.html'), {
         hash: '/settings'
-      })
+      });
     }
 
     // Show window when ready
     settingsWindow.once('ready-to-show', () => {
-      settingsWindow?.show()
-    })
+      settingsWindow?.show();
+    });
 
     // Handle window closed
     settingsWindow.on('closed', () => {
-      settingsWindow = null
-    })
-  })
+      settingsWindow = null;
+    });
+  });
 
   // Handle external links
   mainWindow.webContents.setWindowOpenHandler(({ url }: { url: string }) => {
@@ -195,83 +211,232 @@ function createWindow(): void {
   })
 }
 
-// This method will be called when Electron has finished initialization
 // Handle creating/removing shortcuts on Windows when installing/uninstalling
 if (require('electron-squirrel-startup')) {
   app.quit()
 }
 
-// Handle creating/removing shortcuts on Windows when installing/uninstalling
-if (require('electron-squirrel-startup')) {
-  app.quit()
-}
+// IPC Handlers for application control
+ipcMain.on('app-quit', (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (win) {
+    win.close();
+  }
+  app.quit();
+});
 
-// IPC handler for opening loan application window
-ipcMain.on('open-loan-app-window', () => {
-  const loanAppWindow = new BrowserWindow({
-    width: 1000,
-    height: 700,
+ipcMain.on('app-quit-force', () => {
+  app.exit(0);
+});
+
+// IPC Handlers for window management
+ipcMain.handle('open-loan-app-window', () => {
+  const win = new BrowserWindow({
+    width: 800,
+    height: 600,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
       preload: path.join(__dirname, 'preload.js')
-    },
-    show: false,
-    title: 'Loan Application',
-    parent: mainWindow,
-    modal: true
-  })
-
-  // Load the loan app content
+    }
+  });
+  
   if (isDev) {
-    loanAppWindow.loadURL('http://localhost:5177/loan-application')
+    win.loadURL('http://localhost:3000/loan-application');
+    win.webContents.openDevTools();
   } else {
-    loanAppWindow.loadFile(path.join(__dirname, '../renderer/loan-application.html'))
+    win.loadFile(path.join(__dirname, '../renderer/index.html'), {
+      hash: '/loan-application'
+    });
+  }
+  
+  return win.id;
+});
+
+// Remove this duplicate handler as it's using the wrong port (3000)
+// The main implementation is in the ipcMain.on('open-new-window', ...) handler below
+
+
+// Handle new window requests from renderer
+ipcMain.on('open-new-window', (event, route: string) => {
+  console.log('[DEBUG] open-new-window handler called with route:', route);
+  try {
+    if (typeof route !== 'string') {
+      console.error('Invalid route provided to open-new-window');
+      return;
+    }
+
+    const windowOptions: Electron.BrowserWindowConstructorOptions = {
+      width: 1000,
+      height: 800,
+      show: false,
+      webPreferences: {
+        nodeIntegration: false,
+        contextIsolation: true,
+        sandbox: true,
+        preload: path.join(__dirname, 'preload.js')
+      }
+    };
+
+    // Only set parent if mainWindow exists and is not destroyed
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      windowOptions.parent = mainWindow;
+    }
+
+    const newWindow = new BrowserWindow(windowOptions);
+
+    console.log('[DEBUG] Creating new browser window for route:', route);
+
+    // Handle external links
+    newWindow.webContents.setWindowOpenHandler(({ url }) => {
+      if (!url.startsWith('http://localhost') && !url.startsWith('app://')) {
+        shell.openExternal(url);
+        return { action: 'deny' };
+      }
+      return { action: 'allow' };
+    });
+
+    // Ensure route starts with a slash and remove any duplicate slashes
+    const normalizedRoute = `/${route.replace(/^\/+/, '')}`;
+    console.log(`[DEBUG] Normalized route: '${normalizedRoute}'`);
+    
+    // Construct the URL based on the environment
+    let url: string;
+    if (isDev) {
+      url = new URL(normalizedRoute, 'http://localhost:5177').toString();
+    } else {
+      const filePath = path.join(__dirname, '../renderer/index.html');
+      url = `file://${filePath}#${normalizedRoute}`;
+    }
+    
+    console.log(`[DEBUG] Constructed URL: '${url}'`);
+    
+    console.log('[DEBUG] Loading URL in new window:', url);
+    newWindow.loadURL(url);
+    
+    // Log when the window is ready to show
+    newWindow.on('ready-to-show', () => {
+      console.log('[DEBUG] Window ready to show for route:', route);
+    });
+    
+    // Log any window errors
+    newWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription) => {
+      console.error(`[ERROR] Failed to load window for route ${route}:`, {
+        errorCode,
+        errorDescription,
+        url
+      });
+    });
+
+    newWindow.once('ready-to-show', () => {
+      newWindow.show();
+    });
+
+    newWindow.on('closed', () => {
+      // Clean up references if needed
+    });
+  } catch (error) {
+    console.error('Error creating new window:', error);
+  }
+});
+
+// Handle loan app window requests
+ipcMain.on('open-loan-app-window', () => {
+  const windowOptions: Electron.BrowserWindowConstructorOptions = {
+    width: 1000,
+    height: 800,
+    show: false,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+      preload: path.join(__dirname, 'preload.js')
+    }
+  };
+
+  // Only set parent if mainWindow exists and is not destroyed
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    windowOptions.parent = mainWindow;
   }
 
-  // Show window when ready
+  const loanAppWindow = new BrowserWindow(windowOptions);
+
+  // Handle external links
+  loanAppWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (!url.startsWith('http://localhost') && !url.startsWith('app://')) {
+      shell.openExternal(url);
+      return { action: 'deny' };
+    }
+    return { action: 'allow' };
+  });
+
+  const url = isDev 
+    ? 'http://localhost:5177/loan-application'
+    : `file://${path.join(__dirname, '../renderer/index.html')}#/loan-application`;
+
+  loanAppWindow.loadURL(url);
+
+  if (isDev) {
+    loanAppWindow.webContents.openDevTools();
+  }
+
   loanAppWindow.once('ready-to-show', () => {
-    loanAppWindow.show()
+    loanAppWindow.show();
   });
 });
 
-// IPC handler for opening generic new windows
-ipcMain.on('open-new-window', (event, route: string) => {
-  // Default window options
-  const defaultOptions = {
-    width: 1000,
-    height: 700,
+ipcMain.on('open-settings-window', () => {
+  // If settings window already exists, focus it
+  if (settingsWindow && !settingsWindow.isDestroyed()) {
+    settingsWindow.focus();
+    return;
+  }
+
+  const windowOptions: Electron.BrowserWindowConstructorOptions = {
+    width: 800,
+    height: 600,
+    show: false,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
+      sandbox: true,
       preload: path.join(__dirname, 'preload.js')
     },
-    show: false,
-    title: 'Application',
-    parent: mainWindow,
     modal: true
   };
 
-  // Customize options based on route
-  const windowOptions = { ...defaultOptions };
-  
-  // Set specific size for Change Loan Surety
-  if (route === '/change-loan-surety') {
-    windowOptions.width = 945;  // Your desired width
-    windowOptions.height = 580;  // Your desired height
+  // Only set parent if mainWindow exists and is not destroyed
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    windowOptions.parent = mainWindow;
   }
 
-  const newWindow = new BrowserWindow(windowOptions);
+  settingsWindow = new BrowserWindow(windowOptions);
 
-  // Load the content based on the route
+  // Handle external links
+  settingsWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (!url.startsWith('http://localhost') && !url.startsWith('app://')) {
+      shell.openExternal(url);
+      return { action: 'deny' };
+    }
+    return { action: 'allow' };
+  });
+
+  const url = isDev 
+    ? 'http://localhost:5177/settings'
+    : `file://${path.join(__dirname, '../renderer/index.html')}#/settings`;
+
+  settingsWindow.loadURL(url);
+
   if (isDev) {
-    newWindow.loadURL(`http://localhost:5177${route}`);
-  } else {
-    newWindow.loadFile(path.join(__dirname, `../renderer${route}.html`));
+    settingsWindow.webContents.openDevTools();
   }
-  
-  newWindow.once('ready-to-show', () => {
-    newWindow.show();
+
+  settingsWindow.once('ready-to-show', () => {
+    settingsWindow?.show();
+  });
+
+  settingsWindow.on('closed', () => {
+    settingsWindow = null;
   });
 });
 
@@ -316,7 +481,7 @@ app.on('window-all-closed', () => {
 })
 
 // Security: Prevent new window creation
-app.on('web-contents-created', (event: any, contents: any) => {
+app.on('web-contents-created', (_event, contents) => {
   contents.on('new-window', (event: any, navigationUrl: string) => {
     event.preventDefault()
     shell.openExternal(navigationUrl)

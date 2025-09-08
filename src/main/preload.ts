@@ -8,7 +8,9 @@ const validSendChannels = [
   'app-quit',
   'app-quit-force',
   'message',
-  'open-settings-window'
+  'open-settings-window',
+  'app-quit',
+  'app-quit-force'
 ];
 
 const validReceiveChannels = [
