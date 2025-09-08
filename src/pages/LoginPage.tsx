@@ -1,14 +1,14 @@
 import React from 'react';
-import { AuthProvider } from '../auth/context/AuthContext';
-import LoginForm from '../auth/components/LoginForm';
+import { LoginForm } from '../auth/components';
 
 const LoginPage: React.FC = () => {
+  console.log('[LoginPage] Rendering LoginPage');
   return (
-    <AuthProvider>
-      <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+      <div className="w-full max-w-md">
         <LoginForm />
       </div>
-    </AuthProvider>
+    </div>
   );
 };
 

@@ -3,7 +3,7 @@ import React, { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { Spin } from 'antd';
 import { AuthProvider } from '../auth/context/AuthContext';
-import ProtectedRoute from '../auth/components/ProtectedRoute';
+import { ProtectedRoute } from '../auth/components';
 
 // Lazy load pages
 const LoginPage = lazy(() => import('../pages/LoginPage'));
@@ -192,7 +192,7 @@ const App: React.FC = () => {
             {/* Public Routes */}
             <Route path="/login" element={<LoginPage />} />
             
-            {/* Protected Routes */}
+            {/* Protected Routes - All routes under this will require authentication */}
             <Route element={
               <ProtectedRoute>
                 <div className="min-h-screen bg-gray-100">
@@ -201,7 +201,11 @@ const App: React.FC = () => {
               </ProtectedRoute>
             }>
               {/* Dashboard */}
-              <Route path="/" element={<Dashboard />} />
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              
+              {/* Catch all other routes and redirect to login */}
+              <Route path="*" element={<Navigate to="/login" replace />} />
               
               {/* Loan Routes */}
               <Route path="/loan-application" element={<LoanApplication />} />
@@ -385,15 +389,15 @@ const App: React.FC = () => {
                 <Route path="change-member-office" element={<ChangeMemberOffice />} />
                 <Route path="modify-short-recovery" element={<ModifyShortRecovery />} />
               </Route>
+              
+              {/* Redirect any unknown routes to dashboard */}
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
-            
-            {/* Redirect any unknown routes to dashboard */}
-            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
       </Router>
     </AuthProvider>
   );
-}
+};
 
 export default App;

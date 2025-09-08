@@ -1,65 +1,76 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Form, Input, Card, Typography, Alert, Spin } from 'antd';
-import { LockOutlined, UserOutlined } from '@ant-design/icons';
+import { Button, Form, Input, Typography, Alert, Card, Row, Col } from 'antd';
+import { LockOutlined, UserOutlined, CloseOutlined, UndoOutlined } from '@ant-design/icons';
 import { useAuth } from '../context/AuthContext';
 
 const { Title } = Typography;
 
 const LoginForm: React.FC = () => {
+  console.log('[LoginForm] Rendering LoginForm component');
   const [form] = Form.useForm();
   const navigate = useNavigate();
   const { login, isAuthenticated, isLoading, error, clearError } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  console.log('[LoginForm] Auth state:', { isAuthenticated, isLoading, error });
 
+  // Clear error after 5 seconds
   useEffect(() => {
     if (error) {
-      const timer = setTimeout(() => {
-        clearError();
-      }, 5000);
+      const timer = setTimeout(() => clearError(), 5000);
       return () => clearTimeout(timer);
     }
   }, [error, clearError]);
 
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (isAuthenticated && !isLoading) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [isAuthenticated, isLoading, navigate]);
+
   const onFinish = async (values: { username: string; password: string }) => {
+    console.log('[LoginForm] Form submitted with values:', { username: values.username });
     try {
       setIsSubmitting(true);
+      console.log('[LoginForm] Calling login function...');
       await login(values);
-      navigate('/');
+      console.log('[LoginForm] Login successful, should be redirected soon');
     } catch (err) {
-      // Error is handled by the auth context
+      console.error('[LoginForm] Login failed:', err);
     } finally {
+      console.log('[LoginForm] Setting isSubmitting to false');
       setIsSubmitting(false);
     }
   };
 
   const handleClear = () => {
     form.resetFields();
+    clearError();
   };
 
   const handleCancel = () => {
-    // In a desktop app, you might want to close the window or show a confirmation
+    // Close the window in Electron environment, or navigate away in browser
     if (window.electron) {
-      window.electron.ipcRenderer.send('app-quit');
+      window.electron.ipcRenderer.send('close-window');
     } else {
       window.close();
     }
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-100">
-      <Card className="w-full max-w-md shadow-lg">
-        <div className="text-center mb-6">
-          <Title level={3}>Login to Your Account</Title>
-        </div>
-
+    <div style={{ maxWidth: '400px', margin: '0 auto', padding: '20px' }}>
+      <Card hoverable>
+        <Title level={2} style={{ textAlign: 'center', marginBottom: '24px' }}>Login</Title>
+        
         {error && (
           <Alert
             message="Login Failed"
             description={error}
             type="error"
             showIcon
-            className="mb-4"
+            style={{ marginBottom: '24px' }}
             closable
             onClose={clearError}
           />
@@ -70,65 +81,80 @@ const LoginForm: React.FC = () => {
           name="login"
           onFinish={onFinish}
           layout="vertical"
-          className="w-full"
+          autoComplete="off"
         >
           <Form.Item
             name="username"
-            rules={[
-              { required: true, message: 'Please input your username!' },
-              { min: 3, message: 'Username must be at least 3 characters' },
-            ]}
+            label="Username"
+            rules={[{ 
+              required: true, 
+              message: 'Please input your username!' 
+            }]}
           >
             <Input
-              prefix={<UserOutlined className="text-gray-400" />}
-              placeholder="Username"
+              prefix={<UserOutlined style={{ color: 'rgba(0,0,0,.25)' }} />}
+              placeholder="Enter your username"
               size="large"
-              disabled={isLoading || isSubmitting}
+              disabled={isSubmitting}
             />
           </Form.Item>
 
           <Form.Item
             name="password"
-            rules={[
-              { required: true, message: 'Please input your password!' },
-              { min: 6, message: 'Password must be at least 6 characters' },
-            ]}
+            label="Password"
+            rules={[{ 
+              required: true, 
+              message: 'Please input your password!' 
+            }]}
           >
             <Input.Password
-              prefix={<LockOutlined className="text-gray-400" />}
-              type="password"
-              placeholder="Password"
+              prefix={<LockOutlined style={{ color: 'rgba(0,0,0,.25)' }} />}
+              placeholder="Enter your password"
               size="large"
-              disabled={isLoading || isSubmitting}
+              disabled={isSubmitting}
             />
           </Form.Item>
 
-          <div className="flex justify-between mt-6">
-            <Button
-              type="default"
-              onClick={handleCancel}
-              disabled={isLoading || isSubmitting}
-              className="w-1/3"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="default"
-              onClick={handleClear}
-              disabled={isLoading || isSubmitting}
-              className="w-1/3"
-            >
-              Clear
-            </Button>
+          <Form.Item style={{ marginBottom: '16px' }}>
             <Button
               type="primary"
               htmlType="submit"
-              loading={isLoading || isSubmitting}
-              className="w-1/3"
+              loading={isSubmitting || isLoading}
+              block
+              size="large"
+              style={{ marginBottom: '12px' }}
             >
-              {isLoading || isSubmitting ? 'Logging in...' : 'Login'}
+              Sign In
             </Button>
-          </div>
+            
+            <Row gutter={16}>
+              <Col span={12}>
+                <Button
+                  htmlType="button"
+                  onClick={handleClear}
+                  block
+                  size="large"
+                  icon={<UndoOutlined />}
+                  disabled={isSubmitting}
+                >
+                  Clear
+                </Button>
+              </Col>
+              <Col span={12}>
+                <Button
+                  htmlType="button"
+                  onClick={handleCancel}
+                  block
+                  size="large"
+                  danger
+                  icon={<CloseOutlined />}
+                  disabled={isSubmitting}
+                >
+                  Cancel
+                </Button>
+              </Col>
+            </Row>
+          </Form.Item>
         </Form>
       </Card>
     </div>
