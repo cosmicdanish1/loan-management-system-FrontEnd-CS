@@ -1,0 +1,1349 @@
+<html><head><meta charset="utf-8"/><title>Test Report</title><style type="text/css">:root {
+  --text-primary: #111;
+  --text-secondary: #4f4f4f;
+  --success: #006633;
+  --success-bright: #80ffbf;
+  --danger: #cc071e;
+  --danger-bright: #fbdfe0;
+  --warning: #995c00;
+  --warning-bright: #ffeea8;
+  --panel: #eee;
+  --border: #949494;
+  --disabled: #6b6b6b;
+}
+
+html,
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-primary);
+}
+body {
+  padding: 2rem 1rem;
+}
+.jesthtml-content {
+  margin: 0 auto;
+  max-width: 70rem;
+}
+header {
+  display: flex;
+  align-items: center;
+}
+#title {
+  margin: 0;
+  flex-grow: 1;
+}
+#logo {
+  height: 4rem;
+}
+#timestamp {
+  color: var(--text-secondary);
+  margin-top: 0.5rem;
+}
+
+#metadata-container {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  margin-bottom: 2rem;
+}
+
+.additional-information-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: var(--text-secondary);
+}
+
+/** SUMMARY */
+#summary {
+  color: var(--text-primary);
+  display: flex;
+  font-family: monospace;
+  font-size: 1rem;
+}
+#summary > div {
+  margin-right: 0.5rem;
+  background: var(--panel);
+  padding: 1rem;
+  min-width: 15rem;
+}
+#summary > div:last-child {
+  margin-right: 0;
+}
+@media only screen and (max-width: 720px) {
+  #summary {
+    flex-direction: column;
+  }
+  #summary > div {
+    margin-right: 0;
+    margin-top: 1rem;
+  }
+  #summary > div:first-child {
+    margin-top: 0;
+  }
+}
+
+.summary-total {
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+.summary-passed {
+  color: var(--success);
+  border-left: 0.4rem solid var(--success);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-failed,
+.summary-obsolete-snapshots {
+  color: var(--danger);
+  border-left: 0.4rem solid var(--danger);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-pending {
+  color: var(--warning);
+  border-left: 0.4rem solid var(--warning);
+  padding-left: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.summary-empty {
+  color: var(--disabled);
+  border-left: 0.4rem solid var(--disabled);
+  margin-bottom: 0.15rem;
+}
+
+.test-result {
+  padding: 1rem;
+  margin-bottom: 0.25rem;
+}
+.test-result:last-child {
+  border: 0;
+}
+.test-result.passed {
+  background-color: var(--success-bright);
+  color: var(--success);
+}
+.test-result.failed {
+  background-color: var(--danger-bright);
+  color: var(--danger);
+}
+.test-result.pending {
+  background-color: var(--warning-bright);
+  color: var(--warning);
+}
+
+.test-info {
+  display: flex;
+  justify-content: space-between;
+}
+.test-suitename {
+  width: 20%;
+  text-align: left;
+  font-weight: bold;
+  word-break: break-word;
+}
+.test-title {
+  width: 40%;
+  text-align: left;
+  font-style: italic;
+}
+.test-status {
+  width: 20%;
+  text-align: right;
+}
+.test-duration {
+  width: 10%;
+  text-align: right;
+  font-size: 0.85rem;
+}
+
+.failureMessages {
+  padding: 0 1rem;
+  margin-top: 1rem;
+  border-top: 1px dashed var(--danger);
+}
+.failureMessages.suiteFailure {
+  border-top: none;
+}
+.failureMsg {
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+
+.suite-container {
+  margin-bottom: 1rem;
+}
+.suite-info {
+  padding: 1rem;
+  background-color: var(--panel);
+  color: var(--text-secondary);
+  border: 0.15rem solid;
+  border-color: var(--panel);
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+.suite-info:hover {
+  border-color: var(--border);
+  cursor: pointer;
+}
+.suite-info .suite-path {
+  word-break: break-all;
+  flex-grow: 1;
+  font-family: monospace;
+  font-size: 1rem;
+}
+.suite-info .suite-time {
+  margin-left: 1rem;
+  padding: 0.2rem 0.3rem;
+  font-size: 0.85rem;
+}
+.suite-info .suite-time.warn {
+  background-color: var(--danger);
+  color: #fff;
+}
+.suite-info:before {
+  content: "\2303";
+  display: inline-block;
+  margin-right: 1rem;
+  transform: rotate(180deg) translateY(0.15rem);
+}
+.suite-container[open] .suite-info:before {
+  transform: rotate(0deg) translateY(0.15rem);
+}
+
+/* CONSOLE LOGS */
+.suite-consolelog {
+  margin-bottom: 0.25rem;
+  padding: 1rem;
+  background-color: var(--panel);
+}
+.suite-consolelog-header {
+  font-weight: bold;
+}
+.suite-consolelog-item {
+  padding: 0.5rem;
+}
+.suite-consolelog-item pre {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+.suite-consolelog-item-origin {
+  color: var(--text-secondary);
+  font-weight: bold;
+}
+.suite-consolelog-item-message {
+  color: var(--text-primary);
+  font-size: 1rem;
+  padding: 0 0.5rem;
+}
+
+/* OBSOLETE SNAPSHOTS */
+.suite-obsolete-snapshots {
+  margin-bottom: 0.25rem;
+  padding: 1rem;
+  background-color: var(--danger-bright);
+  color: var(--danger);
+}
+.suite-obsolete-snapshots-header {
+  font-weight: bold;
+}
+.suite-obsolete-snapshots-item {
+  padding: 0.5rem;
+}
+.suite-obsolete-snapshots-item pre {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+  white-space: -moz-pre-wrap;
+  white-space: -pre-wrap;
+  white-space: -o-pre-wrap;
+  word-wrap: break-word;
+}
+.suite-obsolete-snapshots-item-message {
+  color: var(--text-primary);
+  font-size: 1rem;
+  padding: 0 0.5rem;
+}
+</style></head><body><main class="jesthtml-content"><header><h1 id="title">Test Report</h1></header><section id="metadata-container"><div id="timestamp">Started: 2025-09-09 15:01:49</div><div id="summary"><div id="suite-summary"><div class="summary-total">Suites (2)</div><div class="summary-passed  summary-empty">0 passed</div><div class="summary-failed ">2 failed</div><div class="summary-pending  summary-empty">0 pending</div></div><div id="test-summary"><div class="summary-total">Tests (7)</div><div class="summary-passed  summary-empty">0 passed</div><div class="summary-failed ">7 failed</div><div class="summary-pending  summary-empty">0 pending</div></div></div></section><details id="suite-1" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">F:\becan\main project\electron-react-ts\src\tests\unit\components\CertificateParameterSetting.test.tsx</div><div class="suite-time">0s</div></summary><div class="suite-tests"/></details><details id="suite-2" class="suite-container" open=""><summary class="suite-info"><div class="suite-path">F:\becan\main project\electron-react-ts\src\service\Administration\CertificateSettingAndPrinting\CertificateParameterSetting\page\__tests__\CertificateParameterSetting.test.tsx</div><div class="suite-time warn">32.638s</div></summary><div class="suite-tests"><div class="test-result failed"><div class="test-info"><div class="test-suitename">CertificateParameterSetting</div><div class="test-title">renders the component with default tab</div><div class="test-status">failed</div><div class="test-duration">0.052s</div></div><div class="failureMessages"> <pre class="failureMsg">TestingLibraryElementError: Unable to find an element with the text: Certificate Parameter Setting. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+&lt;body&gt;
+  &lt;div&gt;
+    &lt;div
+      class="w-full max-w-6xl mx-auto p-4 bg-gray-100 min-h-screen"
+    &gt;
+      &lt;div
+        class="bg-gradient-to-r from-blue-600 to-blue-800 text-white p-2 rounded-t-lg"
+      &gt;
+        &lt;h1
+          class="text-sm font-medium"
+        &gt;
+          Certificate Parameters Setting
+        &lt;/h1&gt;
+      &lt;/div&gt;
+      &lt;div
+        class="bg-gray-200 border border-gray-400 rounded-b-lg shadow-lg"
+      &gt;
+        &lt;div
+          class="p-4"
+        &gt;
+          &lt;div
+            class="mb-4"
+          &gt;
+            &lt;div
+              class="bg-gray-300 p-3 rounded border border-gray-400"
+            &gt;
+              &lt;h2
+                class="text-sm font-medium mb-3"
+              &gt;
+                Certificate Parameters Setting
+              &lt;/h2&gt;
+              &lt;div
+                class="flex gap-6"
+              &gt;
+                &lt;label
+                  class="flex items-center gap-2 cursor-pointer"
+                &gt;
+                  &lt;input
+                    checked=""
+                    class="w-4 h-4"
+                    name="tab"
+                    type="radio"
+                  /&gt;
+                  &lt;span
+                    class="text-sm border border-gray-600 px-2 py-1 bg-white"
+                  &gt;
+                    Certificate Format Setting
+                  &lt;/span&gt;
+                &lt;/label&gt;
+                &lt;label
+                  class="flex items-center gap-2 cursor-pointer"
+                &gt;
+                  &lt;input
+                    class="w-4 h-4"
+                    name="tab"
+                    type="radio"
+                  /&gt;
+                  &lt;span
+                    class="text-sm"
+                  &gt;
+                    Certificate Detail Setting
+                  &lt;/span&gt;
+                &lt;/label&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div
+            class="bg-gray-100 border border-gray-400 p-4 rounded min-h-96"
+          &gt;
+            &lt;div&gt;
+              &lt;div
+                class="border border-gray-400 p-4 bg-white"
+              &gt;
+                &lt;h3
+                  class="text-sm mb-4 border-b border-gray-400 pb-2"
+                &gt;
+                  Format Setting
+                &lt;/h3&gt;
+                &lt;div
+                  class="space-y-4"
+                &gt;
+                  &lt;div
+                    class="flex items-center gap-4"
+                  &gt;
+                    &lt;label
+                      class="text-sm w-24"
+                    &gt;
+                      Format Name
+                    &lt;/label&gt;
+                    &lt;input
+                      class="border border-gray-400 px-2 py-1 w-64 bg-white"
+                      type="text"
+                      value=""
+                    /&gt;
+                  &lt;/div&gt;
+                  &lt;div
+                    class="flex items-center gap-4"
+                  &gt;
+                    &lt;label
+                      class="text-sm w-24"
+                    &gt;
+                      Account Type
+                    &lt;/label&gt;
+                    &lt;select
+                      class="border border-gray-400 px-2 py-1 w-64 bg-white"
+                    &gt;
+                      &lt;option
+                        value="Fixed Deposit - FD"
+                      &gt;
+                        Fixed Deposit - FD
+                      &lt;/option&gt;
+                      &lt;option
+                        value="Savings Account - SA"
+                      &gt;
+                        Savings Account - SA
+                      &lt;/option&gt;
+                      &lt;option
+                        value="Current Account - CA"
+                      &gt;
+                        Current Account - CA
+                      &lt;/option&gt;
+                    &lt;/select&gt;
+                  &lt;/div&gt;
+                &lt;/div&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div
+          class="flex justify-end gap-2 p-4 bg-gray-200 border-t border-gray-400"
+        &gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              SearchIcon
+            &lt;/div&gt;
+            Find
+          &lt;/button&gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              SaveIcon
+            &lt;/div&gt;
+            Save
+          &lt;/button&gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              XIcon
+            &lt;/div&gt;
+            Cancel
+          &lt;/button&gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              XCircleIcon
+            &lt;/div&gt;
+            Exit
+          &lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/body&gt;
+    at Object.getElementError (F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\config.js:37:19)
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\query-helpers.js:76:38
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\query-helpers.js:52:17
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\query-helpers.js:95:19
+    at Object.&lt;anonymous&gt; (F:\becan\main project\electron-react-ts\src\service\Administration\CertificateSettingAndPrinting\CertificateParameterSetting\page\__tests__\CertificateParameterSetting.test.tsx:24:19)
+    at Promise.finally.completed (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1556:28)
+    at new Promise (&lt;anonymous&gt;)
+    at callAsyncCircusFn (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1496:10)
+    at _callCircusTest (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1006:40)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at _runTest (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:946:3)
+    at _runTestsForDescribeBlock (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:839:13)
+    at _runTestsForDescribeBlock (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:829:11)
+    at run (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:757:3)
+    at runAndTransformResultsToJestFormat (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1917:21)
+    at jestAdapter (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\runner.js:101:19)
+    at runTestInternal (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:275:16)
+    at runTest (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:343:7)
+    at Object.worker (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:497:12)</pre></div></div><div class="test-result failed"><div class="test-info"><div class="test-suitename">CertificateParameterSetting</div><div class="test-title">switches between tabs</div><div class="test-status">failed</div><div class="test-duration">0.01s</div></div><div class="failureMessages"> <pre class="failureMsg">TestingLibraryElementError: Unable to find an element with the text: Detail Setting. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+&lt;body&gt;
+  &lt;div&gt;
+    &lt;div
+      class="w-full max-w-6xl mx-auto p-4 bg-gray-100 min-h-screen"
+    &gt;
+      &lt;div
+        class="bg-gradient-to-r from-blue-600 to-blue-800 text-white p-2 rounded-t-lg"
+      &gt;
+        &lt;h1
+          class="text-sm font-medium"
+        &gt;
+          Certificate Parameters Setting
+        &lt;/h1&gt;
+      &lt;/div&gt;
+      &lt;div
+        class="bg-gray-200 border border-gray-400 rounded-b-lg shadow-lg"
+      &gt;
+        &lt;div
+          class="p-4"
+        &gt;
+          &lt;div
+            class="mb-4"
+          &gt;
+            &lt;div
+              class="bg-gray-300 p-3 rounded border border-gray-400"
+            &gt;
+              &lt;h2
+                class="text-sm font-medium mb-3"
+              &gt;
+                Certificate Parameters Setting
+              &lt;/h2&gt;
+              &lt;div
+                class="flex gap-6"
+              &gt;
+                &lt;label
+                  class="flex items-center gap-2 cursor-pointer"
+                &gt;
+                  &lt;input
+                    checked=""
+                    class="w-4 h-4"
+                    name="tab"
+                    type="radio"
+                  /&gt;
+                  &lt;span
+                    class="text-sm border border-gray-600 px-2 py-1 bg-white"
+                  &gt;
+                    Certificate Format Setting
+                  &lt;/span&gt;
+                &lt;/label&gt;
+                &lt;label
+                  class="flex items-center gap-2 cursor-pointer"
+                &gt;
+                  &lt;input
+                    class="w-4 h-4"
+                    name="tab"
+                    type="radio"
+                  /&gt;
+                  &lt;span
+                    class="text-sm"
+                  &gt;
+                    Certificate Detail Setting
+                  &lt;/span&gt;
+                &lt;/label&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div
+            class="bg-gray-100 border border-gray-400 p-4 rounded min-h-96"
+          &gt;
+            &lt;div&gt;
+              &lt;div
+                class="border border-gray-400 p-4 bg-white"
+              &gt;
+                &lt;h3
+                  class="text-sm mb-4 border-b border-gray-400 pb-2"
+                &gt;
+                  Format Setting
+                &lt;/h3&gt;
+                &lt;div
+                  class="space-y-4"
+                &gt;
+                  &lt;div
+                    class="flex items-center gap-4"
+                  &gt;
+                    &lt;label
+                      class="text-sm w-24"
+                    &gt;
+                      Format Name
+                    &lt;/label&gt;
+                    &lt;input
+                      class="border border-gray-400 px-2 py-1 w-64 bg-white"
+                      type="text"
+                      value=""
+                    /&gt;
+                  &lt;/div&gt;
+                  &lt;div
+                    class="flex items-center gap-4"
+                  &gt;
+                    &lt;label
+                      class="text-sm w-24"
+                    &gt;
+                      Account Type
+                    &lt;/label&gt;
+                    &lt;select
+                      class="border border-gray-400 px-2 py-1 w-64 bg-white"
+                    &gt;
+                      &lt;option
+                        value="Fixed Deposit - FD"
+                      &gt;
+                        Fixed Deposit - FD
+                      &lt;/option&gt;
+                      &lt;option
+                        value="Savings Account - SA"
+                      &gt;
+                        Savings Account - SA
+                      &lt;/option&gt;
+                      &lt;option
+                        value="Current Account - CA"
+                      &gt;
+                        Current Account - CA
+                      &lt;/option&gt;
+                    &lt;/select&gt;
+                  &lt;/div&gt;
+                &lt;/div&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div
+          class="flex justify-end gap-2 p-4 bg-gray-200 border-t border-gray-400"
+        &gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              SearchIcon
+            &lt;/div&gt;
+            Find
+          &lt;/button&gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              SaveIcon
+            &lt;/div&gt;
+            Save
+          &lt;/button&gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              XIcon
+            &lt;/div&gt;
+            Cancel
+          &lt;/button&gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              XCircleIcon
+            &lt;/div&gt;
+            Exit
+          &lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/body&gt;
+    at Object.getElementError (F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\config.js:37:19)
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\query-helpers.js:76:38
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\query-helpers.js:52:17
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\query-helpers.js:95:19
+    at Object.&lt;anonymous&gt; (F:\becan\main project\electron-react-ts\src\service\Administration\CertificateSettingAndPrinting\CertificateParameterSetting\page\__tests__\CertificateParameterSetting.test.tsx:38:28)
+    at Promise.finally.completed (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1556:28)
+    at new Promise (&lt;anonymous&gt;)
+    at callAsyncCircusFn (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1496:10)
+    at _callCircusTest (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1006:40)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at _runTest (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:946:3)
+    at _runTestsForDescribeBlock (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:839:13)
+    at _runTestsForDescribeBlock (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:829:11)
+    at run (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:757:3)
+    at runAndTransformResultsToJestFormat (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1917:21)
+    at jestAdapter (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\runner.js:101:19)
+    at runTestInternal (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:275:16)
+    at runTest (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:343:7)
+    at Object.worker (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:497:12)</pre></div></div><div class="test-result failed"><div class="test-info"><div class="test-suitename">CertificateParameterSetting</div><div class="test-title">handles format name input change</div><div class="test-status">failed</div><div class="test-duration">0.009s</div></div><div class="failureMessages"> <pre class="failureMsg">TestingLibraryElementError: Unable to find an element with the placeholder text of: Enter format name
+
+Ignored nodes: comments, script, style
+&lt;body&gt;
+  &lt;div&gt;
+    &lt;div
+      class="w-full max-w-6xl mx-auto p-4 bg-gray-100 min-h-screen"
+    &gt;
+      &lt;div
+        class="bg-gradient-to-r from-blue-600 to-blue-800 text-white p-2 rounded-t-lg"
+      &gt;
+        &lt;h1
+          class="text-sm font-medium"
+        &gt;
+          Certificate Parameters Setting
+        &lt;/h1&gt;
+      &lt;/div&gt;
+      &lt;div
+        class="bg-gray-200 border border-gray-400 rounded-b-lg shadow-lg"
+      &gt;
+        &lt;div
+          class="p-4"
+        &gt;
+          &lt;div
+            class="mb-4"
+          &gt;
+            &lt;div
+              class="bg-gray-300 p-3 rounded border border-gray-400"
+            &gt;
+              &lt;h2
+                class="text-sm font-medium mb-3"
+              &gt;
+                Certificate Parameters Setting
+              &lt;/h2&gt;
+              &lt;div
+                class="flex gap-6"
+              &gt;
+                &lt;label
+                  class="flex items-center gap-2 cursor-pointer"
+                &gt;
+                  &lt;input
+                    checked=""
+                    class="w-4 h-4"
+                    name="tab"
+                    type="radio"
+                  /&gt;
+                  &lt;span
+                    class="text-sm border border-gray-600 px-2 py-1 bg-white"
+                  &gt;
+                    Certificate Format Setting
+                  &lt;/span&gt;
+                &lt;/label&gt;
+                &lt;label
+                  class="flex items-center gap-2 cursor-pointer"
+                &gt;
+                  &lt;input
+                    class="w-4 h-4"
+                    name="tab"
+                    type="radio"
+                  /&gt;
+                  &lt;span
+                    class="text-sm"
+                  &gt;
+                    Certificate Detail Setting
+                  &lt;/span&gt;
+                &lt;/label&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div
+            class="bg-gray-100 border border-gray-400 p-4 rounded min-h-96"
+          &gt;
+            &lt;div&gt;
+              &lt;div
+                class="border border-gray-400 p-4 bg-white"
+              &gt;
+                &lt;h3
+                  class="text-sm mb-4 border-b border-gray-400 pb-2"
+                &gt;
+                  Format Setting
+                &lt;/h3&gt;
+                &lt;div
+                  class="space-y-4"
+                &gt;
+                  &lt;div
+                    class="flex items-center gap-4"
+                  &gt;
+                    &lt;label
+                      class="text-sm w-24"
+                    &gt;
+                      Format Name
+                    &lt;/label&gt;
+                    &lt;input
+                      class="border border-gray-400 px-2 py-1 w-64 bg-white"
+                      type="text"
+                      value=""
+                    /&gt;
+                  &lt;/div&gt;
+                  &lt;div
+                    class="flex items-center gap-4"
+                  &gt;
+                    &lt;label
+                      class="text-sm w-24"
+                    &gt;
+                      Account Type
+                    &lt;/label&gt;
+                    &lt;select
+                      class="border border-gray-400 px-2 py-1 w-64 bg-white"
+                    &gt;
+                      &lt;option
+                        value="Fixed Deposit - FD"
+                      &gt;
+                        Fixed Deposit - FD
+                      &lt;/option&gt;
+                      &lt;option
+                        value="Savings Account - SA"
+                      &gt;
+                        Savings Account - SA
+                      &lt;/option&gt;
+                      &lt;option
+                        value="Current Account - CA"
+                      &gt;
+                        Current Account - CA
+                      &lt;/option&gt;
+                    &lt;/select&gt;
+                  &lt;/div&gt;
+                &lt;/div&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div
+          class="flex justify-end gap-2 p-4 bg-gray-200 border-t border-gray-400"
+        &gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              SearchIcon
+            &lt;/div&gt;
+            Find
+          &lt;/button&gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              SaveIcon
+            &lt;/div&gt;
+            Save
+          &lt;/button&gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              XIcon
+            &lt;/div&gt;
+            Cancel
+          &lt;/button&gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              XCircleIcon
+            &lt;/div&gt;
+            Exit
+          &lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/body&gt;
+    at Object.getElementError (F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\config.js:37:19)
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\query-helpers.js:76:38
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\query-helpers.js:52:17
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\query-helpers.js:95:19
+    at Object.&lt;anonymous&gt; (F:\becan\main project\electron-react-ts\src\service\Administration\CertificateSettingAndPrinting\CertificateParameterSetting\page\__tests__\CertificateParameterSetting.test.tsx:53:36)
+    at Promise.finally.completed (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1556:28)
+    at new Promise (&lt;anonymous&gt;)
+    at callAsyncCircusFn (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1496:10)
+    at _callCircusTest (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1006:40)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at _runTest (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:946:3)
+    at _runTestsForDescribeBlock (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:839:13)
+    at _runTestsForDescribeBlock (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:829:11)
+    at run (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:757:3)
+    at runAndTransformResultsToJestFormat (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1917:21)
+    at jestAdapter (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\runner.js:101:19)
+    at runTestInternal (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:275:16)
+    at runTest (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:343:7)
+    at Object.worker (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:497:12)</pre></div></div><div class="test-result failed"><div class="test-info"><div class="test-suitename">CertificateParameterSetting</div><div class="test-title">handles account type selection</div><div class="test-status">failed</div><div class="test-duration">0.016s</div></div><div class="failureMessages"> <pre class="failureMsg">TestingLibraryElementError: Found a label with the text of: Account Type, however no form control was found associated to that label. Make sure you're using the "for" attribute or "aria-labelledby" attribute correctly.
+
+Ignored nodes: comments, script, style
+&lt;body&gt;
+  &lt;div&gt;
+    &lt;div
+      class="w-full max-w-6xl mx-auto p-4 bg-gray-100 min-h-screen"
+    &gt;
+      &lt;div
+        class="bg-gradient-to-r from-blue-600 to-blue-800 text-white p-2 rounded-t-lg"
+      &gt;
+        &lt;h1
+          class="text-sm font-medium"
+        &gt;
+          Certificate Parameters Setting
+        &lt;/h1&gt;
+      &lt;/div&gt;
+      &lt;div
+        class="bg-gray-200 border border-gray-400 rounded-b-lg shadow-lg"
+      &gt;
+        &lt;div
+          class="p-4"
+        &gt;
+          &lt;div
+            class="mb-4"
+          &gt;
+            &lt;div
+              class="bg-gray-300 p-3 rounded border border-gray-400"
+            &gt;
+              &lt;h2
+                class="text-sm font-medium mb-3"
+              &gt;
+                Certificate Parameters Setting
+              &lt;/h2&gt;
+              &lt;div
+                class="flex gap-6"
+              &gt;
+                &lt;label
+                  class="flex items-center gap-2 cursor-pointer"
+                &gt;
+                  &lt;input
+                    checked=""
+                    class="w-4 h-4"
+                    name="tab"
+                    type="radio"
+                  /&gt;
+                  &lt;span
+                    class="text-sm border border-gray-600 px-2 py-1 bg-white"
+                  &gt;
+                    Certificate Format Setting
+                  &lt;/span&gt;
+                &lt;/label&gt;
+                &lt;label
+                  class="flex items-center gap-2 cursor-pointer"
+                &gt;
+                  &lt;input
+                    class="w-4 h-4"
+                    name="tab"
+                    type="radio"
+                  /&gt;
+                  &lt;span
+                    class="text-sm"
+                  &gt;
+                    Certificate Detail Setting
+                  &lt;/span&gt;
+                &lt;/label&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div
+            class="bg-gray-100 border border-gray-400 p-4 rounded min-h-96"
+          &gt;
+            &lt;div&gt;
+              &lt;div
+                class="border border-gray-400 p-4 bg-white"
+              &gt;
+                &lt;h3
+                  class="text-sm mb-4 border-b border-gray-400 pb-2"
+                &gt;
+                  Format Setting
+                &lt;/h3&gt;
+                &lt;div
+                  class="space-y-4"
+                &gt;
+                  &lt;div
+                    class="flex items-center gap-4"
+                  &gt;
+                    &lt;label
+                      class="text-sm w-24"
+                    &gt;
+                      Format Name
+                    &lt;/label&gt;
+                    &lt;input
+                      class="border border-gray-400 px-2 py-1 w-64 bg-white"
+                      type="text"
+                      value=""
+                    /&gt;
+                  &lt;/div&gt;
+                  &lt;div
+                    class="flex items-center gap-4"
+                  &gt;
+                    &lt;label
+                      class="text-sm w-24"
+                    &gt;
+                      Account Type
+                    &lt;/label&gt;
+                    &lt;select
+                      class="border border-gray-400 px-2 py-1 w-64 bg-white"
+                    &gt;
+                      &lt;option
+                        value="Fixed Deposit - FD"
+                      &gt;
+                        Fixed Deposit - FD
+                      &lt;/option&gt;
+                      &lt;option
+                        value="Savings Account - SA"
+                      &gt;
+                        Savings Account - SA
+                      &lt;/option&gt;
+                      &lt;option
+                        value="Current Account - CA"
+                      &gt;
+                        Current Account - CA
+                      &lt;/option&gt;
+                    &lt;/select&gt;
+                  &lt;/div&gt;
+                &lt;/div&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div
+          class="flex justify-end gap-2 p-4 bg-gray-200 border-t border-gray-400"
+        &gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              SearchIcon
+            &lt;/div&gt;
+            Find
+          &lt;/button&gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              SaveIcon
+            &lt;/div&gt;
+            Save
+          &lt;/button&gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              XIcon
+            &lt;/div&gt;
+            Cancel
+          &lt;/button&gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              XCircleIcon
+            &lt;/div&gt;
+            Exit
+          &lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/body&gt;
+    at Object.getElementError (F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\config.js:37:19)
+    at getAllByLabelText (F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\queries\label-text.js:108:40)
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\query-helpers.js:52:17
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\query-helpers.js:95:19
+    at Object.&lt;anonymous&gt; (F:\becan\main project\electron-react-ts\src\service\Administration\CertificateSettingAndPrinting\CertificateParameterSetting\page\__tests__\CertificateParameterSetting.test.tsx:64:38)
+    at Promise.finally.completed (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1556:28)
+    at new Promise (&lt;anonymous&gt;)
+    at callAsyncCircusFn (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1496:10)
+    at _callCircusTest (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1006:40)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at _runTest (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:946:3)
+    at _runTestsForDescribeBlock (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:839:13)
+    at _runTestsForDescribeBlock (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:829:11)
+    at run (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:757:3)
+    at runAndTransformResultsToJestFormat (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1917:21)
+    at jestAdapter (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\runner.js:101:19)
+    at runTestInternal (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:275:16)
+    at runTest (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:343:7)
+    at Object.worker (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:497:12)</pre></div></div><div class="test-result failed"><div class="test-info"><div class="test-suitename">CertificateParameterSetting</div><div class="test-title">saves format settings</div><div class="test-status">failed</div><div class="test-duration">0.08s</div></div><div class="failureMessages"> <pre class="failureMsg">Error: expect(jest.fn()).toHaveBeenCalled()
+
+Expected number of calls: &gt;= 1
+Received number of calls:    0
+    at Object.&lt;anonymous&gt; (F:\becan\main project\electron-react-ts\src\service\Administration\CertificateSettingAndPrinting\CertificateParameterSetting\page\__tests__\CertificateParameterSetting.test.tsx:86:22)
+    at Promise.finally.completed (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1556:28)
+    at new Promise (&lt;anonymous&gt;)
+    at callAsyncCircusFn (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1496:10)
+    at _callCircusTest (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1006:40)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at _runTest (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:946:3)
+    at _runTestsForDescribeBlock (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:839:13)
+    at _runTestsForDescribeBlock (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:829:11)
+    at run (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:757:3)
+    at runAndTransformResultsToJestFormat (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1917:21)
+    at jestAdapter (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\runner.js:101:19)
+    at runTestInternal (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:275:16)
+    at runTest (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:343:7)
+    at Object.worker (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:497:12)</pre></div></div><div class="test-result failed"><div class="test-info"><div class="test-suitename">CertificateParameterSetting</div><div class="test-title">searches for formats</div><div class="test-status">failed</div><div class="test-duration">0.005s</div></div><div class="failureMessages"> <pre class="failureMsg">TestingLibraryElementError: Unable to find an element with the placeholder text of: Search format...
+
+Ignored nodes: comments, script, style
+&lt;body&gt;
+  &lt;div&gt;
+    &lt;div
+      class="w-full max-w-6xl mx-auto p-4 bg-gray-100 min-h-screen"
+    &gt;
+      &lt;div
+        class="bg-gradient-to-r from-blue-600 to-blue-800 text-white p-2 rounded-t-lg"
+      &gt;
+        &lt;h1
+          class="text-sm font-medium"
+        &gt;
+          Certificate Parameters Setting
+        &lt;/h1&gt;
+      &lt;/div&gt;
+      &lt;div
+        class="bg-gray-200 border border-gray-400 rounded-b-lg shadow-lg"
+      &gt;
+        &lt;div
+          class="p-4"
+        &gt;
+          &lt;div
+            class="mb-4"
+          &gt;
+            &lt;div
+              class="bg-gray-300 p-3 rounded border border-gray-400"
+            &gt;
+              &lt;h2
+                class="text-sm font-medium mb-3"
+              &gt;
+                Certificate Parameters Setting
+              &lt;/h2&gt;
+              &lt;div
+                class="flex gap-6"
+              &gt;
+                &lt;label
+                  class="flex items-center gap-2 cursor-pointer"
+                &gt;
+                  &lt;input
+                    class="w-4 h-4"
+                    name="tab"
+                    type="radio"
+                  /&gt;
+                  &lt;span
+                    class="text-sm border border-gray-600 px-2 py-1 bg-white"
+                  &gt;
+                    Certificate Format Setting
+                  &lt;/span&gt;
+                &lt;/label&gt;
+                &lt;label
+                  class="flex items-center gap-2 cursor-pointer"
+                &gt;
+                  &lt;input
+                    class="w-4 h-4"
+                    name="tab"
+                    type="radio"
+                  /&gt;
+                  &lt;span
+                    class="text-sm"
+                  &gt;
+                    Certificate Detail Setting
+                  &lt;/span&gt;
+                &lt;/label&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div
+            class="bg-gray-100 border border-gray-400 p-4 rounded min-h-96"
+          /&gt;
+        &lt;/div&gt;
+        &lt;div
+          class="flex justify-end gap-2 p-4 bg-gray-200 border-t border-gray-400"
+        &gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              SearchIcon
+            &lt;/div&gt;
+            Find
+          &lt;/button&gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              SaveIcon
+            &lt;/div&gt;
+            Save
+          &lt;/button&gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              XIcon
+            &lt;/div&gt;
+            Cancel
+          &lt;/button&gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              XCircleIcon
+            &lt;/div&gt;
+            Exit
+          &lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/body&gt;
+    at Object.getElementError (F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\config.js:37:19)
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\query-helpers.js:76:38
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\query-helpers.js:52:17
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\query-helpers.js:95:19
+    at Object.&lt;anonymous&gt; (F:\becan\main project\electron-react-ts\src\service\Administration\CertificateSettingAndPrinting\CertificateParameterSetting\page\__tests__\CertificateParameterSetting.test.tsx:92:32)
+    at Promise.finally.completed (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1556:28)
+    at new Promise (&lt;anonymous&gt;)
+    at callAsyncCircusFn (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1496:10)
+    at _callCircusTest (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1006:40)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at _runTest (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:946:3)
+    at _runTestsForDescribeBlock (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:839:13)
+    at _runTestsForDescribeBlock (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:829:11)
+    at run (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:757:3)
+    at runAndTransformResultsToJestFormat (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1917:21)
+    at jestAdapter (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\runner.js:101:19)
+    at runTestInternal (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:275:16)
+    at runTest (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:343:7)
+    at Object.worker (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:497:12)</pre></div></div><div class="test-result failed"><div class="test-info"><div class="test-suitename">CertificateParameterSetting</div><div class="test-title">displays no results message when no formats match search</div><div class="test-status">failed</div><div class="test-duration">0.005s</div></div><div class="failureMessages"> <pre class="failureMsg">TestingLibraryElementError: Unable to find an element with the placeholder text of: Search format...
+
+Ignored nodes: comments, script, style
+&lt;body&gt;
+  &lt;div&gt;
+    &lt;div
+      class="w-full max-w-6xl mx-auto p-4 bg-gray-100 min-h-screen"
+    &gt;
+      &lt;div
+        class="bg-gradient-to-r from-blue-600 to-blue-800 text-white p-2 rounded-t-lg"
+      &gt;
+        &lt;h1
+          class="text-sm font-medium"
+        &gt;
+          Certificate Parameters Setting
+        &lt;/h1&gt;
+      &lt;/div&gt;
+      &lt;div
+        class="bg-gray-200 border border-gray-400 rounded-b-lg shadow-lg"
+      &gt;
+        &lt;div
+          class="p-4"
+        &gt;
+          &lt;div
+            class="mb-4"
+          &gt;
+            &lt;div
+              class="bg-gray-300 p-3 rounded border border-gray-400"
+            &gt;
+              &lt;h2
+                class="text-sm font-medium mb-3"
+              &gt;
+                Certificate Parameters Setting
+              &lt;/h2&gt;
+              &lt;div
+                class="flex gap-6"
+              &gt;
+                &lt;label
+                  class="flex items-center gap-2 cursor-pointer"
+                &gt;
+                  &lt;input
+                    class="w-4 h-4"
+                    name="tab"
+                    type="radio"
+                  /&gt;
+                  &lt;span
+                    class="text-sm border border-gray-600 px-2 py-1 bg-white"
+                  &gt;
+                    Certificate Format Setting
+                  &lt;/span&gt;
+                &lt;/label&gt;
+                &lt;label
+                  class="flex items-center gap-2 cursor-pointer"
+                &gt;
+                  &lt;input
+                    class="w-4 h-4"
+                    name="tab"
+                    type="radio"
+                  /&gt;
+                  &lt;span
+                    class="text-sm"
+                  &gt;
+                    Certificate Detail Setting
+                  &lt;/span&gt;
+                &lt;/label&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div
+            class="bg-gray-100 border border-gray-400 p-4 rounded min-h-96"
+          /&gt;
+        &lt;/div&gt;
+        &lt;div
+          class="flex justify-end gap-2 p-4 bg-gray-200 border-t border-gray-400"
+        &gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              SearchIcon
+            &lt;/div&gt;
+            Find
+          &lt;/button&gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              SaveIcon
+            &lt;/div&gt;
+            Save
+          &lt;/button&gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              XIcon
+            &lt;/div&gt;
+            Cancel
+          &lt;/button&gt;
+          &lt;button
+            class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-400 rounded shadow-sm hover:bg-gray-50 text-sm"
+          &gt;
+            &lt;div&gt;
+              XCircleIcon
+            &lt;/div&gt;
+            Exit
+          &lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/body&gt;
+    at Object.getElementError (F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\config.js:37:19)
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\query-helpers.js:76:38
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\query-helpers.js:52:17
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\query-helpers.js:95:19
+    at Object.&lt;anonymous&gt; (F:\becan\main project\electron-react-ts\src\service\Administration\CertificateSettingAndPrinting\CertificateParameterSetting\page\__tests__\CertificateParameterSetting.test.tsx:106:32)
+    at Promise.finally.completed (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1556:28)
+    at new Promise (&lt;anonymous&gt;)
+    at callAsyncCircusFn (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1496:10)
+    at _callCircusTest (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1006:40)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at _runTest (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:946:3)
+    at _runTestsForDescribeBlock (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:839:13)
+    at _runTestsForDescribeBlock (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:829:11)
+    at run (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:757:3)
+    at runAndTransformResultsToJestFormat (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1917:21)
+    at jestAdapter (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\runner.js:101:19)
+    at runTestInternal (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:275:16)
+    at runTest (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:343:7)
+    at Object.worker (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:497:12)</pre></div></div></div><div class="suite-consolelog"><div class="suite-consolelog-header">Console Log</div><div class="suite-consolelog-item"><pre class="suite-consolelog-item-origin">    at log (F:\becan\main project\electron-react-ts\src\service\Administration\CertificateSettingAndPrinting\CertificateParameterSetting\page\CertificateParameterSetting.tsx:94:13)
+    at executeDispatch (F:\becan\main project\electron-react-ts\node_modules\react-dom\cjs\react-dom-client.development.js:16368:9)
+    at runWithFiberInDEV (F:\becan\main project\electron-react-ts\node_modules\react-dom\cjs\react-dom-client.development.js:1522:13)
+    at processDispatchQueue (F:\becan\main project\electron-react-ts\node_modules\react-dom\cjs\react-dom-client.development.js:16418:19)
+    at F:\becan\main project\electron-react-ts\node_modules\react-dom\cjs\react-dom-client.development.js:17016:9
+    at batchedUpdates$1 (F:\becan\main project\electron-react-ts\node_modules\react-dom\cjs\react-dom-client.development.js:3262:40)
+    at dispatchEventForPluginEventSystem (F:\becan\main project\electron-react-ts\node_modules\react-dom\cjs\react-dom-client.development.js:16572:7)
+    at dispatchEvent (F:\becan\main project\electron-react-ts\node_modules\react-dom\cjs\react-dom-client.development.js:20658:11)
+    at dispatchDiscreteEvent (F:\becan\main project\electron-react-ts\node_modules\react-dom\cjs\react-dom-client.development.js:20626:11)
+    at HTMLDivElement.callTheUserObjectsOperation (F:\becan\main project\electron-react-ts\node_modules\jsdom\lib\jsdom\living\generated\EventListener.js:26:30)
+    at innerInvokeEventListeners (F:\becan\main project\electron-react-ts\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:350:25)
+    at invokeEventListeners (F:\becan\main project\electron-react-ts\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:286:3)
+    at HTMLButtonElementImpl._dispatch (F:\becan\main project\electron-react-ts\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:233:9)
+    at HTMLButtonElementImpl.dispatchEvent (F:\becan\main project\electron-react-ts\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:104:17)
+    at HTMLButtonElement.dispatchEvent (F:\becan\main project\electron-react-ts\node_modules\jsdom\lib\jsdom\living\generated\EventTarget.js:241:34)
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\events.js:19:20
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\react\dist\pure.js:108:16
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\react\dist\act-compat.js:48:24
+    at process.env.NODE_ENV.exports.act (F:\becan\main project\electron-react-ts\node_modules\react\cjs\react.development.js:790:22)
+    at F:\becan\main project\electron-react-ts\node_modules\@testing-library\react\dist\act-compat.js:47:25
+    at Object.eventWrapper (F:\becan\main project\electron-react-ts\node_modules\@testing-library\react\dist\pure.js:107:28)
+    at fireEvent (F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\events.js:12:35)
+    at Function.fireEvent.&lt;computed&gt; [as click] (F:\becan\main project\electron-react-ts\node_modules\@testing-library\dom\dist\events.js:110:36)
+    at Function.fireEvent.&lt;computed&gt; [as click] (F:\becan\main project\electron-react-ts\node_modules\@testing-library\react\dist\fire-event.js:15:52)
+    at Object.&lt;anonymous&gt; (F:\becan\main project\electron-react-ts\src\service\Administration\CertificateSettingAndPrinting\CertificateParameterSetting\page\__tests__\CertificateParameterSetting.test.tsx:83:15)
+    at Promise.finally.completed (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1556:28)
+    at new Promise (&lt;anonymous&gt;)
+    at callAsyncCircusFn (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1496:10)
+    at _callCircusTest (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1006:40)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at _runTest (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:946:3)
+    at _runTestsForDescribeBlock (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:839:13)
+    at _runTestsForDescribeBlock (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:829:11)
+    at run (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:757:3)
+    at runAndTransformResultsToJestFormat (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\jestAdapterInit.js:1917:21)
+    at jestAdapter (F:\becan\main project\electron-react-ts\node_modules\jest-circus\build\runner.js:101:19)
+    at runTestInternal (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:275:16)
+    at runTest (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:343:7)
+    at Object.worker (F:\becan\main project\electron-react-ts\node_modules\jest-runner\build\testWorker.js:497:12)</pre><pre class="suite-consolelog-item-message">Save action triggered { formatName: 'Test Format', accountType: 'Fixed Deposit' }</pre></div></div></details></main></body></html>
