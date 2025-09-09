@@ -84,67 +84,6 @@ function authReducer(state: AuthState, action: AuthAction): AuthState {
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   console.log('[AuthProvider] Initializing AuthProvider');
   
-  // Initialize state with loading true
-  const [state, dispatch] = useReducer(authReducer, {
-    ...initialState,
-    isLoading: true
-  });
-  
-  // Check for existing session on initial load - runs only once
-  useEffect(() => {
-    console.log('[Auth] Starting initial auth check');
-    
-    const checkAuth = async () => {
-      let isAuthenticated = false;
-      
-      try {
-        isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
-        const userData = localStorage.getItem('user');
-        
-        console.log('[Auth] Found auth data in localStorage:', { isAuthenticated, hasUserData: !!userData });
-        
-        if (isAuthenticated && userData) {
-          try {
-            const user = JSON.parse(userData) as User;
-            if (!user || !user.username) {
-              throw new Error('Invalid user data');
-            }
-            
-            console.log('[Auth] Found valid session for user:', user.username);
-            dispatch({ 
-              type: 'LOGIN_SUCCESS', 
-              payload: user 
-            });
-            return; // Exit early on success
-          } catch (error) {
-            console.error('[Auth] Failed to parse user data', error);
-            localStorage.removeItem('isAuthenticated');
-            localStorage.removeItem('user');
-            throw new Error('Session expired');
-          }
-        }
-      } catch (error) {
-        console.error('[Auth] Error during auth check:', error);
-        dispatch({ 
-          type: 'LOGIN_FAILURE', 
-          payload: error instanceof Error ? error.message : 'Error checking authentication status' 
-        });
-      } finally {
-        // If we get here and not authenticated, ensure we're in a clean state
-        if (!isAuthenticated) {
-          console.log('[Auth] No valid session found');
-          dispatch({ 
-            type: 'LOGOUT' // This will reset to initial state with loading: false
-          });
-        }
-      }
-    };
-    
-    // Add a small delay to simulate network request
-    const timer = setTimeout(checkAuth, 100);
-    return () => clearTimeout(timer);
-  }, []);
-
   // Dummy user credentials for development
   const dummyUsers = [
     { 
@@ -167,9 +106,61 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   ];
 
-  const login = async (credentials: LoginCredentials) => {
-    console.log('[AuthProvider] login called with credentials:', { username: credentials.username });
-    console.log('[Auth] Login attempt started for user:', credentials.username);
+  // Initialize state with loading true
+  const [state, dispatch] = useReducer(authReducer, {
+    ...initialState,
+    isLoading: true
+  });
+  
+  // Clear any existing session
+  const clearSession = () => {
+    console.log('[Auth] Clearing existing session');
+    localStorage.removeItem('isAuthenticated');
+    localStorage.removeItem('user');
+  };
+
+  // Initialize auth state on component mount
+  useEffect(() => {
+    const initializeAuth = async () => {
+      try {
+        console.log('[Auth] Initializing auth state');
+        
+        // Check if we already have a session
+        const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
+        const userData = localStorage.getItem('user');
+        
+        if (isAuthenticated && userData) {
+          try {
+            const user = JSON.parse(userData);
+            console.log('[Auth] Found existing session for user:', user.username);
+            dispatch({ type: 'LOGIN_SUCCESS', payload: user });
+          } catch (error) {
+            console.error('[Auth] Error parsing user data, clearing session', error);
+            clearSession();
+            dispatch({ type: 'LOGOUT' });
+          }
+        } else {
+          console.log('[Auth] No existing session found, showing login form');
+          dispatch({ type: 'LOGOUT' });
+        }
+      } catch (error) {
+        console.error('[Auth] Error during initialization:', error);
+        dispatch({ 
+          type: 'LOGIN_FAILURE', 
+          payload: 'Failed to initialize authentication' 
+        });
+      } finally {
+        // Ensure loading is set to false
+        dispatch({ type: 'CLEAR_ERROR' });
+      }
+    };
+
+    initializeAuth();
+  }, []);
+
+  // Login function
+  const login = async (credentials: LoginCredentials): Promise<boolean> => {
+    console.log('[Auth] Login attempt with credentials:', { username: credentials.username });
     dispatch({ type: 'LOGIN_REQUEST' });
     
     try {
@@ -198,31 +189,32 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         role: userData.role,
         permissions: userData.permissions
       });
+      
       dispatch({ type: 'LOGIN_SUCCESS', payload: userData });
+      return true;
     } catch (error) {
-      dispatch({
-        type: 'LOGIN_FAILURE',
-        payload: error instanceof Error ? error.message : 'Login failed',
-      });
+      const errorMessage = error instanceof Error ? error.message : 'Login failed';
+      console.error('[Auth] Login error:', errorMessage);
+      dispatch({ type: 'LOGIN_FAILURE', payload: errorMessage });
       throw error;
     }
   };
 
-  const logout = () => {
-    console.log('[AuthProvider] logout called');
+  // Logout function
+  const logout = (): void => {
+    console.log('[Auth] Logging out');
     const currentUser = state.user?.username || 'unknown';
     console.log(`[Auth] Logging out user: ${currentUser}`);
     
-    // Clear all auth-related data
-    localStorage.removeItem('isAuthenticated');
-    localStorage.removeItem('user');
-    
-    console.log('[Auth] User session cleared from localStorage');
+    clearSession();
     dispatch({ type: 'LOGOUT' });
+    
+    console.log('[Auth] User session cleared');
   };
 
-  const clearError = () => {
-    console.log('[AuthProvider] clearError called');
+  // Clear error function
+  const clearError = (): void => {
+    console.log('[Auth] Clearing error');
     dispatch({ type: 'CLEAR_ERROR' });
   };
 
