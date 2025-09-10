@@ -3,8 +3,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import ModifyShortRecovery from '../../../../service/Transaction/Demand&RecoveryList/ModifyShortRecovery/page/ModifyShortRecovery';
-import useAccessRecovery from '../../../../service/Transaction/Demand&RecoveryList/ModifyShortRecovery/hooks/useAccessRecovery';
+import ModifyShortRecovery from '../../../service/Transaction/Demand&RecoveryList/ModifyShortRecovery/page/ModifyShortRecovery';
+import useAccessRecovery from '../../../service/Transaction/Demand&RecoveryList/ModifyShortRecovery/hooks/useAccessRecovery';
 
 // Mock the useAccessRecovery hook
 vi.mock('../../../../service/Transaction/Demand&RecoveryList/ModifyShortRecovery/hooks/useAccessRecovery');

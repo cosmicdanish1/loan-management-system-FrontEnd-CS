@@ -3,8 +3,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import CompulsoryDepositTransaction from '../../../../service/Transaction/CompulsoryDepositTransaction/page/CompulsoryDepositTransaction';
-import useCompulsoryDeposit from '../../../../service/Transaction/CompulsoryDepositTransaction/hooks/useCompulsoryDeposit';
+import CompulsoryDepositTransaction from '../../../service/Transaction/CompulsoryDepositTransaction/page/CompulsoryDepositTransaction';
+import useCompulsoryDeposit from '../../../service/Transaction/CompulsoryDepositTransaction/hooks/useCompulsoryDeposit';
 
 // Mock the useCompulsoryDeposit hook
 vi.mock('../../../../service/Transaction/CompulsoryDepositTransaction/hooks/useCompulsoryDeposit');

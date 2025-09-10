@@ -3,8 +3,8 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import GeneralLedger from '../../../../service/Reports/GeneralLedger/page/GeneralLedger';
-import { useGeneralLedger } from '../../../../service/Reports/GeneralLedger/hooks/useGeneralLedger';
+import GeneralLedger from '../../../service/Reports/GeneralLedger/page/GeneralLedger';
+import useGeneralLedger from '../../../service/Reports/GeneralLedger/hooks/useGeneralLedger';
 
 // Mock the useGeneralLedger hook
 vi.mock('../../../../service/Reports/GeneralLedger/hooks/useGeneralLedger');

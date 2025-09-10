@@ -1,8 +1,8 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom';
-import Receipt from '../../../../service/Transaction/Receipt&Payment/Receipt/page/Receipt';
-import { useReceipt } from '../../../../service/Transaction/Receipt&Payment/Receipt/hooks/useReceipt';
+import Receipt from '../../../service/Transaction/Receipt&Payment/Receipt/page/Receipt';
+import { useReceipt } from '../../../service/Transaction/Receipt&Payment/Receipt/hooks/useReceipt';
 
 // Mock the useReceipt hook
 vi.mock('../../../../service/Transaction/Receipt&Payment/Receipt/hooks/useReceipt');

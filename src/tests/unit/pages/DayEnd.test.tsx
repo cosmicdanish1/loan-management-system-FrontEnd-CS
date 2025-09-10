@@ -3,7 +3,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import DayEnd from '../../../service/Administration/DayEnd/page/DayEnd';
 import * as dayendHooks from '../../../service/Administration/DayEnd/hooks/useDayend';
-import * as calculationsHooks from '../../../service/Administration/DayEnd/hooks/useDayendCalculations';
+
+import * as calculationsHooks from '../../../service/Administration/DayEnd/hooks/useDayend';
 import { vi } from 'vitest';
 
 // Mock the hooks

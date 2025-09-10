@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import LogoutUser from '../../../../service/Administration/Security/LogoutUser/page/LogoutUser';
+import LogoutUser from '../../../service/Administration/Security/LogoutUser/page/LogoutUser';
 
 describe('LogoutUser Component', () => {
   test('renders the logout user message', () => {

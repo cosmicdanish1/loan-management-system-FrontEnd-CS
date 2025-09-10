@@ -3,8 +3,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import NewLoanDisbursed, { accountTypes } from '../../../../service/Reports/Monthly/NewLoanDisbursed/page/NewLoanDisbursed';
-import useLoanForm from '../../../../service/Reports/Monthly/NewLoanDisbursed/hooks/useLoanForm';
+import NewLoanDisbursed, { accountTypes } from '../../../service/Reports/Monthly/NewLoanDisbursed/page/NewLoanDisbursed';
+import useLoanForm from '../../../service/Reports/Monthly/NewLoanDisbursed/hooks/useLoanForm';
 
 // Mock the useLoanForm hook
 vi.mock('../../../../service/Reports/Monthly/NewLoanDisbursed/hooks/useLoanForm');
@@ -39,7 +39,9 @@ describe('NewLoanDisbursed Component', () => {
 
   test('displays account type dropdown with default value', () => {
     render(<NewLoanDisbursed />);
-    const accountTypeSelect = screen.getByDisplayValue(accountTypes[0]);
+    const defaultAccountType = accountTypes[0];
+    // Use type assertion to ensure TypeScript knows this is a string
+    const accountTypeSelect = screen.getByDisplayValue(defaultAccountType as string);
     expect(accountTypeSelect).toBeInTheDocument();
   });
 

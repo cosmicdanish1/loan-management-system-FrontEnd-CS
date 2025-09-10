@@ -3,8 +3,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import ConsolidationOfDailyAccount from '../../../../service/Reports/Daily/ConsolidationOfDailyAccount/page/ConsolidationOfDailyAccount';
-import { useConsolidation } from '../../../../service/Reports/Daily/ConsolidationOfDailyAccount/hooks/useConsolidation';
+import ConsolidationOfDailyAccount from '../../../service/Reports/Daily/ConsolidationOfDailyAccount/page/ConsolidationOfDailyAccount';
+import { useConsolidation } from '../../../service/Reports/Daily/ConsolidationOfDailyAccount/hooks/useConsolidation';
 
 // Mock the useConsolidation hook
 vi.mock('../../../../service/Reports/Daily/ConsolidationOfDailyAccount/hooks/useConsolidation');

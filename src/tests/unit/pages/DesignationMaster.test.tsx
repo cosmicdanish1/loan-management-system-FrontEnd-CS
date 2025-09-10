@@ -2,8 +2,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import DesignationMaster from '../../../../service/Masters/DesignationMaster/page/DesignationMaster';
-import { useDesignationMaster } from '../../../../service/Masters/DesignationMaster/hooks/useDesignationMaster';
+import DesignationMaster from '../../../service/Masters/DesignationMaster/page/DesignationMaster';
+import { useDesignationMaster } from '../../../service/Masters/DesignationMaster/hooks/useDesignationMaster';
 
 // Mock the useDesignationMaster hook
 vi.mock('../../../../service/Masters/DesignationMaster/hooks/useDesignationMaster');

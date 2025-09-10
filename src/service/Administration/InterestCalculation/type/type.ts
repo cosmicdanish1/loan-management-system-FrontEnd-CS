@@ -8,6 +8,14 @@ export interface CalculationData {
     total: number;
     postDate: string;
     postAmount: number;
+    errors?: {
+      selectedAccount?: string;
+      fromDate?: string;
+      toDate?: string;
+      rate?: string;
+      minInterestAmount?: string;
+      postDate?: string;
+    };
   }
   
   export interface DropdownOption {

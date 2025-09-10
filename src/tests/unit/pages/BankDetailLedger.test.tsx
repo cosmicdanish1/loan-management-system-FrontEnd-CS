@@ -1,10 +1,10 @@
 // src/tests/unit/pages/BankDetailLedger.test.tsx
-import React from 'react';
+import React, { useState } from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import BankDetailLedger from '../../../../service/Reports/Monthly/BankDetailLedger/page/BankDetailLedger';
-import useBankDetailLedger from '../../../../service/Reports/Monthly/BankDetailLedger/hooks/useBankDetailLedger';
+import BankDetailLedger from '../../../service/Reports/Monthly/BankDetailLedger/page/BankDetailLedger';
+import useBankDetailLedger from '../../../service/Reports/Monthly/BankDetailLedger/hooks/useBankDetailLedger';
 
 // Mock the useBankDetailLedger hook
 vi.mock('../../../../service/Reports/Monthly/BankDetailLedger/hooks/useBankDetailLedger');
@@ -92,6 +92,7 @@ describe('BankDetailLedger Component', () => {
       );
     });
   });
+ 
 
   test('displays loading state when fetching data', () => {
     (useBankDetailLedger as jest.Mock).mockReturnValueOnce({

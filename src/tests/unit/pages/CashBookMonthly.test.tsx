@@ -3,8 +3,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import CashBookMonthly from '../../../../service/Reports/Monthly/CashBookMonthly/page/CashBookMonthly';
-import useCashBook from '../../../../service/Reports/Monthly/CashBookMonthly/hooks/useCashBook';
+import CashBookMonthly from '../../../service/Reports/Monthly/CashBookMonthly/page/CashBookMonthly';
+import useCashBook from '../../../service/Reports/Monthly/CashBookMonthly/hooks/useCashBook';
 
 // Mock the useCashBook hook
 vi.mock('../../../../service/Reports/Monthly/CashBookMonthly/hooks/useCashBook');

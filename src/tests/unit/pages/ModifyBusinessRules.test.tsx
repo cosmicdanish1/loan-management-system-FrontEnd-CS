@@ -2,8 +2,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import ModifyBusinessRules from '../../../../service/Administration/ModifyBusinessRules/page/ModifyBusinessRules';
-import { useBusinessRules } from '../../../../service/Administration/ModifyBusinessRules/hook/useBusinessRules';
+import ModifyBusinessRules from '../../../service/Administration/ModifyBusinessRules/page/ModifyBusinessRules';
+import { useBusinessRules } from '../../../service/Administration/ModifyBusinessRules/hook/useBusinessRules';
 
 // Mock the useBusinessRules hook
 vi.mock('../../../../service/Administration/ModifyBusinessRules/hook/useBusinessRules');
@@ -88,9 +88,12 @@ describe('ModifyBusinessRules Component', () => {
     // Switch to General Settings tab
     fireEvent.click(screen.getByText('General Settings'));
     
-    // Find the first checkbox and click it
-    const checkboxes = screen.getAllByRole('checkbox');
-    fireEvent.click(checkboxes[0]);
+    // Find the specific checkbox by its label or test ID
+    const checkbox = screen.getByRole('checkbox', { 
+      name: /print demand format horizontal/i 
+    });
+    
+    fireEvent.click(checkbox);
     
     // Verify that updateDataEntryMode was called with the correct parameters
     expect(mockUpdateDataEntryMode).toHaveBeenCalledWith(

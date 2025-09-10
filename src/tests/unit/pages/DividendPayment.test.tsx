@@ -1,8 +1,8 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom';
-import DividendPayment from '../../../../service/Transaction/Receipt&Payment/DividendPayment/page/DividendPayment';
-import { useDividendForm } from '../../../../service/Transaction/Receipt&Payment/DividendPayment/hooks/useDividendForm';
+import DividendPayment from '../../../service/Transaction/Receipt&Payment/DividendPayment/page/DividendPayment';
+import { useDividendForm } from '../../../service/Transaction/Receipt&Payment/DividendPayment/hooks/useDividendForm';
 
 // Mock the useDividendForm hook
 vi.mock('../../../../service/Transaction/Receipt&Payment/DividendPayment/hooks/useDividendForm');

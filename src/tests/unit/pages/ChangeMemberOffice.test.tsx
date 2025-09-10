@@ -3,8 +3,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import ChangeMemberOffice from '../../../../service/Transaction/Demand&RecoveryList/ChangeMemberOffice/page/ChangeMemberOffice';
-import useChangeMemberDivision from '../../../../service/Transaction/Demand&RecoveryList/ChangeMemberOffice/hooks/useChangeMemberDivision';
+import ChangeMemberOffice from '../../../service/Transaction/Demand&RecoveryList/ChangeMemberOffice/page/ChangeMemberOffice';
+import useChangeMemberDivision from '../../../service/Transaction/Demand&RecoveryList/ChangeMemberOffice/hooks/useChangeMemberDivision';
 
 // Mock the useChangeMemberDivision hook
 vi.mock('../../../../service/Transaction/Demand&RecoveryList/ChangeMemberOffice/hooks/useChangeMemberDivision');

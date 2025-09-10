@@ -3,8 +3,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import ReceiptPaymentVoucher from '../../../../service/Reports/Monthly/PrintVouchers/ReceiptPaymentVoucher/page/ReceiptPaymentVoucher';
-import useVoucher from '../../../../service/Reports/Monthly/PrintVouchers/ReceiptPaymentVoucher/hooks/useVoucher';
+import ReceiptPaymentVoucher from '../../../service/Reports/Monthly/PrintVouchers/ReceiptPaymentVoucher/page/ReceiptPaymentVoucher';
+import useVoucher from '../../../service/Reports/Monthly/PrintVouchers/ReceiptPaymentVoucher/hooks/useVoucher';
 
 // Mock the useVoucher hook
 vi.mock('../../../../service/Reports/Monthly/PrintVouchers/ReceiptPaymentVoucher/hooks/useVoucher');

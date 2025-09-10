@@ -3,9 +3,9 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import WingOfficeMaster from '../../../../service/Masters/WingOfficeMaster/page/WingOfficeMaster';
-import { useWingMaster } from '../../../../service/Masters/WingOfficeMaster/hook/useWingMaster';
-import { useOfficeMaster } from '../../../../service/Masters/WingOfficeMaster/hook/useOfficeMaster';
+import WingOfficeMaster from '../../../service/Masters/WingOfficeMaster/page/WingOfficeMaster';
+import { useWingMaster } from '../../../service/Masters/WingOfficeMaster/hook/useWingMaster';
+import { useOfficeMaster } from '../../../service/Masters/WingOfficeMaster/hook/useOfficeMaster';
 
 // Mock the child components and hooks
 vi.mock('../../../../service/Masters/WingOfficeMaster/components/WingMaster', () => {

@@ -1,13 +1,25 @@
 // src/tests/unit/pages/JournalTransferVoucher.test.tsx
-import React from 'react';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+// @ts-nocheck
+import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { vi } from 'vitest';
-import JournalTransferVoucher from '../../../../service/Reports/Monthly/PrintVouchers/JournalTransferVoucher/page/JournalTransferVoucher';
-import useVoucher from '../../../../service/Reports/Monthly/PrintVouchers/JournalTransferVoucher/hooks/useVoucher';
+import { vi, type Mock } from 'vitest';
+import JournalTransferVoucher from '../../../service/Reports/Monthly/PrintVouchers/JournalTransferVoucher/page/JournalTransferVoucher';
+import useVoucher from '../../../service/Reports/Monthly/PrintVouchers/JournalTransferVoucher/hooks/useVoucher';
+
+// Define the VoucherEntry type since it's not exported from the module
+type VoucherEntry = {
+  id: string;
+  accountHead: string;
+  particulars: string;
+  debit: number;
+  credit: number;
+};
 
 // Mock the useVoucher hook
-vi.mock('../../../../service/Reports/Monthly/PrintVouchers/JournalTransferVoucher/hooks/useVoucher');
+vi.mock('../../../../service/Reports/Monthly/PrintVouchers/JournalTransferVoucher/hooks/useVoucher', () => ({
+  __esModule: true,
+  default: vi.fn(),
+}));
 
 describe('JournalTransferVoucher Component', () => {
   const mockAddEntry = vi.fn();
@@ -18,7 +30,7 @@ describe('JournalTransferVoucher Component', () => {
   const mockHandlePrint = vi.fn();
   const mockResetForm = vi.fn();
 
-  const mockEntries = [
+  const mockEntries: VoucherEntry[] = [
     {
       id: '1',
       accountHead: 'Cash Account',
@@ -43,11 +55,14 @@ describe('JournalTransferVoucher Component', () => {
   };
 
   const mockError = '';
+  
+  // Cast the mock to the correct type
+  const mockUseVoucher = useVoucher as unknown as Mock;
 
   beforeEach(() => {
     vi.clearAllMocks();
     
-    (useVoucher as jest.Mock).mockReturnValue({
+    mockUseVoucher.mockReturnValue({
       state: defaultState,
       entries: mockEntries,
       error: mockError,
@@ -84,10 +99,15 @@ describe('JournalTransferVoucher Component', () => {
     expect(narrationInput).toHaveValue('Test Narration');
   });
 
-  test('displays voucher entries', () => {
+  test('displays voucher entries', async () => {
+    // Arrange
     render(<JournalTransferVoucher />);
-    const entryRows = screen.getAllByRole('row').slice(1); // Skip header row
-    expect(entryRows).toHaveLength(2);
+    
+    // Act - Wait for entries to be displayed
+    const entryRows = await screen.findAllByRole('row');
+    
+    // Assert - Check for header row + 2 entries
+    expect(entryRows).toHaveLength(3); // Header + 2 entries
   });
 
   test('calls addEntry when Add Row button is clicked', () => {
@@ -97,17 +117,29 @@ describe('JournalTransferVoucher Component', () => {
     expect(mockAddEntry).toHaveBeenCalledTimes(1);
   });
 
-  test('calls removeEntry when delete button is clicked', () => {
+  test('calls removeEntry when delete button is clicked', async () => {
+    // Arrange
     render(<JournalTransferVoucher />);
-    const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
+    
+    // Act - Find and click the delete button for the first entry
+    const deleteButtons = await screen.findAllByRole('button', { 
+      name: /delete entry/i 
+    });
     fireEvent.click(deleteButtons[0]);
+    
+    // Assert
     expect(mockRemoveEntry).toHaveBeenCalledWith('1');
   });
 
   test('calls updateEntry when an entry field is changed', () => {
     render(<JournalTransferVoucher />);
-    const accountHeadInputs = screen.getAllByRole('textbox', { name: /account head/i });
-    fireEvent.change(accountHeadInputs[0], { target: { value: 'New Account' } });
+    
+    // Find the account head input by its label
+    const accountHeadInput = screen.getByRole('textbox', { 
+      name: /account head/i 
+    }) as HTMLInputElement;
+    
+    fireEvent.change(accountHeadInput, { target: { value: 'New Account' } });
     
     expect(mockUpdateEntry).toHaveBeenCalledWith('1', {
       accountHead: 'New Account',
@@ -150,8 +182,8 @@ describe('JournalTransferVoucher Component', () => {
   });
 
   test('disables buttons when loading', () => {
-    (useVoucher as jest.Mock).mockReturnValueOnce({
-      ...useVoucher(),
+    mockUseVoucher.mockReturnValueOnce({
+      ...mockUseVoucher(),
       state: { ...defaultState, isLoading: true },
     });
     

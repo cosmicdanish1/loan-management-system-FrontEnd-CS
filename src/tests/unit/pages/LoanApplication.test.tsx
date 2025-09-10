@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import LoanApplication from '../../../../service/Administration/loan/Loan Application/page/LoanApplication';
+import LoanApplication from '../../../service/Administration/loan/Loan Application/page/LoanApplication';
 
 // Mock the components used in LoanApplication
 vi.mock('../../../../service/Administration/loan/Loan Application/components/tabs/TabNavigation', () => ({

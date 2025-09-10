@@ -1,14 +1,20 @@
-import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import HeadAdditionModification, { IAccountingInterfaceProps } from '../../../../service/Administration/HeadAdditionModification/page/HeadAdditionModification';
-import { AccountEntry, CompanyInfo } from '../../../../service/Administration/HeadAdditionModification/type/types';
+import HeadAdditionModification from '../../../service/Administration/HeadAdditionModification/page/HeadAdditionModification';
+import type { IAccountingInterfaceProps } from '../../../service/Administration/HeadAdditionModification/interface/interfaces';
+import { AccountEntry, CompanyInfo } from '../../../service/Administration/HeadAdditionModification/type/types';
+
+// Mock types for the component
 
 // Mock the hooks
+const mockUseAccountEntries = vi.fn();
+const mockUseAccountCalculations = vi.fn();
+
 vi.mock('../../../../service/Administration/HeadAdditionModification/hook/seAccountEntries', () => ({
-  useAccountEntries: vi.fn(),
-  useAccountCalculations: vi.fn(),
+  useAccountEntries: mockUseAccountEntries,
+  useAccountCalculations: mockUseAccountCalculations,
+  __esModule: true,
 }));
 
 // Sample test data
@@ -65,24 +71,22 @@ describe('HeadAdditionModification Component', () => {
     });
 
     // Setup hook mocks
-    vi.mocked(require('../../../../service/Administration/HeadAdditionModification/hook/seAccountEntries')).useAccountEntries
-      .mockReturnValue({
-        entries: [...mockInitialEntries],
-        selectedEntry: null,
-        isLoading: false,
-        error: null,
-        addEntry: mockAddEntry,
-        deleteEntry: mockDeleteEntry,
-        modifyEntry: mockModifyEntry,
-        selectEntry: mockSelectEntry,
-        clearEntries: mockClearEntries,
-      });
+    mockUseAccountEntries.mockReturnValue({
+      entries: [...mockInitialEntries],
+      selectedEntry: null,
+      isLoading: false,
+      error: null,
+      addEntry: mockAddEntry,
+      deleteEntry: mockDeleteEntry,
+      modifyEntry: mockModifyEntry,
+      selectEntry: mockSelectEntry,
+      clearEntries: mockClearEntries,
+    });
 
-    vi.mocked(require('../../../../service/Administration/HeadAdditionModification/hook/seAccountEntries')).useAccountCalculations
-      .mockReturnValue({
-        calculateTotals: mockCalculateTotals,
-        calculateBalance: mockCalculateBalance,
-      });
+    mockUseAccountCalculations.mockReturnValue({
+      calculateTotals: mockCalculateTotals,
+      calculateBalance: mockCalculateBalance,
+    });
   });
 
   const renderComponent = (props: Partial<IAccountingInterfaceProps> = {}) => {
@@ -104,32 +108,28 @@ describe('HeadAdditionModification Component', () => {
     renderComponent();
     
     // Check if company info is displayed
-    expect(screen.getByText(mockCompanyInfo.name)).toBeInTheDocument();
-    expect(screen.getByText(mockCompanyInfo.address)).toBeInTheDocument();
+    expect(screen.getByText(mockCompanyInfo.name, { exact: false })).toBeInTheDocument();
+    expect(screen.getByText(mockCompanyInfo.address, { exact: false })).toBeInTheDocument();
     
-    // Check if table headers are present
-    expect(screen.getByText('Code')).toBeInTheDocument();
-    expect(screen.getByText('Head Name')).toBeInTheDocument();
-    expect(screen.getByText('Opening')).toBeInTheDocument();
-    expect(screen.getByText('Debit')).toBeInTheDocument();
-    expect(screen.getByText('Credit')).toBeInTheDocument();
-    expect(screen.getByText('Balance')).toBeInTheDocument();
-    
-    // Check if initial entries are displayed
+    // Check if initial entries are rendered
     mockInitialEntries.forEach(entry => {
-      expect(screen.getByText(entry.headName)).toBeInTheDocument();
-      expect(screen.getByText(entry.opening.toString())).toBeInTheDocument();
+      expect(screen.getByText(entry.code, { exact: false })).toBeInTheDocument();
+      expect(screen.getByText(entry.headName, { exact: false })).toBeInTheDocument();
     });
+    
+    // Check if action buttons are rendered
+    expect(screen.getByRole('button', { name: /add/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /modify/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /delete/i })).toBeInTheDocument();
   });
 
   test('displays loading state', () => {
-    vi.mocked(require('../../../../service/Administration/HeadAdditionModification/hook/seAccountEntries')).useAccountEntries
-      .mockReturnValue({
-        entries: [],
-        selectedEntry: null,
-        isLoading: true,
-        error: null,
-        addEntry: mockAddEntry,
+    mockUseAccountEntries.mockReturnValue({
+      entries: [],
+      selectedEntry: null,
+      isLoading: true,
+      error: null,
+      addEntry: mockAddEntry,
         deleteEntry: mockDeleteEntry,
         modifyEntry: mockModifyEntry,
         selectEntry: mockSelectEntry,
@@ -142,45 +142,47 @@ describe('HeadAdditionModification Component', () => {
 
   test('displays error message when there is an error', () => {
     const errorMessage = 'Failed to load data';
-    vi.mocked(require('../../../../service/Administration/HeadAdditionModification/hook/seAccountEntries')).useAccountEntries
-      .mockReturnValue({
-        entries: [],
-        selectedEntry: null,
-        isLoading: false,
-        error: errorMessage,
-        addEntry: mockAddEntry,
-        deleteEntry: mockDeleteEntry,
-        modifyEntry: mockModifyEntry,
-        selectEntry: mockSelectEntry,
-        clearEntries: mockClearEntries,
-      });
+    mockUseAccountEntries.mockReturnValue({
+      entries: [],
+      selectedEntry: null,
+      isLoading: false,
+      error: new Error(errorMessage),
+      addEntry: mockAddEntry,
+      deleteEntry: mockDeleteEntry,
+      modifyEntry: mockModifyEntry,
+      selectEntry: mockSelectEntry,
+      clearEntries: mockClearEntries,
+    });
 
     renderComponent();
     expect(screen.getByText(`Error: ${errorMessage}`)).toBeInTheDocument();
   });
 
-  test('adds a new entry when form is submitted', async () => {
+  test('calls addEntry when Add button is clicked with valid data', async () => {
     renderComponent();
     
-    // Fill out the form
-    fireEvent.change(screen.getByLabelText(/code/i), { target: { value: '1003' } });
-    fireEvent.change(screen.getByLabelText(/head name/i), { target: { value: 'Test Account' } });
-    fireEvent.change(screen.getByLabelText(/opening/i), { target: { value: '2000' } });
-    fireEvent.change(screen.getByLabelText(/debit/i), { target: { value: '500' } });
-    fireEvent.change(screen.getByLabelText(/credit/i), { target: { value: '200' } });
+    // Fill in the form
+    const codeInput = screen.getByLabelText(/code/i) as HTMLInputElement;
+    const nameInput = screen.getByLabelText(/head name/i) as HTMLInputElement;
+    const openingInput = screen.getByLabelText(/opening/i) as HTMLInputElement;
     
-    // Submit the form
-    fireEvent.click(screen.getByRole('button', { name: /add entry/i }));
+    fireEvent.change(codeInput, { target: { value: '1003' } });
+    fireEvent.change(nameInput, { target: { value: 'New Account' } });
+    fireEvent.change(openingInput, { target: { value: '2000' } });
+    
+    // Click Add button
+    const addButton = screen.getByRole('button', { name: /add/i });
+    fireEvent.click(addButton);
     
     // Check if addEntry was called with the correct data
     await waitFor(() => {
       expect(mockAddEntry).toHaveBeenCalledWith({
         code: '1003',
-        headName: 'Test Account',
+        headName: 'New Account',
         opening: 2000,
-        debit: 500,
-        credit: 200,
-        balance: 2300, // 2000 + 500 - 200
+        debit: 0,
+        credit: 0,
+        balance: 2000,
       });
     });
   });
@@ -190,7 +192,7 @@ describe('HeadAdditionModification Component', () => {
     
     // Click the delete button for the first entry
     const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
-    fireEvent.click(deleteButtons[0]);
+    fireEvent.click(deleteButtons[0] as HTMLElement);
     
     // Check if deleteEntry was called with the correct index
     expect(mockDeleteEntry).toHaveBeenCalledWith(0);
@@ -199,42 +201,59 @@ describe('HeadAdditionModification Component', () => {
   test('selects an entry when clicked', () => {
     renderComponent();
     
+    // Find the first entry row
+    const firstEntry = mockInitialEntries[0];
+    if (!firstEntry) {
+      throw new Error('No entries found in mock data');
+    }
+    
     // Click on the first entry row
-    const firstEntryRow = screen.getByText(mockInitialEntries[0].headName).closest('tr');
+    const firstEntryRow = screen.getByText(firstEntry.headName, { exact: false }).closest('tr');
     if (firstEntryRow) {
       fireEvent.click(firstEntryRow);
-      expect(mockSelectEntry).toHaveBeenCalledWith(mockInitialEntries[0]);
+      expect(mockSelectEntry).toHaveBeenCalledWith(expect.objectContaining({
+        code: firstEntry.code,
+        headName: firstEntry.headName,
+      }));
     } else {
       throw new Error('First entry row not found');
     }
   });
 
-  test('calculates and displays correct totals', () => {
+  test('calculates and displays totals correctly', () => {
+    const mockTotals = {
+      totalDebit: mockInitialEntries.reduce((sum, entry) => sum + (entry.debit || 0), 0),
+      totalCredit: mockInitialEntries.reduce((sum, entry) => sum + (entry.credit || 0), 0),
+      totalBalance: mockInitialEntries.reduce((sum, entry) => sum + (entry.balance || 0), 0),
+    };
+    
+    mockUseAccountCalculations.mockReturnValue({
+      calculateTotals: () => mockTotals,
+      calculateBalance: mockCalculateBalance,
+    });
+    
     renderComponent();
     
-    // Check if totals are calculated and displayed correctly
-    const totalDebit = mockInitialEntries.reduce((sum, entry) => sum + (entry.debit || 0), 0);
-    const totalCredit = mockInitialEntries.reduce((sum, entry) => sum + (entry.credit || 0), 0);
-    const totalBalance = mockInitialEntries.reduce((sum, entry) => sum + (entry.balance || 0), 0);
-    
-    expect(screen.getByText(totalDebit.toString())).toBeInTheDocument();
-    expect(screen.getByText(totalCredit.toString())).toBeInTheDocument();
-    expect(screen.getByText(totalBalance.toString())).toBeInTheDocument();
+    expect(screen.getByText(mockTotals.totalDebit.toString())).toBeInTheDocument();
+    expect(screen.getByText(mockTotals.totalCredit.toString())).toBeInTheDocument();
+    expect(screen.getByText(mockTotals.totalBalance.toString())).toBeInTheDocument();
   });
 
   test('disables form controls in read-only mode', () => {
     renderComponent({ readOnly: true });
     
     // Check if form controls are disabled
-    expect(screen.getByLabelText(/code/i)).toBeDisabled();
-    expect(screen.getByLabelText(/head name/i)).toBeDisabled();
-    expect(screen.getByLabelText(/opening/i)).toBeDisabled();
-    expect(screen.getByLabelText(/debit/i)).toBeDisabled();
-    expect(screen.getByLabelText(/credit/i)).toBeDisabled();
-    expect(screen.getByRole('button', { name: /add entry/i })).toBeDisabled();
+    const codeInput = screen.getByLabelText(/code/i) as HTMLInputElement;
+    const nameInput = screen.getByLabelText(/head name/i) as HTMLInputElement;
+    const openingInput = screen.getByLabelText(/opening/i) as HTMLInputElement;
     
-    // Check if delete buttons are not present
-    const deleteButtons = screen.queryAllByRole('button', { name: /delete/i });
-    expect(deleteButtons).toHaveLength(0);
+    expect(codeInput).toBeDisabled();
+    expect(nameInput).toBeDisabled();
+    expect(openingInput).toBeDisabled();
+    
+    // Check if action buttons are disabled
+    expect(screen.getByRole('button', { name: /add/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /modify/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /delete/i })).toBeDisabled();
   });
 });

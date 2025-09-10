@@ -3,8 +3,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import DayBookSB from '../../../../service/Reports/Daily/DayBookSB/page/DayBookSB';
-import { useDayBookSB } from '../../../../service/Reports/Daily/DayBookSB/hooks/useDayBookSB';
+import DayBookSB from '../../../service/Reports/Daily/DayBookSB/page/DayBookSB';
+import { useDayBookSB } from '../../../service/Reports/Daily/DayBookSB/hooks/useDayBookSB';
 
 // Mock the useDayBookSB hook
 vi.mock('../../../../service/Reports/Daily/DayBookSB/hooks/useDayBookSB');

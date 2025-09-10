@@ -2,16 +2,46 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { vi } from 'vitest';
-import FixedDepositReceipt from '../../../../service/Transaction/FixedDeposit/FixedDepositReceipt/page/FixedDepositReceipt';
-import useFixedDepositForm from '../../../../service/Transaction/FixedDeposit/FixedDepositReceipt/hooks/useFixedDepositForm';
+import { vi, type Mock } from 'vitest';
+import FixedDepositReceipt from '../../../service/Transaction/FixedDeposit/FixedDepositReceipt/page/FixedDepositReceipt';
+import { useFixedDepositForm } from '../../../service/Transaction/FixedDeposit/FixedDepositReceipt/hooks/useFixedDepositForm';
+
+// Define types for test data
+interface FixedDepositFormData {
+  memberNo: string;
+  memberName: string;
+  fdNo: string;
+  fdDate: string;
+  fdAmount: number;
+  maturityDate: string;
+  interestRate: number;
+  maturityAmount: number;
+  period: number;
+  periodType: string;
+  nomineeName: string;
+  relation: string;
+  address: string;
+  contactNo: string;
+  panNo: string;
+}
+
+interface FormErrors {
+  memberNo: string;
+  fdNo: string;
+  fdAmount: string;
+  interestRate: string;
+  period: string;
+}
 
 // Mock the useFixedDepositForm hook
-vi.mock('../../../../service/Transaction/FixedDeposit/FixedDepositReceipt/hooks/useFixedDepositForm');
+vi.mock('../../../service/Transaction/FixedDeposit/FixedDepositReceipt/hooks/useFixedDepositForm', () => ({
+  __esModule: true,
+  useFixedDepositForm: vi.fn()
+}));
 
 describe('FixedDepositReceipt Component', () => {
   // Mock data
-  const defaultFormData = {
+  const defaultFormData: FixedDepositFormData = {
     memberNo: 'M001',
     memberName: 'John Doe',
     fdNo: 'FD001',
@@ -29,7 +59,7 @@ describe('FixedDepositReceipt Component', () => {
     panNo: 'ABCDE1234F',
   };
 
-  const mockErrors = {
+  const mockErrors: FormErrors = {
     memberNo: '',
     fdNo: '',
     fdAmount: '',
@@ -45,7 +75,7 @@ describe('FixedDepositReceipt Component', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    (useFixedDepositForm as jest.Mock).mockReturnValue({
+    (useFixedDepositForm as Mock).mockReturnValue({
       formData: defaultFormData,
       errors: mockErrors,
       ...mockActions,
@@ -97,15 +127,15 @@ describe('FixedDepositReceipt Component', () => {
 
   test('shows validation errors', () => {
     // Mock with errors
-    (useFixedDepositForm as jest.Mock).mockReturnValueOnce({
+    (useFixedDepositForm as Mock).mockReturnValueOnce({
       formData: defaultFormData,
       errors: {
         memberNo: 'Member number is required',
         fdNo: 'FD number is required',
         fdAmount: 'Amount must be greater than 0',
         interestRate: 'Interest rate is required',
-        period: 'Period is required',
-      },
+        period: 'Period must be greater than 0',
+      } as FormErrors,
       ...mockActions,
     });
 

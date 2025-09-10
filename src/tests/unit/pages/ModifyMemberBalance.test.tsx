@@ -2,8 +2,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import ModifyMemberBalance from '../../../../service/Masters/ModifyMemberBalance/page/ModifyMemberBalance';
-import { useModifyMemberBalance } from '../../../../service/Masters/ModifyMemberBalance/hooks/useModifyMemberBalance';
+import ModifyMemberBalance from '../../../service/Masters/ModifyMemberBalance/page/ModifyMemberBalance';
+import { useModifyMemberBalance } from '../../../service/Masters/ModifyMemberBalance/hooks/useModifyMemberBalance';
 
 // Mock the useModifyMemberBalance hook
 vi.mock('../../../../service/Masters/ModifyMemberBalance/hooks/useModifyMemberBalance');
@@ -60,7 +60,7 @@ describe('ModifyMemberBalance Component', () => {
     wing: 'A',
     setWing: mockSetWing,
     members: mockMembers,
-    selectedMember: mockMembers[0],
+    selectedMember: mockMembers[0] || null, // Ensure it matches Member | null type
     setSelectedMember: mockSetSelectedMember,
     setSuspense: mockSetSuspense,
     setShareAmount: mockSetShareAmount,

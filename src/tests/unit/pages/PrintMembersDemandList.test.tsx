@@ -3,8 +3,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import PrintMembersDemandList from '../../../../service/Transaction/Demand&RecoveryList/PrintMembersDemandList/page/PrintMembersDemandList';
-import useDemandPrinting from '../../../../service/Transaction/Demand&RecoveryList/PrintMembersDemandList/hooks/useDemandPrinting';
+import PrintMembersDemandList from '../../../service/Transaction/Demand&RecoveryList/PrintMembersDemandList/page/PrintMembersDemandList';
+import useDemandPrinting from '../../../service/Transaction/Demand&RecoveryList/PrintMembersDemandList/hooks/useDemandPrinting';
 
 // Mock the useDemandPrinting hook
 vi.mock('../../../../service/Transaction/Demand&RecoveryList/PrintMembersDemandList/hooks/useDemandPrinting');

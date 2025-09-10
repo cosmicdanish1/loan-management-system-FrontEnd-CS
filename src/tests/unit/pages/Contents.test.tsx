@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import Contents from '../../../../service/Help/Contents/page/Contents';
+import Contents from '../../../service/Help/Contents/page/Contents';
 
 describe('Contents Component', () => {
   test('renders the help contents page', () => {

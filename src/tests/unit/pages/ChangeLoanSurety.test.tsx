@@ -2,8 +2,8 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import ChangeLoanSuretyForm from '../../../../service/Administration/loan/Change Loan Surety/pages/ChangeLoanSurety';
-import { useChangeLoanSuretyForm } from '../../../../service/Administration/loan/Change Loan Surety/hooks/useChangeLoanSuretyForm';
+import ChangeLoanSuretyForm from '../../../service/Administration/loan/Change Loan Surety/pages/ChangeLoanSurety';
+import { useChangeLoanSuretyForm } from '../../../service/Administration/loan/Change Loan Surety/hooks/useChangeLoanSuretyForm';
 
 // Mock the hook
 vi.mock('../../../../service/Administration/loan/Change Loan Surety/hooks/useChangeLoanSuretyForm');

@@ -4,8 +4,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 import { ChevronDown, Search } from 'lucide-react';
-import UpdationLedgerPosting from '../../../../service/Transaction/Demand&RecoveryList/UpdationLedgerPosting/page/UpdationLedgerPosting';
-import usePassingLedger from '../../../../service/Transaction/Demand&RecoveryList/UpdationLedgerPosting/hooks/usePassingLedger';
+import UpdationLedgerPosting from '../../../service/Transaction/Demand&RecoveryList/UpdationLedgerPosting/page/UpdationLedgerPosting';
+import usePassingLedger from '../../../service/Transaction/Demand&RecoveryList/UpdationLedgerPosting/hooks/usePassingLedger';
 
 // Mock the icons
 vi.mock('lucide-react', () => ({

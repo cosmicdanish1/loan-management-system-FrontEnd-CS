@@ -1,9 +1,22 @@
 import React from 'react';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { vi } from 'vitest';
+import { vi, type Mock } from 'vitest';
 import { motion } from 'framer-motion';
-import ExitOption1 from '../../../../service/Exit/ExitOption1/page/ExitOption1';
+import ExitOption1 from '../../../service/Exit/ExitOption1/page/ExitOption1';
+
+// Extend the Window interface to include our custom properties
+declare global {
+  interface Window {
+    electron?: {
+      ipcRenderer: {
+        send: (channel: string, ...args: any[]) => void;
+        on: (channel: string, listener: (...args: any[]) => void) => void;
+        removeAllListeners: (channel: string) => void;
+      };
+    };
+  }
+}
 
 // Mock motion components to avoid animation delays in tests
 vi.mock('framer-motion', async () => {
@@ -30,7 +43,7 @@ vi.mock('react-router-dom', async () => {
 
 describe('ExitOption1 Component', () => {
   // Mock the window.electron and window.electronAPI objects
-  const originalWindow = { ...window };
+  const originalWindow = { ...window } as Window & typeof globalThis;
   
   beforeEach(() => {
     // Reset all mocks
@@ -188,7 +201,8 @@ describe('ExitOption1 Component', () => {
     delete (window as any).electronAPI;
     
     // Mock window.close
-    window.close = vi.fn();
+    const mockClose = vi.fn();
+    window.close = mockClose;
     
     render(
       <MemoryRouter>
@@ -206,7 +220,7 @@ describe('ExitOption1 Component', () => {
     });
     
     // Check if window.close was called
-    expect(window.close).toHaveBeenCalled();
+    expect(mockClose).toHaveBeenCalled();
   });
   
   test('matches snapshot', () => {

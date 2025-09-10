@@ -2,9 +2,9 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import MemberMaster from '../../../../service/Masters/MemberMaster/page/MemberMaster';
-import { useMemberForm } from '../../../../service/Masters/MemberMaster/Hook/useMemberForm';
-import { defaultFormValues } from '../../../../service/Masters/MemberMaster/interface/interface';
+import MemberMaster from '../../../service/Masters/MemberMaster/page/MemberMaster';
+import { useMemberForm } from '../../../service/Masters/MemberMaster/Hook/useMemberForm';
+import { defaultFormValues } from '../../../service/Masters/MemberMaster/interface/interface';
 
 // Mock the useMemberForm hook
 vi.mock('../../../../service/Masters/MemberMaster/Hook/useMemberForm');

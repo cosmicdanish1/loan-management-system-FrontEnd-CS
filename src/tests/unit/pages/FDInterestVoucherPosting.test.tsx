@@ -2,16 +2,60 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { vi } from 'vitest';
-import FDInterestVoucherPosting from '../../../../service/Transaction/FixedDeposit/FDInterestVoucherPosting/page/FDInterestVoucherPosting';
-import useFDInterestVoucher from '../../../../service/Transaction/FixedDeposit/FDInterestVoucherPosting/hooks/useFDInterestVoucher';
+import { vi, type Mock } from 'vitest';
+import FDInterestVoucherPosting from '../../../service/Transaction/FixedDeposit/FDInterestVoucherPosting/page/FDInterestVoucherPosting';
+import { useFDInterestVoucher } from '../../../service/Transaction/FixedDeposit/FDInterestVoucherPosting/hooks/useFDInterestVoucher';
+
+// Define types for mock data
+interface FDVoucher {
+  voucherNo: string;
+  transDate: string;
+  fromDate: string;
+  toDate: string;
+}
+
+interface FDDetail {
+  id: string;
+  fdNo: string;
+  memberNo: string;
+  memberName: string;
+  amount: string;
+  interestRate: string;
+  interest: string;
+  tds: string;
+  netAmount: string;
+}
+
+interface FormData {
+  fdOption: string;
+  fdVoucher: FDVoucher;
+  fdDetails: FDDetail[];
+  totalAmount: string;
+}
+
+interface Errors {
+  voucherNo: string;
+  fromDate: string;
+  toDate: string;
+}
+
+interface Actions {
+  updateField: (field: string, value: string) => void;
+  updateFdDetails: (details: FDDetail[]) => void;
+  resetForm: () => void;
+  handlePrint: () => void;
+  setFdOption: (option: string) => void;
+}
 
 // Mock the useFDInterestVoucher hook
-vi.mock('../../../../service/Transaction/FixedDeposit/FDInterestVoucherPosting/hooks/useFDInterestVoucher');
+vi.mock('../../../service/Transaction/FixedDeposit/FDInterestVoucherPosting/hooks/useFDInterestVoucher', () => ({
+  __esModule: true,
+  useFDInterestVoucher: vi.fn()
+}));
 
 describe('FDInterestVoucherPosting Component', () => {
   // Mock data
-  const defaultFormData = {
+  const defaultFormData: FormData = {
     fdOption: 'interest',
     fdVoucher: {
       voucherNo: 'V001',
@@ -35,13 +79,13 @@ describe('FDInterestVoucherPosting Component', () => {
     totalAmount: '56.25',
   };
 
-  const mockErrors = {
+  const mockErrors: Errors = {
     voucherNo: '',
     fromDate: '',
     toDate: '',
   };
 
-  const mockActions = {
+  const mockActions: Actions = {
     updateField: vi.fn(),
     updateFdDetails: vi.fn(),
     resetForm: vi.fn(),
@@ -51,7 +95,7 @@ describe('FDInterestVoucherPosting Component', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    (useFDInterestVoucher as jest.Mock).mockReturnValue({
+    (useFDInterestVoucher as Mock).mockReturnValue({
       formData: defaultFormData,
       errors: mockErrors,
       ...mockActions,
@@ -107,7 +151,7 @@ describe('FDInterestVoucherPosting Component', () => {
 
   test('shows validation errors', () => {
     // Mock with errors
-    (useFDInterestVoucher as jest.Mock).mockReturnValueOnce({
+    (useFDInterestVoucher as Mock).mockReturnValueOnce({
       formData: defaultFormData,
       errors: {
         voucherNo: 'Voucher number is required',

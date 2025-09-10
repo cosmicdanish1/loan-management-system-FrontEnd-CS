@@ -3,8 +3,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import DetailLedger from '../../../../service/Reports/Monthly/DetailLedger/page/DetailLedger';
-import useDetailLedger from '../../../../service/Reports/Monthly/DetailLedger/hooks/useLedger';
+import DetailLedger from '../../../service/Reports/Monthly/DetailLedger/page/DetailLedger';
+import useDetailLedger from '../../../service/Reports/Monthly/DetailLedger/hooks/useLedger';
 
 // Mock the useDetailLedger hook
 vi.mock('../../../../service/Reports/Monthly/DetailLedger/hooks/useLedger');

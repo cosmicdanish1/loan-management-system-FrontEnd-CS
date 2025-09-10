@@ -2,8 +2,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import SignatureScanning from '../../../../service/Masters/SignatureScanning/page/SignatureScanning';
-import { useSignatureScanning } from '../../../../service/Masters/SignatureScanning/hook/useSignatureScanning';
+import SignatureScanning from '../../../service/Masters/SignatureScanning/page/SignatureScanning';
+import { useSignatureScanning } from '../../../service/Masters/SignatureScanning/hook/useSignatureScanning';
 
 // Mock the useSignatureScanning hook
 vi.mock('../../../../service/Masters/SignatureScanning/hook/useSignatureScanning');

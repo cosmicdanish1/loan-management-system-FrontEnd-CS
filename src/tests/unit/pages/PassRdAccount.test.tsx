@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import PassRdAccount from '../../../../service/Masters/RdAccount/PassRdAccount/page/PassRdAccount';
+import PassRdAccount from '../../../service/Masters/RdAccount/PassRdAccount/page/PassRdAccount';
 
 describe('PassRdAccount Component', () => {
   test('renders the component with correct title', () => {

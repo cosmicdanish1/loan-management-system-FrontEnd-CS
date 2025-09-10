@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { StyleProvider } from '@ant-design/cssinjs';
+import { StrictMode } from 'react';
 import App from '../../renderer/App';
 
 // Mock ReactDOM.createRoot
@@ -40,20 +41,28 @@ describe('main', () => {
     expect(createRoot).toHaveBeenCalledWith(expect.any(HTMLElement));
     
     // Get the render function passed to createRoot
-    const rootInstance = (createRoot as jest.Mock).mock.results[0].value;
-    const renderCall = rootInstance.render.mock.calls[0][0];
+    const mockCreateRoot = vi.mocked(createRoot);
+    expect(mockCreateRoot.mock.results[0]?.value).toBeDefined();
+    const rootInstance = mockCreateRoot.mock.results[0]!.value;
+    
+    expect(rootInstance.render).toHaveBeenCalled();
+    const renderCall = rootInstance.render.mock.calls[0]?.[0];
+    expect(renderCall).toBeDefined();
     
     // Render the component to inspect its structure
-    const { container } = render(renderCall);
+    render(renderCall);
     
-    // Check if StrictMode is used
-    expect(container.firstChild).toHaveAttribute('data-strict-mode', 'true');
+    // Check if StrictMode is used by checking the component type
+    expect(renderCall.type).toBe(StrictMode);
     
-    // Check if StyleProvider is used with correct props
-    const styleProvider = container.querySelector('.ant-app');
-    expect(styleProvider).toBeInTheDocument();
+    // Get the StyleProvider component inside StrictMode
+    const styleProvider = renderCall.props.children;
+    expect(styleProvider.type).toBe(StyleProvider);
     
     // Check if App is rendered inside StyleProvider
+    expect(styleProvider.props.children.type).toBe(App);
+    
+    // Verify the rendered output
     expect(screen.getByTestId('app')).toBeInTheDocument();
   });
 });

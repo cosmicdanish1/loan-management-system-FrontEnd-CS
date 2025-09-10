@@ -2,8 +2,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import ModifyFdAccount from '../../../../service/Masters/ModifyFdAccount/page/ModifyFdAccount';
-import { useModifyFD } from '../../../../service/Masters/ModifyFdAccount/hooks/useModifyFD';
+import ModifyFdAccount from '../../../service/Masters/ModifyFdAccount/page/ModifyFdAccount';
+import { useModifyFD } from '../../../service/Masters/ModifyFdAccount/hooks/useModifyFD';
 
 // Mock the useModifyFD hook
 vi.mock('../../../../service/Masters/ModifyFdAccount/hooks/useModifyFD');
@@ -59,6 +59,10 @@ describe('ModifyFdAccount Component', () => {
   const mockRemoveNominee = vi.fn();
   const mockUpdateNominee = vi.fn();
 
+  // Mock save and reset functions
+  const mockSave = vi.fn();
+  const mockReset = vi.fn();
+
   // Default mock implementation
   const defaultProps = {
     data: defaultData,
@@ -83,7 +87,9 @@ describe('ModifyFdAccount Component', () => {
     updateStatus: mockUpdateStatus,
     addNominee: mockAddNominee,
     removeNominee: mockRemoveNominee,
-    updateNominee: mockUpdateNominee
+    updateNominee: mockUpdateNominee,
+    save: mockSave,
+    reset: mockReset
   };
 
   beforeEach(() => {

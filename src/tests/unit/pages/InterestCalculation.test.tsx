@@ -1,15 +1,38 @@
-import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { vi } from 'vitest';
-import InterestCalculation from '../../../../service/Administration/InterestCalculation/page/InterestCalculation';
-import { useInterestCalculator, useDropdownData } from '../../../../service/Administration/InterestCalculation/hook/useIntresterCal';
+import { vi, type Mock } from 'vitest';
+import InterestCalculation from '../../../service/Administration/InterestCalculation/page/InterestCalculation';
+import { useInterestCalculator, useDropdownData } from '../../../service/Administration/InterestCalculation/hook/useIntresterCal';
+
+// Define types for the hooks since they might not be exported
+type FormData = {
+  selectedAccount: string;
+  fromDate: string;
+  toDate: string;
+  rate: string;
+  errors?: {
+    selectedAccount?: string;
+    fromDate?: string;
+    toDate?: string;
+    rate?: string;
+  };
+};
+
+type DropdownOption = {
+  value: string;
+  label: string;
+};
 
 // Mock the hooks
 vi.mock('../../../../service/Administration/InterestCalculation/hook/useIntresterCal', () => ({
   useInterestCalculator: vi.fn(),
   useDropdownData: vi.fn(),
+  __esModule: true,
 }));
+
+// Cast the mocks to the correct type
+const mockUseInterestCalculator = useInterestCalculator as unknown as Mock;
+const mockUseDropdownData = useDropdownData as unknown as Mock;
 
 // Mock the FormControl and Dropdown components
 vi.mock('../../../../service/Administration/InterestCalculation/page/InterestCalculation', () => {
@@ -131,51 +154,40 @@ vi.mock('../../../../service/Administration/InterestCalculation/page/InterestCal
 });
 
 describe('InterestCalculation Component', () => {
-  const mockAccountOptions = [
+  const mockAccountOptions: DropdownOption[] = [
     { value: 'acc1', label: 'Account 1' },
     { value: 'acc2', label: 'Account 2' },
   ];
   
-  const mockFormData = {
+  const mockInitialData: FormData = {
     selectedAccount: '',
-    fromDate: '2024-04-01',
-    toDate: '2025-03-31',
-    rate: '5.5',
-    minInterestAmount: '100',
-    total: 0,
-    postDate: '2025-03-31',
-    postAmount: 0,
-    errors: {},
+    fromDate: '',
+    toDate: '',
+    rate: '',
   };
   
+  const mockOnCalculationComplete = vi.fn();
+  const mockOnError = vi.fn();
+  
+  // Mock the hook implementations
   const mockUpdateField = vi.fn();
-  const mockResetForm = vi.fn();
-  const mockCalculateInterest = vi.fn().mockResolvedValue({
-    total: 1000,
-    postAmount: 1000,
-    transactions: [],
-  });
+  const mockCalculateInterest = vi.fn();
   
-  const mockUseInterestCalculator = {
-    formData: mockFormData,
-    updateField: mockUpdateField,
-    resetForm: mockResetForm,
-    calculateInterest: mockCalculateInterest,
-    isLoading: false,
-    errors: {},
-  };
-  
-  const mockUseDropdownData = {
-    accountOptions: mockAccountOptions,
-    isLoading: false,
-    error: null,
-    refreshData: vi.fn(),
-  };
+  // Mock implementations will be set in beforeEach
   
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(useInterestCalculator).mockReturnValue(mockUseInterestCalculator);
-    vi.mocked(useDropdownData).mockReturnValue(mockUseDropdownData);
+    
+    // Setup default mock implementations
+    mockUseInterestCalculator.mockReturnValue({
+      formData: { ...mockInitialData },
+      updateField: mockUpdateField,
+      calculateInterest: mockCalculateInterest,
+    });
+    
+    mockUseDropdownData.mockReturnValue({
+      accountOptions: mockAccountOptions,
+    });
   });
   
   test('renders the component with form fields', () => {
@@ -183,10 +195,9 @@ describe('InterestCalculation Component', () => {
     
     expect(screen.getByText('Interest Calculation')).toBeInTheDocument();
     expect(screen.getByTestId('account-select')).toBeInTheDocument();
-    expect(screen.getByLabelText('From Date')).toBeInTheDocument();
-    expect(screen.getByLabelText('To Date')).toBeInTheDocument();
-    expect(screen.getByLabelText('Rate')).toBeInTheDocument();
-    expect(screen.getByLabelText('Minimum Interest Amount')).toBeInTheDocument();
+    expect(screen.getByTestId('from-date-input')).toBeInTheDocument();
+    expect(screen.getByTestId('to-date-input')).toBeInTheDocument();
+    expect(screen.getByTestId('rate-input')).toBeInTheDocument();
     expect(screen.getByTestId('calculate-button')).toBeInTheDocument();
   });
   
@@ -198,29 +209,35 @@ describe('InterestCalculation Component', () => {
     expect(select).toHaveTextContent('Account 2');
   });
   
-  test('calls updateField when form inputs change', () => {
-    render(<InterestCalculation />);
+  test('calls updateField when form fields are changed', async () => {
+    render(
+      <InterestCalculation
+        initialData={mockInitialData}
+        onCalculationComplete={mockOnCalculationComplete}
+        onError={mockOnError}
+      />
+    );
     
     // Test account selection
     const accountSelect = screen.getByTestId('account-select');
     fireEvent.change(accountSelect, { target: { value: 'acc1' } });
     expect(mockUpdateField).toHaveBeenCalledWith('selectedAccount', 'acc1');
     
-    // Test date input
-    const fromDateInput = screen.getByLabelText('From Date');
-    fireEvent.change(fromDateInput, { target: { value: '2024-01-01' } });
-    expect(mockUpdateField).toHaveBeenCalledWith('fromDate', '2024-01-01');
+    // Test date fields
+    const fromDateInput = screen.getByTestId('from-date-input');
+    fireEvent.change(fromDateInput, { target: { value: '2025-01-01' } });
+    expect(mockUpdateField).toHaveBeenCalledWith('fromDate', '2025-01-01');
+    
+    const toDateInput = screen.getByTestId('to-date-input');
+    fireEvent.change(toDateInput, { target: { value: '2025-12-31' } });
+    expect(mockUpdateField).toHaveBeenCalledWith('toDate', '2025-12-31');
     
     // Test rate input
-    const rateInput = screen.getByLabelText('Rate');
-    fireEvent.change(rateInput, { target: { value: '6.5' } });
-    expect(mockUpdateField).toHaveBeenCalledWith('rate', '6.5');
-  });
-  
-  test('calls calculateInterest when calculate button is clicked', async () => {
-    render(<InterestCalculation />);
+    const rateInput = screen.getByTestId('rate-input');
+    fireEvent.change(rateInput, { target: { value: '5.5' } });
+    expect(mockUpdateField).toHaveBeenCalledWith('rate', '5.5');
     
-    const calculateButton = screen.getByTestId('calculate-button');
+    const calculateButton = screen.getByRole('button', { name: /calculate/i });
     fireEvent.click(calculateButton);
     
     await waitFor(() => {
@@ -228,36 +245,32 @@ describe('InterestCalculation Component', () => {
     });
   });
   
-  test('displays loading state when calculating', () => {
-    vi.mocked(useInterestCalculator).mockReturnValue({
-      ...mockUseInterestCalculator,
-      isLoading: true,
-    });
+  test('disables form fields when disabled prop is true', () => {
+    render(
+      <InterestCalculation
+        initialData={mockInitialData}
+        onCalculationComplete={mockOnCalculationComplete}
+        onError={mockOnError}
+        disabled={true}
+      />
+    );
     
-    render(<InterestCalculation />);
+    const accountSelect = screen.getByTestId('account-select') as HTMLSelectElement;
+    const fromDateInput = screen.getByTestId('from-date-input') as HTMLInputElement;
+    const toDateInput = screen.getByTestId('to-date-input') as HTMLInputElement;
+    const rateInput = screen.getByTestId('rate-input') as HTMLInputElement;
+    const calculateButton = screen.getByRole('button', { name: /calculate/i }) as HTMLButtonElement;
     
-    const calculateButton = screen.getByTestId('calculate-button');
+    expect(accountSelect).toBeDisabled();
+    expect(fromDateInput).toBeDisabled();
+    expect(toDateInput).toBeDisabled();
+    expect(rateInput).toBeDisabled();
     expect(calculateButton).toBeDisabled();
-  });
-  
-  test('displays crystal report when showCrystalReport is true', () => {
-    render(<InterestCalculation showCrystalReport={true} />);
-    expect(screen.getByTestId('crystal-report')).toBeInTheDocument();
   });
   
   test('hides crystal report when showCrystalReport is false', () => {
     render(<InterestCalculation showCrystalReport={false} />);
     expect(screen.queryByTestId('crystal-report')).not.toBeInTheDocument();
-  });
-  
-  test('disables form when disabled prop is true', () => {
-    render(<InterestCalculation disabled={true} />);
-    
-    const accountSelect = screen.getByTestId('account-select');
-    const calculateButton = screen.getByTestId('calculate-button');
-    
-    expect(accountSelect).toBeDisabled();
-    expect(calculateButton).toBeDisabled();
   });
   
   test('displays error messages when validation fails', () => {
@@ -267,9 +280,10 @@ describe('InterestCalculation Component', () => {
       rate: 'Please enter a valid rate',
     };
     
-    vi.mocked(useInterestCalculator).mockReturnValue({
-      ...mockUseInterestCalculator,
-      errors,
+    mockUseInterestCalculator.mockReturnValueOnce({
+      formData: { ...mockInitialData, errors },
+      updateField: mockUpdateField,
+      calculateInterest: mockCalculateInterest,
     });
     
     render(<InterestCalculation />);

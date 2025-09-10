@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import HeadOpeningBalance from '../../../../service/Administration/HeadOpeningBalance/page/HeadOpeningBalance';
+import HeadOpeningBalance from '../../../service/Administration/HeadOpeningBalance/page/HeadOpeningBalance';
 
 describe('HeadOpeningBalance Component', () => {
   test('renders the component with correct heading', () => {

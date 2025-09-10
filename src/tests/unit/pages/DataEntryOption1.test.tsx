@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import DataEntryOption1 from '../../../../service/Masters/DataEntry/DataEntryOption1/page/DataEntryOption1';
+import DataEntryOption1 from '../../../service/Masters/DataEntry/DataEntryOption1/page/DataEntryOption1';
 
 describe('DataEntryOption1 Component', () => {
   test('renders the component with correct title', () => {

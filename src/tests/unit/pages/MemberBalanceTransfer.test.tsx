@@ -1,8 +1,8 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom';
-import MemberBalanceTransfer from '../../../../service/Transaction/MemberBalanceTransfer/page/MemberBalanceTransfer';
-import useUpdateMemberBalance from '../../../../service/Transaction/MemberBalanceTransfer/hooks/useUpdateMemberBalance';
+import MemberBalanceTransfer from '../../../service/Transaction/MemberBalanceTransfer/page/MemberBalanceTransfer';
+import useUpdateMemberBalance from '../../../service/Transaction/MemberBalanceTransfer/hooks/useUpdateMemberBalance';
 
 // Mock the useUpdateMemberBalance hook
 vi.mock('../../../../service/Transaction/MemberBalanceTransfer/hooks/useUpdateMemberBalance');

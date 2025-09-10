@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import InterestCalculationPosting from '../../../../service/Administration/loan/Interest Calculation Posting/page/InterestCalculationPosting';
+import InterestCalculationPosting from '../../../service/Administration/loan/Interest Calculation Posting/page/InterestCalculationPosting';
 
 describe('InterestCalculationPosting Component', () => {
   test('renders the component with correct heading', () => {

@@ -1,17 +1,43 @@
-import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { vi } from 'vitest';
-import DepositLoanSlab from '../../../../service/Administration/DepositLoanSlab/page/DepositLoanSlab';
-import * as depositSlabHook from '../../../../service/Administration/DepositLoanSlab/hook/useDepositSlab';
+import { vi, type Mock } from 'vitest';
+import DepositLoanSlab from '../../../service/Administration/DepositLoanSlab/page/DepositLoanSlab';
+import useDepositSlab from '../../../service/Administration/DepositLoanSlab/hook/useDepositSlab';
+import { DepositTypeEnum } from '../../../service/Administration/DepositLoanSlab/interface/depositSlab.interface';
+
+// Define types for test data
+type SlabDetail = {
+  srNo: number;
+  amountFrom: string;
+  amountUpTo: string;
+  periodFrom: string;
+  periodUpTo: string;
+  unit: string;
+  rate: string;
+  prematureRate: string;
+  applicableFrom: string;
+  applicableUpTo: string;
+};
+
+type DepositTypeOption = {
+  value: string;
+  label: string;
+  isActive: boolean;
+};
 
 // Mock the X icon from lucide-react
 vi.mock('lucide-react', () => ({
   X: () => <span data-testid="close-icon">×</span>,
 }));
 
-// Sample data for testing
-const mockSlabDetails = [
+// Mock the useDepositSlab hook
+vi.mock('../../../service/Administration/DepositLoanSlab/hook/useDepositSlab', () => ({
+  __esModule: true,
+  default: vi.fn()
+}));
+
+// Sample data for testing with proper typing
+const mockSlabDetails: SlabDetail[] = [
   {
     srNo: 1,
     amountFrom: '1,000',
@@ -36,9 +62,21 @@ const mockSlabDetails = [
     applicableFrom: '01/01/2023',
     applicableUpTo: '31/12/2023',
   },
+  {
+    srNo: 3,
+    amountFrom: '200,001',
+    amountUpTo: '500,000',
+    periodFrom: '37',
+    periodUpTo: '60',
+    unit: 'Months',
+    rate: '7.0',
+    prematureRate: '5.5',
+    applicableFrom: '01/01/2023',
+    applicableUpTo: '31/12/2023',
+  },
 ];
 
-const mockDepositTypeOptions = [
+const mockDepositTypeOptions: DepositTypeOption[] = [
   { value: 'fixed', label: 'Fixed Deposit', isActive: true },
   { value: 'recurring', label: 'Recurring Deposit', isActive: false },
   { value: 'loan', label: 'Loan', isActive: false },
@@ -46,17 +84,34 @@ const mockDepositTypeOptions = [
 
 describe('DepositLoanSlab Component', () => {
   const mockOnClose = vi.fn();
+  // Mock functions for the hook
+  const mockHandleDepositTypeChange = vi.fn();
   
   beforeEach(() => {
-    // Mock the hook return value
-    vi.spyOn(depositSlabHook, 'useDepositSlab').mockReturnValue({
-      depositType: 'fixed',
+    // Mock the hook return value with the expected properties
+    (useDepositSlab as Mock).mockReturnValue({
+      depositType: DepositTypeEnum.FIXED,
       depositTypeOptions: mockDepositTypeOptions,
-      filteredSlabDetails: mockSlabDetails,
-      handleDepositTypeChange: vi.fn(),
+      slabDetails: mockSlabDetails,
+      handleDepositTypeChange: mockHandleDepositTypeChange,
       isLoading: false,
       error: null,
+      selectedRows: [],
+      validationErrors: [],
+      handleSort: vi.fn(),
+      handleFilter: vi.fn(),
+      handleSelectRow: vi.fn(),
+      handleSelectAllRows: vi.fn(),
+      handleAddSlab: vi.fn(),
+      handleUpdateSlab: vi.fn(),
+      handleDeleteSlabs: vi.fn(),
+      handleValidate: vi.fn(),
+      handleReset: vi.fn(),
+      handleSave: vi.fn(),
+      filteredSlabDetails: mockSlabDetails,
     });
+    
+    vi.clearAllMocks();
   });
 
   afterEach(() => {
@@ -73,15 +128,21 @@ describe('DepositLoanSlab Component', () => {
     );
 
     // Check if the component renders with the correct title
-    expect(screen.getByText('Deposit/Loan Slab Details')).toBeInTheDocument();
+    const title = screen.getByRole('heading', { name: /deposit\/loan slab details/i });
+    expect(title).toBeInTheDocument();
     
     // Check if the close button is rendered
-    expect(screen.getByTestId('close-icon')).toBeInTheDocument();
+    const closeButton = screen.getByRole('button', { name: /close/i });
+    expect(closeButton).toBeInTheDocument();
     
-    // Check if deposit type tabs are rendered
-    expect(screen.getByText('Fixed Deposit')).toBeInTheDocument();
-    expect(screen.getByText('Recurring Deposit')).toBeInTheDocument();
-    expect(screen.getByText('Loan')).toBeInTheDocument();
+    // Check if deposit type tabs are rendered with proper active state
+    const fixedTab = screen.getByRole('tab', { name: /fixed deposit/i, selected: true });
+    const recurringTab = screen.getByRole('tab', { name: /recurring deposit/i, selected: false });
+    const loanTab = screen.getByRole('tab', { name: /loan/i, selected: false });
+    
+    expect(fixedTab).toBeInTheDocument();
+    expect(recurringTab).toBeInTheDocument();
+    expect(loanTab).toBeInTheDocument();
   });
 
   test('displays the correct table headers', () => {
@@ -93,17 +154,48 @@ describe('DepositLoanSlab Component', () => {
     );
 
     // Check main headers
-    expect(screen.getByText('Sr.No.')).toBeInTheDocument();
-    expect(screen.getByText('Amount')).toBeInTheDocument();
-    expect(screen.getByText('Period')).toBeInTheDocument();
-    expect(screen.getByText('Unit')).toBeInTheDocument();
-    expect(screen.getByText('Rate')).toBeInTheDocument();
-    expect(screen.getByText('Premature Rate')).toBeInTheDocument();
-    expect(screen.getByText('Applicable')).toBeInTheDocument();
+    const table = screen.getByRole('table');
     
-    // Check sub-headers
-    expect(screen.getAllByText('From')).toHaveLength(3); // Amount, Period, and Applicable
-    expect(screen.getAllByText('UpTo')).toHaveLength(2); // Amount and Period
+    // Verify all expected headers are present
+    const expectedHeaders = [
+      'Sr.No.',
+      'Amount',
+      'Period',
+      'Unit',
+      'Rate',
+      'Premature Rate',
+      'Applicable From',
+      'Applicable Up To'
+    ];
+    
+    expectedHeaders.forEach(headerText => {
+      expect(within(table).getByText(headerText)).toBeInTheDocument();
+    });
+  });
+  
+  test('displays slab details in the table', () => {
+    render(
+      <DepositLoanSlab 
+        onClose={mockOnClose} 
+        initialDepositType="fixed"
+        initialSlabDetails={mockSlabDetails}
+      />
+    );
+    
+    // Verify each slab detail is displayed correctly
+    mockSlabDetails.forEach(slab => {
+      // Find the row by serial number
+      const row = screen.getByRole('row', { 
+        name: new RegExp(String(slab.srNo), 'i') 
+      });
+      
+      // Check each cell in the row
+      expect(within(row).getByText(slab.srNo)).toBeInTheDocument();
+      expect(within(row).getByText(slab.amountFrom)).toBeInTheDocument();
+      expect(within(row).getByText(slab.amountUpTo)).toBeInTheDocument();
+      expect(within(row).getByText(slab.rate)).toBeInTheDocument();
+      expect(within(row).getByText(slab.prematureRate)).toBeInTheDocument();
+    });
   });
 
   test('displays slab details in the table', () => {
@@ -143,15 +235,27 @@ describe('DepositLoanSlab Component', () => {
   });
 
   test('handles deposit type change', () => {
-    const mockHandleDepositTypeChange = vi.fn();
-    
-    vi.spyOn(depositSlabHook, 'useDepositSlab').mockReturnValue({
-      depositType: 'fixed',
+    // Update the mock to use the existing mockHandleDepositTypeChange
+    (useDepositSlab as Mock).mockReturnValueOnce({
+      depositType: DepositTypeEnum.FIXED,
       depositTypeOptions: mockDepositTypeOptions,
-      filteredSlabDetails: mockSlabDetails,
+      slabDetails: mockSlabDetails,
       handleDepositTypeChange: mockHandleDepositTypeChange,
       isLoading: false,
       error: null,
+      selectedRows: [],
+      validationErrors: [],
+      filteredSlabDetails: mockSlabDetails,
+      handleSort: vi.fn(),
+      handleFilter: vi.fn(),
+      handleSelectRow: vi.fn(),
+      handleSelectAllRows: vi.fn(),
+      handleAddSlab: vi.fn(),
+      handleUpdateSlab: vi.fn(),
+      handleDeleteSlabs: vi.fn(),
+      handleValidate: vi.fn(),
+      handleReset: vi.fn(),
+      handleSave: vi.fn(),
     });
 
     render(
@@ -168,14 +272,27 @@ describe('DepositLoanSlab Component', () => {
     expect(mockHandleDepositTypeChange).toHaveBeenCalledWith('recurring');
   });
 
-  test('displays loading state', () => {
-    vi.spyOn(depositSlabHook, 'useDepositSlab').mockReturnValue({
-      depositType: 'fixed',
+  test('displays loading state when isLoading is true', () => {
+    (useDepositSlab as Mock).mockReturnValueOnce({
+      depositType: DepositTypeEnum.FIXED,
       depositTypeOptions: mockDepositTypeOptions,
-      filteredSlabDetails: [],
+      slabDetails: [],
       handleDepositTypeChange: vi.fn(),
       isLoading: true,
       error: null,
+      selectedRows: [],
+      validationErrors: [],
+      filteredSlabDetails: [],
+      handleSort: vi.fn(),
+      handleFilter: vi.fn(),
+      handleSelectRow: vi.fn(),
+      handleSelectAllRows: vi.fn(),
+      handleAddSlab: vi.fn(),
+      handleUpdateSlab: vi.fn(),
+      handleDeleteSlabs: vi.fn(),
+      handleValidate: vi.fn(),
+      handleReset: vi.fn(),
+      handleSave: vi.fn(),
     });
 
     render(
@@ -185,19 +302,79 @@ describe('DepositLoanSlab Component', () => {
       />
     );
 
-    expect(screen.getByText('Loading...')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
   });
 
+  test('displays the correct number of rows', () => {
+    render(
+      <DepositLoanSlab 
+        onClose={mockOnClose} 
+        initialDepositType="fixed"
+        initialSlabDetails={mockSlabDetails}
+      />
+    );
+    
+    // Get all rows including header
+    const table = screen.getByRole('table');
+    const rows = within(table).getAllByRole('row');
+    
+    // Should have 1 header row + number of data rows
+    expect(rows).toHaveLength(mockSlabDetails.length + 1);
+    
+    // Verify each data row has the correct number of cells
+    rows.forEach((row, index) => {
+      if (index === 0) {
+        // Header row
+        expect(within(row).getAllByRole('columnheader')).toHaveLength(8);
+      } else {
+        // Data rows
+        const cells = within(row).getAllByRole('cell');
+        expect(cells).toHaveLength(8);
+      }
+    });
+  });
+  
+  test('calls onClose when close button is clicked', () => {
+    render(
+      <DepositLoanSlab 
+        onClose={mockOnClose} 
+        initialDepositType="fixed"
+      />
+    );
+    
+    const closeButton = screen.getByRole('button', { name: /close/i });
+    fireEvent.click(closeButton);
+    
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
+  });
+  
+  test('calls handleDepositTypeChange when a different tab is clicked', () => {
+    render(
+      <DepositLoanSlab 
+        onClose={mockOnClose} 
+        initialDepositType="fixed"
+      />
+    );
+    
+    const loanTab = screen.getByRole('tab', { name: /loan/i });
+    fireEvent.click(loanTab);
+    
+    expect(mockHandleDepositTypeChange).toHaveBeenCalledWith('loan');
+  });
+  
   test('displays error message when there is an error', () => {
     const errorMessage = 'Failed to load data';
     
-    vi.spyOn(depositSlabHook, 'useDepositSlab').mockReturnValue({
-      depositType: 'fixed',
+    (useDepositSlab as Mock).mockReturnValueOnce({
+      depositType: DepositTypeEnum.FIXED,
       depositTypeOptions: mockDepositTypeOptions,
-      filteredSlabDetails: [],
+      slabDetails: [],
       handleDepositTypeChange: vi.fn(),
       isLoading: false,
       error: errorMessage,
+      selectedRows: [],
+      validationErrors: [],
+      filteredSlabDetails: [],
     });
 
     render(

@@ -1,8 +1,8 @@
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom';
-import LoanPayment from '../../../../service/Transaction/LoanPayment/page/LoanPayment';
-import useLoanPayment from '../../../../service/Transaction/LoanPayment/hooks/useLoanPayment';
+import LoanPayment from '../../../service/Transaction/LoanPayment/page/LoanPayment';
+import useLoanPayment from '../../../service/Transaction/LoanPayment/hooks/useLoanPayment';
 
 // Mock the useLoanPayment hook
 vi.mock('../../../../service/Transaction/LoanPayment/hooks/useLoanPayment');

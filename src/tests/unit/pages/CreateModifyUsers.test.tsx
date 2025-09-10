@@ -2,8 +2,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
-import CreateModifyUsers from '../../../../service/Administration/Security/CreateModifyUsers/page/CreateModifyUsers';
-import { useUserManagement } from '../../../../service/Administration/Security/CreateModifyUsers/hook/useUserManagement';
+import CreateModifyUsers from '../../../service/Administration/Security/CreateModifyUsers/page/CreateModifyUsers';
+import { useUserManagement } from '../../../service/Administration/Security/CreateModifyUsers/hook/useUserManagement';
 
 // Mock the useUserManagement hook
 vi.mock('../../../../service/Administration/Security/CreateModifyUsers/hook/useUserManagement');

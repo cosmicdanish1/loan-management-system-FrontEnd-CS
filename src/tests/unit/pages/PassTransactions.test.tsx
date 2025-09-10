@@ -1,11 +1,15 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { Mock } from 'vitest';
 import '@testing-library/jest-dom';
-import PassTransactions from '../../../../service/Transaction/PassTransactions/page/PassTransactions';
-import useTransactionTable from '../../../../service/Transaction/PassTransactions/hooks/useTransactionTable';
+import PassTransactions from '../../../service/Transaction/PassTransactions/page/PassTransactions';
+import useTransactionTable from '../../../service/Transaction/PassTransactions/hooks/useTransactionTable';
 
 // Mock the useTransactionTable hook
-vi.mock('../../../../service/Transaction/PassTransactions/hooks/useTransactionTable');
+vi.mock('../../../service/Transaction/PassTransactions/hooks/useTransactionTable', () => ({
+  __esModule: true,
+  default: vi.fn(),
+}));
 
 // Mock the lucide-react icons used in the component
 vi.mock('lucide-react', () => ({
@@ -62,7 +66,7 @@ describe('PassTransactions Component', () => {
       chequeNo: 'CHQ002',
       chequeDate: '2024-01-16'
     }
-  ];
+  ] as const;
 
   const defaultState = {
     records: mockRecords,
@@ -70,7 +74,7 @@ describe('PassTransactions Component', () => {
     isEditing: false,
     editingRecord: null,
     sortColumn: null,
-    sortDirection: 'asc' as const,
+    sortDirection: 'asc',
     searchTerm: ''
   };
 
@@ -78,7 +82,7 @@ describe('PassTransactions Component', () => {
     vi.clearAllMocks();
     
     // Default mock implementation
-    (useTransactionTable as jest.Mock).mockReturnValue({
+    (useTransactionTable as Mock).mockReturnValue({
       state: defaultState,
       actions: {
         addRecord: mockAddRecord,
@@ -130,7 +134,11 @@ describe('PassTransactions Component', () => {
   it('allows selecting records', () => {
     render(<PassTransactions />);
     
-    const selectAllCheckbox = screen.getAllByRole('checkbox')[0];
+    // Find the select all checkbox more specifically
+    const selectAllCheckbox = screen.getByRole('checkbox', { 
+      name: /select all/i 
+    });
+    
     fireEvent.click(selectAllCheckbox);
     
     expect(mockSelectAllRecords).toHaveBeenCalled();
@@ -147,7 +155,7 @@ describe('PassTransactions Component', () => {
 
   it('allows editing a record', () => {
     // Set state to editing mode
-    (useTransactionTable as jest.Mock).mockReturnValue({
+    (useTransactionTable as Mock).mockReturnValue({
       state: {
         ...defaultState,
         isEditing: true,
@@ -181,8 +189,13 @@ describe('PassTransactions Component', () => {
   it('allows deleting a record', () => {
     render(<PassTransactions />);
     
-    const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
-    fireEvent.click(deleteButtons[0]);
+    // Find the delete button for the first record
+    const deleteButton = screen.getByRole('button', { 
+      name: /delete/i,
+      // Add more specific query if needed, e.g., `exact: false` or a more specific name
+    });
+    
+    fireEvent.click(deleteButton);
     
     expect(mockDeleteRecord).toHaveBeenCalledWith('1');
   });
