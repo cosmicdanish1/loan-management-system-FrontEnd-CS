@@ -1,7 +1,6 @@
 // TabNavigation.tsx
 import React from 'react';
 import type { LoanApplicationState } from '../../types/loan';
-import { classNames } from '../../utils/classNames';
 
 interface TabNavigationProps {
   activeTab: LoanApplicationState['activeTab'];
@@ -16,24 +15,25 @@ const TabNavigation: React.FC<TabNavigationProps> = ({ activeTab, onTabChange })
   ];
 
   return (
-    <div className="border-b border-gray-200 mb-6">
-      <nav className="-mb-px flex space-x-8" aria-label="Tabs">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => onTabChange(tab.id)}
-            className={classNames(
-              'py-2 px-1 border-b-2 font-medium text-sm transition-colors duration-200',
-              activeTab === tab.id
-                ? 'border-blue-500 text-blue-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-            )}
-            aria-current={activeTab === tab.id ? 'page' : undefined}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </nav>
+    <div className="flex mb-4">
+      {tabs.map((tab, index) => (
+        <button
+          key={tab.id}
+          onClick={() => onTabChange(tab.id)}
+          className={`
+            px-6 py-3 text-sm font-medium relative transition-all duration-200 ease-in-out
+            ${activeTab === tab.id
+              ? 'bg-white text-blue-700 shadow-lg border-b-2 border-blue-600 z-10'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-800'
+            }
+            ${index === 0 ? 'rounded-tl-lg' : ''}
+            ${index === tabs.length - 1 ? 'rounded-tr-lg' : ''}
+            ${index > 0 ? '-ml-px' : ''}
+          `}
+        >
+          {tab.label}
+        </button>
+      ))}
     </div>
   );
 };

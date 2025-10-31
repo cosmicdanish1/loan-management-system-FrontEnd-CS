@@ -44,7 +44,7 @@ const navConfig: NavItem[] = [
         { title: 'Deposite/Loan Slab', action: 'DEPOSIT_LOAN_SLAB' },
         { title: 'Head Addition / Modification', action: 'HEAD_ADD_MOD' },
         { title: 'Head Opening Balance', action: 'HEAD_OPEN_BAL' },
-        { title: 'Backup & Restore', action: 'BACKUP_RESTORE' },
+
         {
             title: 'Security',
             submenu: [
@@ -210,6 +210,7 @@ const navConfig: NavItem[] = [
                 { title: '5.5 Member Loan Detail', action: 'MEMBER_LOAN_DETAIL' },
                 { title: '5.6 Share Warrent Printing', action: 'SHARE_WARRANT_PRINTING' },
                 { title: '5.7 Annual Member Statement', action: 'ANNUAL_MEMBER_STATEMENT' },
+                { title: '5.8 Yearly Member Statement', action: 'YEARLY_MEMBER_STATEMENT' },
                 { title: '5.9 Member Ledger', action: 'MEMBER_LEDGER' },
                 { title: '5.10 Member Statement', action: 'MEMBER_STATEMENT' },
             ]
@@ -338,7 +339,7 @@ const Navbar: React.FC = () => {
       'DEPOSIT_LOAN_SLAB': { route: '/deposit-loan-slab', electronMethod: 'openNewWindow' },
       'HEAD_ADD_MOD': { route: '/head-addition-modification', electronMethod: 'openNewWindow' },
       'HEAD_OPEN_BAL': { route: '/head-opening-balance', electronMethod: 'openNewWindow' },
-      'BACKUP_RESTORE': { route: '/backup-restore', electronMethod: 'openNewWindow' },
+
       
       // Security
       'USER_MANAGEMENT': { route: '/user-management', electronMethod: 'openNewWindow' },
@@ -415,11 +416,11 @@ const Navbar: React.FC = () => {
       'MEMBER_LOAN_LEDGER': { route: '/reports/monthly/member-loan-ledger', electronMethod: 'openNewWindow' },
       
       // Yearly Reports
-      'PL_BALANCE_SHEET': { route: '/reports/yearly/pl-balance-sheet', electronMethod: 'openNewWindow' },
-      'VOTERS_WITHDRAWAL_LIST': { route: '/reports/yearly/members/voters-withdrawal-list', electronMethod: 'openNewWindow' },
+      'P_L_BALANCE_SHEET': { route: '/reports/yearly/pl-balance-sheet', electronMethod: 'openNewWindow' },
+      'VOTERS_WITHDRAWL_LIST': { route: '/reports/yearly/members/voters-withdrawal-list', electronMethod: 'openNewWindow' },
       'DIVIDEND_REPORT': { route: '/reports/yearly/interest-list/dividend-report', electronMethod: 'openNewWindow' },
       'DIVIDEND_PAID': { route: '/reports/yearly/interest-list/dividend-paid', electronMethod: 'openNewWindow' },
-      'INTEREST_LIST_CD_MD_SHRT': { route: '/reports/yearly/interest-list/cd-md-shrt', electronMethod: 'openNewWindow' },
+      'INT_LIST_CD_MD_SHRt': { route: '/reports/yearly/interest-list/cd-md-shrt', electronMethod: 'openNewWindow' },
       'DIVIDEND_WARRANT': { route: '/reports/yearly/interest-list/dividend-warrant', electronMethod: 'openNewWindow' },
       'DEFINE_TRIAL_BALANCE': { route: '/reports/yearly/customized-trial-balance/define-trial-balance', electronMethod: 'openNewWindow' },
       'OPEN_TRIAL_BALANCE': { route: '/reports/yearly/customized-trial-balance/open-trial-balance', electronMethod: 'openNewWindow' },
@@ -430,7 +431,8 @@ const Navbar: React.FC = () => {
       'MEMBER_LOAN_DETAIL': { route: '/reports/yearly/member-loan-detail', electronMethod: 'openNewWindow' },
       'SHARE_WARRANT_PRINTING': { route: '/reports/yearly/share-warrant-printing', electronMethod: 'openNewWindow' },
       'ANNUAL_MEMBER_STATEMENT': { route: '/reports/yearly/annual-member-statement', electronMethod: 'openNewWindow' },
-      'MEMBER_LEDGER_YEARLY': { route: '/reports/yearly/member-ledger', electronMethod: 'openNewWindow' },
+      'YEARLY_MEMBER_STATEMENT': { route: '/reports/yearly/yearly-member-statement', electronMethod: 'openNewWindow' },
+      'MEMBER_LEDGER': { route: '/reports/yearly/member-ledger', electronMethod: 'openNewWindow' },
       'MEMBER_STATEMENT': { route: '/reports/yearly/member-statement', electronMethod: 'openNewWindow' },
       'SAVING_STATEMENT': { route: '/reports/yearly/member-statement/saving-statement', electronMethod: 'openNewWindow' },
       'RD_STATEMENT': { route: '/reports/yearly/member-statement/rd-statement', electronMethod: 'openNewWindow' },

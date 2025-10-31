@@ -1,6 +1,5 @@
 // LoanApplication.tsx
-import React, { useState } from 'react';
-import { Save, Send, FileText } from 'lucide-react';
+import React from 'react';
 import TabNavigation from '../components/tabs/TabNavigation';
 import LoanDetailsTab from '../components/tabs/LoanDetailsTab';
 import NomineeDetailsTab from '../components/tabs/NomineeDetailsTab';
@@ -18,16 +17,6 @@ const LoanApplication: React.FC = () => {
     updateLoanAgainstDeposit,
     updateFDRDetails
   } = useLoanApplication();
-
-  const handleSave = () => {
-    console.log('Saving loan application:', state);
-    // Implement save logic here
-  };
-
-  const handleSubmit = () => {
-    console.log('Submitting loan application:', state);
-    // Implement submit logic here
-  };
 
   // Type assertions for the update functions to match expected prop types
   const handleLoanDetailsChange = (field: string | number | symbol, value: string) => {
@@ -82,7 +71,7 @@ const LoanApplication: React.FC = () => {
             onEmployeeDetailsChange={handleEmployeeDetailsChange}
           />
         );
-      
+
       case 'nominee-details':
         return (
           <NomineeDetailsTab
@@ -90,7 +79,7 @@ const LoanApplication: React.FC = () => {
             onNomineeDetailsChange={handleNomineeDetailsChange}
           />
         );
-      
+
       case 'loan-against-deposit':
         return (
           <LoanAgainstDepositTab
@@ -99,68 +88,32 @@ const LoanApplication: React.FC = () => {
             onFDRDetailsChange={handleFDRDetailsChange}
           />
         );
-      
+
       default:
         return null;
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3">
-                <FileText className="w-6 h-6 text-blue-600" />
-                <h1 className="text-2xl font-bold text-gray-900">Loan Application</h1>
-              </div>
-              
-              <div className="flex items-center space-x-3">
-                <button
-                  onClick={handleSave}
-                  className="inline-flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                >
-                  <Save size={16} className="mr-2" />
-                  Save Draft
-                </button>
-                
-                <button
-                  onClick={handleSubmit}
-                  className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                >
-                  <Send size={16} className="mr-2" />
-                  Submit Application
-                </button>
-              </div>
-            </div>
-          </div>
+    <div className="h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-4">
+      {/* Modern container with classic structure */}
+      <div className="h-full bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
+        {/* Modern title bar */}
+        <div className="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 text-white px-6 py-4 border-b border-blue-800">
+          <h1 className="text-xl font-semibold tracking-wide">Loan Application</h1>
+        </div>
 
-          {/* Tab Navigation */}
-          <div className="px-6">
-            <TabNavigation
-              activeTab={state.activeTab}
-              onTabChange={setActiveTab}
-            />
-          </div>
+        {/* Tab Navigation */}
+        <div className="px-6 pt-4 bg-slate-50 border-b border-slate-200">
+          <TabNavigation
+            activeTab={state.activeTab}
+            onTabChange={setActiveTab}
+          />
         </div>
 
         {/* Tab Content */}
-        <div className="transition-all duration-300 ease-in-out">
+        <div className="p-6 h-full overflow-auto bg-white">
           {renderTabContent()}
-        </div>
-
-        {/* Footer */}
-        <div className="mt-8 bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-          <div className="flex items-center justify-between text-sm text-gray-600">
-            <div>
-              <span className="font-medium">Application Status:</span> Draft
-            </div>
-            <div>
-              <span className="font-medium">Last Modified:</span> {new Date().toLocaleString()}
-            </div>
-          </div>
         </div>
       </div>
     </div>

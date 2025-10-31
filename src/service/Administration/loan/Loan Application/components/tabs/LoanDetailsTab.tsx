@@ -28,14 +28,15 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
   ];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      {/* Loan Details Form - Left Panel */}
-      <div className="lg:col-span-1">
-        <div className="bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Loan Information</h3>
-          
+    <div className="flex h-full gap-6">
+      {/* Left Panel - Form Fields */}
+      <div className="w-96 bg-slate-50 p-6 rounded-lg border border-slate-200">
+        <h3 className="text-lg font-semibold text-slate-800 mb-6 border-b border-slate-200 pb-2">
+          Loan Information
+        </h3>
+        <div className="space-y-4">
           <FormField
-            label="Application Date"
+            label="Appl Date"
             name="applDate"
             type="date"
             value={loanDetails.applDate}
@@ -65,7 +66,7 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
           <FormField
             label="Loan Case No."
             name="loanCaseNo"
-            type="text"
+            type="select"
             value={loanDetails.loanCaseNo}
             onChange={(value: string) => onLoanDetailsChange('loanCaseNo', value)}
             required
@@ -74,7 +75,7 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
           <FormField
             label="Loan Amount"
             name="loanAmount"
-            type="number"
+            type="text"
             value={loanDetails.loanAmount}
             onChange={(value: string) => onLoanDetailsChange('loanAmount', value)}
             required
@@ -99,11 +100,10 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
         </div>
       </div>
 
-      {/* Employee Details Table - Right Panel */}
-      <div className="lg:col-span-2">
-        <div className="bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Employee Details</h3>
-          
+      {/* Right Panel - Data Table */}
+      <div className="flex-1">
+        <div className="h-full">
+          <h3 className="text-lg font-semibold text-slate-800 mb-4">Employee Details</h3>
           <DataTable
             data={employeeDetails}
             columns={employeeColumns}

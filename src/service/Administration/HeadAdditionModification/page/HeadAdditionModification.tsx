@@ -1,476 +1,245 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import type { IAccountingInterfaceProps } from '../interface/interfaces';
-import type { AccountEntry, CompanyInfo } from '../type/types';
-import { useAccountEntries, useAccountCalculations } from '../hook/seAccountEntries';
+import React, { useState } from 'react';
+import { TreePine } from 'lucide-react';
 
-// Define the structure for totals
-interface AccountTotals {
-  totalDebit: number;
-  totalCredit: number;
-  totalBalance: number;
+// Simple interfaces for the component
+interface AccountEntry {
+  code: string;
+  headName: string;
+  opening: number;
+  debit: number;
+  credit: number;
+  balance: number;
 }
 
-// Helper function to format numbers with 2 decimal places
-const formatNumber = (num: number): string => {
-  return num.toFixed(2);
-};
+interface HeadAdditionModificationProps {
+  className?: string;
+}
 
-const HeadAdditionModification: React.FC<IAccountingInterfaceProps> = ({
-  companyInfo,
-  initialEntries = [],
-  onEntryAdd,
-  onEntryDelete,
-  onEntryModify,
-  readOnly = false,
-  showDemoControls = true,
+const HeadAdditionModification: React.FC<HeadAdditionModificationProps> = ({
+  className = ''
 }) => {
-  const {
-    entries,
-    selectedEntry,
-    isLoading,
-    error,
-    addEntry,
-    deleteEntry,
-    modifyEntry,
-    selectEntry,
-    clearEntries,
-  } = useAccountEntries(initialEntries || []);
+  const [entries] = useState<AccountEntry[]>([]);
+  const [selectedEntry, setSelectedEntry] = useState<AccountEntry | null>(null);
 
-  const { calculateTotals, calculateBalance } = useAccountCalculations();
-  
-  // Initialize with default entries if none provided
-  useEffect(() => {
-    if ((!initialEntries || initialEntries.length === 0) && entries.length === 0) {
-      // Add some default entries if needed
-      const defaultEntry: AccountEntry = {
-        code: '1001',
-        headName: 'Cash in Hand',
-        opening: 0,
-        debit: 0,
-        credit: 0,
-        balance: 0
-      };
-      addEntry(defaultEntry);
-    }
-  }, [initialEntries, entries.length, addEntry]);
-
-  const defaultCompanyInfo: CompanyInfo = {
-    name: "Espat Karmchari Co-Operative Credit Society Limited.",
-    address: "Avenue A,Sahakari Sadan,Sector-6, At Post:Bhilai Nagar",
-    sector: "Sector-6",
-    postOffice: "Bhilai Nagar",
-    district: "DURG",
-    pincode: "490006"
+  // Helper function to format numbers
+  const formatNumber = (num: number): string => {
+    return num.toLocaleString('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
   };
 
-  const company = companyInfo || defaultCompanyInfo;
-  
-  // Calculate totals using a memoized value
+  // Calculate totals
   const totals = React.useMemo(() => {
-    if (entries.length === 0) {
-      return { totalDebit: 0, totalCredit: 0, totalBalance: 0 };
-    }
-    return calculateTotals(entries);
-  }, [entries]);
-  
-  const { totalDebit, totalCredit, totalBalance } = totals;
-
-  const handleAddEntry = useCallback((entry: Omit<AccountEntry, 'balance'>) => {
-    const newEntry: AccountEntry = {
-      code: entry.code,
-      headName: entry.headName,
-      opening: Number(entry.opening) || 0,
-      debit: Number(entry.debit) || 0,
-      credit: Number(entry.credit) || 0,
-      balance: calculateBalance(
-        Number(entry.opening) || 0,
-        Number(entry.debit) || 0,
-        Number(entry.credit) || 0
-      )
-    };
-    addEntry(newEntry);
-    if (onEntryAdd) {
-      onEntryAdd(newEntry);
-    }
-  }, [addEntry, onEntryAdd, calculateBalance]);
-
-  const handleDeleteEntry = useCallback((index: number) => {
-    if (index >= 0 && index < entries.length) {
-      const entryToDelete = entries[index];
-      deleteEntry(index);
-      if (onEntryDelete) {
-        onEntryDelete(index);
-      }
-    }
-  }, [deleteEntry, onEntryDelete, entries]);
-
-  const handleModifyEntry = useCallback((index: number, entry: Partial<Omit<AccountEntry, 'balance'>>) => {
-    try {
-      // Skip if index is out of bounds or entries is empty
-      if (index < 0 || index >= entries.length || !entries[index]) {
-        console.warn('Index out of bounds');
-        return;
-      }
-      
-      const currentEntry = entries[index];
-      if (!currentEntry) {
-        console.warn('No entry found at index', index);
-        return;
-      }
-      
-      // Create a safe entry with default values from currentEntry
-      const safeEntry = {
-        code: currentEntry.code,
-        headName: currentEntry.headName,
-        opening: currentEntry.opening,
-        debit: currentEntry.debit,
-        credit: currentEntry.credit,
-        ...entry
-      };
-      
-      const updatedEntry: AccountEntry = {
-        code: String(safeEntry.code || ''),
-        headName: String(safeEntry.headName || ''),
-        opening: Number(safeEntry.opening) || 0,
-        debit: Number(safeEntry.debit) || 0,
-        credit: Number(safeEntry.credit) || 0,
-        balance: calculateBalance(
-          Number(safeEntry.opening) || 0,
-          Number(safeEntry.debit) || 0,
-          Number(safeEntry.credit) || 0
-        )
-      };
-      
-      modifyEntry(index, updatedEntry);
-      if (onEntryModify) {
-        onEntryModify(index, updatedEntry);
-      }
-    } catch (error) {
-      console.error('Error modifying entry:', error);
-    }
-  }, [entries, modifyEntry, onEntryModify, calculateBalance]);
-
-
-  const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const [formData, setFormData] = useState<Omit<AccountEntry, 'balance'>>({ 
-    code: '', 
-    headName: '', 
-    opening: 0, 
-    debit: 0, 
-    credit: 0 
-  });
-
-  const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: name === 'code' || name === 'headName' ? value : Number(value) || 0
-    }));
-  }, []);
-
-  const handleSubmit = useCallback((e: React.FormEvent) => {
-    e.preventDefault();
-    if (editingIndex !== null) {
-      handleModifyEntry(editingIndex, formData);
-      setEditingIndex(null);
-    } else {
-      handleAddEntry(formData);
-    }
-    setFormData({ code: '', headName: '', opening: 0, debit: 0, credit: 0 });
-  }, [editingIndex, formData, handleAddEntry, handleModifyEntry]);
-
-  const handleEdit = useCallback((index: number) => {
-    const entry = entries[index];
-    if (entry) {
-      const { balance: _, ...entryData } = entry;
-      setFormData(entryData);
-      setEditingIndex(index);
-    }
+    return entries.reduce(
+      (acc, entry) => ({
+        totalOpening: acc.totalOpening + entry.opening,
+        totalDebit: acc.totalDebit + entry.debit,
+        totalCredit: acc.totalCredit + entry.credit,
+        totalBalance: acc.totalBalance + entry.balance,
+      }),
+      { totalOpening: 0, totalDebit: 0, totalCredit: 0, totalBalance: 0 }
+    );
   }, [entries]);
 
-  const handleCancel = useCallback(() => {
-    setEditingIndex(null);
-    setFormData({ code: '', headName: '', opening: 0, debit: 0, credit: 0 });
-  }, []);
+  const handleBuildTree = () => {
+    console.log('Building tree structure...');
+    // Tree building logic would go here
+  };
 
-  const handleBuildTree = useCallback(() => {
-    console.log('Build Tree clicked - implementing tree structure');
-    // Implement tree building logic here
-    // This will build a hierarchical tree structure from the flat entries
-    const buildTree = (items: AccountEntry[]): Array<{code: string, headName: string, children: AccountEntry[]}> => {
-      // Group entries by their parent code (first 3 digits)
-      const tree: Record<string, any> = {};
-      
-      items.forEach(entry => {
-        const parentCode = entry.code.substring(0, 3);
-        if (!tree[parentCode]) {
-          tree[parentCode] = {
-            code: parentCode,
-            headName: `Group ${parentCode}`,
-            children: []
-          };
-        }
-        tree[parentCode].children.push(entry);
-      });
-      
-      return Object.values(tree);
-    };
-    
-    const treeData = buildTree(entries);
-    console.log('Tree structure:', treeData);
-    return treeData;
-  }, [entries]);
-
-{/* Error Display */}
-{error && (
-<div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 text-sm">
-Error: {error}
-</div>
-)}
-
-{/* Loading Indicator */}
-{isLoading && (
-<div className="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-2 text-sm">
-Loading...
-</div>
-)}
-
-{/* Table Header */}
-<div className="bg-gray-200 border-b border-gray-400">
-<div className="grid grid-cols-5 gap-px bg-gray-400">
-<div className="bg-gray-200 px-3 py-2 text-sm font-semibold text-gray-800 border-r border-gray-400">
-Code - HeadName
-</div>
-<div className="bg-gray-200 px-3 py-2 text-sm font-semibold text-gray-800 text-center border-r border-gray-400">
-Opening
-</div>
-<div className="bg-gray-200 px-3 py-2 text-sm font-semibold text-gray-800 text-center border-r border-gray-400">
-Debit
-</div>
-<div className="bg-gray-200 px-3 py-2 text-sm font-semibold text-gray-800 text-center border-r border-gray-400">
-Credit
-</div>
-<div className="bg-gray-200 px-3 py-2 text-sm font-semibold text-gray-800 text-center">
-Balance
-</div>
-</div>
-</div>
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4">
-      {/* Main Window Frame */}
-      <div className="bg-white border-2 border-gray-400 rounded-sm shadow-lg overflow-hidden">
-        {/* Title Bar */}
-        <div className="bg-blue-600 text-white px-4 py-2 text-sm font-semibold border-b border-gray-400 flex justify-between items-center">
-          <span>HEAD ADDITION / DELETION / MODIFICATION</span>
-          <div className="flex space-x-2">
-            <button 
-              onClick={clearEntries}
-              className="px-2 py-1 bg-red-500 text-white text-xs rounded hover:bg-red-600"
-              disabled={entries.length === 0}
-              type="button"
-            >
-              Clear All
-            </button>
-            <button 
-              onClick={handleBuildTree}
-              className="px-2 py-1 bg-green-500 text-white text-xs rounded hover:bg-green-600"
-              disabled={entries.length === 0}
-              type="button"
-            >
-              Build Tree
-            </button>
-          </div>
-        </div>
+    <div className={`min-h-screen bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100 p-2 sm:p-4 lg:p-6 ${className}`}>
+      <div className="max-w-full mx-auto">
+        {/* Window Container - Matching the screenshot layout */}
+        <div className="bg-white rounded-lg shadow-xl border border-slate-300 overflow-hidden">
 
-        {/* Company Information Header */}
-        <div className="bg-gray-100 p-4 border-b-2 border-gray-400">
-          <div className="text-center">
-            <h2 className="text-lg font-bold text-gray-800 mb-1">
-              {company.name}
-            </h2>
-            <p className="text-sm text-gray-700">
-              {company.address},Dist-{company.district}-{company.pincode}
-            </p>
+          {/* Title Bar - Matching the screenshot */}
+          <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-3 sm:px-4 lg:px-6 py-3 border-b border-blue-700">
+            <h1 className="text-white font-semibold text-sm sm:text-base lg:text-lg tracking-wide">
+              HEAD ADDITION / DELETION / MODIFICATION
+            </h1>
           </div>
-        </div>
 
-        {/* Error Display */}
-        {error && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 text-sm">
-            Error: {error}
-          </div>
-        )}
+          {/* Main Content Area - Responsive layout */}
+          <div className="p-3 sm:p-4 lg:p-6 bg-gradient-to-b from-slate-50 to-white">
 
-        {/* Loading Indicator */}
-        {isLoading && (
-          <div className="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-2 text-sm">
-            Loading...
-          </div>
-        )}
+            {/* Build Tree Button Section - Matching screenshot */}
+            <div className="mb-4 sm:mb-6">
+              <button
+                onClick={handleBuildTree}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-medium rounded-lg shadow-md transition-all duration-200 text-sm"
+              >
+                <TreePine className="w-4 h-4" />
+                Build Tree
+              </button>
+            </div>
 
-        {/* Table Header */}
-        <div className="bg-gray-200 border-b border-gray-400">
-          <div className="grid grid-cols-5 gap-px bg-gray-400">
-            <div className="bg-gray-200 px-3 py-2 text-sm font-semibold text-gray-800 border-r border-gray-400">
-              Code - HeadName
+            {/* Company Header - Trust Nagpur */}
+            <div className="mb-4 sm:mb-6 text-center">
+              <div className="bg-gradient-to-r from-purple-100 to-pink-100 border border-purple-200 rounded-lg p-3 sm:p-4">
+                <h2 className="text-purple-700 font-bold text-base sm:text-lg lg:text-xl">
+                  Trust
+                </h2>
+                <h3 className="text-purple-600 font-semibold text-sm sm:text-base">
+                  Nagpur
+                </h3>
+              </div>
             </div>
-            <div className="bg-gray-200 px-3 py-2 text-sm font-semibold text-gray-800 text-center border-r border-gray-400">
-              Opening
-            </div>
-            <div className="bg-gray-200 px-3 py-2 text-sm font-semibold text-gray-800 text-center border-r border-gray-400">
-              Debit
-            </div>
-            <div className="bg-gray-200 px-3 py-2 text-sm font-semibold text-gray-800 text-center border-r border-gray-400">
-              Credit
-            </div>
-            <div className="bg-gray-200 px-3 py-2 text-sm font-semibold text-gray-800 text-center">
-              Balance
-            </div>
-          </div>
-        </div>
 
-        {/* Data Area */}
-        <div className="bg-gray-100 min-h-96">
-          {entries.length === 0 ? (
-            <div className="text-gray-500 text-center py-8 text-sm">
-              No entries added yet. Use the controls to add account entries.
-            </div>
-          ) : (
-            <>
-              {/* Data Rows */}
-              <div className="p-2 space-y-1">
-                {entries.map((entry, index) => (
-                  <div 
-                    key={index} 
-                    className={`grid grid-cols-5 gap-px border border-gray-400 cursor-pointer hover:bg-blue-50 ${
-                      selectedEntry === entry ? 'bg-blue-100' : 'bg-gray-300'
-                    }`}
-                    onClick={() => selectEntry(entry)}
-                  >
-                    <div className="bg-white px-3 py-2 text-sm">
-                      {entry.code} - {entry.headName}
-                    </div>
-                    <div className="bg-white px-3 py-2 text-sm text-right">
-                      {entry.opening.toFixed(2)}
-                    </div>
-                    <div className="bg-white px-3 py-2 text-sm text-right">
-                      {entry.debit.toFixed(2)}
-                    </div>
-                    <div className="bg-white px-3 py-2 text-sm text-right">
-                      {entry.credit.toFixed(2)}
-                    </div>
-                    <div className="bg-white px-3 py-2 text-sm text-right">
-                      {entry.balance.toFixed(2)}
-                    </div>
-                  </div>
-                ))}
+            {/* Data Grid - Responsive table matching screenshot structure */}
+            <div className="border border-slate-300 rounded-lg bg-white shadow-sm overflow-hidden">
+
+              {/* Desktop Table Header */}
+              <div className="hidden lg:block bg-gradient-to-r from-slate-100 to-slate-200 border-b border-slate-300">
+                <div className="grid grid-cols-5 text-sm font-semibold text-slate-700">
+                  <div className="p-3 border-r border-slate-300">Code - HeadName</div>
+                  <div className="p-3 border-r border-slate-300 text-center">Opening</div>
+                  <div className="p-3 border-r border-slate-300 text-center">Debit</div>
+                  <div className="p-3 border-r border-slate-300 text-center">Credit</div>
+                  <div className="p-3 text-center">Balance</div>
+                </div>
               </div>
 
-              {/* Totals Row */}
-              {entries.length > 0 && (
-                <div className="border-t-2 border-gray-500 bg-gray-200">
-                  <div className="grid grid-cols-5 gap-px bg-gray-400">
-                    <div className="bg-gray-200 px-3 py-2 text-sm font-bold text-gray-800">
-                      TOTAL
-                    </div>
-                    <div className="bg-gray-200 px-3 py-2 text-sm font-bold text-gray-800 text-right">
-                      {formatNumber(totalBalance + totalCredit - totalDebit)}
-                    </div>
-                    <div className="bg-gray-200 px-3 py-2 text-sm font-bold text-gray-800 text-right">
-                      {formatNumber(totalDebit)}
-                    </div>
-                    <div className="bg-gray-200 px-3 py-2 text-sm font-bold text-gray-800 text-right">
-                      {formatNumber(totalCredit)}
-                    </div>
-                    <div className="bg-gray-200 px-3 py-2 text-sm font-bold text-gray-800 text-right">
-                      {formatNumber(totalBalance)}
+              {/* Mobile/Tablet Header */}
+              <div className="lg:hidden bg-gradient-to-r from-slate-100 to-slate-200 border-b border-slate-300 p-3">
+                <div className="text-sm font-semibold text-slate-700 text-center">
+                  Account Details
+                </div>
+              </div>
+
+              {/* Table Body - Responsive */}
+              <div className="min-h-64 sm:min-h-80 lg:min-h-96 bg-white">
+                {entries.length === 0 ? (
+                  <div className="flex items-center justify-center h-64 sm:h-80 lg:h-96">
+                    <div className="flex flex-col items-center space-y-3 px-4">
+                      <div className="w-12 h-12 sm:w-16 sm:h-16 bg-slate-100 rounded-full flex items-center justify-center">
+                        <svg className="w-6 h-6 sm:w-8 sm:h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                      </div>
+                      <p className="text-slate-500 text-center text-sm sm:text-base">No account entries available</p>
+                      <p className="text-xs sm:text-sm text-slate-400 text-center">
+                        Add account heads to manage your chart of accounts
+                      </p>
                     </div>
                   </div>
-                </div>
-              )}
-            </>
-          )}
-        </div>
+                ) : (
+                  <>
+                    {/* Desktop Table Rows */}
+                    <div className="hidden lg:block">
+                      {entries.map((entry, index) => (
+                        <div
+                          key={index}
+                          className={`grid grid-cols-5 text-sm hover:bg-slate-50 transition-colors duration-150 border-b border-slate-100 ${selectedEntry === entry ? 'bg-blue-50' : ''
+                            }`}
+                          onClick={() => setSelectedEntry(entry)}
+                        >
+                          <div className="p-3 border-r border-slate-100">
+                            <span className="font-medium text-blue-600">{entry.code}</span>
+                            <span className="text-slate-600"> - {entry.headName}</span>
+                          </div>
+                          <div className="p-3 border-r border-slate-100 text-right font-mono">
+                            {formatNumber(entry.opening)}
+                          </div>
+                          <div className="p-3 border-r border-slate-100 text-right font-mono">
+                            {formatNumber(entry.debit)}
+                          </div>
+                          <div className="p-3 border-r border-slate-100 text-right font-mono">
+                            {formatNumber(entry.credit)}
+                          </div>
+                          <div className="p-3 text-right font-mono font-semibold">
+                            {formatNumber(entry.balance)}
+                          </div>
+                        </div>
+                      ))}
 
-        {/* Status Bar */}
-        <div className="bg-gray-300 border-t-2 border-gray-400 px-4 py-2 text-xs text-gray-600 flex justify-between">
-          <span>Ready | Entries: {entries.length}</span>
-          {selectedEntry && (
-            <span>Selected: {selectedEntry.code} - {selectedEntry.headName}</span>
-          )}
-        </div>
-      </div>
+                      {/* Totals Row */}
+                      <div className="bg-gradient-to-r from-slate-100 to-slate-200 border-t-2 border-slate-400">
+                        <div className="grid grid-cols-5 text-sm font-bold text-slate-800">
+                          <div className="p-3 border-r border-slate-300">TOTAL</div>
+                          <div className="p-3 border-r border-slate-300 text-right font-mono">
+                            {formatNumber(totals.totalOpening)}
+                          </div>
+                          <div className="p-3 border-r border-slate-300 text-right font-mono">
+                            {formatNumber(totals.totalDebit)}
+                          </div>
+                          <div className="p-3 border-r border-slate-300 text-right font-mono">
+                            {formatNumber(totals.totalCredit)}
+                          </div>
+                          <div className="p-3 text-right font-mono">
+                            {formatNumber(totals.totalBalance)}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
 
-      {/* Demo Controls */}
-      {showDemoControls && !readOnly && (
-        <div className="mt-4 p-4 bg-white border border-gray-300 rounded shadow">
-          <h3 className="text-sm font-semibold mb-3">Demo Controls:</h3>
-          <div className="flex flex-wrap gap-2">
-            <button 
-              onClick={() => handleAddEntry({
-                code: `${1001 + entries.length}`,
-                headName: `Account ${entries.length + 1}`,
-                opening: Math.random() * 10000,
-                debit: Math.random() * 5000,
-                credit: Math.random() * 2000
-              })}
-              className="bg-blue-500 text-white px-3 py-1 text-sm rounded hover:bg-blue-600 disabled:opacity-50"
-              disabled={isLoading}
-            >
-              Add Random Entry
-            </button>
-            
-            <button 
-              onClick={() => handleAddEntry({
-                code: "1001",
-                headName: "Cash Account",
-                opening: 10000.00,
-                debit: 5000.00,
-                credit: 2000.00
-              })}
-              className="bg-green-500 text-white px-3 py-1 text-sm rounded hover:bg-green-600 disabled:opacity-50"
-              disabled={isLoading}
-            >
-              Add Cash Account
-            </button>
+                    {/* Mobile/Tablet Card Layout */}
+                    <div className="lg:hidden divide-y divide-slate-100">
+                      {entries.map((entry, index) => (
+                        <div
+                          key={index}
+                          className={`p-4 hover:bg-slate-50 transition-colors duration-150 ${selectedEntry === entry ? 'bg-blue-50' : ''
+                            }`}
+                          onClick={() => setSelectedEntry(entry)}
+                        >
+                          <div className="space-y-2">
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold text-blue-600 text-sm">{entry.code}</span>
+                              <span className="text-slate-700 text-sm">{entry.headName}</span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4 text-xs">
+                              <div>
+                                <span className="font-medium text-slate-600">Opening:</span>
+                                <span className="ml-2 font-mono">{formatNumber(entry.opening)}</span>
+                              </div>
+                              <div>
+                                <span className="font-medium text-slate-600">Balance:</span>
+                                <span className="ml-2 font-mono font-semibold">{formatNumber(entry.balance)}</span>
+                              </div>
+                              <div>
+                                <span className="font-medium text-slate-600">Debit:</span>
+                                <span className="ml-2 font-mono">{formatNumber(entry.debit)}</span>
+                              </div>
+                              <div>
+                                <span className="font-medium text-slate-600">Credit:</span>
+                                <span className="ml-2 font-mono">{formatNumber(entry.credit)}</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
 
-            <button 
-              onClick={() => handleDeleteEntry(entries.length - 1)}
-              className="bg-red-500 text-white px-3 py-1 text-sm rounded hover:bg-red-600 disabled:opacity-50"
-              disabled={entries.length === 0 || isLoading}
-            >
-              Remove Last Entry
-            </button>
-
-            <button 
-              onClick={clearEntries}
-              className="bg-orange-500 text-white px-3 py-1 text-sm rounded hover:bg-orange-600 disabled:opacity-50"
-              disabled={entries.length === 0 || isLoading}
-            >
-              Clear All
-            </button>
-
-            {selectedEntry && (
-              <button 
-                onClick={() => {
-                  const index = entries.indexOf(selectedEntry);
-                  if (index !== -1) {
-                    handleModifyEntry(index, {
-                      ...selectedEntry,
-                      headName: selectedEntry.headName + " (Modified)",
-                    });
-                  }
-                }}
-                className="bg-purple-500 text-white px-3 py-1 text-sm rounded hover:bg-purple-600 disabled:opacity-50"
-                disabled={isLoading}
-              >
-                Modify Selected
-              </button>
-            )}
+                      {/* Mobile Totals */}
+                      <div className="bg-gradient-to-r from-slate-100 to-slate-200 p-4">
+                        <div className="text-sm font-bold text-slate-800 mb-2">TOTALS</div>
+                        <div className="grid grid-cols-2 gap-4 text-xs">
+                          <div>
+                            <span className="font-medium text-slate-600">Opening:</span>
+                            <span className="ml-2 font-mono">{formatNumber(totals.totalOpening)}</span>
+                          </div>
+                          <div>
+                            <span className="font-medium text-slate-600">Balance:</span>
+                            <span className="ml-2 font-mono font-semibold">{formatNumber(totals.totalBalance)}</span>
+                          </div>
+                          <div>
+                            <span className="font-medium text-slate-600">Debit:</span>
+                            <span className="ml-2 font-mono">{formatNumber(totals.totalDebit)}</span>
+                          </div>
+                          <div>
+                            <span className="font-medium text-slate-600">Credit:</span>
+                            <span className="ml-2 font-mono">{formatNumber(totals.totalCredit)}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 };

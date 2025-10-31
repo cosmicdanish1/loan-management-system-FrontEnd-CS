@@ -1,222 +1,271 @@
-// components/DepositInterestSlab.tsx
+// page/DepositLoanSlab.tsx
 
-import React from 'react';
+/**
+ * Main component for Deposit Interest Slab Management
+ * Matches the original screenshot layout with modern styling
+ */
+
+import React, { useState } from 'react';
 import { X } from 'lucide-react';
-import useDepositSlab from '../hook/useDepositSlab';
-import type { IDepositInterestSlabProps } from '../interface/depositSlab.interface';
-import type { TableColumnConfig } from '../type/depositSlab.types';
 
-const DepositLoanSlab: React.FC<IDepositInterestSlabProps> = ({ 
+interface SlabRow {
+  srNo: number;
+  amountFrom: string;
+  amountUpTo: string;
+  periodFrom: string;
+  periodUpTo: string;
+  unit: string;
+  rate: string;
+  prematureRate: string;
+  applicableFrom: string;
+  applicableUpTo: string;
+}
+
+type DepositType = 'fixed' | 'recurring' | 'loan';
+
+interface DepositLoanSlabProps {
+  onClose?: () => void;
+  className?: string;
+}
+
+const DepositLoanSlab: React.FC<DepositLoanSlabProps> = ({ 
   onClose,
-  initialDepositType,
-  initialSlabDetails 
+  className = ''
 }) => {
-  const {
-    depositType,
-    depositTypeOptions,
-    filteredSlabDetails,
-    handleDepositTypeChange,
-    isLoading,
-    error
-  } = useDepositSlab(initialDepositType, initialSlabDetails);
+  const [selectedType, setSelectedType] = useState<DepositType>('loan');
+  const [slabData, setSlabData] = useState<SlabRow[]>([]);
 
-  // Table column configuration
-  const tableColumns: TableColumnConfig[] = [
-    { key: 'srNo', header: 'Sr.No.', rowSpan: 2, align: 'center' },
-    { key: 'amountFrom', header: 'Amount', subHeader: 'From', align: 'right' },
-    { key: 'amountUpTo', header: 'Amount', subHeader: 'UpTo', align: 'right' },
-    { key: 'periodFrom', header: 'Period', subHeader: 'From', align: 'center' },
-    { key: 'periodUpTo', header: 'Period', subHeader: 'UpTo', align: 'center' },
-    { key: 'unit', header: 'Unit', rowSpan: 2, align: 'center' },
-    { key: 'rate', header: 'Rate', rowSpan: 2, align: 'right' },
-    { key: 'prematureRate', header: 'Premature Rate', rowSpan: 2, align: 'right' },
-    { key: 'applicableFrom', header: 'Applicable', subHeader: 'From', align: 'center' },
-    { key: 'applicableUpTo', header: 'Applicable', subHeader: 'UpTo', align: 'center' }
-  ];
+  const handleTypeChange = (type: DepositType) => {
+    setSelectedType(type);
+    // Reset slab data when type changes
+    setSlabData([]);
+  };
 
-  const renderTableHeader = () => {
-    const mainHeaders: TableColumnConfig[] = [];
-    const subHeaders: TableColumnConfig[] = [];
-
-    tableColumns.forEach(col => {
-      if (col.rowSpan === 2) {
-        mainHeaders.push(col);
-      } else if (col.subHeader) {
-        const existingHeader = mainHeaders.find(h => h.header === col.header);
-        if (!existingHeader) {
-          mainHeaders.push({ ...col, colSpan: 2 });
-        }
-        subHeaders.push(col);
-      }
-    });
-
-    return (
-      <>
-        <tr className="bg-gray-200">
-          <th 
-            rowSpan={2} 
-            className="border border-gray-400 px-2 py-1 text-sm font-medium text-gray-700"
-          >
-            Sr.No.
-          </th>
-          <th 
-            colSpan={2} 
-            className="border border-gray-400 px-2 py-1 text-sm font-medium text-gray-700"
-          >
-            Amount
-          </th>
-          <th 
-            colSpan={2} 
-            className="border border-gray-400 px-2 py-1 text-sm font-medium text-gray-700"
-          >
-            Period
-          </th>
-          <th 
-            rowSpan={2} 
-            className="border border-gray-400 px-2 py-1 text-sm font-medium text-gray-700"
-          >
-            Unit
-          </th>
-          <th 
-            rowSpan={2} 
-            className="border border-gray-400 px-2 py-1 text-sm font-medium text-gray-700"
-          >
-            Rate
-          </th>
-          <th 
-            rowSpan={2} 
-            className="border border-gray-400 px-2 py-1 text-sm font-medium text-gray-700"
-          >
-            Premature<br />Rate
-          </th>
-          <th 
-            colSpan={2} 
-            className="border border-gray-400 px-2 py-1 text-sm font-medium text-gray-700"
-          >
-            Applicable
-          </th>
-        </tr>
-        <tr className="bg-gray-200">
-          <th className="border border-gray-400 px-2 py-1 text-sm font-medium text-gray-700">From</th>
-          <th className="border border-gray-400 px-2 py-1 text-sm font-medium text-gray-700">UpTo</th>
-          <th className="border border-gray-400 px-2 py-1 text-sm font-medium text-gray-700">From</th>
-          <th className="border border-gray-400 px-2 py-1 text-sm font-medium text-gray-700">UpTo</th>
-          <th className="border border-gray-400 px-2 py-1 text-sm font-medium text-gray-700">From</th>
-          <th className="border border-gray-400 px-2 py-1 text-sm font-medium text-gray-700">UpTo</th>
-        </tr>
-      </>
-    );
+  const handleClose = () => {
+    if (onClose) {
+      onClose();
+    }
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4">
-      <div className="bg-white w-full max-w-6xl h-[600px] rounded-sm shadow-xl">
-        {/* Window Header */}
-        <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-2 py-1 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 bg-white/20 rounded-sm"></div>
-            <span className="text-white text-sm font-medium">Deposit Interest Slab</span>
+    <div className={`min-h-screen bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100 p-4 ${className}`}>
+      <div className="max-w-full mx-auto">
+        {/* Window Container - Matching the screenshot layout */}
+        <div className="bg-white rounded-lg shadow-xl border border-slate-300 overflow-hidden">
+          
+          {/* Title Bar with Close Button - Matching the screenshot */}
+          <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-4 py-3 border-b border-blue-700 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 bg-blue-300 rounded-sm"></div>
+              <h1 className="text-white font-semibold text-lg tracking-wide">Deposit Interest Slab</h1>
+            </div>
+            <button
+              onClick={handleClose}
+              className="text-white hover:bg-red-500 bg-red-600 p-1 rounded transition-colors duration-200 shadow-sm"
+              aria-label="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <button
-            onClick={onClose}
-            className="text-white hover:bg-red-600 px-2 py-0.5 rounded-sm transition-colors"
-            aria-label="Close window"
-          >
-            <X size={18} />
-          </button>
-        </div>
 
-        {/* Content Area */}
-        <div className="bg-gray-100 h-full">
-          {/* Slab Details Section */}
-          <div className="p-4">
-            <h2 className="text-lg font-semibold mb-4 text-gray-800">Slab Details:</h2>
+          {/* Main Content Area - Responsive layout */}
+          <div className="p-3 sm:p-4 lg:p-6 bg-gradient-to-b from-slate-50 to-white">
             
-            {/* Error Display */}
-            {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded mb-4">
-                {error}
-              </div>
-            )}
-
-            {/* Deposit Type Radio Buttons */}
-            <div className="flex gap-8 mb-6">
-              {depositTypeOptions.map(option => (
-                <label 
-                  key={option.value} 
-                  className="flex items-center gap-2 cursor-pointer"
-                >
+            {/* Slab Details Section */}
+            <div className="mb-4 sm:mb-6">
+              <h2 className="text-slate-700 font-semibold text-sm sm:text-base mb-3 sm:mb-4">Slab Details:</h2>
+              
+              {/* Radio Button Group - Responsive layout */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-8 mb-6">
+                <label className="flex items-center gap-2 cursor-pointer hover:bg-blue-50 p-2 rounded-lg transition-colors duration-200">
                   <input
                     type="radio"
                     name="depositType"
-                    value={option.value}
-                    checked={option.isActive}
-                    onChange={() => handleDepositTypeChange(option.value)}
-                    className="w-4 h-4"
-                    disabled={isLoading}
+                    value="fixed"
+                    checked={selectedType === 'fixed'}
+                    onChange={() => handleTypeChange('fixed')}
+                    className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500 focus:ring-2"
                   />
-                  <span className="text-gray-700">{option.label}</span>
+                  <span className="text-slate-700 font-medium text-sm sm:text-base">Fixed Deposit</span>
                 </label>
-              ))}
+                
+                <label className="flex items-center gap-2 cursor-pointer hover:bg-blue-50 p-2 rounded-lg transition-colors duration-200">
+                  <input
+                    type="radio"
+                    name="depositType"
+                    value="recurring"
+                    checked={selectedType === 'recurring'}
+                    onChange={() => handleTypeChange('recurring')}
+                    className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500 focus:ring-2"
+                  />
+                  <span className="text-slate-700 font-medium text-sm sm:text-base">Recurring Deposit</span>
+                </label>
+                
+                <label className="flex items-center gap-2 cursor-pointer hover:bg-blue-50 p-2 rounded-lg transition-colors duration-200">
+                  <input
+                    type="radio"
+                    name="depositType"
+                    value="loan"
+                    checked={selectedType === 'loan'}
+                    onChange={() => handleTypeChange('loan')}
+                    className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500 focus:ring-2"
+                  />
+                  <span className="text-slate-700 font-medium text-sm sm:text-base">Loan</span>
+                </label>
+              </div>
             </div>
 
-            {/* Table */}
-            <div className="bg-white border-2 border-gray-400 shadow-inner">
-              {isLoading ? (
-                <div className="flex items-center justify-center h-96">
-                  <div className="text-gray-500">Loading...</div>
+            {/* Data Grid - Responsive table matching screenshot structure */}
+            <div className="border border-slate-300 rounded-lg bg-white shadow-sm overflow-hidden">
+              
+              {/* Desktop Table Header - Matching screenshot structure */}
+              <div className="hidden lg:block bg-gradient-to-r from-slate-100 to-slate-200 border-b border-slate-300">
+                <div className="grid grid-cols-12 text-sm font-semibold text-slate-700">
+                  
+                  {/* Sr.No Column */}
+                  <div className="col-span-1 p-3 border-r border-slate-300 text-center">
+                    Sr.No
+                  </div>
+                  
+                  {/* Amount Column Group */}
+                  <div className="col-span-2 border-r border-slate-300">
+                    <div className="p-2 text-center border-b border-slate-300">Amount</div>
+                    <div className="grid grid-cols-2">
+                      <div className="p-2 text-center border-r border-slate-300 text-xs">From</div>
+                      <div className="p-2 text-center text-xs">UpTo</div>
+                    </div>
+                  </div>
+                  
+                  {/* Period Column Group */}
+                  <div className="col-span-2 border-r border-slate-300">
+                    <div className="p-2 text-center border-b border-slate-300">Period</div>
+                    <div className="grid grid-cols-2">
+                      <div className="p-2 text-center border-r border-slate-300 text-xs">From</div>
+                      <div className="p-2 text-center text-xs">UpTo</div>
+                    </div>
+                  </div>
+                  
+                  {/* Unit Column */}
+                  <div className="col-span-1 p-3 border-r border-slate-300 text-center">
+                    Unit
+                  </div>
+                  
+                  {/* Rate Column */}
+                  <div className="col-span-1 p-3 border-r border-slate-300 text-center">
+                    Rate
+                  </div>
+                  
+                  {/* Premature Rate Column */}
+                  <div className="col-span-1 p-3 border-r border-slate-300 text-center text-xs">
+                    Premature Rate
+                  </div>
+                  
+                  {/* Applicable Column Group */}
+                  <div className="col-span-4">
+                    <div className="p-2 text-center border-b border-slate-300">Applicable</div>
+                    <div className="grid grid-cols-2">
+                      <div className="p-2 text-center border-r border-slate-300 text-xs">From</div>
+                      <div className="p-2 text-center text-xs">UpTo</div>
+                    </div>
+                  </div>
                 </div>
-              ) : (
-                <table className="w-full">
-                  <thead>
-                    {renderTableHeader()}
-                  </thead>
-                  <tbody>
-                    {filteredSlabDetails.length > 0 ? (
-                      filteredSlabDetails.map(detail => (
-                        <tr key={detail.srNo} className="hover:bg-gray-50">
-                          <td className="border border-gray-400 px-2 py-1 text-sm text-center">
-                            {detail.srNo}
-                          </td>
-                          <td className="border border-gray-400 px-2 py-1 text-sm text-right">
-                            {detail.amountFrom}
-                          </td>
-                          <td className="border border-gray-400 px-2 py-1 text-sm text-right">
-                            {detail.amountUpTo}
-                          </td>
-                          <td className="border border-gray-400 px-2 py-1 text-sm text-center">
-                            {detail.periodFrom}
-                          </td>
-                          <td className="border border-gray-400 px-2 py-1 text-sm text-center">
-                            {detail.periodUpTo}
-                          </td>
-                          <td className="border border-gray-400 px-2 py-1 text-sm text-center">
-                            {detail.unit}
-                          </td>
-                          <td className="border border-gray-400 px-2 py-1 text-sm text-right">
-                            {detail.rate}
-                          </td>
-                          <td className="border border-gray-400 px-2 py-1 text-sm text-right">
-                            {detail.prematureRate}
-                          </td>
-                          <td className="border border-gray-400 px-2 py-1 text-sm text-center">
-                            {detail.applicableFrom}
-                          </td>
-                          <td className="border border-gray-400 px-2 py-1 text-sm text-center">
-                            {detail.applicableUpTo}
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan={10} className="border border-gray-400 h-80 bg-white">
-                          {/* Empty state - matches the screenshot */}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              )}
+              </div>
+
+              {/* Mobile/Tablet Header */}
+              <div className="lg:hidden bg-gradient-to-r from-slate-100 to-slate-200 border-b border-slate-300 p-3">
+                <div className="text-sm font-semibold text-slate-700 text-center">
+                  Slab Configuration Details
+                </div>
+              </div>
+
+              {/* Table Body - Responsive */}
+              <div className="min-h-64 sm:min-h-80 lg:min-h-96 bg-white">
+                {slabData.length === 0 ? (
+                  <div className="flex items-center justify-center h-64 sm:h-80 lg:h-96">
+                    <div className="flex flex-col items-center space-y-3 px-4">
+                      <div className="w-12 h-12 sm:w-16 sm:h-16 bg-slate-100 rounded-full flex items-center justify-center">
+                        <svg className="w-6 h-6 sm:w-8 sm:h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                      </div>
+                      <p className="text-slate-500 text-center text-sm sm:text-base">No slab data configured</p>
+                      <p className="text-xs sm:text-sm text-slate-400 text-center">
+                        Configure interest rate slabs for {selectedType === 'fixed' ? 'Fixed Deposit' : selectedType === 'recurring' ? 'Recurring Deposit' : 'Loan'}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    {/* Desktop Table Rows */}
+                    <div className="hidden lg:block divide-y divide-slate-100">
+                      {slabData.map((row, index) => (
+                        <div key={index} className="grid grid-cols-12 text-sm hover:bg-slate-50 transition-colors duration-150">
+                          <div className="col-span-1 p-3 border-r border-slate-100 text-center">{row.srNo}</div>
+                          <div className="col-span-2 border-r border-slate-100">
+                            <div className="grid grid-cols-2">
+                              <div className="p-3 border-r border-slate-100 text-center">{row.amountFrom}</div>
+                              <div className="p-3 text-center">{row.amountUpTo}</div>
+                            </div>
+                          </div>
+                          <div className="col-span-2 border-r border-slate-100">
+                            <div className="grid grid-cols-2">
+                              <div className="p-3 border-r border-slate-100 text-center">{row.periodFrom}</div>
+                              <div className="p-3 text-center">{row.periodUpTo}</div>
+                            </div>
+                          </div>
+                          <div className="col-span-1 p-3 border-r border-slate-100 text-center">{row.unit}</div>
+                          <div className="col-span-1 p-3 border-r border-slate-100 text-center">{row.rate}</div>
+                          <div className="col-span-1 p-3 border-r border-slate-100 text-center">{row.prematureRate}</div>
+                          <div className="col-span-4">
+                            <div className="grid grid-cols-2">
+                              <div className="p-3 border-r border-slate-100 text-center">{row.applicableFrom}</div>
+                              <div className="p-3 text-center">{row.applicableUpTo}</div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Mobile/Tablet Card Layout */}
+                    <div className="lg:hidden divide-y divide-slate-100">
+                      {slabData.map((row, index) => (
+                        <div key={index} className="p-4 hover:bg-slate-50 transition-colors duration-150">
+                          <div className="grid grid-cols-2 gap-4 text-sm">
+                            <div>
+                              <span className="font-medium text-slate-600">Sr.No:</span>
+                              <span className="ml-2 text-slate-800">{row.srNo}</span>
+                            </div>
+                            <div>
+                              <span className="font-medium text-slate-600">Unit:</span>
+                              <span className="ml-2 text-slate-800">{row.unit}</span>
+                            </div>
+                            <div>
+                              <span className="font-medium text-slate-600">Amount:</span>
+                              <span className="ml-2 text-slate-800">{row.amountFrom} - {row.amountUpTo}</span>
+                            </div>
+                            <div>
+                              <span className="font-medium text-slate-600">Rate:</span>
+                              <span className="ml-2 text-slate-800">{row.rate}%</span>
+                            </div>
+                            <div>
+                              <span className="font-medium text-slate-600">Period:</span>
+                              <span className="ml-2 text-slate-800">{row.periodFrom} - {row.periodUpTo}</span>
+                            </div>
+                            <div>
+                              <span className="font-medium text-slate-600">Premature:</span>
+                              <span className="ml-2 text-slate-800">{row.prematureRate}%</span>
+                            </div>
+                            <div className="col-span-2">
+                              <span className="font-medium text-slate-600">Applicable:</span>
+                              <span className="ml-2 text-slate-800">{row.applicableFrom} - {row.applicableUpTo}</span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </div>

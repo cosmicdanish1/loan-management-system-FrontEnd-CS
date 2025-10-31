@@ -15,13 +15,13 @@ import type {
 
 // Initial form data
 const initialFormData: CalculationData = {
-  selectedAccount: '',
-  fromDate: '01-Apr-2024',
-  toDate: '31-Mar-2025',
+  selectedAccount: 'RECURRING DEPOSIT',
+  fromDate: '01-Apr-2015',
+  toDate: '31-Mar-2016',
   rate: '',
   minInterestAmount: '',
   total: 0,
-  postDate: '31-Mar-2025',
+  postDate: '31-Mar-2016',
   postAmount: 0
 };
 
@@ -106,12 +106,11 @@ export const useDropdownData = (): UseDropdownDataReturn => {
       await new Promise(resolve => setTimeout(resolve, 1000));
       
       const options: DropdownOption[] = [
-        { value: '', label: 'Select Account' },
-        { value: 'savings001', label: 'Savings Account - 001' },
-        { value: 'current002', label: 'Current Account - 002' },
-        { value: 'fixed003', label: 'Fixed Deposit - 003' },
-        { value: 'recurring004', label: 'Recurring Deposit - 004' },
-        { value: 'nri005', label: 'NRI Account - 005' }
+        { value: 'RECURRING DEPOSIT', label: 'RECURRING DEPOSIT' },
+        { value: 'SAVINGS ACCOUNT', label: 'SAVINGS ACCOUNT' },
+        { value: 'CURRENT ACCOUNT', label: 'CURRENT ACCOUNT' },
+        { value: 'FIXED DEPOSIT', label: 'FIXED DEPOSIT' },
+        { value: 'NRI ACCOUNT', label: 'NRI ACCOUNT' }
       ];
       
       setAccountOptions(options);

@@ -16,42 +16,50 @@ const FormField: React.FC<FormFieldProps> = ({
   error
 }) => {
   return (
-    <div className="flex items-center mb-1.5">
-      <label className="w-28 text-gray-700 text-[11px] font-medium mr-1">
+    <div className="flex items-start space-x-4">
+      <label className="w-36 text-slate-700 text-sm font-medium pt-3 text-right">
         {label}
-        {required && <span className="text-red-500 ml-0.5">*</span>}
+        {required && <span className="text-red-500 ml-1">*</span>}
       </label>
-      <div className="relative flex-1">
-        <input
-          type={type}
-          name={name}
-          value={value}
-          onChange={(e) => onChange(name, e.target.value)}
-          placeholder={placeholder}
-          className={`w-full px-1.5 py-0.5 border rounded-none text-xs focus:outline-none focus:ring-0.5 focus:ring-blue-400 ${
-            error ? 'border-red-400' : 'border-gray-300'
-          }`}
-          required={required}
-        />
+      
+      <div className="flex-1">
+        <div className="relative">
+          <input
+            type={type}
+            name={name}
+            value={value}
+            onChange={(e) => onChange(name, e.target.value)}
+            placeholder={placeholder}
+            className={`w-full px-4 py-3 border rounded-lg text-sm bg-white shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+              error 
+                ? 'border-red-300 focus:ring-red-500 focus:border-red-500' 
+                : 'border-slate-300 hover:border-slate-400'
+            }`}
+            required={required}
+          />
+          
+          {hasLookup && (
+            <button
+              type="button"
+              onClick={onLookup}
+              className="absolute right-3 top-1/2 transform -translate-y-1/2 p-1 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-all duration-200"
+              title="Search (Press PgUp for list)"
+            >
+              <Search size={16} />
+            </button>
+          )}
+        </div>
+        
         {hasLookup && (
-          <button
-            type="button"
-            onClick={onLookup}
-            className="absolute right-0.5 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-            title="Lookup (PgUp)"
-          >
-            <Search size={12} />
-          </button>
+          <p className="text-xs text-blue-600 mt-1 ml-1">
+            Press PgUp for list
+          </p>
+        )}
+        
+        {error && (
+          <p className="text-sm text-red-600 mt-1 ml-1">{error}</p>
         )}
       </div>
-      {hasLookup && (
-        <span className="text-[9px] text-blue-600 ml-0.5 whitespace-nowrap">
-          (PgUp)
-        </span>
-      )}
-      {error && (
-        <p className="absolute mt-0.5 text-[10px] text-red-600">{error}</p>
-      )}
     </div>
   );
 };

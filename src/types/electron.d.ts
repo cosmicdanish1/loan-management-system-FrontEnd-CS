@@ -1,0 +1,53 @@
+// Global Electron API type declarations
+declare global {
+  interface Window {
+    electronAPI?: {
+      // Window management
+      openLoanAppWindow: () => void;
+      openNewWindow: (route: string) => void;
+      openSettingsWindow: () => void;
+      
+      // Application control
+      quitApp: () => void;
+      forceQuitApp: () => void;
+      
+      // Window controls for frameless windows
+      minimizeWindow?: () => void;
+      maximizeWindow?: () => void;
+      unmaximizeWindow?: () => void;
+      closeWindow?: () => void;
+      
+      // File system operations (for DatabaseBackup)
+      getDrives?: () => Promise<DriveInfo[]>;
+      getFolders?: (path: string) => Promise<FolderItem[]>;
+      createBackup?: (sourcePath: string, destinationPath: string) => Promise<{ success: boolean; message: string; filePath?: string }>;
+      selectFolder?: () => Promise<string | null>;
+      checkPath?: (path: string) => Promise<{ exists: boolean; isDirectory: boolean }>;
+      
+      // Settings
+      onSettingsUpdate?: (callback: (settings: any) => void) => void;
+      send?: (channel: string, ...args: any[]) => void;
+      
+      // Generic methods
+      [key: string]: any;
+    };
+  }
+}
+
+// Drive and folder interfaces for DatabaseBackup
+interface DriveInfo {
+  drive: string;
+  label: string;
+  type: string;
+  available: boolean;
+}
+
+interface FolderItem {
+  name: string;
+  type: 'folder' | 'file';
+  path: string;
+  children?: FolderItem[];
+  isExpanded?: boolean;
+}
+
+export {};

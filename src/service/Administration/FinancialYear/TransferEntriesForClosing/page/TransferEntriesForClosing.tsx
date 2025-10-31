@@ -1,5 +1,5 @@
 import React from 'react';
-import { X } from 'lucide-react';
+import { X, Calendar, Lock } from 'lucide-react';
 
 // Types
 interface FinancialYearDialogState {
@@ -41,9 +41,9 @@ const useFinancialYearDialog = (initialOpen: boolean = false) => {
 
   const handleSubmit = React.useCallback(async (onSubmit?: (code: string) => void) => {
     if (!state.code.trim()) return;
-    
+
     setState(prev => ({ ...prev, isLoading: true }));
-    
+
     try {
       if (onSubmit) {
         await onSubmit(state.code);
@@ -98,7 +98,6 @@ const FinancialYearDialog: React.FC<FinancialYearDialogProps> = ({
 }) => {
   const {
     state,
-    openDialog,
     closeDialog,
     updateCode,
     handleSubmit,
@@ -136,17 +135,22 @@ const FinancialYearDialog: React.FC<FinancialYearDialogProps> = ({
   return (
     <>
       {/* Backdrop */}
-      <div className="fixed inset-0 bg-black bg-opacity-50 z-40" />
-      
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40" />
+
       {/* Dialog */}
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div className="bg-gray-300 border-2 border-gray-600 shadow-2xl w-full max-w-md">
-          {/* Title Bar */}
-          <div className="bg-gradient-to-r from-gray-400 to-gray-500 px-3 py-2 flex justify-between items-center border-b border-gray-600">
-            <h2 className="text-black font-bold text-sm tracking-wide">FINANCIAL YEAR</h2>
+        <div className="bg-white border border-slate-300 shadow-2xl rounded-lg w-full max-w-md overflow-hidden">
+          {/* Title Bar - Modern design matching screenshot */}
+          <div className="bg-gradient-to-r from-slate-100 to-slate-200 px-4 py-3 flex justify-between items-center border-b border-slate-300">
+            <div className="flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-slate-600" />
+              <h2 className="text-slate-800 font-bold text-sm tracking-wide uppercase">
+                FINANCIAL YEAR
+              </h2>
+            </div>
             <button
               onClick={handleCloseClick}
-              className="text-black hover:bg-gray-500 p-1 rounded transition-colors"
+              className="text-slate-600 hover:text-slate-800 hover:bg-slate-300 p-1.5 rounded transition-all duration-200"
               aria-label="Close dialog"
             >
               <X className="w-4 h-4" />
@@ -154,42 +158,45 @@ const FinancialYearDialog: React.FC<FinancialYearDialogProps> = ({
           </div>
 
           {/* Content */}
-          <div className="p-6 bg-gray-200">
-            <div className="mb-6">
-              <label className="block text-black text-sm font-semibold mb-4 tracking-wide">
+          <div className="p-6 bg-gradient-to-b from-slate-50 to-white">
+            <div className="mb-8">
+              <label className="flex items-center gap-2 text-slate-700 text-sm font-semibold mb-6 tracking-wide uppercase">
+                <Lock className="w-4 h-4" />
                 ENTER CODE TO OPEN
               </label>
-              
+
               <div className="relative">
                 <input
                   type="text"
                   value={currentCode}
                   onChange={(e) => updateCode(e.target.value)}
                   onKeyDown={handleInputKeyDown}
-                  className="w-full px-3 py-2 border-2 border-gray-600 bg-white text-black focus:outline-none focus:border-blue-500 transition-colors"
-                  placeholder=""
+                  className="w-full px-4 py-3 border-2 border-slate-300 rounded-lg bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm shadow-sm"
+                  placeholder="Enter financial year code"
                   autoFocus
                   disabled={state.isLoading}
                 />
-                {/* Inset border effect */}
-                <div className="absolute inset-0 border border-gray-400 pointer-events-none" />
               </div>
             </div>
 
-            {/* Buttons */}
+            {/* Buttons - Matching screenshot layout */}
             <div className="flex justify-end gap-3">
               <button
                 onClick={handleOkClick}
                 disabled={!currentCode.trim() || state.isLoading}
-                className="px-6 py-2 bg-gray-300 border-2 border-gray-600 text-black font-semibold text-sm hover:bg-gray-100 focus:outline-none focus:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
+                className="px-8 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 disabled:from-gray-400 disabled:to-gray-500 text-white font-semibold text-sm rounded-lg shadow-md transition-all duration-200 disabled:cursor-not-allowed min-w-[80px] flex items-center justify-center"
               >
-                {state.isLoading ? 'Loading...' : 'OK'}
+                {state.isLoading ? (
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                ) : (
+                  'OK'
+                )}
               </button>
-              
+
               <button
                 onClick={handleCancelClick}
                 disabled={state.isLoading}
-                className="px-4 py-2 bg-gray-300 border-2 border-gray-600 text-black font-semibold text-sm hover:bg-gray-100 focus:outline-none focus:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
+                className="px-6 py-2.5 bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 disabled:from-gray-400 disabled:to-gray-500 text-white font-semibold text-sm rounded-lg shadow-md transition-all duration-200 disabled:cursor-not-allowed min-w-[80px]"
               >
                 Cancel
               </button>
@@ -201,18 +208,27 @@ const FinancialYearDialog: React.FC<FinancialYearDialogProps> = ({
   );
 };
 
-// Demo Component to show the dialog in action
+// Main Component - Transfer Entries For Closing
 const TransferEntriesForClosing = () => {
   const [showDialog, setShowDialog] = React.useState(true);
 
-  const handleSubmit = (code: string) => {
-    console.log('Submitted code:', code);
-    alert(`Financial Year Code: ${code}`);
-    setShowDialog(false);
+  const handleSubmit = async (code: string) => {
+    try {
+      console.log('Processing financial year code:', code);
+
+      // Simulate API call for transfer entries
+      await new Promise(resolve => setTimeout(resolve, 1500));
+
+      alert(`Transfer entries initiated for Financial Year: ${code}`);
+      setShowDialog(false);
+    } catch (error) {
+      console.error('Error processing transfer:', error);
+      alert('Failed to process transfer entries. Please try again.');
+    }
   };
 
   const handleCancel = () => {
-    console.log('Dialog cancelled');
+    console.log('Transfer entries cancelled');
     setShowDialog(false);
   };
 
@@ -222,14 +238,27 @@ const TransferEntriesForClosing = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100 flex items-center justify-center p-4">
       {!showDialog && (
-        <button
-          onClick={() => setShowDialog(true)}
-          className="px-6 py-3 bg-blue-500 text-white font-semibold rounded hover:bg-blue-600 transition-colors"
-        >
-          Open Financial Year Dialog
-        </button>
+        <div className="text-center">
+          <div className="bg-white rounded-lg shadow-xl border border-slate-300 p-8 max-w-md">
+            <div className="flex items-center justify-center w-16 h-16 bg-blue-100 rounded-full mx-auto mb-4">
+              <Calendar className="w-8 h-8 text-blue-600" />
+            </div>
+            <h2 className="text-xl font-semibold text-slate-800 mb-2">
+              Transfer Entries for Closing
+            </h2>
+            <p className="text-slate-600 mb-6">
+              Process year-end transfer entries for financial year closing
+            </p>
+            <button
+              onClick={() => setShowDialog(true)}
+              className="px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold rounded-lg shadow-md transition-all duration-200"
+            >
+              Open Financial Year Dialog
+            </button>
+          </div>
+        </div>
       )}
 
       <FinancialYearDialog

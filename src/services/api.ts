@@ -1,0 +1,433 @@
+// API service for communicating with the backend
+const API_BASE_URL = 'http://localhost:3000/api/v1';
+
+export interface ApiResponse<T = any> {
+  success: boolean;
+  data?: T;
+  message?: string;
+  error?: string;
+}
+
+export interface LoginCredentials {
+  username: string;
+  password: string;
+}
+
+export interface AuthResponse {
+  user: {
+    id: number;
+    username: string;
+    name: string;
+    email: string;
+    role: string;
+    permissions: string[];
+  };
+  accessToken: string;
+  refreshToken: string;
+}
+
+export interface DepositLoanSlabData {
+  id?: number;
+  srNo: number;
+  amount: number;
+  period: number;
+  unit: 'days' | 'months' | 'years' | '';
+  rate: number;
+  prematureRate?: number;
+  applicableFrom: string; // ISO date string
+  applicableUpTo?: string; // ISO date string
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+// Backend DTO interface for mapping
+interface BackendDepositSlabDto {
+  id?: number;
+  name: string;
+  description?: string;
+  type: 'fixed_deposit' | 'recurring_deposit';
+  minAmount: number;
+  maxAmount: number;
+  minTenure: number;
+  maxTenure: number;
+  interestRate: number;
+  penaltyRate?: number;
+  isActive?: boolean;
+  effectiveFrom: string;
+  effectiveTo?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+class ApiService {
+  private baseURL: string;
+  private token: string | null = null;
+
+  constructor(baseURL: string = API_BASE_URL) {
+    this.baseURL = baseURL;
+    this.token = localStorage.getItem('accessToken');
+  }
+
+  // Mapping functions for deposit/loan slab data
+  private mapFrontendToBackend(frontendData: DepositLoanSlabData): Omit<BackendDepositSlabDto, 'id' | 'createdAt' | 'updatedAt'> {
+    // Convert period and unit to tenure in days
+    let tenureInDays = frontendData.period;
+    if (frontendData.unit === 'months') {
+      tenureInDays = frontendData.period * 30; // Approximate
+    } else if (frontendData.unit === 'years') {
+      tenureInDays = frontendData.period * 365; // Approximate
+    }
+    // Default to days if unit is empty string
+
+    const result: Omit<BackendDepositSlabDto, 'id' | 'createdAt' | 'updatedAt'> = {
+      name: `Slab ${frontendData.srNo}`,
+      description: `Deposit/Loan slab for amount ${frontendData.amount} with ${frontendData.period} ${frontendData.unit} tenure`,
+      type: 'fixed_deposit', // Default type
+      minAmount: frontendData.amount,
+      maxAmount: frontendData.amount, // For simplicity, using same amount as min/max
+      minTenure: tenureInDays,
+      maxTenure: tenureInDays,
+      interestRate: frontendData.rate,
+      isActive: true,
+      effectiveFrom: frontendData.applicableFrom,
+    };
+
+    if (frontendData.prematureRate !== undefined) {
+      result.penaltyRate = frontendData.prematureRate;
+    }
+
+    if (frontendData.applicableUpTo !== undefined) {
+      result.effectiveTo = frontendData.applicableUpTo;
+    }
+
+    return result;
+  }
+
+  private mapBackendToFrontend(backendData: BackendDepositSlabDto): DepositLoanSlabData {
+    // Convert tenure back to period and unit
+    let period = backendData.minTenure;
+    let unit: 'days' | 'months' | 'years' | '' = 'days';
+    
+    // Try to determine the most appropriate unit
+    if (backendData.minTenure >= 365 && backendData.minTenure % 365 === 0) {
+      period = backendData.minTenure / 365;
+      unit = 'years';
+    } else if (backendData.minTenure >= 30 && backendData.minTenure % 30 === 0) {
+      period = backendData.minTenure / 30;
+      unit = 'months';
+    }
+
+    // Extract serial number from name if possible, otherwise use ID
+    const srNoMatch = backendData.name.match(/Slab (\d+)/);
+    const srNo = srNoMatch && srNoMatch[1] ? parseInt(srNoMatch[1]) : (backendData.id || 1);
+
+    const result: DepositLoanSlabData = {
+      srNo,
+      amount: backendData.minAmount,
+      period,
+      unit,
+      rate: backendData.interestRate,
+      applicableFrom: backendData.effectiveFrom,
+    };
+
+    if (backendData.id !== undefined) {
+      result.id = backendData.id;
+    }
+
+    if (backendData.penaltyRate !== undefined) {
+      result.prematureRate = backendData.penaltyRate;
+    }
+
+    if (backendData.effectiveTo !== undefined) {
+      result.applicableUpTo = backendData.effectiveTo;
+    }
+
+    if (backendData.createdAt !== undefined) {
+      result.createdAt = backendData.createdAt;
+    }
+
+    if (backendData.updatedAt !== undefined) {
+      result.updatedAt = backendData.updatedAt;
+    }
+
+    return result;
+  }
+
+  private async request<T>(
+    endpoint: string,
+    options: RequestInit = {}
+  ): Promise<ApiResponse<T>> {
+    const url = `${this.baseURL}${endpoint}`;
+    
+    const config: RequestInit = {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(this.token && { Authorization: `Bearer ${this.token}` }),
+        ...options.headers,
+      },
+      ...options,
+    };
+
+    try {
+      console.log(`[API] Making request to: ${url}`);
+      const response = await fetch(url, config);
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      console.log(`[API] Response from ${endpoint}:`, data);
+      
+      return {
+        success: true,
+        data,
+      };
+    } catch (error) {
+      console.error(`[API] Error in ${endpoint}:`, error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error occurred',
+      };
+    }
+  }
+
+  // Authentication methods
+  async login(credentials: LoginCredentials): Promise<ApiResponse<AuthResponse>> {
+    const response = await this.request<AuthResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(credentials),
+    });
+
+    if (response.success && response.data) {
+      this.token = response.data.accessToken;
+      localStorage.setItem('accessToken', this.token);
+      localStorage.setItem('refreshToken', response.data.refreshToken);
+    }
+
+    return response;
+  }
+
+  async logout(): Promise<ApiResponse> {
+    const response = await this.request('/auth/logout', {
+      method: 'POST',
+    });
+
+    // Clear tokens regardless of response
+    this.token = null;
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+
+    return response;
+  }
+
+  async getCurrentUser(): Promise<ApiResponse> {
+    return this.request('/auth/me');
+  }
+
+  async refreshToken(): Promise<ApiResponse<AuthResponse>> {
+    const refreshToken = localStorage.getItem('refreshToken');
+    if (!refreshToken) {
+      return {
+        success: false,
+        error: 'No refresh token available',
+      };
+    }
+
+    const response = await this.request<AuthResponse>('/auth/refresh', {
+      method: 'POST',
+      body: JSON.stringify({ refreshToken }),
+    });
+
+    if (response.success && response.data) {
+      this.token = response.data.accessToken;
+      localStorage.setItem('accessToken', this.token);
+    }
+
+    return response;
+  }
+
+  // Member methods
+  async getMembers(params?: Record<string, any>): Promise<ApiResponse> {
+    const queryString = params ? '?' + new URLSearchParams(params).toString() : '';
+    return this.request(`/members${queryString}`);
+  }
+
+  async getMember(id: number): Promise<ApiResponse> {
+    return this.request(`/members/${id}`);
+  }
+
+  async createMember(memberData: any): Promise<ApiResponse> {
+    return this.request('/members', {
+      method: 'POST',
+      body: JSON.stringify(memberData),
+    });
+  }
+
+  async updateMember(id: number, memberData: any): Promise<ApiResponse> {
+    return this.request(`/members/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(memberData),
+    });
+  }
+
+  async deleteMember(id: number): Promise<ApiResponse> {
+    return this.request(`/members/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Loan methods
+  async getLoans(params?: Record<string, any>): Promise<ApiResponse> {
+    const queryString = params ? '?' + new URLSearchParams(params).toString() : '';
+    return this.request(`/loans${queryString}`);
+  }
+
+  async getLoan(id: number): Promise<ApiResponse> {
+    return this.request(`/loans/${id}`);
+  }
+
+  async createLoan(loanData: any): Promise<ApiResponse> {
+    return this.request('/loans', {
+      method: 'POST',
+      body: JSON.stringify(loanData),
+    });
+  }
+
+  // Deposit methods
+  async getDeposits(params?: Record<string, any>): Promise<ApiResponse> {
+    const queryString = params ? '?' + new URLSearchParams(params).toString() : '';
+    return this.request(`/deposits${queryString}`);
+  }
+
+  async getDeposit(id: number): Promise<ApiResponse> {
+    return this.request(`/deposits/${id}`);
+  }
+
+  async createDeposit(depositData: any): Promise<ApiResponse> {
+    return this.request('/deposits', {
+      method: 'POST',
+      body: JSON.stringify(depositData),
+    });
+  }
+
+  // Transaction methods
+  async getTransactions(params?: Record<string, any>): Promise<ApiResponse> {
+    const queryString = params ? '?' + new URLSearchParams(params).toString() : '';
+    return this.request(`/transactions${queryString}`);
+  }
+
+  async createTransaction(transactionData: any): Promise<ApiResponse> {
+    return this.request('/transactions', {
+      method: 'POST',
+      body: JSON.stringify(transactionData),
+    });
+  }
+
+  // Utility methods
+  async getUtilities(): Promise<ApiResponse> {
+    return this.request('/utilities');
+  }
+
+  async searchGlobal(query: string, entityType?: string): Promise<ApiResponse> {
+    const params = new URLSearchParams({ query });
+    if (entityType) params.append('entityType', entityType);
+    return this.request(`/utilities/search?${params.toString()}`);
+  }
+
+  async getMemberBalance(memberId: number): Promise<ApiResponse> {
+    return this.request(`/utilities/balance/member/${memberId}`);
+  }
+
+  // Reports methods
+  async getReports(): Promise<ApiResponse> {
+    return this.request('/reports');
+  }
+
+  async generateReport(reportType: string, params?: Record<string, any>): Promise<ApiResponse> {
+    const queryString = params ? '?' + new URLSearchParams(params).toString() : '';
+    return this.request(`/reports/${reportType}${queryString}`);
+  }
+
+  // Deposit/Loan Slab methods
+  async getDepositLoanSlabs(params?: Record<string, any>): Promise<ApiResponse<DepositLoanSlabData[]>> {
+    const queryString = params ? '?' + new URLSearchParams(params).toString() : '';
+    const response = await this.request<BackendDepositSlabDto[]>(`/admin/config/deposit-slabs${queryString}`);
+    
+    if (response.success && response.data) {
+      const mappedData = response.data.map(item => this.mapBackendToFrontend(item));
+      return { ...response, data: mappedData };
+    }
+    
+    return { success: false, error: response.error || 'Failed to fetch deposit/loan slabs' };
+  }
+
+  async getDepositLoanSlab(id: number): Promise<ApiResponse<DepositLoanSlabData>> {
+    const response = await this.request<BackendDepositSlabDto>(`/admin/config/deposit-slabs/${id}`);
+    
+    if (response.success && response.data) {
+      const mappedData = this.mapBackendToFrontend(response.data);
+      return { ...response, data: mappedData };
+    }
+    
+    return { success: false, error: response.error || 'Failed to fetch deposit/loan slab' };
+  }
+
+  async createDepositLoanSlab(slabData: Omit<DepositLoanSlabData, 'id' | 'createdAt' | 'updatedAt'>): Promise<ApiResponse<DepositLoanSlabData>> {
+    const backendData = this.mapFrontendToBackend(slabData as DepositLoanSlabData);
+    const response = await this.request<BackendDepositSlabDto>('/admin/config/deposit-slabs', {
+      method: 'POST',
+      body: JSON.stringify(backendData),
+    });
+    
+    if (response.success && response.data) {
+      const mappedData = this.mapBackendToFrontend(response.data);
+      return { ...response, data: mappedData };
+    }
+    
+    return { success: false, error: response.error || 'Failed to create deposit/loan slab' };
+  }
+
+  async updateDepositLoanSlab(id: number, slabData: Partial<Omit<DepositLoanSlabData, 'id' | 'createdAt' | 'updatedAt'>>): Promise<ApiResponse<DepositLoanSlabData>> {
+    // For partial updates, we need to get the current data first to create a complete mapping
+    const currentResponse = await this.getDepositLoanSlab(id);
+    if (!currentResponse.success || !currentResponse.data) {
+      return { success: false, error: 'Failed to get current slab data for update' };
+    }
+    
+    const updatedData = { ...currentResponse.data, ...slabData };
+    const backendData = this.mapFrontendToBackend(updatedData);
+    
+    const response = await this.request<BackendDepositSlabDto>(`/admin/config/deposit-slabs/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(backendData),
+    });
+    
+    if (response.success && response.data) {
+      const mappedData = this.mapBackendToFrontend(response.data);
+      return { ...response, data: mappedData };
+    }
+    
+    return { success: false, error: response.error || 'Failed to update deposit/loan slab' };
+  }
+
+  async deleteDepositLoanSlab(id: number): Promise<ApiResponse<void>> {
+    return this.request<void>(`/admin/config/deposit-slabs/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Health check
+  async healthCheck(): Promise<ApiResponse> {
+    return this.request('/health');
+  }
+
+  // App info
+  async getAppInfo(): Promise<ApiResponse> {
+    return this.request('/');
+  }
+}
+
+export const apiService = new ApiService();
+export default apiService;

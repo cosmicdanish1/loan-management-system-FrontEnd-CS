@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useReducer, ReactNode, useEffect } from 'react';
 import { AuthContextType, AuthState, User, LoginCredentials } from '../types/auth.types';
+import { apiService } from '../../services/api';
 
 type AuthAction =
   | { type: 'LOGIN_REQUEST' }
@@ -164,39 +165,61 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     dispatch({ type: 'LOGIN_REQUEST' });
     
     try {
-      // Simulate API call delay
-      console.log('[Auth] Simulating API call delay...');
-      await new Promise(resolve => setTimeout(resolve, 500));
+      // Try to login with the backend API first
+      console.log('[Auth] Attempting backend API login...');
+      const apiResponse = await apiService.login(credentials);
       
-      console.log('[Auth] Validating credentials...');
-      const user = dummyUsers.find(
-        u => u.username === credentials.username && u.password === credentials.password
-      );
-
-      if (!user) {
-        console.error('[Auth] Login failed: Invalid credentials for user:', credentials.username);
-        throw new Error('Invalid username or password');
+      if (apiResponse.success && apiResponse.data) {
+        const userData = apiResponse.data.user;
+        console.log('[Auth] Backend API login successful!', {
+          username: userData.username,
+          role: userData.role,
+          permissions: userData.permissions
+        });
+        
+        localStorage.setItem('isAuthenticated', 'true');
+        localStorage.setItem('user', JSON.stringify(userData));
+        
+        dispatch({ type: 'LOGIN_SUCCESS', payload: userData });
+        return true;
+      } else {
+        throw new Error(apiResponse.error || 'Backend login failed');
       }
+    } catch (backendError) {
+      console.warn('[Auth] Backend API login failed, falling back to dummy users:', backendError);
+      
+      // Fallback to dummy users for development
+      try {
+        console.log('[Auth] Using dummy user authentication...');
+        const user = dummyUsers.find(
+          u => u.username === credentials.username && u.password === credentials.password
+        );
 
-      // Store user data without password
-      const { password, ...userData } = user;
-      console.log('[Auth] Storing user session in localStorage...');
-      localStorage.setItem('isAuthenticated', 'true');
-      localStorage.setItem('user', JSON.stringify(userData));
-      
-      console.log('[Auth] Login successful!', {
-        username: userData.username,
-        role: userData.role,
-        permissions: userData.permissions
-      });
-      
-      dispatch({ type: 'LOGIN_SUCCESS', payload: userData });
-      return true;
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Login failed';
-      console.error('[Auth] Login error:', errorMessage);
-      dispatch({ type: 'LOGIN_FAILURE', payload: errorMessage });
-      throw error;
+        if (!user) {
+          console.error('[Auth] Login failed: Invalid credentials for user:', credentials.username);
+          throw new Error('Invalid username or password');
+        }
+
+        // Store user data without password
+        const { password, ...userData } = user;
+        console.log('[Auth] Storing user session in localStorage...');
+        localStorage.setItem('isAuthenticated', 'true');
+        localStorage.setItem('user', JSON.stringify(userData));
+        
+        console.log('[Auth] Dummy login successful!', {
+          username: userData.username,
+          role: userData.role,
+          permissions: userData.permissions
+        });
+        
+        dispatch({ type: 'LOGIN_SUCCESS', payload: userData });
+        return true;
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'Login failed';
+        console.error('[Auth] Login error:', errorMessage);
+        dispatch({ type: 'LOGIN_FAILURE', payload: errorMessage });
+        throw error;
+      }
     }
   };
 

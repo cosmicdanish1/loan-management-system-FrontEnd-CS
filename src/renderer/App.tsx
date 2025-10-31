@@ -18,7 +18,7 @@ const InterestCalculation = lazy(() => import('../service/Administration/Interes
 const DepositLoanSlab = lazy(() => import('../service/Administration/DepositLoanSlab/page/DepositLoanSlab'));
 const HeadAdditionModification = lazy(() => import('../service/Administration/HeadAdditionModification/page/HeadAdditionModification'));
 const HeadOpeningBalance = lazy(() => import('../service/Administration/HeadOpeningBalance/page/HeadOpeningBalance'));
-const BackupRestore = lazy(() => import('../service/Administration/BackupRestore/page/BackupRestore'));
+
 
 // Loading component
 const Loading = () => (
@@ -76,8 +76,8 @@ const FDInterestVoucherPosting = lazy(() => import('../service/Transaction/Fixed
 // Lazy load report components
 const MemberLedgerReport = lazy(() => import('../service/Reports/MemberLedgerReport/page/page/MemberLedgerReport'));
 const GeneralLedger = lazy(() => import('../service/Reports/GeneralLedger/page/GeneralLedger'));
+const MemberDetailLedger = lazy(() => import('../service/Reports/MemberDetailLedger/page/MemberDetailLedger'));
 // Lazy load more report components
-// MemberDetailLedger is a component within MemberLedgerReport
 const JottingReport = lazy(() => import('../service/Reports/JottingReport/page/JottingReport'));
 const AccountBalance = lazy(() => import('../service/Reports/AccountBalance/page/AccountBalance'));
 const SuretyRegister = lazy(() => import('../service/Reports/SuretyRegister/page/SuretyRegister'));
@@ -126,6 +126,7 @@ const OpenPL = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalan
 const MemberLoanDetail = lazy(() => import('../service/Reports/Yearly/MemberLoanDetail/page/MemberLoanDetail'));
 const ShareWarrantPrinting = lazy(() => import('../service/Reports/Yearly/ShareWarrantPrinting/page/ShareWarrantPrinting'));
 const AnnualMemberStatement = lazy(() => import('../service/Reports/Yearly/AnnualMemberStatement/page/AnnualMemberStatement'));
+const YearlyMemberStatement = lazy(() => import('../service/Reports/Yearly/YearlyMemberStatement/page/YearlyMemberStatement'));
 const MemberLedgerYearly = lazy(() => import('../service/Reports/Yearly/MemberLedger/page/MemberLedger'));
 const MemberStatement = lazy(() => import('../service/Reports/Yearly/MemberStatement/MemberStatement/page/MemberStatement'));
 const SavingStatement = lazy(() => import('../service/Reports/Yearly/MemberStatement/SavingStatement/page/SavingStatement'));
@@ -222,7 +223,7 @@ const App: React.FC = () => {
               <Route path="/head-opening-balance" element={<HeadOpeningBalance />} />
               
               {/* Administration */}
-              <Route path="/backup-restore" element={<BackupRestore />} />
+
               <Route path="/settings" element={<SettingsPage />} />
               
               {/* Security */}
@@ -273,6 +274,7 @@ const App: React.FC = () => {
               <Route path="/reports/yearly/member-loan-detail" element={<MemberLoanDetail />} />
               <Route path="/reports/yearly/share-warrant-printing" element={<ShareWarrantPrinting />} />
               <Route path="/reports/yearly/annual-member-statement" element={<AnnualMemberStatement />} />
+              <Route path="/reports/yearly/yearly-member-statement" element={<YearlyMemberStatement />} />
               <Route path="/reports/yearly/member-ledger" element={<MemberLedgerYearly />} />
               
               {/* Reports - Member Statements */}
@@ -289,7 +291,7 @@ const App: React.FC = () => {
               {/* Reports - General */}
               <Route path="/reports/member-ledger" element={<MemberLedgerReport />} />
               <Route path="/reports/general-ledger" element={<GeneralLedger />} />
-              <Route path="/reports/member-detail-ledger" element={<MemberLedgerReport />} />
+              <Route path="/reports/member-detail-ledger" element={<MemberDetailLedger />} />
               <Route path="/reports/jotting-report" element={<JottingReport />} />
               <Route path="/reports/account-balance" element={<AccountBalance />} />
               <Route path="/reports/surety-register" element={<SuretyRegister />} />

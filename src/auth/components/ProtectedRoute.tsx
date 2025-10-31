@@ -25,7 +25,9 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     console.log('[ProtectedRoute] Checking authentication status...');
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <Spin size="large" tip="Verifying session..." />
+        <Spin size="large" tip="Verifying session...">
+          <div className="w-full h-32" />
+        </Spin>
       </div>
     );
   }

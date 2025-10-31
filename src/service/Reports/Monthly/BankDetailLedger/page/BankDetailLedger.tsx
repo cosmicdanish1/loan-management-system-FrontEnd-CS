@@ -104,7 +104,9 @@ const BankDetailLedger: React.FC<BankDetailLedgerProps> = ({
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Spin size="large" tip="Loading bank transactions..." />
+        <Spin size="large" tip="Loading bank transactions...">
+          <div className="w-full h-32" />
+        </Spin>
       </div>
     );
   }

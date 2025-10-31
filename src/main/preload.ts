@@ -9,8 +9,10 @@ const validSendChannels = [
   'app-quit-force',
   'message',
   'open-settings-window',
-  'app-quit',
-  'app-quit-force'
+  'window-minimize',
+  'window-maximize',
+  'window-unmaximize',
+  'window-close'
 ];
 
 const validReceiveChannels = [
@@ -119,7 +121,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
       });
     }
     return () => {}; // Return empty cleanup function for invalid callbacks
-  }
+  },
+
+  // Window control methods for frameless windows
+  minimizeWindow: () => secureIpcRenderer.send('window-minimize'),
+  maximizeWindow: () => secureIpcRenderer.send('window-maximize'),
+  unmaximizeWindow: () => secureIpcRenderer.send('window-unmaximize'),
+  closeWindow: () => secureIpcRenderer.send('window-close')
 });
 
 // For backward compatibility

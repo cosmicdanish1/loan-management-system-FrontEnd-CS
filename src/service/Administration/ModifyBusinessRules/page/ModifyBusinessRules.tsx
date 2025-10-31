@@ -1,516 +1,503 @@
 import React, { useState } from 'react';
-import { useBusinessRules } from '../hook/useBusinessRules';
-
-type FieldConfig = {
-  label: string;
-  key: string;
-  type?: 'number' | 'checkbox' | 'text';
-  step?: string;
-  defaultValue?: number | string | boolean;
-};
+import { Settings, FileText, DollarSign, Calculator } from 'lucide-react';
 
 type TabType = 'loanParameters' | 'generalSettings';
 
+interface LoanType {
+  maxAmount: number;
+  rate: number;
+  numberOfInstallments: number;
+  numberOfGuarantors: number;
+}
+
+interface LoanAgainstDeposits {
+  shareValue: number;
+  fdPercentage: number;
+  overallLimit: number;
+  basicPay: number;
+}
+
+interface GeneralSettings {
+  dataEntryMode: boolean;
+  printDemandFormatHorizontal: boolean;
+  considerIntBefore10th: boolean;
+  calculateInterestUsingReducingBalance: boolean;
+  minBalanceForSavingAc: number;
+  showConsolidateIntAmountInDemand: boolean;
+  getWorkingCharges: boolean;
+  workingChargesAmount: number;
+  averageInterestCalculationSlot: number;
+  profitHead: string;
+}
+
+interface BusinessRulesData {
+  loanAgainstR: LoanType;
+  longTermLoan: LoanType;
+  mediumTermLoan: LoanType;
+  emergencyLoan: LoanType;
+  loanOnDeposit: LoanType;
+  loanAgainstDeposits: LoanAgainstDeposits;
+  others: {
+    minMembership: number;
+    minShareAmt: number;
+    maxShareAmt: number;
+    minCDAmt: number;
+    maxCDAmt: number;
+    securityDep: number;
+  };
+  penalRate: number;
+  generalSettings: GeneralSettings;
+}
+
 const ModifyBusinessRules: React.FC = () => {
-  const { businessRules, updateLoanParameters, updateDataEntryMode, updateGeneralServing } = useBusinessRules();
   const [activeTab, setActiveTab] = useState<TabType>('loanParameters');
+  const [businessRules, setBusinessRules] = useState<BusinessRulesData>({
+    loanAgainstR: { maxAmount: 0.00, rate: 0.00, numberOfInstallments: 0, numberOfGuarantors: 0 },
+    longTermLoan: { maxAmount: 0.00, rate: 0.00, numberOfInstallments: 0, numberOfGuarantors: 0 },
+    mediumTermLoan: { maxAmount: 0.00, rate: 0.00, numberOfInstallments: 0, numberOfGuarantors: 0 },
+    emergencyLoan: { maxAmount: 0.00, rate: 0.00, numberOfInstallments: 0, numberOfGuarantors: 0 },
+    loanOnDeposit: { maxAmount: 0.00, rate: 0.00, numberOfInstallments: 0, numberOfGuarantors: 0 },
+    loanAgainstDeposits: { shareValue: 0.0, fdPercentage: 0.00, overallLimit: 0, basicPay: 0.00 },
+    others: {
+      minMembership: 0,
+      minShareAmt: 0.00,
+      maxShareAmt: 0.00,
+      minCDAmt: 0.00,
+      maxCDAmt: 0.00,
+      securityDep: 0.00
+    },
+    penalRate: 0.00,
+    generalSettings: {
+      dataEntryMode: false,
+      printDemandFormatHorizontal: false,
+      considerIntBefore10th: false,
+      calculateInterestUsingReducingBalance: false,
+      minBalanceForSavingAc: 0.00,
+      showConsolidateIntAmountInDemand: false,
+      getWorkingCharges: false,
+      workingChargesAmount: 0,
+      averageInterestCalculationSlot: 0,
+      profitHead: ''
+    }
+  });
 
-  const tabs: { id: TabType; label: string }[] = [
-    { id: 'loanParameters', label: 'Loan Parameters' },
-    { id: 'generalSettings', label: 'General Settings' },
-  ];
-
-  const renderInputField = (
-    label: string,
-    value: number | boolean | string | undefined,
-    onChange: (value: any) => void,
-    type: 'number' | 'checkbox' | 'text' = 'number',
-    step: string = '1',
-    defaultValue?: number | string | boolean,
-    min: number = 0
-  ) => {
-    const displayValue = value !== undefined ? value : (defaultValue ?? '');
-    
-    return (
-    <div className="mb-4">
-      <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
-      {type === 'checkbox' ? (
-        <input
-          type="checkbox"
-          checked={value as boolean}
-          onChange={(e) => onChange(e.target.checked)}
-          className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-        />
-      ) : (
-        <input
-          type={type}
-          value={displayValue as string | number}
-          onChange={(e) => onChange(type === 'number' ? parseFloat(e.target.value) : e.target.value)}
-          step={type === 'number' ? step : undefined}
-          min={type === 'number' ? min : undefined}
-          className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-2 border"
-        />
-      )}
-    </div>
-  );
+  const updateLoanType = (loanType: keyof BusinessRulesData, field: string, value: number) => {
+    setBusinessRules(prev => {
+      const currentLoanType = prev[loanType];
+      if (typeof currentLoanType === 'object' && currentLoanType !== null) {
+        return {
+          ...prev,
+          [loanType]: {
+            ...currentLoanType,
+            [field]: value
+          }
+        };
+      }
+      return prev;
+    });
   };
 
-  const renderLoanTab = (category: keyof typeof businessRules, fields: FieldConfig[]) => (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4">
-      {fields.map((field) => (
-        <div key={field.key} className="bg-white p-4 rounded-lg shadow">
-          {renderInputField(
-            field.label,
-            businessRules[category][field.key as keyof typeof businessRules[typeof category]] as any,
-            (value) => updateLoanParameters(category as any, field.key as any, value),
-            field.type || 'number',
-            field.type === 'number' ? (field.step || '1') : '1',
-            field.defaultValue
-          )}
-        </div>
-      ))}
-    </div>
-  );
-
-  const renderOtherParameters = () => {
-    return (
-      <div className="space-y-3">
-        {/* Checkbox for Show Consolidate Intt. Amount in Demand */}
-        <div className="flex items-center">
-          <input
-            type="checkbox"
-            checked={businessRules.dataEntryMode.showConsolidateInttAmountInDemand || false}
-            onChange={(e) => {
-              updateDataEntryMode('showConsolidateInttAmountInDemand', e.target.checked);
-            }}
-            className="h-3 w-3 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-          />
-          <label className="ml-1 text-xs text-gray-700">Show Consolidate Intt. Amount in Demand</label>
-        </div>
-
-        {/* Checkbox for Print Demand Format Horizontal */}
-        <div className="flex items-center">
-          <input
-            type="checkbox"
-            checked={businessRules.dataEntryMode.printDemandFormatHorizontal || false}
-            onChange={(e) => {
-              updateDataEntryMode('printDemandFormatHorizontal', e.target.checked);
-            }}
-            className="h-3 w-3 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-          />
-          <label className="ml-1 text-xs text-gray-700">Print Demand Format Horizontal</label>
-        </div>
-
-        {/* Checkbox for Get Working Charges with input */}
-        <div className="flex items-center">
-          <input
-            type="checkbox"
-            checked={businessRules.dataEntryMode.getWorkingChargesEnabled || false}
-            onChange={(e) => {
-              updateDataEntryMode('getWorkingChargesEnabled', e.target.checked);
-            }}
-            className="h-3 w-3 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-          />
-          <label className="ml-1 text-xs text-gray-700">Get Working Charges (Rs.)</label>
-          <input
-            type="number"
-            value={businessRules.dataEntryMode.workingChargesAmount || 0}
-            onChange={(e) => {
-              updateDataEntryMode('workingChargesAmount', parseFloat(e.target.value) || 0);
-            }}
-            disabled={!businessRules.dataEntryMode.getWorkingChargesEnabled}
-            className="ml-2 w-20 rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs p-1 border"
-          />
-        </div>
-      </div>
-    );
+  const updateGeneralSetting = (field: keyof GeneralSettings, value: any) => {
+    setBusinessRules(prev => ({
+      ...prev,
+      generalSettings: {
+        ...prev.generalSettings,
+        [field]: value
+      }
+    }));
   };
 
-  const renderDataEntryTab = () => {
-    const fields: FieldConfig[] = [
-      { label: 'Print Demand Format Horizontal', key: 'printDemandFormatHorizontal', type: 'checkbox', defaultValue: false },
-      { label: 'Consider Init Before 10th', key: 'considerInitBefore10th', type: 'checkbox', defaultValue: false },
-      { label: 'Calculate Interest Using Reducing Balance', key: 'calculateInterestUsingReducingBalance', type: 'checkbox', defaultValue: false },
-    ];
+  const updateOthers = (field: string, value: number) => {
+    setBusinessRules(prev => ({
+      ...prev,
+      others: {
+        ...prev.others,
+        [field]: value
+      }
+    }));
+  };
 
-    return (
-      <div className="space-y-2">
-        {fields.map((field) => (
-          <div key={field.key} className="flex items-center">
+  const renderLoanSection = (title: string, loanType: keyof BusinessRulesData, data: LoanType) => (
+    <div className="border border-slate-300 rounded-lg p-4 bg-white">
+      <h3 className="text-slate-700 font-medium text-sm mb-3">{title}</h3>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <label className="text-purple-700 font-medium text-sm min-w-[80px]">Max.Amount</label>
             <input
-              type="checkbox"
-              checked={businessRules.dataEntryMode[field.key as keyof typeof businessRules.dataEntryMode] as boolean}
-              onChange={(e) => {
-                updateDataEntryMode(field.key as keyof typeof businessRules.dataEntryMode, e.target.checked);
-              }}
-              className="h-3 w-3 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              type="number"
+              step="0.01"
+              value={data.maxAmount}
+              onChange={(e) => updateLoanType(loanType, 'maxAmount', parseFloat(e.target.value) || 0)}
+              className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
-            <label className="ml-1 text-xs text-gray-700">{field.label}</label>
           </div>
-        ))}
-      </div>
-    );
-  };
-
-  const renderGeneralServingTab = () => {
-    const fields: FieldConfig[] = [
-      { label: 'Show Consolidate Init Amount in Demand', key: 'showConsolidateInitAmountInDemand', type: 'checkbox', defaultValue: false },
-      { label: 'Get Working Charges', key: 'getWorkingCharges', type: 'checkbox', defaultValue: false },
-      { label: 'Average Interest Calculation Slot', key: 'averageInterestCalculationSlot', type: 'checkbox', defaultValue: false },
-      { label: 'Profit Head', key: 'profitHead', type: 'text', defaultValue: '' },
-    ];
-
-    return (
-      <div className="space-y-2">
-        {fields.map((field) => (
-          <div key={field.key} className="flex items-center">
-            {field.type === 'checkbox' ? (
-              <>
-                <input
-                  type="checkbox"
-                  checked={businessRules.generalServing[field.key as keyof typeof businessRules.generalServing] as boolean}
-                  onChange={(e) => {
-                    updateGeneralServing(field.key as keyof typeof businessRules.generalServing, e.target.checked);
-                  }}
-                  className="h-3 w-3 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                />
-                <label className="ml-1 text-xs text-gray-700">{field.label}</label>
-              </>
-            ) : (
-              <div className="w-full">
-                <label className="block text-xs font-medium text-gray-700">{field.label}</label>
-                <input
-                  type="text"
-                  value={businessRules.generalServing[field.key as keyof typeof businessRules.generalServing] as string}
-                  onChange={(e) => {
-                    updateGeneralServing(field.key as keyof typeof businessRules.generalServing, e.target.value);
-                  }}
-                  className="mt-1 block w-full rounded border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-xs p-1 border"
-                />
-              </div>
-            )}
+          <div className="flex items-center gap-2">
+            <label className="text-purple-700 font-medium text-sm min-w-[80px]">No.Of Install</label>
+            <input
+              type="number"
+              value={data.numberOfInstallments}
+              onChange={(e) => updateLoanType(loanType, 'numberOfInstallments', parseInt(e.target.value) || 0)}
+              className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            />
           </div>
-        ))}
+        </div>
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <label className="text-purple-700 font-medium text-sm min-w-[60px]">Rate (%)</label>
+            <input
+              type="number"
+              step="0.01"
+              value={data.rate}
+              onChange={(e) => updateLoanType(loanType, 'rate', parseFloat(e.target.value) || 0)}
+              className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-purple-700 font-medium text-sm min-w-[60px]">No. Of Gr</label>
+            <input
+              type="number"
+              value={data.numberOfGuarantors}
+              onChange={(e) => updateLoanType(loanType, 'numberOfGuarantors', parseInt(e.target.value) || 0)}
+              className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+            />
+          </div>
+        </div>
       </div>
-    );
+    </div>
+  );
+
+  const handleSave = () => {
+    console.log('Saving business rules:', businessRules);
+    alert('Business rules saved successfully!');
   };
 
   return (
-    <div className="h-screen bg-gray-50 flex flex-col">
-      <div className="bg-white shadow rounded-t-lg">
-        <div className="px-4 py-2 border-b">
-          <h2 className="text-lg font-semibold text-gray-900">Business Rules Configuration</h2>
-        </div>
-          <nav className="flex -mb-px overflow-x-auto">
-            {tabs.map((tab) => (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100 p-2 sm:p-4 lg:p-6">
+      <div className="max-w-7xl mx-auto">
+        {/* Window Container */}
+        <div className="bg-white rounded-lg shadow-xl border border-slate-300 overflow-hidden">
+
+          {/* Title Bar */}
+          <div className="bg-gradient-to-r from-blue-400 via-blue-500 to-blue-600 px-4 py-3 border-b border-blue-700">
+            <div className="flex items-center gap-3">
+              <Settings className="w-5 h-5 text-white" />
+              <h1 className="text-white font-semibold text-lg tracking-wide">
+                Modify Business Rules
+              </h1>
+            </div>
+          </div>
+
+          {/* Tab Navigation */}
+          <div className="bg-slate-100 border-b border-slate-300">
+            <div className="flex">
               <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`whitespace-nowrap py-4 px-6 border-b-2 font-medium text-sm ${
-                  activeTab === tab.id
-                    ? 'border-blue-500 text-blue-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
+                onClick={() => setActiveTab('loanParameters')}
+                className={`flex-1 px-6 py-3 text-sm font-medium border-r border-slate-300 transition-colors duration-200 ${activeTab === 'loanParameters'
+                  ? 'bg-white text-slate-800 border-b-2 border-blue-500'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
               >
-                {tab.label}
+                <div className="flex items-center justify-center gap-2">
+                  <DollarSign className="w-4 h-4" />
+                  1. Loan Parameters
+                </div>
               </button>
-            ))}
-          </nav>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-2">
-          {activeTab === 'loanParameters' && (
-            <div className="space-y-1">
-              <div className="bg-white rounded-lg shadow-sm p-2 border border-gray-200">
-                <h3 className="text-sm font-semibold text-gray-700 mb-1 text-center">Loan Against R</h3>
-                <div className="grid grid-cols-4 gap-1">
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'Max.Amount',
-                      businessRules.loanAgainstR?.maxAmount || 1000000.00,
-                      (value) => updateLoanParameters('loanAgainstR', 'maxAmount', value),
-                      'number',
-                      '0.01',
-                      1000000.00
-                    )}
-                  </div>
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'Rate (%)',
-                      businessRules.loanAgainstR?.rate || 7.00,
-                      (value) => updateLoanParameters('loanAgainstR', 'rate', value),
-                      'number',
-                      '0.01',
-                      7.00
-                    )}
-                  </div>
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'No.Of Install',
-                      businessRules.loanAgainstR?.numberOfInstallments || 120,
-                      (value) => updateLoanParameters('loanAgainstR', 'numberOfInstallments', value),
-                      'number',
-                      '1',
-                      120
-                    )}
-                  </div>
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'No. Of Gr.',
-                      businessRules.loanAgainstR?.numberOfGuarantors || 0,
-                      (value) => updateLoanParameters('loanAgainstR', 'numberOfGuarantors', value),
-                      'number',
-                      '1',
-                      0
-                    )}
-                  </div>
+              <button
+                onClick={() => setActiveTab('generalSettings')}
+                className={`flex-1 px-6 py-3 text-sm font-medium transition-colors duration-200 ${activeTab === 'generalSettings'
+                  ? 'bg-white text-slate-800 border-b-2 border-blue-500'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+              >
+                <div className="flex items-center justify-center gap-2">
+                  <FileText className="w-4 h-4" />
+                  2. General Setting
                 </div>
-              </div>
-              
-              <div className="bg-white rounded-lg shadow-sm p-2 border border-gray-200">
-                <h3 className="text-sm font-semibold text-gray-700 mb-1 text-center">Regular Loan</h3>
-                <div className="grid grid-cols-4 gap-1">
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'Max. Amount',
-                      businessRules.regularLoan?.maxAmount || 1000000.00,
-                      (value) => updateLoanParameters('regularLoan', 'maxAmount', value),
-                      'number',
-                      '0.01',
-                      1000000.00
-                    )}
-                  </div>
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'Rate (%)',
-                      businessRules.regularLoan?.rate || 12.00,
-                      (value) => updateLoanParameters('regularLoan', 'rate', value),
-                      'number',
-                      '0.01',
-                      12.00
-                    )}
-                  </div>
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'No. Of Install',
-                      businessRules.regularLoan?.numberOfInstallments || 50,
-                      (value) => updateLoanParameters('regularLoan', 'numberOfInstallments', value),
-                      'number',
-                      '1',
-                      50
-                    )}
-                  </div>
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'No. Of Gr.',
-                      businessRules.regularLoan?.numberOfGuarantors || 2,
-                      (value) => updateLoanParameters('regularLoan', 'numberOfGuarantors', value),
-                      'number',
-                      '1',
-                      2
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-lg shadow-sm p-2 border border-gray-200">
-                <h3 className="text-sm font-semibold text-gray-700 mb-1 text-center">Grain Loan</h3>
-                <div className="grid grid-cols-4 gap-1">
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'Max. Amount',
-                      businessRules.grainLoan?.maxAmount || 25000.00,
-                      (value) => updateLoanParameters('grainLoan', 'maxAmount', value),
-                      'number',
-                      '0.01',
-                      25000.00
-                    )}
-                  </div>
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'Rate (%)',
-                      businessRules.grainLoan?.rate || 13.00,
-                      (value) => updateLoanParameters('grainLoan', 'rate', value),
-                      'number',
-                      '0.01',
-                      13.00
-                    )}
-                  </div>
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'No. Of Install',
-                      businessRules.grainLoan?.numberOfInstallments || 10,
-                      (value) => updateLoanParameters('grainLoan', 'numberOfInstallments', value),
-                      'number',
-                      '1',
-                      10
-                    )}
-                  </div>
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'No. Of Gr.',
-                      businessRules.grainLoan?.numberOfGuarantors || 0,
-                      (value) => updateLoanParameters('grainLoan', 'numberOfGuarantors', value),
-                      'number',
-                      '1',
-                      0
-                    )}
-                  </div>
-                </div>
-              </div>
-              
-              <div className="bg-white rounded-lg shadow-sm p-2 border border-gray-200">
-                <h3 className="text-sm font-semibold text-gray-700 mb-1 text-center">Emergency Loan</h3>
-                <div className="grid grid-cols-4 gap-1">
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'Max.Amount',
-                      businessRules.emergencyLoan?.maxAmount || 300000.00,
-                      (value) => updateLoanParameters('emergencyLoan', 'maxAmount', value),
-                      'number',
-                      '0.01',
-                      300000.00
-                    )}
-                  </div>
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'Rate (%)',
-                      businessRules.emergencyLoan?.rate || 12.00,
-                      (value) => updateLoanParameters('emergencyLoan', 'rate', value),
-                      'number',
-                      '0.01',
-                      12.00
-                    )}
-                  </div>
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'No. Of Install',
-                      businessRules.emergencyLoan?.numberOfInstallments || 80,
-                      (value) => updateLoanParameters('emergencyLoan', 'numberOfInstallments', value),
-                      'number',
-                      '1',
-                      80
-                    )}
-                  </div>
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'No. Of Gr',
-                      businessRules.emergencyLoan?.numberOfGuarantors || 0,
-                      (value) => updateLoanParameters('emergencyLoan', 'numberOfGuarantors', value),
-                      'number',
-                      '1',
-                      0
-                    )}
-                  </div>
-                </div>
-              </div>
-              
-              <div className="bg-white rounded-lg shadow-sm p-2 border border-gray-200">
-                <h3 className="text-sm font-semibold text-gray-700 mb-1 text-center">Loan on Deposit</h3>
-                <div className="grid grid-cols-4 gap-1">
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'Max. Amount',
-                      businessRules.loanOnDeposit?.maxAmount || 500000.00,
-                      (value) => updateLoanParameters('loanOnDeposit', 'maxAmount', value),
-                      'number',
-                      '0.01',
-                      500000.00
-                    )}
-                  </div>
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'Rate (%)',
-                      businessRules.loanOnDeposit?.rate || 2.00,
-                      (value) => updateLoanParameters('loanOnDeposit', 'rate', value),
-                      'number',
-                      '0.01',
-                      2.00
-                    )}
-                  </div>
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'Share Value %',
-                      businessRules.loanOnDeposit?.shareValue || 0.0,
-                      (value) => updateLoanParameters('loanOnDeposit', 'shareValue', value),
-                      'number',
-                      '0.1',
-                      0.0
-                    )}
-                  </div>
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'FD (%)',
-                      businessRules.loanOnDeposit?.fdPercentage || 90.00,
-                      (value) => updateLoanParameters('loanOnDeposit', 'fdPercentage', value),
-                      'number',
-                      '0.01',
-                      90.00
-                    )}
-                  </div>
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'No. Of Install',
-                      businessRules.loanOnDeposit?.numberOfInstallments || 50,
-                      (value) => updateLoanParameters('loanOnDeposit', 'numberOfInstallments', value),
-                      'number',
-                      '1',
-                      50
-                    )}
-                  </div>
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'No. Of Gr',
-                      businessRules.loanOnDeposit?.numberOfGuarantors || 0,
-                      (value) => updateLoanParameters('loanOnDeposit', 'numberOfGuarantors', value),
-                      'number',
-                      '1',
-                      0
-                    )}
-                  </div>
-                  <div className="bg-gray-50 p-1 rounded text-xs">
-                    {renderInputField(
-                      'Overall Limit',
-                      businessRules.loanOnDeposit?.overallLimit || 500000,
-                      (value) => updateLoanParameters('loanOnDeposit', 'overallLimit', value),
-                      'number',
-                      '1',
-                      500000
-                    )}
-                  </div>
-                </div>
-              </div>
+              </button>
             </div>
-          )}
-          
-          {activeTab === 'generalSettings' && (
-            <div className="space-y-2">
-              <div className="bg-white rounded shadow-sm p-2 border border-gray-200">
-                <h3 className="text-xs font-semibold text-gray-700 mb-1 text-center">General Parameters</h3>
-                {renderOtherParameters()}
-              </div>
-              
-              <div className="bg-white rounded shadow-sm p-2 border border-gray-200">
-                <h3 className="text-xs font-semibold text-gray-700 mb-1 text-center">Data Entry Settings</h3>
-                {renderDataEntryTab()}
-              </div>
-              
-              <div className="bg-white rounded shadow-sm p-2 border border-gray-200">
-                <h3 className="text-xs font-semibold text-gray-700 mb-1 text-center">Serving Settings</h3>
-                {renderGeneralServingTab()}
-              </div>
-            </div>
-          )}
-        </div>
+          </div>
 
-        <div className="bg-gray-50 px-4 py-3 text-right sm:px-6">
-          <button
-            type="button"
-            className="inline-flex justify-center rounded-md border border-transparent bg-blue-600 py-2 px-4 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-          >
-            Save Changes
-          </button>
+          {/* Content Area */}
+          <div className="p-6 bg-gradient-to-b from-slate-50 to-white min-h-[600px]">
+
+            {/* Loan Parameters Tab */}
+            {activeTab === 'loanParameters' && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {renderLoanSection('Loan Against R', 'loanAgainstR', businessRules.loanAgainstR)}
+                  {renderLoanSection('Long Term Loan', 'longTermLoan', businessRules.longTermLoan)}
+                  {renderLoanSection('Medium Term Loan', 'mediumTermLoan', businessRules.mediumTermLoan)}
+                  {renderLoanSection('Emergency Loan', 'emergencyLoan', businessRules.emergencyLoan)}
+                  {renderLoanSection('Loan On Deposit', 'loanOnDeposit', businessRules.loanOnDeposit)}
+
+                  {/* Loan Against Deposits */}
+                  <div className="border border-slate-300 rounded-lg p-4 bg-white">
+                    <h3 className="text-slate-700 font-medium text-sm mb-3">Loan Against Deposits</h3>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <label className="text-purple-700 font-medium text-sm min-w-[80px]">Share Value%</label>
+                          <input
+                            type="number"
+                            step="0.1"
+                            value={businessRules.loanAgainstDeposits.shareValue}
+                            onChange={(e) => setBusinessRules(prev => ({
+                              ...prev,
+                              loanAgainstDeposits: { ...prev.loanAgainstDeposits, shareValue: parseFloat(e.target.value) || 0 }
+                            }))}
+                            className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <label className="text-purple-700 font-medium text-sm min-w-[80px]">Overall Limit</label>
+                          <input
+                            type="number"
+                            value={businessRules.loanAgainstDeposits.overallLimit}
+                            onChange={(e) => setBusinessRules(prev => ({
+                              ...prev,
+                              loanAgainstDeposits: { ...prev.loanAgainstDeposits, overallLimit: parseInt(e.target.value) || 0 }
+                            }))}
+                            className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <label className="text-purple-700 font-medium text-sm min-w-[60px]">FD (%)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={businessRules.loanAgainstDeposits.fdPercentage}
+                            onChange={(e) => setBusinessRules(prev => ({
+                              ...prev,
+                              loanAgainstDeposits: { ...prev.loanAgainstDeposits, fdPercentage: parseFloat(e.target.value) || 0 }
+                            }))}
+                            className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <label className="text-purple-700 font-medium text-sm min-w-[60px]">Basic Pay</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={businessRules.loanAgainstDeposits.basicPay}
+                            onChange={(e) => setBusinessRules(prev => ({
+                              ...prev,
+                              loanAgainstDeposits: { ...prev.loanAgainstDeposits, basicPay: parseFloat(e.target.value) || 0 }
+                            }))}
+                            className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Others Section */}
+                <div className="border border-slate-300 rounded-lg p-4 bg-white">
+                  <h3 className="text-slate-700 font-medium text-sm mb-3">Others</h3>
+                  <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="flex items-center gap-2">
+                      <label className="text-purple-700 font-medium text-sm min-w-[100px]">Min. Membership (In Months)</label>
+                      <input
+                        type="number"
+                        value={businessRules.others.minMembership}
+                        onChange={(e) => updateOthers('minMembership', parseInt(e.target.value) || 0)}
+                        className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label className="text-purple-700 font-medium text-sm min-w-[80px]">Min. CD Amt</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={businessRules.others.minCDAmt}
+                        onChange={(e) => updateOthers('minCDAmt', parseFloat(e.target.value) || 0)}
+                        className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label className="text-purple-700 font-medium text-sm">Penal Rate (%)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={businessRules.penalRate}
+                        onChange={(e) => setBusinessRules(prev => ({ ...prev, penalRate: parseFloat(e.target.value) || 0 }))}
+                        className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label className="text-purple-700 font-medium text-sm min-w-[80px]">Min. Share Amt</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={businessRules.others.minShareAmt}
+                        onChange={(e) => updateOthers('minShareAmt', parseFloat(e.target.value) || 0)}
+                        className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label className="text-purple-700 font-medium text-sm min-w-[80px]">Max. CD Amt</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={businessRules.others.maxCDAmt}
+                        onChange={(e) => updateOthers('maxCDAmt', parseFloat(e.target.value) || 0)}
+                        className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label className="text-purple-700 font-medium text-sm min-w-[80px]">Max. Share Amt</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={businessRules.others.maxShareAmt}
+                        onChange={(e) => updateOthers('maxShareAmt', parseFloat(e.target.value) || 0)}
+                        className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label className="text-purple-700 font-medium text-sm min-w-[80px]">Security Dep</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={businessRules.others.securityDep}
+                        onChange={(e) => updateOthers('securityDep', parseFloat(e.target.value) || 0)}
+                        className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* General Settings Tab */}
+            {activeTab === 'generalSettings' && (
+              <div className="border border-slate-300 rounded-lg p-6 bg-white">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  {/* Left Column */}
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        checked={businessRules.generalSettings.dataEntryMode}
+                        onChange={(e) => updateGeneralSetting('dataEntryMode', e.target.checked)}
+                        className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
+                      />
+                      <label className="text-purple-700 font-medium text-sm">DataEntry Mode</label>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        checked={businessRules.generalSettings.printDemandFormatHorizontal}
+                        onChange={(e) => updateGeneralSetting('printDemandFormatHorizontal', e.target.checked)}
+                        className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
+                      />
+                      <label className="text-purple-700 font-medium text-sm">Print Demand Format Horizontal</label>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        checked={businessRules.generalSettings.considerIntBefore10th}
+                        onChange={(e) => updateGeneralSetting('considerIntBefore10th', e.target.checked)}
+                        className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
+                      />
+                      <label className="text-purple-700 font-medium text-sm">Consider Intt. Before 10th</label>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        checked={businessRules.generalSettings.calculateInterestUsingReducingBalance}
+                        onChange={(e) => updateGeneralSetting('calculateInterestUsingReducingBalance', e.target.checked)}
+                        className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
+                      />
+                      <label className="text-purple-700 font-medium text-sm">Calculate Interest Using Reducing Balance</label>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <label className="text-purple-700 font-medium text-sm min-w-[150px]">Min. Balance For Saving A/c</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={businessRules.generalSettings.minBalanceForSavingAc}
+                        onChange={(e) => updateGeneralSetting('minBalanceForSavingAc', parseFloat(e.target.value) || 0)}
+                        className="px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 w-24"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Right Column */}
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        checked={businessRules.generalSettings.showConsolidateIntAmountInDemand}
+                        onChange={(e) => updateGeneralSetting('showConsolidateIntAmountInDemand', e.target.checked)}
+                        className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
+                      />
+                      <label className="text-purple-700 font-medium text-sm">Show Consolidate Intt. Amount in Demand</label>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        checked={businessRules.generalSettings.getWorkingCharges}
+                        onChange={(e) => updateGeneralSetting('getWorkingCharges', e.target.checked)}
+                        className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
+                      />
+                      <label className="text-purple-700 font-medium text-sm">Get Working Charges (Rs.)</label>
+                      <input
+                        type="number"
+                        value={businessRules.generalSettings.workingChargesAmount}
+                        onChange={(e) => updateGeneralSetting('workingChargesAmount', parseInt(e.target.value) || 0)}
+                        className="px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 w-20"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-3">
+                        <label className="text-purple-700 font-medium text-sm min-w-[180px]">Average Interest Calculation Slot</label>
+                        <input
+                          type="number"
+                          value={businessRules.generalSettings.averageInterestCalculationSlot}
+                          onChange={(e) => updateGeneralSetting('averageInterestCalculationSlot', parseInt(e.target.value) || 0)}
+                          className="px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 w-20"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <label className="text-purple-700 font-medium text-sm min-w-[80px]">Profit Head</label>
+                        <input
+                          type="text"
+                          value={businessRules.generalSettings.profitHead}
+                          onChange={(e) => updateGeneralSetting('profitHead', e.target.value)}
+                          className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          placeholder="Enter profit head"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Save Button */}
+          <div className="bg-slate-50 px-6 py-4 border-t border-slate-300 flex justify-center">
+            <button
+              onClick={handleSave}
+              className="flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium rounded-lg shadow-md transition-all duration-200"
+            >
+              <Calculator className="w-4 h-4" />
+              Save Business Rules
+            </button>
+          </div>
         </div>
+      </div>
     </div>
   );
 };

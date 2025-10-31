@@ -3,7 +3,7 @@ import type { Config } from '@jest/types';
 const config: Config.InitialOptions = {
   preset: 'ts-jest',
   testEnvironment: 'jsdom',
-  roots: ['<rootDir>/src'],
+  roots: ['<rootDir>/tests'],
   moduleNameMapper: {
     // Handle module aliases (if you're using them in your tsconfig.json)
     '^@/(.*)$': '<rootDir>/src/$1',
@@ -11,11 +11,14 @@ const config: Config.InitialOptions = {
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
     '\\.(jpg|jpeg|png|gif|webp|svg)$': '<rootDir>/__mocks__/fileMock.js',
   },
-  setupFilesAfterEnv: ['<rootDir>/src/tests/unit/setupTests.ts'],
+  setupFilesAfterEnv: ['<rootDir>/tests/setupTests.ts'],
   testMatch: [
     '**/tests/unit/**/*.test.[jt]s?(x)',
-    '**/__tests__/**/*.[jt]s?(x)',
-    '**/?(*.)+(spec|test).[jt]s?(x)'
+    '**/tests/**/?(*.)+(test).[jt]s?(x)'
+  ],
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '/tests/e2e/'
   ],
   transform: {
     '^.+\\.(ts|tsx)$': 'ts-jest',
@@ -48,6 +51,7 @@ const config: Config.InitialOptions = {
     '!src/**/*.d.ts',
     '!src/main/**',
     '!src/**/index.ts',
+    '!src/tests/**',
     '!src/**/types.ts',
   ],
 };

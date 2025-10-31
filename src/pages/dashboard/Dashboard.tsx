@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from '../../components/navigation/Navbar';
 import SubNavbar from '../../components/navigation/SubNavbar';
+import ConnectionStatus from '../../components/ConnectionStatus';
 
 interface AppSettings {
   backgroundType: 'image' | 'gradient' | 'solid';
@@ -135,6 +136,11 @@ const Dashboard: React.FC = () => {
           >
             {settings.welcomeText}
           </h2>
+          
+          {/* Connection Status */}
+          <div className="mt-8">
+            <ConnectionStatus />
+          </div>
         </main>
       </div>
 

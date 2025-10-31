@@ -27,7 +27,8 @@ export default defineConfig({
     port: 5177,
     strictPort: true,
     headers: {
-      'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;"
+      'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' http://localhost:* ws://localhost:* wss://localhost:*; font-src 'self' data:; object-src 'none'; base-uri 'self';",
+      'X-Frame-Options': 'SAMEORIGIN'
     },
     hmr: {
       protocol: 'ws',
