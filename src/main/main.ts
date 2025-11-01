@@ -1,6 +1,8 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron';
 import * as path from 'path';
 import * as isDev from 'electron-is-dev';
+import * as fs from 'fs';
+import * as os from 'os';
 
 // Global references to windows
 let mainWindow: BrowserWindow | null = null;
@@ -133,7 +135,9 @@ function createWindow(): void {
 
   // Show window when ready
   mainWindow.once('ready-to-show', () => {
-    mainWindow?.show()
+    mainWindow?.maximize(); // Maximize the window first
+    mainWindow?.show();
+    mainWindow?.focus(); // FIXED: Ensure main window has focus
   })
 
   // Handle window closed
@@ -375,10 +379,12 @@ const WINDOW_CONFIGS: Record<string, {
   '/reports/yearly/member-statement/loan-nil-certificate': { title: 'Loan Nil Certificate', frameless: false, width: 1000, height: 750 },
 
   // Account Reports
+  '/reports/account-reports/account-closing-register': { title: 'Account Closing Register', frameless: false, width: 1300, height: 900 },
   '/reports/account-reports/fixed-deposit-certificate': { title: 'Fixed Deposit Certificate', frameless: false, width: 1100, height: 800 },
   '/reports/account-reports/share-certificate': { title: 'Share Certificate', frameless: false, width: 1100, height: 800 },
   '/reports/account-reports/recurring-details': { title: 'Recurring Details', frameless: false, width: 1200, height: 850 },
   '/reports/account-reports/recovery-details': { title: 'Recovery Details', frameless: false, width: 1200, height: 850 },
+  '/reports/account-reports/loan-contributions-register': { title: 'Loan Contributions Register', frameless: false, width: 1300, height: 900 },
   '/reports/account-reports/lien-account-information': { title: 'Lien Account Information', frameless: false, width: 1100, height: 800 },
 
   // ===== UTILITY SECTION =====
@@ -415,8 +421,89 @@ const WINDOW_CONFIGS: Record<string, {
 const DEV_SERVER_URL = 'http://localhost:5177';
 const PRELOAD_PATH = path.join(__dirname, 'preload.js');
 
-// Window registry for singleton windows
+// Window registry for all windows (singleton and duplicate prevention)
 const windowRegistry = new Map<string, BrowserWindow>();
+
+// ===== WINDOW STATE PERSISTENCE =====
+
+interface WindowState {
+  width: number;
+  height: number;
+  x?: number;
+  y?: number;
+  isMaximized?: boolean;
+}
+
+interface WindowStates {
+  [route: string]: WindowState;
+}
+
+// Path to store window states
+const WINDOW_STATES_PATH = path.join(os.homedir(), '.loan-management-window-states.json');
+
+// Load saved window states
+const loadWindowStates = (): WindowStates => {
+  try {
+    if (fs.existsSync(WINDOW_STATES_PATH)) {
+      const data = fs.readFileSync(WINDOW_STATES_PATH, 'utf8');
+      return JSON.parse(data);
+    }
+  } catch (error) {
+    console.error('[ERROR] Failed to load window states:', error);
+  }
+  return {};
+};
+
+// Save window states
+const saveWindowStates = (states: WindowStates): void => {
+  try {
+    fs.writeFileSync(WINDOW_STATES_PATH, JSON.stringify(states, null, 2));
+    console.log('[DEBUG] Window states saved successfully');
+  } catch (error) {
+    console.error('[ERROR] Failed to save window states:', error);
+  }
+};
+
+// Get current window state
+const getWindowState = (window: BrowserWindow): WindowState => {
+  const bounds = window.getBounds();
+  return {
+    width: bounds.width,
+    height: bounds.height,
+    x: bounds.x,
+    y: bounds.y,
+    isMaximized: window.isMaximized()
+  };
+};
+
+
+
+// Save window state when window changes
+const setupWindowStateTracking = (window: BrowserWindow, route: string): void => {
+  const saveState = () => {
+    const states = loadWindowStates();
+    states[route] = getWindowState(window);
+    saveWindowStates(states);
+  };
+
+  // Save state on resize, move, and maximize/unmaximize
+  window.on('resize', saveState);
+  window.on('move', saveState);
+  window.on('maximize', saveState);
+  window.on('unmaximize', saveState);
+};
+
+// Reset all window states
+const resetWindowStates = (): void => {
+  try {
+    if (fs.existsSync(WINDOW_STATES_PATH)) {
+      fs.unlinkSync(WINDOW_STATES_PATH);
+      console.log('[DEBUG] Window states reset successfully');
+    }
+  } catch (error) {
+    console.error('[ERROR] Failed to reset window states:', error);
+  }
+};
 
 // Utility functions
 const isValidRoute = (route: string): boolean => {
@@ -483,13 +570,26 @@ const setupWindowEventHandlers = (window: BrowserWindow, route: string) => {
   window.on('closed', () => {
     windowRegistry.delete(route);
     console.log(`[DEBUG] Window closed for route: ${route}`);
+
+    // FIXED: Focus main window when child window closes
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.focus();
+      mainWindow.show();
+    }
   });
 };
 
 const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
+  // Load saved window states
+  const savedStates = loadWindowStates();
+  const savedState = savedStates[route];
+
   const windowOptions: Electron.BrowserWindowConstructorOptions = {
-    width: config.width || 1000,
-    height: config.height || 800,
+    // Use saved dimensions or default config
+    width: savedState?.width || config.width || 1000,
+    height: savedState?.height || config.height || 800,
+    ...(savedState?.x !== undefined && { x: savedState.x }),
+    ...(savedState?.y !== undefined && { y: savedState.y }),
     show: false,
     frame: !config.frameless,
     titleBarStyle: config.frameless ? 'hidden' : 'default',
@@ -507,19 +607,29 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
     }
   };
 
-  // Set parent if main window exists
-  if (mainWindow && !mainWindow.isDestroyed()) {
+  // FIXED: Only set parent for modal windows to prevent hiding main window
+  if (config.modal && mainWindow && !mainWindow.isDestroyed()) {
     windowOptions.parent = mainWindow;
   }
 
   const newWindow = new BrowserWindow(windowOptions);
+
+  // ADDED: Setup window state tracking
+  setupWindowStateTracking(newWindow, route);
+
+  // Apply saved maximized state after window is ready
+  if (savedState?.isMaximized) {
+    newWindow.once('ready-to-show', () => {
+      newWindow.maximize();
+    });
+  }
 
   // Setup event handlers
   setupWindowEventHandlers(newWindow, route);
 
   // Load URL
   const url = constructURL(route);
-  console.log(`[DEBUG] Loading URL: ${url}`);
+  console.log(`[DEBUG] Loading URL: ${url} with saved state:`, savedState);
   newWindow.loadURL(url);
 
   // Open DevTools in development
@@ -544,21 +654,19 @@ ipcMain.on('open-new-window', (_event, route: string) => {
 
     const config = getWindowConfig(route);
 
-    // Handle singleton windows
-    if (config.singleton) {
-      const existingWindow = windowRegistry.get(route);
-      if (existingWindow && !existingWindow.isDestroyed()) {
-        existingWindow.focus();
-        return;
-      }
+    // FIXED: Prevent duplicate windows for all windows (not just singletons)
+    const existingWindow = windowRegistry.get(route);
+    if (existingWindow && !existingWindow.isDestroyed()) {
+      console.log(`[DEBUG] Window already exists for route: ${route}, focusing existing window`);
+      existingWindow.focus();
+      existingWindow.show();
+      return;
     }
 
     const newWindow = createWindowWithConfig(route, config);
 
-    // Register singleton windows
-    if (config.singleton) {
-      windowRegistry.set(route, newWindow);
-    }
+    // FIXED: Register all windows to prevent duplicates
+    windowRegistry.set(route, newWindow);
 
   } catch (error) {
     console.error(`[ERROR] Failed to create window for route ${route}:`, error);
@@ -606,6 +714,30 @@ ipcMain.on('app-quit', () => {
 ipcMain.on('app-quit-force', () => {
   // Force quit the application
   app.exit(0);
+});
+
+// ===== WINDOW STATE MANAGEMENT IPC HANDLERS =====
+
+// Reset all window states
+ipcMain.on('reset-window-states', () => {
+  console.log('[DEBUG] Resetting all window states');
+  resetWindowStates();
+
+  // Close all open windows except main window to apply reset
+  const windows = BrowserWindow.getAllWindows();
+  windows.forEach(win => {
+    if (win !== mainWindow && !win.isDestroyed()) {
+      win.close();
+    }
+  });
+
+  // Clear window registry
+  windowRegistry.clear();
+});
+
+// Get current window states (for settings display)
+ipcMain.handle('get-window-states', () => {
+  return loadWindowStates();
 });
 
 // Window control handlers for frameless windows

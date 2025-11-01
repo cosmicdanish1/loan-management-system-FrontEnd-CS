@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { saveAs } from 'file-saver';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiSave, FiX, FiImage, FiMessageSquare, FiSun, FiMoon, FiBell } from 'react-icons/fi';
+import { FiSave, FiX, FiImage, FiMessageSquare, FiSun, FiMoon, FiBell, FiMonitor, FiRotateCcw } from 'react-icons/fi';
 
 interface AppSettings {
   theme: string;
@@ -447,6 +447,85 @@ const SettingsPage: React.FC = () => {
               </label>
             </div>
           </div>
+
+          {/* Window Management Settings */}
+          <motion.div 
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+            className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6"
+          >
+            <div className="flex items-center mb-4">
+              <div className="bg-purple-100 p-2 rounded-lg mr-3">
+                <FiMonitor className="w-5 h-5 text-purple-600" />
+              </div>
+              <h2 className="text-xl font-semibold text-gray-800">Window Management</h2>
+            </div>
+            
+            <div className="space-y-4">
+              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-4 rounded-lg border border-blue-200">
+                <div className="flex items-start space-x-3">
+                  <div className="bg-blue-100 p-2 rounded-lg">
+                    <FiRotateCcw className="w-4 h-4 text-blue-600" />
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-sm font-medium text-blue-800 mb-2">Window State Memory</h3>
+                    <p className="text-sm text-blue-700 mb-3">
+                      The application automatically remembers the size and position of each window. 
+                      You can reset all windows to their default sizes and positions.
+                    </p>
+                    <button
+                      onClick={() => {
+                        if (window.electronAPI?.send) {
+                          window.electronAPI.send('reset-window-states');
+                          // Show success message with better UX
+                          const button = event?.target as HTMLButtonElement;
+                          const originalText = button.textContent;
+                          button.textContent = 'Reset Complete!';
+                          button.className = button.className.replace('bg-red-600 hover:bg-red-700', 'bg-green-600 hover:bg-green-700');
+                          setTimeout(() => {
+                            button.textContent = originalText;
+                            button.className = button.className.replace('bg-green-600 hover:bg-green-700', 'bg-red-600 hover:bg-red-700');
+                          }, 2000);
+                        } else {
+                          alert('Window reset is only available in the desktop application.');
+                        }
+                      }}
+                      className="inline-flex items-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 shadow-sm"
+                    >
+                      <FiRotateCcw className="w-4 h-4 mr-2" />
+                      Reset All Window Sizes & Positions
+                    </button>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                <h3 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
+                  <FiMonitor className="w-4 h-4 mr-2 text-gray-500" />
+                  How Window Memory Works
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="flex items-start space-x-2">
+                    <div className="w-2 h-2 bg-green-500 rounded-full mt-2 flex-shrink-0"></div>
+                    <span className="text-sm text-gray-600">Each window remembers its last size and position</span>
+                  </div>
+                  <div className="flex items-start space-x-2">
+                    <div className="w-2 h-2 bg-blue-500 rounded-full mt-2 flex-shrink-0"></div>
+                    <span className="text-sm text-gray-600">Changes are saved automatically when you resize or move</span>
+                  </div>
+                  <div className="flex items-start space-x-2">
+                    <div className="w-2 h-2 bg-purple-500 rounded-full mt-2 flex-shrink-0"></div>
+                    <span className="text-sm text-gray-600">Windows restore to their saved state when reopened</span>
+                  </div>
+                  <div className="flex items-start space-x-2">
+                    <div className="w-2 h-2 bg-orange-500 rounded-full mt-2 flex-shrink-0"></div>
+                    <span className="text-sm text-gray-600">Use reset button to return all windows to defaults</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </motion.div>
 
               {/* Action Buttons */}
               <div className="flex justify-end space-x-3 pt-4">

@@ -28,6 +28,10 @@ declare global {
       onSettingsUpdate?: (callback: (settings: any) => void) => void;
       send?: (channel: string, ...args: any[]) => void;
       
+      // Window state management
+      resetWindowStates?: () => void;
+      getWindowStates?: () => Promise<any>;
+      
       // Generic methods
       [key: string]: any;
     };

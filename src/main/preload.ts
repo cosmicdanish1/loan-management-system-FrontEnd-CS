@@ -12,7 +12,9 @@ const validSendChannels = [
   'window-minimize',
   'window-maximize',
   'window-unmaximize',
-  'window-close'
+  'window-close',
+  'reset-window-states',
+  'update-settings'
 ];
 
 const validReceiveChannels = [
@@ -22,7 +24,8 @@ const validReceiveChannels = [
 
 const validInvokeChannels = [
   'get-app-version',
-  'open-external'
+  'open-external',
+  'get-window-states'
 ];
 
 // Validate IPC channel names
@@ -127,7 +130,20 @@ contextBridge.exposeInMainWorld('electronAPI', {
   minimizeWindow: () => secureIpcRenderer.send('window-minimize'),
   maximizeWindow: () => secureIpcRenderer.send('window-maximize'),
   unmaximizeWindow: () => secureIpcRenderer.send('window-unmaximize'),
-  closeWindow: () => secureIpcRenderer.send('window-close')
+  closeWindow: () => secureIpcRenderer.send('window-close'),
+  
+  // Window state management
+  resetWindowStates: () => secureIpcRenderer.send('reset-window-states'),
+  getWindowStates: () => secureIpcRenderer.invoke('get-window-states'),
+  
+  // Generic send method for settings and other features
+  send: (channel: string, ...args: unknown[]) => {
+    if (isValidChannel(channel, validSendChannels)) {
+      secureIpcRenderer.send(channel, ...args);
+    } else {
+      console.warn(`Blocked attempt to send on channel: ${channel}`);
+    }
+  }
 });
 
 // For backward compatibility

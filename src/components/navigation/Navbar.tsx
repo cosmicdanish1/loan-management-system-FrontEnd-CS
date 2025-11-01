@@ -98,7 +98,8 @@ const navConfig: NavItem[] = [
         {
             title: 'Data Entry',
             submenu: [
-                { title: 'Data Entry Option 1', action: 'DATA_ENTRY_1' },
+                { title: 'FD/RD/SB Entry', action: 'FD_RD_SB_ENTRY' },
+                { title: 'Loan Entry', action: 'LOAN_ENTRY' },
             ]
         },
     ]
@@ -237,10 +238,12 @@ const navConfig: NavItem[] = [
         {
             title: '12. Account Reports',
             submenu: [
+                { title: '1. Account Closing Register', action: 'ACCOUNT_CLOSING_REGISTER' },
                 { title: '2. Fixed Deposit Certificate', action: 'FIXED_DEPOSIT_CERTIFICATE' },
                 { title: '3. Share Certificate', action: 'SHARE_CERTIFICATE' },
                 { title: '4. Recurring Details', action: 'RECURRING_DETAILS' },
                 { title: '5. Recovery Details', action: 'RECOVERY_DETAILS' },
+                { title: '6. Loan Contributions Register', action: 'LOAN_CONTRIBUTIONS_REGISTER' },
                 { title: '7. Lien Account Information', action: 'LIEN_ACCOUNT_INFORMATION' },
             ]
         },
@@ -372,8 +375,8 @@ const Navbar: React.FC = () => {
       'MODIFY_MEMBER_BAL': { route: '/masters/modify-member-balance', electronMethod: 'openNewWindow' },
       'CAST_CATEGORY': { route: '/masters/cast-category', electronMethod: 'openNewWindow' },
       'DESIGNATION_MASTER': { route: '/masters/designation', electronMethod: 'openNewWindow' },
-      'DATA_ENTRY': { route: '/masters/data-entry', electronMethod: 'openNewWindow' },
-      'DATA_ENTRY_1': { route: '/masters/data-entry/option1', electronMethod: 'openNewWindow' },
+      'FD_RD_SB_ENTRY': { route: '/masters/data-entry/fd-rd-sb', electronMethod: 'openNewWindow' },
+      'LOAN_ENTRY': { route: '/masters/data-entry/loan', electronMethod: 'openNewWindow' },
       'RD_AC_OPENING': { route: '/masters/rd-account/opening', electronMethod: 'openNewWindow' },
       'PASS_RD_AC': { route: '/masters/rd-account/pass', electronMethod: 'openNewWindow' },
       
@@ -458,10 +461,12 @@ const Navbar: React.FC = () => {
       'CONTENTS': { route: '/help/contents', electronMethod: 'openNewWindow' },
       // Exit Routes
       'EXIT_OPTION_1': { route: '/exit/option1', electronMethod: 'openNewWindow' },
+      'ACCOUNT_CLOSING_REGISTER': { route: '/reports/account-reports/account-closing-register', electronMethod: 'openNewWindow' },
       'FIXED_DEPOSIT_CERTIFICATE': { route: '/reports/account-reports/fixed-deposit-certificate', electronMethod: 'openNewWindow' },
       'SHARE_CERTIFICATE': { route: '/reports/account-reports/share-certificate', electronMethod: 'openNewWindow' },
       'RECURRING_DETAILS': { route: '/reports/account-reports/recurring-details', electronMethod: 'openNewWindow' },
       'RECOVERY_DETAILS': { route: '/reports/account-reports/recovery-details', electronMethod: 'openNewWindow' },
+      'LOAN_CONTRIBUTIONS_REGISTER': { route: '/reports/account-reports/loan-contributions-register', electronMethod: 'openNewWindow' },
       'LIEN_ACCOUNT_INFORMATION': { route: '/reports/account-reports/lien-account-information', electronMethod: 'openNewWindow' },
     };
 

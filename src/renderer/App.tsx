@@ -59,8 +59,8 @@ const ModifyFdAccount = lazy(() => import('../service/Masters/ModifyFdAccount/pa
 const ModifyMemberBalance = lazy(() => import('../service/Masters/ModifyMemberBalance/page/ModifyMemberBalance'));
 const CastCategory = lazy(() => import('../service/Masters/CastCategory/page/CastCategory'));
 const DesignationMaster = lazy(() => import('../service/Masters/DesignationMaster/page/DesignationMaster'));
-const DataEntry = lazy(() => import('../service/Masters/DataEntry/page/DataEntry'));
-const DataEntryOption1 = lazy(() => import('../service/Masters/DataEntry/DataEntryOption1/page/DataEntryOption1'));
+const FdRdSbEntry = lazy(() => import('../service/Masters/DataEntry/FdRdSbEntry/page/FdRdSbEntry'));
+const LoanEntry = lazy(() => import('../service/Masters/DataEntry/LoanEntry/page/LoanEntry'));
 
 // Lazy load transaction components
 const PaymentVoucherCreation = lazy(() => import('../service/Transaction/Receipt&Payment/PaymentVoucherCreation/page/PaymentVoucherCreation'));
@@ -161,10 +161,12 @@ const Contents = lazy(() => import('../service/Help/Contents/page/Contents'));
 const ExitOption1 = lazy(() => import('../service/Exit/ExitOption1/page/ExitOption1'));
 
 // Lazy load account report components
+const AccountClosingRegister = lazy(() => import('../service/Reports/AccountReports/AccountClosingRegister/page/AccountClosingRegister'));
 const FixedDepositCertificate = lazy(() => import('../service/Reports/AccountReports/FixedDepositCertificate/page/FixedDepositCertificate'));
 const ShareCertificate = lazy(() => import('../service/Reports/AccountReports/ShareCertificate/page/ShareCertificate'));
 const RecurringDetails = lazy(() => import('../service/Reports/AccountReports/RecurringDetails/page/RecurringDetails'));
 const RecoveryDetails = lazy(() => import('../service/Reports/AccountReports/RecoveryDetails/page/RecoveryDetails'));
+const LoanContributionsRegister = lazy(() => import('../service/Reports/AccountReports/LoanContributionsRegister/page/LoanContributionsRegister'));
 const LienAccountInformation = lazy(() => import('../service/Reports/AccountReports/LienAccountInformation/page/LienAccountInformation'));
 
 // Lazy load transaction components
@@ -299,10 +301,12 @@ const App: React.FC = () => {
               <Route path="/reports/adhoc-reports" element={<AdHocReports />} />
               
               {/* Reports - Account Reports */}
+              <Route path="/reports/account-reports/account-closing-register" element={<AccountClosingRegister />} />
               <Route path="/reports/account-reports/fixed-deposit-certificate" element={<FixedDepositCertificate />} />
               <Route path="/reports/account-reports/share-certificate" element={<ShareCertificate />} />
               <Route path="/reports/account-reports/recurring-details" element={<RecurringDetails />} />
               <Route path="/reports/account-reports/recovery-details" element={<RecoveryDetails />} />
+              <Route path="/reports/account-reports/loan-contributions-register" element={<LoanContributionsRegister />} />
               <Route path="/reports/account-reports/lien-account-information" element={<LienAccountInformation />} />
               
               {/* Reports - Pass Book */}
@@ -355,8 +359,9 @@ const App: React.FC = () => {
               <Route path="/masters/designation" element={<DesignationMaster />} />
               
               {/* Data Entry */}
-              <Route path="/masters/data-entry" element={<DataEntry />}>
-                <Route path="option1" element={<DataEntryOption1 />} />
+              <Route path="/masters/data-entry">
+                <Route path="fd-rd-sb" element={<FdRdSbEntry />} />
+                <Route path="loan" element={<LoanEntry />} />
               </Route>
               
               {/* Transaction - Receipt & Payment */}

@@ -1,6 +1,17 @@
 import React from 'react';
-import { ChevronDown } from 'lucide-react';
+import { Card, Input, Select, Button, Row, Col, Typography, Space, Alert } from 'antd';
+import { 
+  BankOutlined, 
+  HomeOutlined, 
+  EnvironmentOutlined,
+  DownOutlined,
+  MoreOutlined
+} from '@ant-design/icons';
 import { useOfficeMaster } from '../hook/useOfficeMaster';
+
+const { Title, Text } = Typography;
+const { Option } = Select;
+const { TextArea } = Input;
 
 const OfficeMaster: React.FC = () => {
   const {
@@ -13,107 +24,134 @@ const OfficeMaster: React.FC = () => {
   } = useOfficeMaster();
 
   return (
-    <div className="w-full max-w-4xl mx-auto bg-gray-200 border-2 border-gray-400 shadow-lg">
-      {/* Header */}
-      <div className="bg-gradient-to-b from-blue-300 to-blue-400 px-4 py-3 border-b-2 border-gray-400">
-        <h1 className="text-black font-bold text-lg">OFFICE MASTER</h1>
-      </div>
-
-      {/* Form Content */}
-      <div className="p-6 space-y-6 bg-gray-200">
+    <Card 
+      className="border border-slate-200 shadow-sm"
+      style={{ 
+        borderRadius: '8px',
+        background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
+      }}
+      styles={{ body: { padding: '24px' } }}
+    >
+      <div className="space-y-6">
         {/* Branch No */}
-        <div className="flex items-center">
-          <label className="text-gray-800 font-medium w-32 text-sm">
-            BRANCH NO
-          </label>
-          <input
-            type="text"
-            value={data.branchNo}
-            onChange={(e) => updateBranchNo(e.target.value)}
-            className="px-2 py-1 border-2 border-gray-400 bg-gray-100 text-black text-sm w-48 focus:outline-none focus:bg-white"
-          />
-        </div>
+        <Row gutter={[16, 8]} align="middle">
+          <Col xs={24} sm={6} md={4}>
+            <Text className="text-pink-600 font-semibold text-sm">
+              BRANCH NO
+            </Text>
+          </Col>
+          <Col xs={24} sm={12} md={8}>
+            <Input
+              value={data.branchNo}
+              onChange={(e) => updateBranchNo(e.target.value)}
+              placeholder="Enter branch number"
+              size="large"
+              style={{ borderRadius: '6px' }}
+            />
+          </Col>
+        </Row>
 
         {/* Name */}
-        <div className="flex items-center">
-          <label className="text-gray-800 font-medium w-32 text-sm">
-            NAME
-          </label>
-          <input
-            type="text"
-            value={data.name}
-            onChange={(e) => updateName(e.target.value)}
-            className="px-2 py-1 border-2 border-gray-400 bg-gray-100 text-black text-sm flex-1 mr-8 focus:outline-none focus:bg-white"
-          />
-        </div>
+        <Row gutter={[16, 8]} align="middle">
+          <Col xs={24} sm={6} md={4}>
+            <Text className="text-pink-600 font-semibold text-sm">
+              NAME
+            </Text>
+          </Col>
+          <Col xs={24} sm={18} md={20}>
+            <Input
+              value={data.name}
+              onChange={(e) => updateName(e.target.value)}
+              placeholder="Enter office name"
+              size="large"
+              style={{ borderRadius: '6px' }}
+            />
+          </Col>
+        </Row>
 
         {/* Division/RO */}
-        <div className="flex items-center">
-          <label className="text-gray-800 font-medium w-32 text-sm">
-            DIVISION/RO
-          </label>
-          <div className="flex-1 mr-8 relative">
-            <input
-              type="text"
+        <Row gutter={[16, 8]} align="middle">
+          <Col xs={24} sm={6} md={4}>
+            <Text className="text-pink-600 font-semibold text-sm">
+              DIVISION/RO
+            </Text>
+          </Col>
+          <Col xs={20} sm={16} md={18}>
+            <Select
               value={data.divisionRO}
-              onChange={(e) => updateDivisionRO(e.target.value)}
-              className="px-2 py-1 border-2 border-gray-400 bg-gray-100 text-black text-sm w-full pr-8 focus:outline-none focus:bg-white"
+              onChange={(value) => updateDivisionRO(value)}
+              placeholder="Select division/RO"
+              className="w-full"
+              size="large"
+              suffixIcon={<DownOutlined className="text-slate-400" />}
+            >
+              <Option value="Division 1">Division 1</Option>
+              <Option value="Division 2">Division 2</Option>
+              <Option value="Regional Office 1">Regional Office 1</Option>
+              <Option value="Regional Office 2">Regional Office 2</Option>
+            </Select>
+          </Col>
+          <Col xs={4} sm={2} md={2}>
+            <Button 
+              icon={<MoreOutlined />}
+              size="large"
+              style={{ 
+                borderRadius: '6px',
+                borderColor: '#cbd5e1',
+                color: '#475569'
+              }}
             />
-            <div className="absolute right-0 top-0 h-full w-6 bg-gray-300 border-l-2 border-gray-400 flex items-center justify-center">
-              <ChevronDown className="w-3 h-3 text-gray-600" />
-            </div>
-          </div>
-          <button className="w-8 h-6 bg-gray-300 border-2 border-gray-400 text-xs flex items-center justify-center hover:bg-gray-400">
-            ...
-          </button>
-        </div>
+          </Col>
+        </Row>
 
         {/* Address */}
-        <div className="flex items-start">
-          <label className="text-gray-800 font-medium w-32 text-sm pt-1">
-            ADDRESS:
-          </label>
-          <div className="flex-1 mr-8 relative">
-            <textarea
+        <Row gutter={[16, 8]} align="top">
+          <Col xs={24} sm={6} md={4}>
+            <Text className="text-pink-600 font-semibold text-sm">
+              ADDRESS:
+            </Text>
+          </Col>
+          <Col xs={24} sm={18} md={20}>
+            <TextArea
               value={data.address}
               onChange={(e) => updateAddress(e.target.value)}
-              className="px-2 py-1 border-2 border-gray-400 bg-gray-100 text-black text-sm w-full h-32 resize-none focus:outline-none focus:bg-white"
+              placeholder="Enter complete address"
               rows={5}
+              style={{ borderRadius: '6px' }}
             />
-            {/* Scrollbar */}
-            <div className="absolute right-0 top-0 bottom-0 w-4 bg-gray-300 border-l-2 border-gray-400 flex flex-col">
-              <div className="h-4 bg-gray-400 border-b border-gray-500 flex items-center justify-center">
-                <div className="w-0 h-0 border-l border-r border-b-2 border-transparent border-b-gray-600 text-xs"></div>
-              </div>
-              <div className="flex-1 bg-gray-200"></div>
-              <div className="h-4 bg-gray-400 border-t border-gray-500 flex items-center justify-center">
-                <div className="w-0 h-0 border-l border-r border-t-2 border-transparent border-t-gray-600 text-xs"></div>
-              </div>
-            </div>
-          </div>
-        </div>
+          </Col>
+        </Row>
 
         {/* City */}
-        <div className="flex items-center">
-          <label className="text-gray-800 font-medium w-32 text-sm">
-            CITY
-          </label>
-          <input
-            type="text"
-            value={data.city}
-            onChange={(e) => updateCity(e.target.value)}
-            className="px-2 py-1 border-2 border-gray-400 bg-gray-100 text-black text-sm w-80 focus:outline-none focus:bg-white"
-          />
-        </div>
+        <Row gutter={[16, 8]} align="middle">
+          <Col xs={24} sm={6} md={4}>
+            <Text className="text-pink-600 font-semibold text-sm">
+              CITY
+            </Text>
+          </Col>
+          <Col xs={24} sm={12} md={10}>
+            <Input
+              value={data.city}
+              onChange={(e) => updateCity(e.target.value)}
+              placeholder="Enter city name"
+              size="large"
+              style={{ borderRadius: '6px' }}
+            />
+          </Col>
+        </Row>
 
         {/* Note */}
         <div className="mt-8">
-          <p className="text-blue-600 font-medium text-sm">
-            *Note : 1.For The New Branch , Branch No Should Left Blank .
-          </p>
+          <Alert
+            message="Note: For The New Branch, Branch No Should Left Blank."
+            type="info"
+            showIcon
+            className="border-blue-200 bg-blue-50"
+            style={{ borderRadius: '6px' }}
+          />
         </div>
       </div>
-    </div>
+    </Card>
   );
 };
 

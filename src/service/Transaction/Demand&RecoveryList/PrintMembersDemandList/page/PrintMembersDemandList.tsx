@@ -1,227 +1,338 @@
 import React from 'react';
+import { Card, Select, Input, Button, Radio, Checkbox, Row, Col, Typography, Space, Divider } from 'antd';
+import { PrinterOutlined, DesktopOutlined, ExportOutlined, DownOutlined, FileTextOutlined } from '@ant-design/icons';
 import useDemandPrinting from '../hooks/useDemandPrinting';
+
+const { Title, Text } = Typography;
+const { Option } = Select;
 
 // Main Component
 const PrintMembersDemandList: React.FC = () => {
   const { formData, updateFormData, generateCrystalReport, exportToDetails } = useDemandPrinting();
 
   return (
-    <div className="p-0 bg-gray-300 min-h-screen">
-      {/* Window Frame */}
-      <div className="bg-gradient-to-r from-blue-500 to-blue-600 border border-gray-400 shadow-lg">
-        {/* Title Bar */}
-        <div className="flex items-center justify-between px-2 py-1 bg-gradient-to-r from-blue-600 to-blue-700 border-b border-blue-800">
-          <div className="flex items-center space-x-2">
-            <div className="w-4 h-4 bg-blue-300 border border-blue-800 flex items-center justify-center">
-              <span className="text-xs text-blue-800">📄</span>
-            </div>
-            <span className="text-white text-sm font-medium">Demand Printing</span>
-          </div>
-          <button className="w-6 h-6 bg-red-500 hover:bg-red-600 border border-red-700 flex items-center justify-center text-white text-xs">
-            ✕
-          </button>
-        </div>
-
-        {/* Main Content Area */}
-        <div className="bg-gray-200 p-4">
-          {/* Form Controls */}
-          <div className="space-y-4">
-            {/* Division/RO Row */}
-            <div className="flex items-center space-x-2">
-              <label className="text-sm font-medium text-gray-800 w-20">Division/RO</label>
-              <input 
-                type="text"
-                value={formData.divisionRO}
-                onChange={(e) => updateFormData('divisionRO', e.target.value)}
-                className="px-2 py-1 border border-gray-400 bg-white text-sm flex-1 max-w-lg"
-              />
-              <button className="px-2 py-1 bg-gray-300 border border-gray-400 hover:bg-gray-400 text-sm">
-                ▼
-              </button>
-              <span className="text-red-600 text-lg">✱</span>
-            </div>
-
-            {/* Branch Row */}
-            <div className="flex items-center space-x-2">
-              <label className="text-sm font-medium text-gray-800 w-20">Branch</label>
-              <input 
-                type="text"
-                value={formData.branch}
-                onChange={(e) => updateFormData('branch', e.target.value)}
-                className="px-2 py-1 border border-gray-400 bg-white text-sm flex-1 max-w-lg"
-              />
-              <button className="px-2 py-1 bg-gray-300 border border-gray-400 hover:bg-gray-400 text-sm">
-                ▼
-              </button>
-              <span className="text-red-600 text-lg">✱</span>
-            </div>
-
-            {/* Month, Year, Sort By Row */}
-            <div className="flex items-center space-x-4">
-              <div className="flex items-center space-x-2">
-                <label className="text-sm font-medium text-gray-800">Month</label>
-                <select 
-                  value={formData.month}
-                  onChange={(e) => updateFormData('month', e.target.value)}
-                  className="px-2 py-1 border border-gray-400 bg-white text-sm w-20"
-                >
-                  <option value="JAN">JAN</option>
-                  <option value="FEB">FEB</option>
-                  <option value="MAR">MAR</option>
-                  <option value="APR">APR</option>
-                  <option value="MAY">MAY</option>
-                  <option value="JUN">JUN</option>
-                  <option value="JUL">JUL</option>
-                  <option value="AUG">AUG</option>
-                  <option value="SEP">SEP</option>
-                  <option value="OCT">OCT</option>
-                  <option value="NOV">NOV</option>
-                  <option value="DEC">DEC</option>
-                </select>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 p-2 sm:p-4 lg:p-6">
+      <div className="max-w-7xl mx-auto">
+        <Card 
+          className="shadow-2xl border-0 overflow-hidden"
+          style={{
+            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            borderRadius: '16px'
+          }}
+        >
+          {/* Header */}
+          <div className="flex items-center justify-between px-4 py-3 mb-4">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-blue-200 rounded-lg flex items-center justify-center shadow-sm">
+                <FileTextOutlined className="text-blue-700 text-lg" />
               </div>
-              
-              <div className="flex items-center space-x-2">
-                <label className="text-sm font-medium text-gray-800">Year</label>
-                <select 
-                  value={formData.year}
-                  onChange={(e) => updateFormData('year', e.target.value)}
-                  className="px-2 py-1 border border-gray-400 bg-white text-sm w-20"
-                >
-                  <option value="2023">2023</option>
-                  <option value="2024">2024</option>
-                  <option value="2025">2025</option>
-                  <option value="2026">2026</option>
-                </select>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <label className="text-sm font-medium text-gray-800">Sort By</label>
-                <select 
-                  value={formData.sortBy}
-                  onChange={(e) => updateFormData('sortBy', e.target.value)}
-                  className="px-2 py-1 border border-gray-400 bg-white text-sm w-32"
-                >
-                  <option value="Member No.">Member No.</option>
-                  <option value="Name">Name</option>
-                  <option value="Account No.">Account No.</option>
-                  <option value="Branch">Branch</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Right Side Controls */}
-            <div className="flex justify-between items-start">
-              {/* Left side - Total Pages */}
-              <div className="flex items-center space-x-2">
-                <label className="text-sm font-medium text-gray-800">Total Pages</label>
-                <input 
-                  type="text"
-                  value={formData.totalPages}
-                  onChange={(e) => updateFormData('totalPages', e.target.value)}
-                  className="px-2 py-1 border border-gray-400 bg-white text-sm w-20"
-                />
-                <span className="text-red-600 text-lg">✱</span>
-              </div>
-
-              {/* Right side - Options */}
-              <div className="space-y-3">
-                {/* Output Type */}
-                <div className="flex items-center space-x-4">
-                  <label className="flex items-center space-x-1">
-                    <input 
-                      type="radio" 
-                      name="outputType" 
-                      value="Screen"
-                      checked={formData.outputType === 'Screen'}
-                      onChange={(e) => updateFormData('outputType', e.target.value as 'Screen' | 'Printer')}
-                      className="text-blue-600"
-                    />
-                    <span className="text-sm font-medium text-gray-800">Screen</span>
-                  </label>
-                  <label className="flex items-center space-x-1">
-                    <input 
-                      type="radio" 
-                      name="outputType" 
-                      value="Printer"
-                      checked={formData.outputType === 'Printer'}
-                      onChange={(e) => updateFormData('outputType', e.target.value as 'Screen' | 'Printer')}
-                    />
-                    <span className="text-sm font-medium text-gray-800">Printer</span>
-                  </label>
-                </div>
-
-                {/* Checkboxes */}
-                <div className="space-y-2">
-                  <label className="flex items-center space-x-1">
-                    <input 
-                      type="checkbox" 
-                      checked={formData.printBalance}
-                      onChange={(e) => updateFormData('printBalance', e.target.checked)}
-                    />
-                    <span className="text-sm font-medium text-gray-800">Print Balance</span>
-                  </label>
-                  <label className="flex items-center space-x-1">
-                    <input 
-                      type="checkbox" 
-                      checked={formData.printEmpNo}
-                      onChange={(e) => updateFormData('printEmpNo', e.target.checked)}
-                    />
-                    <span className="text-sm font-medium text-gray-800">Print Emp No</span>
-                  </label>
-                  <label className="flex items-center space-x-1">
-                    <input 
-                      type="checkbox" 
-                      checked={formData.printPrevBalance}
-                      onChange={(e) => updateFormData('printPrevBalance', e.target.checked)}
-                    />
-                    <span className="text-sm font-medium text-gray-800">Print Prev. Balance</span>
-                  </label>
-                </div>
-
-                {/* Buttons */}
-                <div className="flex space-x-2">
-                  <button 
-                    onClick={generateCrystalReport}
-                    className="px-4 py-2 bg-gray-300 hover:bg-gray-400 border border-gray-400 text-sm font-medium text-gray-800"
-                  >
-                    Crystal Report
-                  </button>
-                  <button 
-                    onClick={exportToDetails}
-                    className="px-4 py-2 bg-gray-300 hover:bg-gray-400 border border-gray-400 text-sm font-medium text-gray-800"
-                  >
-                    Export To Details
-                  </button>
-                </div>
-              </div>
+              <Title 
+                level={3} 
+                className="!text-white !mb-0 font-bold"
+                style={{ 
+                  textShadow: '0 2px 4px rgba(0,0,0,0.3)',
+                  fontSize: 'clamp(1.2rem, 3vw, 1.5rem)'
+                }}
+              >
+                Demand Printing
+              </Title>
             </div>
           </div>
 
-          {/* Preview Area */}
-          <div className="mt-6 border border-gray-400 bg-white h-96 relative overflow-hidden">
-            {/* Watermark-like background pattern */}
-            <div className="absolute inset-0 opacity-10">
-              <div className="grid grid-cols-8 gap-2 p-4 h-full">
-                {[...Array(64)].map((_, i) => (
-                  <div key={i} className="h-6 bg-gradient-to-r from-cyan-200 via-pink-200 to-green-200 rounded"></div>
-                ))}
+          {/* Content Card */}
+          <Card 
+            className="mx-4 sm:mx-6 mb-6 shadow-xl border-0"
+            style={{ 
+              borderRadius: '12px',
+              background: 'rgba(255, 255, 255, 0.98)'
+            }}
+          >
+            <div className="space-y-4 sm:space-y-6">
+              {/* Division/RO and Branch Rows */}
+              <div className="space-y-4">
+                {/* Division/RO Row */}
+                <Row gutter={[16, 8]} align="middle">
+                  <Col xs={24} sm={6} md={4}>
+                    <Text className="text-pink-600 font-semibold text-sm whitespace-nowrap">
+                      Division/RO
+                    </Text>
+                  </Col>
+                  <Col xs={20} sm={14} md={16}>
+                    <Select
+                      value={formData.divisionRO}
+                      onChange={(value) => updateFormData('divisionRO', value)}
+                      placeholder="Select Division/RO"
+                      className="w-full"
+                      size="middle"
+                      suffixIcon={<DownOutlined className="text-slate-400" />}
+                      dropdownStyle={{
+                        borderRadius: '8px',
+                        boxShadow: '0 8px 32px rgba(0,0,0,0.12)'
+                      }}
+                    >
+                      <Option value="Division 1">Division 1</Option>
+                      <Option value="Division 2">Division 2</Option>
+                      <Option value="Regional Office 1">Regional Office 1</Option>
+                      <Option value="Regional Office 2">Regional Office 2</Option>
+                    </Select>
+                  </Col>
+                  <Col xs={4} sm={4} md={4} className="text-right">
+                    <span className="text-red-500 text-lg font-bold">*</span>
+                  </Col>
+                </Row>
+
+                {/* Branch Row */}
+                <Row gutter={[16, 8]} align="middle">
+                  <Col xs={24} sm={6} md={4}>
+                    <Text className="text-pink-600 font-semibold text-sm whitespace-nowrap">
+                      Branch
+                    </Text>
+                  </Col>
+                  <Col xs={20} sm={14} md={16}>
+                    <Select
+                      value={formData.branch}
+                      onChange={(value) => updateFormData('branch', value)}
+                      placeholder="Select Branch"
+                      className="w-full"
+                      size="middle"
+                      suffixIcon={<DownOutlined className="text-slate-400" />}
+                      dropdownStyle={{
+                        borderRadius: '8px',
+                        boxShadow: '0 8px 32px rgba(0,0,0,0.12)'
+                      }}
+                    >
+                      <Option value="Main Branch">Main Branch</Option>
+                      <Option value="Branch 1">Branch 1</Option>
+                      <Option value="Branch 2">Branch 2</Option>
+                      <Option value="Branch 3">Branch 3</Option>
+                    </Select>
+                  </Col>
+                  <Col xs={4} sm={4} md={4} className="text-right">
+                    <span className="text-red-500 text-lg font-bold">*</span>
+                  </Col>
+                </Row>
               </div>
+
+              {/* Month, Year, Sort By Row */}
+              <Row gutter={[16, 16]} align="middle">
+                <Col xs={12} sm={8} md={6}>
+                  <div className="flex items-center gap-2">
+                    <Text className="text-pink-600 font-semibold text-sm whitespace-nowrap">
+                      Month
+                    </Text>
+                    <Select
+                      value={formData.month}
+                      onChange={(value) => updateFormData('month', value)}
+                      className="flex-1 min-w-0"
+                      size="small"
+                      style={{ minWidth: '70px' }}
+                    >
+                      {['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'].map(month => (
+                        <Option key={month} value={month}>
+                          <span className="font-medium text-slate-700">{month}</span>
+                        </Option>
+                      ))}
+                    </Select>
+                  </div>
+                </Col>
+                
+                <Col xs={12} sm={8} md={6}>
+                  <div className="flex items-center gap-2">
+                    <Text className="text-pink-600 font-semibold text-sm whitespace-nowrap">
+                      Year
+                    </Text>
+                    <Select
+                      value={formData.year}
+                      onChange={(value) => updateFormData('year', value)}
+                      className="flex-1 min-w-0"
+                      size="small"
+                      style={{ minWidth: '70px' }}
+                    >
+                      {['2023', '2024', '2025', '2026'].map(year => (
+                        <Option key={year} value={year}>
+                          <span className="font-medium text-slate-700">{year}</span>
+                        </Option>
+                      ))}
+                    </Select>
+                  </div>
+                </Col>
+
+                <Col xs={24} sm={8} md={8}>
+                  <div className="flex items-center gap-2">
+                    <Text className="text-pink-600 font-semibold text-sm whitespace-nowrap">
+                      Sort By
+                    </Text>
+                    <Select
+                      value={formData.sortBy}
+                      onChange={(value) => updateFormData('sortBy', value)}
+                      className="flex-1 min-w-0"
+                      size="small"
+                      style={{ minWidth: '120px' }}
+                    >
+                      <Option value="Member No.">Member No.</Option>
+                      <Option value="Name">Name</Option>
+                      <Option value="Account No.">Account No.</Option>
+                      <Option value="Branch">Branch</Option>
+                    </Select>
+                  </div>
+                </Col>
+              </Row>
+
+              {/* Bottom Section with Total Pages and Options */}
+              <Row gutter={[24, 16]} className="mt-6">
+                {/* Left side - Total Pages */}
+                <Col xs={24} lg={8}>
+                  <Row gutter={[8, 8]} align="middle">
+                    <Col xs={12} sm={8}>
+                      <Text className="text-pink-600 font-semibold text-sm whitespace-nowrap">
+                        Total Pages
+                      </Text>
+                    </Col>
+                    <Col xs={8} sm={6}>
+                      <Input
+                        value={formData.totalPages}
+                        onChange={(e) => updateFormData('totalPages', e.target.value)}
+                        size="small"
+                        style={{ borderRadius: '6px' }}
+                      />
+                    </Col>
+                    <Col xs={4} sm={2}>
+                      <span className="text-red-500 text-lg font-bold">*</span>
+                    </Col>
+                  </Row>
+                </Col>
+
+                {/* Right side - Options */}
+                <Col xs={24} lg={16}>
+                  <div className="space-y-4">
+                    {/* Output Type */}
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                      <Radio.Group
+                        value={formData.outputType}
+                        onChange={(e) => updateFormData('outputType', e.target.value as 'Screen' | 'Printer')}
+                        className="flex gap-6"
+                      >
+                        <Radio value="Screen" className="text-pink-600 font-medium">
+                          <div className="flex items-center gap-2">
+                            <DesktopOutlined className="text-pink-600" />
+                            <span>Screen</span>
+                          </div>
+                        </Radio>
+                        <Radio value="Printer" className="text-pink-600 font-medium">
+                          <div className="flex items-center gap-2">
+                            <PrinterOutlined className="text-pink-600" />
+                            <span>Printer</span>
+                          </div>
+                        </Radio>
+                      </Radio.Group>
+                    </div>
+
+                    {/* Checkboxes */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <Checkbox
+                        checked={formData.printBalance}
+                        onChange={(e) => updateFormData('printBalance', e.target.checked)}
+                        className="text-slate-700 font-medium text-sm"
+                      >
+                        Print Balance
+                      </Checkbox>
+                      <Checkbox
+                        checked={formData.printEmpNo}
+                        onChange={(e) => updateFormData('printEmpNo', e.target.checked)}
+                        className="text-slate-700 font-medium text-sm"
+                      >
+                        Print Emp No
+                      </Checkbox>
+                      <Checkbox
+                        checked={formData.printPrevBalance}
+                        onChange={(e) => updateFormData('printPrevBalance', e.target.checked)}
+                        className="text-slate-700 font-medium text-sm"
+                      >
+                        Print Prev. Balance
+                      </Checkbox>
+                    </div>
+
+                    {/* Action Buttons */}
+                    <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                      <Button
+                        onClick={generateCrystalReport}
+                        size="middle"
+                        className="font-semibold shadow-sm hover:shadow-md"
+                        style={{ 
+                          borderRadius: '8px',
+                          borderColor: '#cbd5e1',
+                          color: '#475569'
+                        }}
+                      >
+                        Crystal Report
+                      </Button>
+                      <Button
+                        onClick={exportToDetails}
+                        icon={<ExportOutlined />}
+                        size="middle"
+                        className="font-semibold shadow-sm hover:shadow-md"
+                        style={{ 
+                          borderRadius: '8px',
+                          borderColor: '#cbd5e1',
+                          color: '#475569'
+                        }}
+                      >
+                        Export To Details
+                      </Button>
+                    </div>
+                  </div>
+                </Col>
+              </Row>
+
+              <Divider className="my-6" />
+
+              {/* Preview Area */}
+              <Card 
+                className="border border-slate-200 shadow-sm overflow-hidden"
+                style={{ 
+                  borderRadius: '8px',
+                  minHeight: '400px'
+                }}
+                bodyStyle={{ padding: 0, position: 'relative' }}
+              >
+                {/* Watermark-like background pattern */}
+                <div className="absolute inset-0 opacity-5">
+                  <div className="grid grid-cols-8 gap-2 p-4 h-full">
+                    {[...Array(64)].map((_, i) => (
+                      <div key={i} className="h-6 bg-gradient-to-r from-cyan-200 via-pink-200 to-green-200 rounded"></div>
+                    ))}
+                  </div>
+                </div>
+                
+                {/* Navigation arrows */}
+                <Button
+                  className="absolute left-4 top-1/2 transform -translate-y-1/2 z-10 shadow-md"
+                  shape="circle"
+                  size="large"
+                  style={{ borderColor: '#cbd5e1' }}
+                >
+                  ◀
+                </Button>
+                <Button
+                  className="absolute right-4 top-1/2 transform -translate-y-1/2 z-10 shadow-md"
+                  shape="circle"
+                  size="large"
+                  style={{ borderColor: '#cbd5e1' }}
+                >
+                  ▶
+                </Button>
+                
+                {/* Preview content placeholder */}
+                <div className="flex items-center justify-center h-96 text-slate-500 relative z-5">
+                  <div className="text-center">
+                    <FileTextOutlined className="text-4xl text-slate-300 mb-2" />
+                    <Text className="text-sm text-slate-400">Preview Area</Text>
+                  </div>
+                </div>
+              </Card>
             </div>
-            
-            {/* Navigation arrows */}
-            <button className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-600 hover:text-gray-800">
-              ◀
-            </button>
-            <button className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-600 hover:text-gray-800">
-              ▶
-            </button>
-            
-            {/* Preview content placeholder */}
-            <div className="flex items-center justify-center h-full text-gray-500">
-              <span className="text-sm">Preview Area</span>
-            </div>
-          </div>
-        </div>
+          </Card>
+        </Card>
       </div>
     </div>
   );

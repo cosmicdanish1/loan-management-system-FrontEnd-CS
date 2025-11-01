@@ -1,154 +1,226 @@
 import React from 'react';
+import { Card, Select, Input, Button, Row, Col, Typography, Space, Divider } from 'antd';
+import { SwapOutlined, DownOutlined, FileTextOutlined } from '@ant-design/icons';
 import useChangeMemberDivision from '../hooks/useChangeMemberDivision';
+
+const { Title, Text } = Typography;
+const { Option } = Select;
 
 // Main Component
 const ChangeMemberOffice: React.FC = () => {
   const { formData, updateFormData, processMemberTransfer } = useChangeMemberDivision();
 
   return (
-    <div className="p-4 bg-gray-300 min-h-screen">
-      {/* Window Frame */}
-      <div className="bg-gray-200 border-2 border-gray-400 shadow-lg max-w-4xl">
-        {/* Title Bar */}
-        <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-3 py-2 border-b border-blue-700">
-          <div className="flex items-center space-x-2">
-            <div className="w-4 h-4 bg-blue-300 border border-blue-800 flex items-center justify-center">
-              <span className="text-xs text-blue-800">📄</span>
-            </div>
-            <span className="text-white text-sm font-medium">Change Member's Division........</span>
-          </div>
-        </div>
-
-        {/* Main Content */}
-        <div className="p-6 bg-gray-200 space-y-6">
-          {/* Month and Year Row */}
-          <div className="flex items-center space-x-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4">
+      <div className="max-w-5xl mx-auto">
+        <Card
+          className="shadow-2xl border-0 rounded-2xl overflow-hidden"
+          styles={{ body: { padding: 0 } }}
+        >
+          {/* Header Section */}
+          <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 px-6 py-4">
             <div className="flex items-center space-x-3">
-              <label className="text-sm font-medium text-gray-800 w-16">Month</label>
-              <div className="relative">
-                <select 
-                  value={formData.month}
-                  onChange={(e) => updateFormData('month', e.target.value)}
-                  className="px-3 py-2 border-2 border-gray-400 bg-blue-100 text-sm font-semibold w-20 appearance-none"
-                  style={{ backgroundColor: '#6B9BD2', color: 'white' }}
+              <SwapOutlined className="text-white text-2xl" />
+              <Title level={3} className="text-white mb-0 font-bold">
+                Change Member's Division........
+              </Title>
+            </div>
+          </div>
+
+          {/* Content Area */}
+          <div className="bg-white p-6">
+            {/* Month and Year Row */}
+            <Row gutter={[16, 16]} className="mb-6" align="middle">
+              {/* Month */}
+              <Col xs={12} sm={6} md={4}>
+                <div className="flex items-center gap-2">
+                  <Text className="text-pink-600 font-semibold text-sm whitespace-nowrap">
+                    Month
+                  </Text>
+                  <Select
+                    value={formData.month}
+                    onChange={(value) => updateFormData('month', value)}
+                    className="flex-1 min-w-0"
+                    size="middle"
+                    style={{ 
+                      minWidth: '80px',
+                    }}
+                  >
+                    {['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'].map((month) => (
+                      <Option key={month} value={month}>
+                        <span className="font-bold text-white bg-blue-600 px-2 py-1 rounded text-xs">
+                          {month}
+                        </span>
+                      </Option>
+                    ))}
+                  </Select>
+                </div>
+              </Col>
+
+              {/* Year */}
+              <Col xs={12} sm={6} md={4}>
+                <div className="flex items-center gap-2">
+                  <Text className="text-pink-600 font-semibold text-sm whitespace-nowrap">
+                    Year
+                  </Text>
+                  <Select
+                    value={formData.year}
+                    onChange={(value) => updateFormData('year', value)}
+                    className="flex-1 min-w-0"
+                    size="middle"
+                    style={{ 
+                      minWidth: '80px',
+                    }}
+                  >
+                    {['2023', '2024', '2025', '2026'].map((year) => (
+                      <Option key={year} value={year}>
+                        <span className="font-medium text-slate-700">{year}</span>
+                      </Option>
+                    ))}
+                  </Select>
+                </div>
+              </Col>
+            </Row>
+
+            {/* Member Number Row */}
+            <Row gutter={[16, 16]} className="mb-6">
+              <Col xs={24} sm={12} md={8}>
+                <Row gutter={[8, 8]} align="middle">
+                  <Col xs={8} sm={6}>
+                    <Text className="text-pink-600 font-semibold text-sm whitespace-nowrap">
+                      Memb.No.
+                    </Text>
+                  </Col>
+                  <Col xs={14} sm={16}>
+                    <Input
+                      value={formData.memberNo}
+                      onChange={(e) => updateFormData('memberNo', e.target.value)}
+                      size="middle"
+                      style={{ borderRadius: '6px' }}
+                    />
+                  </Col>
+                  <Col xs={2} sm={2}>
+                    <span className="text-blue-500 text-xl font-bold">*</span>
+                  </Col>
+                </Row>
+              </Col>
+            </Row>
+
+            {/* Branch Number Row */}
+            <Row gutter={[16, 16]} className="mb-6">
+              <Col xs={24} sm={12} md={8}>
+                <Row gutter={[8, 8]} align="middle">
+                  <Col xs={8} sm={6}>
+                    <Text className="text-pink-600 font-semibold text-sm whitespace-nowrap">
+                      Branch No
+                    </Text>
+                  </Col>
+                  <Col xs={14} sm={16}>
+                    <Input
+                      value={formData.branchNo}
+                      onChange={(e) => updateFormData('branchNo', e.target.value)}
+                      size="middle"
+                      style={{ borderRadius: '6px' }}
+                    />
+                  </Col>
+                  <Col xs={2} sm={2}>
+                    <span className="text-blue-500 text-xl font-bold">*</span>
+                  </Col>
+                </Row>
+              </Col>
+            </Row>
+
+            {/* Separator */}
+            <Divider className="my-6 border-slate-300" />
+
+            {/* Change To New Branch Row */}
+            <Row gutter={[16, 16]} className="mb-8">
+              <Col xs={24}>
+                <Card 
+                  className="border border-slate-200 shadow-sm"
+                  style={{ 
+                    borderRadius: '8px',
+                    background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
+                  }}
+                  styles={{ body: { padding: '16px' } }}
                 >
-                  <option value="JAN">JAN</option>
-                  <option value="FEB">FEB</option>
-                  <option value="MAR">MAR</option>
-                  <option value="APR">APR</option>
-                  <option value="MAY">MAY</option>
-                  <option value="JUN">JUN</option>
-                  <option value="JUL">JUL</option>
-                  <option value="AUG">AUG</option>
-                  <option value="SEP">SEP</option>
-                  <option value="OCT">OCT</option>
-                  <option value="NOV">NOV</option>
-                  <option value="DEC">DEC</option>
-                </select>
-                <div className="absolute right-1 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                  <div className="w-4 h-4 bg-gray-300 border border-gray-500 flex items-center justify-center text-xs">
-                    ▼
-                  </div>
-                </div>
+                  <Row gutter={[16, 8]} align="middle">
+                    <Col xs={24} sm={6} md={4}>
+                      <Text className="text-pink-600 font-semibold text-sm whitespace-nowrap">
+                        Change To new Branch
+                      </Text>
+                    </Col>
+                    <Col xs={24} sm={18} md={20}>
+                      <Select
+                        value={formData.changeToNewBranch}
+                        onChange={(value) => updateFormData('changeToNewBranch', value)}
+                        placeholder="Select New Branch"
+                        className="w-full"
+                        size="middle"
+                        suffixIcon={<DownOutlined className="text-slate-400" />}
+                      >
+                        <Option value="001">Branch 001 - Main Office</Option>
+                        <Option value="002">Branch 002 - North Division</Option>
+                        <Option value="003">Branch 003 - South Division</Option>
+                        <Option value="004">Branch 004 - East Division</Option>
+                        <Option value="005">Branch 005 - West Division</Option>
+                        <Option value="006">Branch 006 - Central Division</Option>
+                      </Select>
+                    </Col>
+                  </Row>
+                </Card>
+              </Col>
+            </Row>
+
+            {/* Action Buttons */}
+            <Row justify="center" className="mt-8">
+              <Col>
+                <Space size="large" wrap>
+                  <Button
+                    size="large"
+                    className="px-8 py-2 h-auto font-semibold border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-700"
+                    style={{ 
+                      borderRadius: '8px',
+                      minWidth: '120px'
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="primary"
+                    onClick={processMemberTransfer}
+                    size="large"
+                    className="px-8 py-2 h-auto font-semibold shadow-lg hover:shadow-xl"
+                    style={{ 
+                      background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                      borderColor: 'transparent',
+                      borderRadius: '8px',
+                      minWidth: '160px'
+                    }}
+                  >
+                    Process Transfer
+                  </Button>
+                </Space>
+              </Col>
+            </Row>
+          </div>
+
+          {/* Status Bar */}
+          <div className="bg-gradient-to-r from-gray-100 to-indigo-100 px-6 py-4 border-t border-gray-200">
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
+              <div className="flex flex-wrap items-center gap-4 text-sm">
+                <span className="text-gray-600">
+                  Member Transfer: <span className="font-semibold text-gray-800">
+                    {formData.memberNo || 'Not Selected'}
+                  </span>
+                </span>
               </div>
-            </div>
-            
-            <div className="flex items-center space-x-3">
-              <label className="text-sm font-medium text-gray-800 w-12">Year</label>
-              <div className="relative">
-                <select 
-                  value={formData.year}
-                  onChange={(e) => updateFormData('year', e.target.value)}
-                  className="px-3 py-2 border-2 border-gray-400 bg-blue-100 text-sm font-semibold w-20 appearance-none"
-                  style={{ backgroundColor: '#6B9BD2', color: 'white' }}
-                >
-                  <option value="2023">2023</option>
-                  <option value="2024">2024</option>
-                  <option value="2025">2025</option>
-                  <option value="2026">2026</option>
-                </select>
-                <div className="absolute right-1 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                  <div className="w-4 h-4 bg-gray-300 border border-gray-500 flex items-center justify-center text-xs">
-                    ▼
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Member Number Row */}
-          <div className="flex items-center space-x-3">
-            <label className="text-sm font-medium text-gray-800 w-20">Memb. No.</label>
-            <div className="relative">
-              <input 
-                type="text"
-                value={formData.memberNo}
-                onChange={(e) => updateFormData('memberNo', e.target.value)}
-                className="px-3 py-2 border-2 border-gray-400 bg-white text-sm w-64"
-              />
-              <span className="absolute -right-6 top-1/2 transform -translate-y-1/2 text-blue-600 text-lg font-bold">
-                *
-              </span>
-            </div>
-          </div>
-
-          {/* Branch Number Row */}
-          <div className="flex items-center space-x-3">
-            <label className="text-sm font-medium text-gray-800 w-20">Branch No</label>
-            <div className="relative">
-              <input 
-                type="text"
-                value={formData.branchNo}
-                onChange={(e) => updateFormData('branchNo', e.target.value)}
-                className="px-3 py-2 border-2 border-gray-400 bg-white text-sm w-64"
-              />
-              <span className="absolute -right-6 top-1/2 transform -translate-y-1/2 text-blue-600 text-lg font-bold">
-                *
-              </span>
-            </div>
-          </div>
-
-          {/* Separator Line */}
-          <div className="border-t-2 border-gray-400 my-4"></div>
-
-          {/* Change To New Branch Row */}
-          <div className="flex items-center space-x-3">
-            <label className="text-sm font-medium text-gray-800 w-24">Change To new Branch</label>
-            <div className="relative flex-1">
-              <select 
-                value={formData.changeToNewBranch}
-                onChange={(e) => updateFormData('changeToNewBranch', e.target.value)}
-                className="px-3 py-2 border-2 border-gray-400 bg-white text-sm w-full max-w-2xl appearance-none"
-              >
-                <option value="">Select New Branch</option>
-                <option value="001">Branch 001 - Main Office</option>
-                <option value="002">Branch 002 - North Division</option>
-                <option value="003">Branch 003 - South Division</option>
-                <option value="004">Branch 004 - East Division</option>
-                <option value="005">Branch 005 - West Division</option>
-                <option value="006">Branch 006 - Central Division</option>
-              </select>
-              <div className="absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                <div className="w-4 h-4 bg-gray-300 border border-gray-500 flex items-center justify-center text-xs">
-                  ▼
-                </div>
+              <div className="text-gray-500 text-sm">
+                Member Division Management System
               </div>
             </div>
           </div>
-
-          {/* Action Buttons */}
-          <div className="flex justify-end space-x-3 pt-4">
-            <button 
-              onClick={processMemberTransfer}
-              className="px-6 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium border border-blue-700 rounded"
-            >
-              Process Transfer
-            </button>
-            <button className="px-6 py-2 bg-gray-400 hover:bg-gray-500 text-white text-sm font-medium border border-gray-600 rounded">
-              Cancel
-            </button>
-          </div>
-        </div>
+        </Card>
       </div>
     </div>
   );

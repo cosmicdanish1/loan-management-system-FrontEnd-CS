@@ -1,5 +1,16 @@
 import React from 'react';
+import { Card, Input, Button, Row, Col, Typography, Space, Upload, message } from 'antd';
+import { 
+  EditOutlined, 
+  ClearOutlined, 
+  SaveOutlined, 
+  UploadOutlined,
+  UserOutlined,
+  IdcardOutlined
+} from '@ant-design/icons';
 import { useSignatureScanning } from '../hook/useSignatureScanning';
+
+const { Title, Text } = Typography;
 
 const SignatureScanning: React.FC = () => {
   const {
@@ -10,97 +21,201 @@ const SignatureScanning: React.FC = () => {
     saveSignature
   } = useSignatureScanning();
 
+  const handleUpload = (info: any) => {
+    if (info.file.status === 'done') {
+      message.success(`${info.file.name} file uploaded successfully`);
+    } else if (info.file.status === 'error') {
+      message.error(`${info.file.name} file upload failed.`);
+    }
+  };
+
   return (
-    <div className="w-full max-w-4xl mx-auto bg-gray-200 border border-gray-400 shadow-lg">
-      {/* Window Header */}
-      <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-3 py-2 flex items-center justify-between">
-        <div className="flex items-center space-x-2">
-          <div className="w-4 h-4 bg-white bg-opacity-20 rounded-sm flex items-center justify-center">
-            <div className="w-2 h-2 border border-white"></div>
-          </div>
-          <span className="text-white font-normal text-sm">Signature Scanning</span>
-        </div>
-        <button className="w-6 h-6 bg-red-500 hover:bg-red-600 text-white text-xs font-bold rounded-sm flex items-center justify-center">
-          ×
-        </button>
-      </div>
-
-      {/* Form Content */}
-      <div className="p-4 space-y-4">
-        {/* Member Number Field */}
-        <div className="flex items-center space-x-3">
-          <label className="text-gray-700 font-medium w-32 text-sm">
-            Member Number
-          </label>
-          <input
-            type="text"
-            value={data.memberNumber}
-            onChange={(e) => updateMemberNumber(e.target.value)}
-            className="px-2 py-1 border border-gray-400 bg-white text-black font-mono text-sm w-32 focus:outline-none focus:ring-1 focus:ring-blue-400"
-          />
-        </div>
-
-        {/* Member Name Field */}
-        <div className="flex items-center space-x-3">
-          <label className="text-gray-700 font-medium w-32 text-sm">
-            Member Name
-          </label>
-          <input
-            type="text"
-            value={data.memberName}
-            onChange={(e) => updateMemberName(e.target.value)}
-            className="px-2 py-1 border border-gray-400 bg-white text-black font-mono text-sm flex-1 focus:outline-none focus:ring-1 focus:ring-blue-400"
-          />
-        </div>
-
-        {/* Signature Canvas Area */}
-        <div className="mt-6">
-          <div className="border-2 border-gray-400 bg-gray-100 relative" style={{ height: '400px' }}>
-            {/* Scrollbars */}
-            <div className="absolute right-0 top-0 bottom-4 w-4 bg-gray-300 border-l border-gray-400">
-              <div className="w-full h-6 bg-gray-400 border-b border-gray-500 flex items-center justify-center">
-                <div className="w-0 h-0 border-l-2 border-r-2 border-b-2 border-transparent border-b-gray-600"></div>
-              </div>
-              <div className="flex-1 bg-gray-200"></div>
-              <div className="w-full h-6 bg-gray-400 border-t border-gray-500 flex items-center justify-center">
-                <div className="w-0 h-0 border-l-2 border-r-2 border-t-2 border-transparent border-t-gray-600"></div>
-              </div>
-            </div>
-            
-            <div className="absolute bottom-0 left-0 right-4 h-4 bg-gray-300 border-t border-gray-400">
-              <div className="h-full w-6 bg-gray-400 border-r border-gray-500 flex items-center justify-center">
-                <div className="w-0 h-0 border-t-2 border-b-2 border-r-2 border-transparent border-r-gray-600"></div>
-              </div>
-              <div className="flex-1 bg-gray-200"></div>
-              <div className="h-full w-6 bg-gray-400 border-l border-gray-500 flex items-center justify-center">
-                <div className="w-0 h-0 border-t-2 border-b-2 border-l-2 border-transparent border-l-gray-600"></div>
-              </div>
-            </div>
-
-            {/* Canvas Content Area */}
-            <div className="absolute inset-0 right-4 bottom-4 bg-white border border-gray-300">
-              <div className="w-full h-full flex items-center justify-center text-gray-400 text-sm">
-                Signature Canvas Area
-              </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4">
+      <div className="max-w-6xl mx-auto">
+        <Card
+          className="shadow-2xl border-0 rounded-2xl overflow-hidden"
+          styles={{ body: { padding: 0 } }}
+        >
+          {/* Header Section */}
+          <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 px-6 py-4">
+            <div className="flex items-center space-x-3">
+              <EditOutlined className="text-white text-2xl" />
+              <Title level={3} className="text-white mb-0 font-bold">
+                Signature Scanning
+              </Title>
             </div>
           </div>
-        </div>
 
-        {/* Action Buttons */}
-        <div className="flex space-x-2 mt-4">
-          <button
-            onClick={clearSignature}
-            className="px-4 py-2 bg-gray-400 hover:bg-gray-500 text-white text-sm border border-gray-500 shadow-sm"
-          >
-            Clear
-          </button>
-          <button
-            onClick={saveSignature}
-            className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm border border-blue-600 shadow-sm"
-          >
-            Save
-          </button>
-        </div>
+          {/* Content Area */}
+          <div className="bg-white p-6">
+            {/* Member Information Section */}
+            <Card 
+              className="mb-6 border border-slate-200 shadow-sm"
+              style={{ 
+                borderRadius: '8px',
+                background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
+              }}
+              styles={{ body: { padding: '20px' } }}
+            >
+              <div className="mb-4">
+                <Text className="text-slate-700 font-semibold text-lg">Member Information</Text>
+              </div>
+              
+              <Row gutter={[24, 16]}>
+                {/* Member Number Field */}
+                <Col xs={24} sm={12} md={8}>
+                  <div className="space-y-2">
+                    <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
+                      <IdcardOutlined className="text-pink-600" />
+                      Member Number
+                    </Text>
+                    <Input
+                      value={data.memberNumber}
+                      onChange={(e) => updateMemberNumber(e.target.value)}
+                      placeholder="Enter member number"
+                      size="large"
+                      className="font-mono"
+                      style={{ borderRadius: '8px' }}
+                    />
+                  </div>
+                </Col>
+
+                {/* Member Name Field */}
+                <Col xs={24} sm={12} md={16}>
+                  <div className="space-y-2">
+                    <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
+                      <UserOutlined className="text-pink-600" />
+                      Member Name
+                    </Text>
+                    <Input
+                      value={data.memberName}
+                      onChange={(e) => updateMemberName(e.target.value)}
+                      placeholder="Enter member name"
+                      size="large"
+                      style={{ borderRadius: '8px' }}
+                    />
+                  </div>
+                </Col>
+              </Row>
+            </Card>
+
+            {/* Signature Scanning Section */}
+            <Card 
+              className="mb-6 border border-slate-200 shadow-sm"
+              style={{ 
+                borderRadius: '8px',
+                background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
+              }}
+              styles={{ body: { padding: '20px' } }}
+            >
+              <div className="mb-4">
+                <Text className="text-slate-700 font-semibold text-lg">Signature Canvas</Text>
+              </div>
+
+              {/* Signature Canvas Area */}
+              <div className="relative">
+                <Card 
+                  className="border-2 border-dashed border-slate-300 hover:border-blue-400 transition-colors"
+                  style={{ 
+                    borderRadius: '12px',
+                    minHeight: '400px',
+                    background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)'
+                  }}
+                  styles={{ body: { padding: '40px', height: '400px' } }}
+                >
+                  <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 space-y-4">
+                    <EditOutlined className="text-6xl text-slate-300" />
+                    <div className="text-center space-y-2">
+                      <Text className="text-lg font-medium text-slate-500">Signature Canvas Area</Text>
+                      <Text className="text-sm text-slate-400">
+                        Draw or upload member signature here
+                      </Text>
+                    </div>
+                    
+                    {/* Upload Option */}
+                    <Upload
+                      name="signature"
+                      listType="picture"
+                      className="signature-upload"
+                      showUploadList={false}
+                      onChange={handleUpload}
+                      accept="image/*"
+                    >
+                      <Button 
+                        icon={<UploadOutlined />}
+                        size="large"
+                        className="mt-4"
+                        style={{ 
+                          borderRadius: '8px',
+                          borderColor: '#cbd5e1',
+                          color: '#475569'
+                        }}
+                      >
+                        Upload Signature
+                      </Button>
+                    </Upload>
+                  </div>
+                </Card>
+              </div>
+            </Card>
+
+            {/* Action Buttons */}
+            <Row justify="center" className="mt-8">
+              <Col>
+                <Space size="large" wrap>
+                  <Button
+                    onClick={clearSignature}
+                    icon={<ClearOutlined />}
+                    size="large"
+                    className="px-8 py-2 h-auto font-semibold border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-700"
+                    style={{ 
+                      borderRadius: '8px',
+                      minWidth: '140px'
+                    }}
+                  >
+                    Clear Signature
+                  </Button>
+                  <Button
+                    type="primary"
+                    onClick={saveSignature}
+                    icon={<SaveOutlined />}
+                    size="large"
+                    className="px-8 py-2 h-auto font-semibold shadow-lg hover:shadow-xl"
+                    style={{ 
+                      background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                      borderColor: 'transparent',
+                      borderRadius: '8px',
+                      minWidth: '140px'
+                    }}
+                  >
+                    Save Signature
+                  </Button>
+                </Space>
+              </Col>
+            </Row>
+          </div>
+
+          {/* Status Bar */}
+          <div className="bg-gradient-to-r from-gray-100 to-indigo-100 px-6 py-4 border-t border-gray-200">
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
+              <div className="flex flex-wrap items-center gap-4 text-sm">
+                <span className="text-gray-600">
+                  Member: <span className="font-semibold text-gray-800">
+                    {data.memberNumber || 'Not Selected'}
+                  </span>
+                </span>
+                <span className="text-gray-600">
+                  Name: <span className="font-semibold text-gray-800">
+                    {data.memberName || 'Not Entered'}
+                  </span>
+                </span>
+              </div>
+              <div className="text-gray-500 text-sm">
+                Signature Management System
+              </div>
+            </div>
+          </div>
+        </Card>
       </div>
     </div>
   );

@@ -1,364 +1,400 @@
 import React from 'react';
-import { ChevronDown, Search } from 'lucide-react';
+import { Card, Select, Input, Button, Table, Radio, Row, Col, Typography, Space } from 'antd';
+import { SearchOutlined, DownOutlined, FileTextOutlined } from '@ant-design/icons';
 import usePassingLedger from '../hooks/usePassingLedger';
-import { PassingLedgerData, LedgerRecord } from '../interfaces';
+import { PassingLedgerData } from '../interfaces';
+
+const { Title, Text } = Typography;
+const { Option } = Select;
 
 // Main Component
 const UpdationLedgerPosting: React.FC = () => {
   const { state, actions, options } = usePassingLedger();
 
-  const handleSelectOption = (field: keyof PassingLedgerData, value: string) => {
-    actions.updateField(field, value);
-    actions.closeAllDropdowns();
-  };
-
-  const handleInputChange = (field: keyof PassingLedgerData) => 
+  const handleInputChange = (field: keyof PassingLedgerData) =>
     (e: React.ChangeEvent<HTMLInputElement>) => {
       actions.updateField(field, e.target.value);
     };
 
-  const handleRecordChange = (id: string, field: keyof LedgerRecord) =>
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      actions.updateRecord(id, field, e.target.value);
-    };
+  // Table columns configuration following PassTransactions design
+  const columns = [
+    {
+      title: 'HEAD NAME',
+      dataIndex: 'headName',
+      key: 'headName',
+      width: '20%',
+      className: 'bg-purple-50 font-medium text-purple-800',
+    },
+    {
+      title: 'BALANCE',
+      dataIndex: 'balance',
+      key: 'balance',
+      width: '20%',
+      align: 'right' as const,
+      className: 'bg-purple-50 font-medium text-purple-800',
+    },
+    {
+      title: 'DEMAND SEND',
+      dataIndex: 'demandSend',
+      key: 'demandSend',
+      width: '20%',
+      align: 'right' as const,
+      className: 'bg-purple-50 font-medium text-purple-800',
+    },
+    {
+      title: 'DEMAND RECEIVED',
+      dataIndex: 'demandReceived',
+      key: 'demandReceived',
+      width: '20%',
+      align: 'right' as const,
+      className: 'bg-purple-50 font-medium text-purple-800',
+    },
+    {
+      title: 'SHORT RECOVERY',
+      dataIndex: 'shortRecovery',
+      key: 'shortRecovery',
+      width: '20%',
+      align: 'right' as const,
+      className: 'bg-purple-50 font-medium text-purple-800',
+    },
+  ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-200 via-slate-100 to-blue-100 p-4">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4">
       <div className="max-w-7xl mx-auto">
-        {/* Main Window */}
-        <div className="bg-gradient-to-b from-slate-300 to-slate-400 rounded-lg shadow-2xl border-2 border-slate-600">
-          
-          {/* Content Area */}
-          <div className="p-6">
-            {/* Top Row - Month, Year, Passing Label */}
-            <div className="grid grid-cols-12 gap-4 mb-6">
-              {/* Month */}
-              <div className="col-span-2 flex items-center space-x-2">
-                <label className="text-slate-700 font-medium whitespace-nowrap">
-                  Month
-                </label>
-                <div className="dropdown-container relative flex-1">
-                  <button
-                    type="button"
-                    onClick={() => actions.toggleDropdown('month')}
-                    className="w-full px-2 py-1 bg-blue-600 text-white border border-blue-700 rounded-sm focus:outline-none flex items-center justify-between hover:bg-blue-700 text-sm font-bold"
-                  >
-                    <span>{state.formData.month}</span>
-                    <ChevronDown className="w-3 h-3" />
-                  </button>
+        <Card
+          className="shadow-2xl border-0 rounded-2xl overflow-hidden"
+          styles={{ body: { padding: 0 } }}
+        >
+          {/* Header Section */}
+          <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 px-6 py-4">
+            <div className="flex items-center space-x-3">
+              <FileTextOutlined className="text-white text-2xl" />
+              <Title level={3} className="text-white mb-0 font-bold">
+                Passing (Ledger Posting)
+              </Title>
+            </div>
+          </div>
 
-                  {state.dropdowns.month && (
-                    <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-400 rounded-sm shadow-lg z-10 max-h-48 overflow-y-auto">
-                      {options.months.map((month) => (
-                        <button
-                          key={month}
-                          type="button"
-                          onClick={() => handleSelectOption('month', month)}
-                          className="w-full px-2 py-1 text-left hover:bg-blue-100 focus:bg-blue-100 focus:outline-none border-b border-slate-200 last:border-b-0 text-slate-700 text-sm font-bold"
-                        >
+          {/* Content Area */}
+          <div className="bg-white p-6">
+            {/* Top Row - Month, Year */}
+            <Row gutter={[16, 16]} className="mb-6" align="middle">
+              {/* Month */}
+              <Col xs={12} sm={6} md={4}>
+                <div className="flex items-center gap-2">
+                  <Text className="text-pink-600 font-semibold text-sm whitespace-nowrap">
+                    Month
+                  </Text>
+                  <Select
+                    value={state.formData.month}
+                    onChange={(value) => actions.updateField('month', value)}
+                    className="flex-1 min-w-0"
+                    size="middle"
+                    style={{
+                      minWidth: '80px',
+                    }}
+                  >
+                    {options.months.map((month) => (
+                      <Option key={month} value={month}>
+                        <span className="font-bold text-white bg-blue-600 px-2 py-1 rounded text-xs">
                           {month}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                        </span>
+                      </Option>
+                    ))}
+                  </Select>
                 </div>
-              </div>
+              </Col>
 
               {/* Year */}
-              <div className="col-span-2 flex items-center space-x-2">
-                <label className="text-slate-700 font-medium whitespace-nowrap">
-                  Year
-                </label>
-                <div className="dropdown-container relative flex-1">
-                  <button
-                    type="button"
-                    onClick={() => actions.toggleDropdown('year')}
-                    className="w-full px-2 py-1 bg-white border border-slate-500 rounded-sm focus:outline-none flex items-center justify-between hover:bg-slate-50 text-sm"
+              <Col xs={12} sm={6} md={4}>
+                <div className="flex items-center gap-2">
+                  <Text className="text-pink-600 font-semibold text-sm whitespace-nowrap">
+                    Year
+                  </Text>
+                  <Select
+                    value={state.formData.year}
+                    onChange={(value) => actions.updateField('year', value)}
+                    className="flex-1 min-w-0"
+                    size="middle"
+                    style={{
+                      minWidth: '80px',
+                    }}
                   >
-                    <span>{state.formData.year}</span>
-                    <ChevronDown className="w-3 h-3" />
-                  </button>
-
-                  {state.dropdowns.year && (
-                    <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-400 rounded-sm shadow-lg z-10 max-h-48 overflow-y-auto">
-                      {options.years.map((year) => (
-                        <button
-                          key={year}
-                          type="button"
-                          onClick={() => handleSelectOption('year', year)}
-                          className="w-full px-2 py-1 text-left hover:bg-blue-100 focus:bg-blue-100 focus:outline-none border-b border-slate-200 last:border-b-0 text-slate-700 text-sm"
-                        >
-                          {year}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                    {options.years.map((year) => (
+                      <Option key={year} value={year}>
+                        <span className="font-medium text-slate-700">{year}</span>
+                      </Option>
+                    ))}
+                  </Select>
                 </div>
-              </div>
-
-              {/* Spacer */}
-              <div className="col-span-4"></div>
-
-              {/* Passing (Ledger Posting) Label */}
-              <div className="col-span-4">
-                <div className="bg-slate-200 border-2 border-slate-500 rounded-sm p-2 text-center">
-                  <span className="text-slate-700 font-bold">Passing (Ledger Posting)</span>
-                </div>
-              </div>
-            </div>
+              </Col>
+            </Row>
 
             {/* Branch Row */}
-            <div className="grid grid-cols-12 gap-4 mb-6">
-              <div className="col-span-3 flex items-center space-x-2">
-                <label className="text-slate-700 font-medium whitespace-nowrap">
-                  Branch
-                </label>
-                <div className="dropdown-container relative flex-1">
-                  <button
-                    type="button"
-                    onClick={() => actions.toggleDropdown('branch')}
-                    className="w-full px-3 py-2 bg-white border border-slate-500 rounded-sm focus:outline-none flex items-center justify-between hover:bg-slate-50"
+            <Row gutter={[16, 16]} className="mb-6">
+              <Col xs={24} sm={12} md={8}>
+                <div className="flex items-center gap-2">
+                  <Text className="text-pink-600 font-semibold text-sm whitespace-nowrap">
+                    Branch
+                  </Text>
+                  <Select
+                    value={state.formData.branch}
+                    onChange={(value) => actions.updateField('branch', value)}
+                    placeholder="Select Branch..."
+                    className="flex-1 min-w-0"
+                    size="middle"
+                    suffixIcon={<DownOutlined className="text-slate-400" />}
                   >
-                    <span className="text-slate-700">
-                      {state.formData.branch || 'Select Branch...'}
-                    </span>
-                    <ChevronDown className="w-4 h-4" />
-                  </button>
-
-                  {state.dropdowns.branch && (
-                    <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-400 rounded-sm shadow-lg z-10 max-h-48 overflow-y-auto">
-                      {options.branches.map((branch) => (
-                        <button
-                          key={branch}
-                          type="button"
-                          onClick={() => handleSelectOption('branch', branch)}
-                          className="w-full px-3 py-2 text-left hover:bg-blue-100 focus:bg-blue-100 focus:outline-none border-b border-slate-200 last:border-b-0 text-slate-700"
-                        >
-                          {branch}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                    {options.branches.map((branch) => (
+                      <Option key={branch} value={branch}>
+                        <span className="font-medium text-slate-700">{branch}</span>
+                      </Option>
+                    ))}
+                  </Select>
                 </div>
-              </div>
-            </div>
+              </Col>
+            </Row>
 
             {/* From Member and To Member */}
-            <div className="grid grid-cols-12 gap-4 mb-6">
-              <div className="col-span-3 flex items-center space-x-2">
-                <label className="text-slate-700 font-medium whitespace-nowrap">
-                  From Member
-                </label>
-                <input
-                  type="text"
-                  value={state.formData.fromMember}
-                  onChange={handleInputChange('fromMember')}
-                  className="flex-1 px-2 py-1 bg-white border border-slate-500 rounded-sm focus:outline-none focus:border-blue-500"
-                />
-              </div>
-              <div className="col-span-3 flex items-center space-x-2">
-                <label className="text-slate-700 font-medium whitespace-nowrap">
-                  To Member
-                </label>
-                <input
-                  type="text"
-                  value={state.formData.toMember}
-                  onChange={handleInputChange('toMember')}
-                  className="flex-1 px-2 py-1 bg-white border border-slate-500 rounded-sm focus:outline-none focus:border-blue-500"
-                />
-              </div>
-            </div>
+            <Row gutter={[16, 16]} className="mb-6">
+              <Col xs={24} sm={12} md={6}>
+                <div className="flex items-center gap-2">
+                  <Text className="text-pink-600 font-semibold text-sm whitespace-nowrap">
+                    From Member
+                  </Text>
+                  <Input
+                    value={state.formData.fromMember}
+                    onChange={handleInputChange('fromMember')}
+                    className="flex-1 min-w-0"
+                    size="middle"
+                    style={{ borderRadius: '6px' }}
+                  />
+                </div>
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <div className="flex items-center gap-2">
+                  <Text className="text-pink-600 font-semibold text-sm whitespace-nowrap">
+                    To Member
+                  </Text>
+                  <Input
+                    value={state.formData.toMember}
+                    onChange={handleInputChange('toMember')}
+                    className="flex-1 min-w-0"
+                    size="middle"
+                    style={{ borderRadius: '6px' }}
+                  />
+                </div>
+              </Col>
+            </Row>
 
             {/* Mode of Receipt and Total Office Amount */}
-            <div className="grid grid-cols-12 gap-4 mb-6">
-              <div className="col-span-6">
-                <div className="border border-slate-500 rounded-sm p-3 bg-slate-100">
-                  <div className="flex items-center space-x-6">
-                    <span className="text-slate-700 font-medium">Mode of Receipt</span>
-                    <div className="flex items-center space-x-4">
-                      <label className="flex items-center space-x-1">
-                        <input
-                          type="radio"
-                          name="modeOfReceipt"
-                          checked={state.formData.modeOfReceipt === 'CASH'}
-                          onChange={() => actions.setModeOfReceipt('CASH')}
-                          className="w-4 h-4"
-                        />
-                        <span className="text-slate-700">CASH</span>
-                      </label>
-                      <label className="flex items-center space-x-1">
-                        <input
-                          type="radio"
-                          name="modeOfReceipt"
-                          checked={state.formData.modeOfReceipt === 'BANK'}
-                          onChange={() => actions.setModeOfReceipt('BANK')}
-                          className="w-4 h-4"
-                        />
-                        <span className="text-slate-700">BANK</span>
-                      </label>
-                      <label className="flex items-center space-x-1">
-                        <input
-                          type="radio"
-                          name="modeOfReceipt"
-                          checked={state.formData.modeOfReceipt === 'OTHER'}
-                          onChange={() => actions.setModeOfReceipt('OTHER')}
-                          className="w-4 h-4"
-                        />
-                        <span className="text-slate-700">OTHER</span>
-                      </label>
-                    </div>
+            <Row gutter={[16, 16]} className="mb-6">
+              <Col xs={24} lg={16}>
+                <Card
+                  className="border border-slate-200 shadow-sm"
+                  style={{
+                    borderRadius: '8px',
+                    background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
+                  }}
+                  styles={{ body: { padding: '16px' } }}
+                >
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                    <Text className="text-slate-700 font-medium">Mode of Receipt</Text>
+                    <Radio.Group
+                      value={state.formData.modeOfReceipt}
+                      onChange={(e) => actions.setModeOfReceipt(e.target.value)}
+                      className="flex flex-wrap gap-4"
+                    >
+                      <Radio value="CASH" className="text-slate-700 font-medium">CASH</Radio>
+                      <Radio value="BANK" className="text-slate-700 font-medium">BANK</Radio>
+                      <Radio value="OTHER" className="text-slate-700 font-medium">OTHER</Radio>
+                    </Radio.Group>
                   </div>
+                </Card>
+              </Col>
+              <Col xs={24} lg={8}>
+                <div className="flex items-center gap-2">
+                  <Text className="text-pink-600 font-semibold text-sm whitespace-nowrap">
+                    Total Office Amount
+                  </Text>
+                  <Input
+                    value={state.formData.totalOfficeAmount}
+                    onChange={handleInputChange('totalOfficeAmount')}
+                    className="flex-1 min-w-0"
+                    size="middle"
+                    style={{ borderRadius: '6px' }}
+                  />
                 </div>
-              </div>
-              <div className="col-span-3 flex items-center space-x-2">
-                <label className="text-slate-700 font-medium whitespace-nowrap">
-                  Total Office Amount
-                </label>
-                <input
-                  type="text"
-                  value={state.formData.totalOfficeAmount}
-                  onChange={handleInputChange('totalOfficeAmount')}
-                  className="flex-1 px-2 py-1 bg-white border border-slate-500 rounded-sm focus:outline-none focus:border-blue-500"
-                />
-              </div>
-            </div>
+              </Col>
+            </Row>
 
             {/* Other Section with Head */}
-            <div className="border border-slate-500 rounded-sm p-4 mb-6 bg-slate-100">
-              <div className="mb-2">
-                <span className="text-slate-700 font-medium">Other</span>
+            <Card
+              className="mb-6 border border-slate-200 shadow-sm"
+              style={{
+                borderRadius: '8px',
+                background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
+              }}
+              styles={{ body: { padding: '16px' } }}
+            >
+              <div className="mb-4">
+                <Text className="text-slate-700 font-medium">Other</Text>
               </div>
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <div className="col-span-1">
-                  <label className="text-slate-700 font-medium">Head</label>
-                </div>
-                <div className="col-span-10 dropdown-container relative">
-                  <button
-                    type="button"
-                    onClick={() => actions.toggleDropdown('head')}
-                    className="w-full px-3 py-2 bg-white border border-slate-500 rounded-sm focus:outline-none flex items-center justify-between hover:bg-slate-50"
+              <Row gutter={[16, 8]} align="middle">
+                <Col xs={24} sm={4} md={2}>
+                  <Text className="text-pink-600 font-semibold text-sm">Head</Text>
+                </Col>
+                <Col xs={20} sm={16} md={20}>
+                  <Select
+                    value={state.formData.head}
+                    onChange={(value) => actions.updateField('head', value)}
+                    placeholder="Select Head..."
+                    className="w-full"
+                    size="middle"
+                    suffixIcon={<DownOutlined className="text-slate-400" />}
                   >
-                    <span className="text-slate-700">
-                      {state.formData.head || 'Select Head...'}
-                    </span>
-                    <ChevronDown className="w-4 h-4" />
-                  </button>
+                    {options.heads.map((head) => (
+                      <Option key={head} value={head}>
+                        <span className="font-medium text-slate-700">{head}</span>
+                      </Option>
+                    ))}
+                  </Select>
+                </Col>
+                <Col xs={4} sm={4} md={2} className="text-right">
+                  <span className="text-blue-500 text-xl font-bold">*</span>
+                </Col>
+              </Row>
+            </Card>
 
-                  {state.dropdowns.head && (
-                    <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-400 rounded-sm shadow-lg z-10 max-h-48 overflow-y-auto">
-                      {options.heads.map((head) => (
-                        <button
-                          key={head}
-                          type="button"
-                          onClick={() => handleSelectOption('head', head)}
-                          className="w-full px-3 py-2 text-left hover:bg-blue-100 focus:bg-blue-100 focus:outline-none border-b border-slate-200 last:border-b-0 text-slate-700"
-                        >
-                          {head}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <div className="col-span-1 text-blue-600 font-bold text-xl">*</div>
-              </div>
-            </div>
-
-            {/* Find Member Button and Table */}
-            <div className="flex items-center mb-4">
-              <button
+            {/* Find Member Button */}
+            <div className="flex items-center mb-6">
+              <Button
                 onClick={actions.findMember}
-                className="flex items-center space-x-2 px-4 py-2 bg-slate-400 border border-slate-500 rounded-sm hover:bg-slate-500 text-slate-800"
+                icon={<SearchOutlined />}
+                size="middle"
+                className="flex items-center gap-2 font-medium shadow-sm hover:shadow-md"
+                style={{
+                  borderRadius: '8px',
+                  borderColor: '#cbd5e1',
+                  color: '#475569'
+                }}
               >
-                <Search className="w-4 h-4" />
-                <span>Find Member</span>
-              </button>
+                Find Member
+              </Button>
             </div>
 
-            {/* Records Table */}
-            <div className="border-2 border-slate-500 rounded-sm overflow-hidden mb-6">
-              <table className="w-full">
-                <thead>
-                  <tr className="bg-slate-200 border-b border-slate-500">
-                    <th className="px-3 py-2 text-left border-r border-slate-500 text-slate-700 font-bold text-red-800">
-                      HEAD NAME
-                    </th>
-                    <th className="px-3 py-2 text-left border-r border-slate-500 text-slate-700 font-bold text-red-800">
-                      BALANCE
-                    </th>
-                    <th className="px-3 py-2 text-left border-r border-slate-500 text-slate-700 font-bold text-red-800">
-                      DEMAND SEND
-                    </th>
-                    <th className="px-3 py-2 text-left border-r border-slate-500 text-slate-700 font-bold text-red-800">
-                      DEMAND RECEIVED
-                    </th>
-                    <th className="px-3 py-2 text-left text-slate-700 font-bold text-red-800">
-                      SHORT RECOVERY
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {state.records.map((record, index) => (
-                    <tr 
-                      key={record.id}
-                      className={`border-b border-slate-400 hover:bg-slate-100 ${
-                        state.selectedRecords.has(record.id) ? 'bg-blue-100' : 
-                        index % 2 === 0 ? 'bg-slate-50' : 'bg-white'
-                      }`}
-                      onClick={() => actions.selectRecord(record.id)}
-                    >
-                      <td className="px-3 py-2 border-r border-slate-400 text-slate-700">
-                        {record.headName}
-                      </td>
-                      <td className="px-3 py-2 border-r border-slate-400 text-slate-700 text-right">
-                        {record.balance}
-                      </td>
-                      <td className="px-3 py-2 border-r border-slate-400 text-slate-700 text-right">
-                        {record.demandSend}
-                      </td>
-                      <td className="px-3 py-2 border-r border-slate-400 text-slate-700 text-right">
-                        {record.demandReceived}
-                      </td>
-                      <td className="px-3 py-2 text-slate-700 text-right">
-                        {record.shortRecovery}
-                      </td>
-                    </tr>
-                  ))}
-
-                  {/* Empty rows */}
-                  {Array.from({ length: Math.max(0, 5 - state.records.length) }).map((_, index) => (
-                    <tr key={`empty-${index}`} className={`border-b border-slate-400 ${
-                      index % 2 === state.records.length % 2 ? 'bg-slate-50' : 'bg-white'
-                    }`}>
-                      <td className="px-3 py-2 border-r border-slate-400">&nbsp;</td>
-                      <td className="px-3 py-2 border-r border-slate-400">&nbsp;</td>
-                      <td className="px-3 py-2 border-r border-slate-400">&nbsp;</td>
-                      <td className="px-3 py-2 border-r border-slate-400">&nbsp;</td>
-                      <td className="px-3 py-2">&nbsp;</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            {/* Records Table - Following PassTransactions design */}
+            <div className="bg-white rounded-xl border-2 border-gray-200 overflow-hidden mb-6">
+              <Table
+                columns={columns}
+                dataSource={state.records}
+                pagination={false}
+                className="ledger-table"
+                size="large"
+                scroll={{ x: 'max-content' }}
+                rowSelection={{
+                  selectedRowKeys: Array.from(state.selectedRecords),
+                  onSelect: (record) => actions.selectRecord(record.id),
+                  onSelectAll: (_, __, changeRows) => {
+                    changeRows.forEach(row => actions.selectRecord(row.id));
+                  },
+                }}
+                onRow={(record) => ({
+                  onClick: () => actions.selectRecord(record.id),
+                })}
+                locale={{
+                  emptyText: (
+                    <div className="py-32 text-center">
+                      <div className="space-y-4">
+                        <SearchOutlined className="text-4xl text-gray-300" />
+                        <p className="text-gray-500 text-lg">No ledger records available</p>
+                        <p className="text-gray-400 text-sm">Ledger posting records will appear here</p>
+                      </div>
+                    </div>
+                  ),
+                }}
+              />
             </div>
 
             {/* Action Buttons */}
-            <div className="flex justify-center space-x-4">
-              <button
-                onClick={actions.resetForm}
-                className="px-6 py-2 bg-slate-500 text-white rounded-sm hover:bg-slate-600 transition-colors"
-              >
-                Reset
-              </button>
-              <button
-                onClick={actions.processPosting}
-                className="px-6 py-2 bg-blue-600 text-white rounded-sm hover:bg-blue-700 transition-colors"
-                disabled={!state.formData.head}
-              >
-                Process Posting
-              </button>
+            <Row justify="center" className="mt-6">
+              <Col>
+                <Space size="large" wrap>
+                  <Button
+                    onClick={actions.resetForm}
+                    size="large"
+                    className="px-8 py-2 h-auto font-semibold border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-700"
+                    style={{
+                      borderRadius: '8px',
+                      minWidth: '120px'
+                    }}
+                  >
+                    Reset
+                  </Button>
+                  <Button
+                    type="primary"
+                    onClick={actions.processPosting}
+                    size="large"
+                    disabled={!state.formData.head}
+                    className="px-8 py-2 h-auto font-semibold shadow-lg hover:shadow-xl"
+                    style={{
+                      background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                      borderColor: 'transparent',
+                      borderRadius: '8px',
+                      minWidth: '160px'
+                    }}
+                  >
+                    Process Posting
+                  </Button>
+                </Space>
+              </Col>
+            </Row>
+          </div>
+
+          {/* Status Bar */}
+          <div className="bg-gradient-to-r from-gray-100 to-indigo-100 px-6 py-4 border-t border-gray-200">
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
+              <div className="flex flex-wrap items-center gap-4 text-sm">
+                <span className="text-gray-600">
+                  Records: <span className="font-semibold text-gray-800">
+                    {state.records.length}
+                  </span>
+                </span>
+              </div>
+              <div className="text-gray-500 text-sm">
+                Ledger Posting Management System
+              </div>
             </div>
           </div>
-        </div>
+        </Card>
       </div>
+
+      <style dangerouslySetInnerHTML={{
+        __html: `
+          .ledger-table .ant-table-thead > tr > th {
+            background: linear-gradient(135deg, #f3e8ff 0%, #e0e7ff 100%) !important;
+            color: #6b46c1 !important;
+            font-weight: 600 !important;
+            border-bottom: 2px solid #c4b5fd !important;
+            text-align: center !important;
+          }
+          
+          .ledger-table .ant-table-tbody > tr:hover > td {
+            background: #faf5ff !important;
+          }
+          
+          .ledger-table .ant-table-tbody > tr > td {
+            border-bottom: 1px solid #e5e7eb !important;
+            padding: 12px 16px !important;
+            text-align: center !important;
+          }
+
+          .ledger-table .ant-table-tbody > tr.ant-table-row-selected > td {
+            background: #ddd6fe !important;
+          }
+        `
+      }} />
     </div>
   );
 };
