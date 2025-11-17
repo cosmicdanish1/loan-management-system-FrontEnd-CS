@@ -107,7 +107,7 @@ class ApiService {
     // Convert tenure back to period and unit
     let period = backendData.minTenure;
     let unit: 'days' | 'months' | 'years' | '' = 'days';
-    
+
     // Try to determine the most appropriate unit
     if (backendData.minTenure >= 365 && backendData.minTenure % 365 === 0) {
       period = backendData.minTenure / 365;
@@ -158,7 +158,7 @@ class ApiService {
     options: RequestInit = {}
   ): Promise<ApiResponse<T>> {
     const url = `${this.baseURL}${endpoint}`;
-    
+
     const config: RequestInit = {
       headers: {
         'Content-Type': 'application/json',
@@ -171,7 +171,7 @@ class ApiService {
     try {
       console.log(`[API] Making request to: ${url}`);
       const response = await fetch(url, config);
-      
+
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
@@ -179,7 +179,7 @@ class ApiService {
 
       const data = await response.json();
       console.log(`[API] Response from ${endpoint}:`, data);
-      
+
       return {
         success: true,
         data,
@@ -246,6 +246,21 @@ class ApiService {
     }
 
     return response;
+  }
+
+  async changePassword(
+    username: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<ApiResponse> {
+    return this.request('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({
+        username,
+        currentPassword,
+        newPassword,
+      }),
+    });
   }
 
   // Member methods
@@ -354,23 +369,23 @@ class ApiService {
   async getDepositLoanSlabs(params?: Record<string, any>): Promise<ApiResponse<DepositLoanSlabData[]>> {
     const queryString = params ? '?' + new URLSearchParams(params).toString() : '';
     const response = await this.request<BackendDepositSlabDto[]>(`/admin/config/deposit-slabs${queryString}`);
-    
+
     if (response.success && response.data) {
       const mappedData = response.data.map(item => this.mapBackendToFrontend(item));
       return { ...response, data: mappedData };
     }
-    
+
     return { success: false, error: response.error || 'Failed to fetch deposit/loan slabs' };
   }
 
   async getDepositLoanSlab(id: number): Promise<ApiResponse<DepositLoanSlabData>> {
     const response = await this.request<BackendDepositSlabDto>(`/admin/config/deposit-slabs/${id}`);
-    
+
     if (response.success && response.data) {
       const mappedData = this.mapBackendToFrontend(response.data);
       return { ...response, data: mappedData };
     }
-    
+
     return { success: false, error: response.error || 'Failed to fetch deposit/loan slab' };
   }
 
@@ -380,12 +395,12 @@ class ApiService {
       method: 'POST',
       body: JSON.stringify(backendData),
     });
-    
+
     if (response.success && response.data) {
       const mappedData = this.mapBackendToFrontend(response.data);
       return { ...response, data: mappedData };
     }
-    
+
     return { success: false, error: response.error || 'Failed to create deposit/loan slab' };
   }
 
@@ -395,20 +410,20 @@ class ApiService {
     if (!currentResponse.success || !currentResponse.data) {
       return { success: false, error: 'Failed to get current slab data for update' };
     }
-    
+
     const updatedData = { ...currentResponse.data, ...slabData };
     const backendData = this.mapFrontendToBackend(updatedData);
-    
+
     const response = await this.request<BackendDepositSlabDto>(`/admin/config/deposit-slabs/${id}`, {
       method: 'PUT',
       body: JSON.stringify(backendData),
     });
-    
+
     if (response.success && response.data) {
       const mappedData = this.mapBackendToFrontend(response.data);
       return { ...response, data: mappedData };
     }
-    
+
     return { success: false, error: response.error || 'Failed to update deposit/loan slab' };
   }
 

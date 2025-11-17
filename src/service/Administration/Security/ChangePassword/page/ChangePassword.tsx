@@ -90,12 +90,30 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({
 
     setIsLoading(true);
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      alert('Password changed successfully!');
-      resetForm();
+      // Call API to change password
+      const response = await fetch('http://localhost:3000/api/v1/auth/change-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          username: formData.userName,
+          currentPassword: formData.currentPassword,
+          newPassword: formData.newPassword,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        alert('Password changed successfully!');
+        resetForm();
+      } else {
+        setErrors({ general: data.message || 'Failed to change password. Please check your current password.' });
+      }
     } catch (error) {
-      setErrors({ general: 'Failed to change password. Please try again.' });
+      console.error('Error changing password:', error);
+      setErrors({ general: 'Failed to connect to server. Please try again.' });
     } finally {
       setIsLoading(false);
     }
