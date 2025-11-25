@@ -11,6 +11,7 @@ const Dashboard = lazy(() => import('../pages/dashboard'));
 
 // Lazy load administration components
 const LoanApplication = lazy(() => import('../service/Administration/loan/Loan Application/page/LoanApplication'));
+const MemberLookup = lazy(() => import('../service/Administration/loan/Loan Application/components/MemberLookup'));
 const ChangeLoanSurety = lazy(() => import('../service/Administration/loan/Change Loan Surety/pages/ChangeLoanSurety'));
 const InterestCalculationPosting = lazy(() => import('../service/Administration/loan/Interest Calculation Posting/page/InterestCalculationPosting'));
 const DayEnd = lazy(() => import('../service/Administration/DayEnd/page/DayEnd'));
@@ -212,6 +213,7 @@ const App: React.FC = () => {
               
               {/* Loan Routes */}
               <Route path="/loan-application" element={<LoanApplication />} />
+              <Route path="/loan-application/member-lookup" element={<MemberLookup onSelect={() => {}} onClose={() => {}} />} />
               <Route path="/change-loan-surety" element={<ChangeLoanSurety />} />
               <Route path="/interest-calculation-posting" element={<InterestCalculationPosting />} />
               

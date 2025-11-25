@@ -187,31 +187,7 @@ ipcMain.on('app-quit-force', () => {
 });
 
 // IPC Handlers for window management
-ipcMain.handle('open-loan-app-window', () => {
-  const win = new BrowserWindow({
-    width: 800,
-    height: 600,
-    webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true,
-      preload: path.join(__dirname, 'preload.js')
-    }
-  });
-
-  if (isDev) {
-    win.loadURL('http://localhost:3000/loan-application');
-    win.webContents.openDevTools();
-  } else {
-    win.loadFile(path.join(__dirname, '../renderer/index.html'), {
-      hash: '/loan-application'
-    });
-  }
-
-  return win.id;
-});
-
-// Remove this duplicate handler as it's using the wrong port (3000)
-// The main implementation is in the ipcMain.on('open-new-window', ...) handler below
+// Removed duplicate 'open-loan-app-window' handler - now using unified window system below
 
 
 // ===== OPTIMIZED WINDOW MANAGEMENT =====
@@ -234,6 +210,7 @@ const WINDOW_CONFIGS: Record<string, {
 
   // Loan Management
   '/loan-application': { title: 'Loan Application', frameless: false, width: 1100, height: 800 },
+  '/loan-application/member-lookup': { title: 'Tabular Listing', frameless: false, width: 900, height: 600, alwaysOnTop: true },
   '/change-loan-surety': { title: 'Change Loan Surety', frameless: false, width: 900, height: 700 },
   '/interest-calculation-posting': { title: 'Interest Calculation / Posting', frameless: false, width: 1000, height: 750 },
 
@@ -599,6 +576,7 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
     maximizable: config.resizable !== false,
     modal: config.modal || false,
     alwaysOnTop: config.alwaysOnTop || false,
+    autoHideMenuBar: true, // Hide the menu bar (File, Edit, View, Window, Help)
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -613,6 +591,12 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
   }
 
   const newWindow = new BrowserWindow(windowOptions);
+
+  // Set the window title explicitly after creation
+  newWindow.setTitle(config.title);
+
+  // Remove the menu bar completely for all windows
+  newWindow.setMenuBarVisibility(false);
 
   // ADDED: Setup window state tracking
   setupWindowStateTracking(newWindow, route);
@@ -631,6 +615,17 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
   const url = constructURL(route);
   console.log(`[DEBUG] Loading URL: ${url} with saved state:`, savedState);
   newWindow.loadURL(url);
+
+  // Force set title after page loads (prevents page from overriding it)
+  newWindow.webContents.on('did-finish-load', () => {
+    newWindow.setTitle(config.title);
+  });
+
+  // Also set title when page title changes (prevents React from overriding it)
+  newWindow.webContents.on('page-title-updated', (event) => {
+    event.preventDefault();
+    newWindow.setTitle(config.title);
+  });
 
   // Open DevTools in development
   if (isDev && !config.modal) {

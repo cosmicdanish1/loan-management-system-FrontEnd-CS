@@ -35,6 +35,7 @@ export interface FormFieldProps {
   type?: 'text' | 'number' | 'date' | 'select' | 'textarea';
   value: string;
   onChange: (value: string) => void;
+  onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   required?: boolean;
   options?: { value: string; label: string }[];
   className?: string;

@@ -71,11 +71,9 @@ export const formatDate = (date: string): string => {
   ];
   
   export const getLoanTypeOptions = () => [
-    { value: 'personal', label: 'Personal Loan' },
-    { value: 'home', label: 'Home Loan' },
-    { value: 'vehicle', label: 'Vehicle Loan' },
-    { value: 'education', label: 'Education Loan' },
-    { value: 'emergency', label: 'Emergency Loan' }
+    { value: 'emergency', label: 'EMERGENCY LOAN' },
+    { value: 'against', label: 'LOAN AGAINST' },
+    { value: 'regular', label: 'REGULAR LOAN' }
   ];
   
   export const getUnitOptions = () => [

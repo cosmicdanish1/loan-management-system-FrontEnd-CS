@@ -8,6 +8,7 @@ const FormField: React.FC<FormFieldProps> = ({
   type = 'text',
   value,
   onChange,
+  onKeyDown,
   required = false,
   options = [],
   className = ''
@@ -81,6 +82,7 @@ const FormField: React.FC<FormFieldProps> = ({
             name={name}
             value={value}
             onChange={(e) => onChange(e.target.value)}
+            onKeyDown={onKeyDown}
             className={baseInputClasses}
             required={required}
           />

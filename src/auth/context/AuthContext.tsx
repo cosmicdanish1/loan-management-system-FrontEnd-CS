@@ -12,42 +12,19 @@ type AuthAction =
 // Session timeout: 6 hours in milliseconds
 const SESSION_TIMEOUT = 6 * 60 * 60 * 1000; // 6 hours
 // Activity timeout: 5 minutes of inactivity means app was likely closed
-const ACTIVITY_TIMEOUT = 5 * 60 * 1000; // 5 minutes
 
 // Check authentication state
 const getInitialState = (): AuthState => {
-  // Check last activity time to detect if app was closed
-  const lastActivity = localStorage.getItem('lastActivity');
   const currentTime = Date.now();
-  
-  if (lastActivity) {
-    const timeSinceActivity = currentTime - parseInt(lastActivity, 10);
-    
-    // If more than 5 minutes since last activity, assume app was closed
-    if (timeSinceActivity > ACTIVITY_TIMEOUT) {
-      console.log('[Auth] App was closed (inactive for', Math.floor(timeSinceActivity / 1000 / 60), 'minutes) - clearing session');
-      localStorage.removeItem('isAuthenticated');
-      localStorage.removeItem('user');
-      localStorage.removeItem('sessionStartTime');
-      localStorage.removeItem('lastActivity');
-      
-      return {
-        user: null,
-        isAuthenticated: false,
-        isLoading: false,
-        error: null,
-      };
-    }
-  }
-  
-  // Update last activity
+
+  // Update last activity immediately (this window is now active)
   localStorage.setItem('lastActivity', currentTime.toString());
-  
+
   // Check if session is valid (within 6 hours)
   const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
   const userData = localStorage.getItem('user');
   const sessionStartTime = localStorage.getItem('sessionStartTime');
-  
+
   if (isAuthenticated && userData && sessionStartTime) {
     try {
       const startTime = parseInt(sessionStartTime, 10);
@@ -58,7 +35,7 @@ const getInitialState = (): AuthState => {
         const user = JSON.parse(userData);
         console.log('[Auth] Found valid session for user:', user.username);
         console.log('[Auth] Session time remaining:', Math.floor((SESSION_TIMEOUT - elapsedTime) / 1000 / 60), 'minutes');
-        
+
         return {
           user,
           isAuthenticated: true,
@@ -81,7 +58,7 @@ const getInitialState = (): AuthState => {
       localStorage.removeItem('lastActivity');
     }
   }
-  
+
   // No valid session found
   console.log('[Auth] No valid session found');
   return {
@@ -98,11 +75,11 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 function authReducer(state: AuthState, action: AuthAction): AuthState {
   console.log('[AuthReducer] Processing action:', action.type, { payload: action.type === 'LOGIN_SUCCESS' ? { ...action.payload, password: '***' } : action });
-  
+
   switch (action.type) {
     case 'LOGIN_REQUEST':
       return { ...state, isLoading: true, error: null };
-      
+
     case 'LOGIN_SUCCESS':
       return {
         ...state,
@@ -111,7 +88,7 @@ function authReducer(state: AuthState, action: AuthAction): AuthState {
         user: action.payload,
         error: null
       };
-      
+
     case 'LOGIN_FAILURE':
       return {
         ...state,
@@ -120,16 +97,16 @@ function authReducer(state: AuthState, action: AuthAction): AuthState {
         user: null,
         error: action.payload,
       };
-      
+
     case 'LOGOUT':
       return {
         ...initialState,
         isLoading: false
       };
-      
+
     case 'CLEAR_ERROR':
       return { ...state, error: null };
-      
+
     default:
       return state;
   }
@@ -137,35 +114,33 @@ function authReducer(state: AuthState, action: AuthAction): AuthState {
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   console.log('[AuthProvider] Initializing AuthProvider');
-  
-  // Dummy user credentials for development
-  const dummyUsers = [
-    { 
-      id: 1, 
-      username: 'admin', 
-      password: 'admin123', 
-      name: 'Administrator', 
-      email: 'admin@example.com',
-      role: 'admin',
-      permissions: ['all']
-    },
-    { 
-      id: 2, 
-      username: 'user', 
-      password: 'user123', 
-      name: 'Regular User',
-      email: 'user@example.com',
-      role: 'user',
-      permissions: ['read']
-    }
-  ];
 
   // Initialize state with loading true
   const [state, dispatch] = useReducer(authReducer, {
     ...initialState,
     isLoading: true
   });
-  
+
+  // Update activity on user interaction (for all windows)
+  useEffect(() => {
+    const updateActivity = () => {
+      localStorage.setItem('lastActivity', Date.now().toString());
+    };
+
+    // Update activity on any user interaction
+    window.addEventListener('click', updateActivity);
+    window.addEventListener('keydown', updateActivity);
+    window.addEventListener('mousemove', updateActivity);
+    window.addEventListener('scroll', updateActivity);
+
+    return () => {
+      window.removeEventListener('click', updateActivity);
+      window.removeEventListener('keydown', updateActivity);
+      window.removeEventListener('mousemove', updateActivity);
+      window.removeEventListener('scroll', updateActivity);
+    };
+  }, []);
+
   // Clear any existing session
   const clearSession = () => {
     console.log('[Auth] Clearing existing session');
@@ -179,12 +154,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const initializeAuth = async () => {
       try {
         console.log('[Auth] Initializing auth state');
-        
+
         // Check if we have a valid session from getInitialState
         const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
         const userData = localStorage.getItem('user');
         const sessionStartTime = localStorage.getItem('sessionStartTime');
-        
+
         if (isAuthenticated && userData && sessionStartTime) {
           try {
             const startTime = parseInt(sessionStartTime, 10);
@@ -206,15 +181,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             clearSession();
           }
         }
-        
+
         // No valid session
         console.log('[Auth] No valid session - showing login form');
         dispatch({ type: 'LOGOUT' });
       } catch (error) {
         console.error('[Auth] Error during initialization:', error);
-        dispatch({ 
-          type: 'LOGIN_FAILURE', 
-          payload: 'Failed to initialize authentication' 
+        dispatch({
+          type: 'LOGIN_FAILURE',
+          payload: 'Failed to initialize authentication'
         });
       }
     };
@@ -227,7 +202,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!state.isAuthenticated) return;
 
     console.log('[Auth] Starting session timeout monitor (6 hours)');
-    
+
     const checkSessionTimeout = () => {
       const sessionStartTime = localStorage.getItem('sessionStartTime');
       if (!sessionStartTime) {
@@ -262,71 +237,49 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const login = async (credentials: LoginCredentials): Promise<boolean> => {
     console.log('[Auth] Login attempt with credentials:', { username: credentials.username });
     dispatch({ type: 'LOGIN_REQUEST' });
-    
+
     try {
-      // Try to login with the backend API first
+      // Login with the backend API
       console.log('[Auth] Attempting backend API login...');
       const apiResponse = await apiService.login(credentials);
-      
+
       if (apiResponse.success && apiResponse.data) {
+        // The response.data contains the auth response with user, accessToken, etc.
         const userData = apiResponse.data.user;
+
+        if (!userData) {
+          console.error('[Auth] No user data in response:', apiResponse.data);
+          throw new Error('Invalid response structure: missing user data');
+        }
+
         console.log('[Auth] Backend API login successful!', {
           username: userData.username,
           role: userData.role,
           permissions: userData.permissions
         });
-        
+
         // Store session data with start time
         localStorage.setItem('isAuthenticated', 'true');
         localStorage.setItem('user', JSON.stringify(userData));
         localStorage.setItem('sessionStartTime', Date.now().toString());
-        
+        localStorage.setItem('lastActivity', Date.now().toString());
+
         console.log('[Auth] Session started at:', new Date().toLocaleString());
         console.log('[Auth] Session will expire after 6 hours');
-        
+
         dispatch({ type: 'LOGIN_SUCCESS', payload: userData });
         return true;
       } else {
         throw new Error(apiResponse.error || 'Backend login failed');
       }
-    } catch (backendError) {
-      console.warn('[Auth] Backend API login failed, falling back to dummy users:', backendError);
-      
-      // Fallback to dummy users for development
-      try {
-        console.log('[Auth] Using dummy user authentication...');
-        const user = dummyUsers.find(
-          u => u.username === credentials.username && u.password === credentials.password
-        );
+    } catch (error) {
+      const errorMessage = error instanceof Error
+        ? error.message
+        : 'Unable to connect to server. Please ensure the backend is running.';
 
-        if (!user) {
-          console.error('[Auth] Login failed: Invalid credentials for user:', credentials.username);
-          throw new Error('Invalid username or password');
-        }
-
-        // Store user data without password
-        const { password, ...userData } = user;
-        console.log('[Auth] Storing user session in localStorage...');
-        localStorage.setItem('isAuthenticated', 'true');
-        localStorage.setItem('user', JSON.stringify(userData));
-        localStorage.setItem('sessionStartTime', Date.now().toString());
-        
-        console.log('[Auth] Dummy login successful!', {
-          username: userData.username,
-          role: userData.role,
-          permissions: userData.permissions
-        });
-        console.log('[Auth] Session started at:', new Date().toLocaleString());
-        console.log('[Auth] Session will expire after 6 hours');
-        
-        dispatch({ type: 'LOGIN_SUCCESS', payload: userData });
-        return true;
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Login failed';
-        console.error('[Auth] Login error:', errorMessage);
-        dispatch({ type: 'LOGIN_FAILURE', payload: errorMessage });
-        throw error;
-      }
+      console.error('[Auth] Login error:', errorMessage);
+      dispatch({ type: 'LOGIN_FAILURE', payload: errorMessage });
+      throw error;
     }
   };
 
@@ -335,10 +288,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     console.log('[Auth] Logging out');
     const currentUser = state.user?.username || 'unknown';
     console.log(`[Auth] Logging out user: ${currentUser}`);
-    
+
     clearSession();
     dispatch({ type: 'LOGOUT' });
-    
+
     console.log('[Auth] User session cleared');
   };
 
@@ -349,7 +302,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   console.log('[AuthProvider] Rendering with state:', state);
-  
+
   return (
     <AuthContext.Provider
       value={{

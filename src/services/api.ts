@@ -195,18 +195,34 @@ class ApiService {
 
   // Authentication methods
   async login(credentials: LoginCredentials): Promise<ApiResponse<AuthResponse>> {
-    const response = await this.request<AuthResponse>('/auth/login', {
+    const response = await this.request<any>('/auth/login', {
       method: 'POST',
       body: JSON.stringify(credentials),
     });
 
+    // Backend wraps response in { success, statusCode, message, data }
+    // The request method wraps it again, so we have response.data.data
     if (response.success && response.data) {
-      this.token = response.data.accessToken;
-      localStorage.setItem('accessToken', this.token);
-      localStorage.setItem('refreshToken', response.data.refreshToken);
+      // Check if backend wrapped the response
+      const authData = response.data.data || response.data;
+      
+      if (authData.accessToken) {
+        this.token = authData.accessToken;
+        localStorage.setItem('accessToken', this.token);
+        localStorage.setItem('refreshToken', authData.refreshToken);
+        
+        // Return in the expected format
+        return {
+          success: true,
+          data: authData
+        };
+      }
     }
 
-    return response;
+    return {
+      success: false,
+      error: response.error || 'Login failed'
+    };
   }
 
   async logout(): Promise<ApiResponse> {

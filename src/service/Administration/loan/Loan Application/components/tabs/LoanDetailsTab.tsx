@@ -18,6 +18,40 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
   onLoanDetailsChange,
   onEmployeeDetailsChange
 }) => {
+  const [lastSpaceTime, setLastSpaceTime] = React.useState<number>(0);
+
+  const handleMemberLookup = () => {
+    // Open member lookup window
+    if (window.electron) {
+      window.electron.ipcRenderer.send('open-new-window', '/loan-application/member-lookup');
+    }
+  };
+
+  const handleMemberNoClick = () => {
+    handleMemberLookup();
+  };
+
+  const handleMemberNoKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const currentTime = Date.now();
+
+    // Check for double space (two spaces within 500ms)
+    if (e.key === ' ') {
+      if (currentTime - lastSpaceTime < 500) {
+        e.preventDefault();
+        handleMemberLookup();
+        setLastSpaceTime(0); // Reset
+      } else {
+        setLastSpaceTime(currentTime);
+      }
+    }
+  };
+
+  const handleMemberNoChange = (value: string) => {
+    // Only allow numbers (no decimals, no letters)
+    const numbersOnly = value.replace(/[^0-9]/g, '');
+    onLoanDetailsChange('memberNo', numbersOnly);
+  };
+
   const employeeColumns: TableColumn<EmployeeDetail>[] = [
     { key: 'mbNo', header: 'MB No.', type: 'text', width: '120px', required: true },
     { key: 'name', header: 'Name', type: 'text', width: '200px', required: true },
@@ -28,13 +62,10 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
   ];
 
   return (
-    <div className="flex h-full gap-6">
+    <div className="flex h-full gap-3">
       {/* Left Panel - Form Fields */}
-      <div className="w-96 bg-slate-50 p-6 rounded-lg border border-slate-200">
-        <h3 className="text-lg font-semibold text-slate-800 mb-6 border-b border-slate-200 pb-2">
-          Loan Information
-        </h3>
-        <div className="space-y-4">
+      <div className="w-96 bg-slate-50 p-4 rounded border border-slate-200">
+        <div className="space-y-3">
           <FormField
             label="Appl Date"
             name="applDate"
@@ -44,14 +75,17 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
             required
           />
 
-          <FormField
-            label="Member No."
-            name="memberNo"
-            type="text"
-            value={loanDetails.memberNo}
-            onChange={(value: string) => onLoanDetailsChange('memberNo', value)}
-            required
-          />
+          <div onClick={handleMemberNoClick} className="cursor-pointer">
+            <FormField
+              label="Member No."
+              name="memberNo"
+              type="text"
+              value={loanDetails.memberNo}
+              onChange={handleMemberNoChange}
+              onKeyDown={handleMemberNoKeyDown}
+              required
+            />
+          </div>
 
           <FormField
             label="Loan Type"
@@ -102,15 +136,12 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
 
       {/* Right Panel - Data Table */}
       <div className="flex-1">
-        <div className="h-full">
-          <h3 className="text-lg font-semibold text-slate-800 mb-4">Employee Details</h3>
-          <DataTable
-            data={employeeDetails}
-            columns={employeeColumns}
-            onDataChange={onEmployeeDetailsChange}
-            showAddButton={true}
-          />
-        </div>
+        <DataTable
+          data={employeeDetails}
+          columns={employeeColumns}
+          onDataChange={onEmployeeDetailsChange}
+          showAddButton={true}
+        />
       </div>
     </div>
   );

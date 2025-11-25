@@ -106,17 +106,7 @@ function DataTable<T extends { id?: number } & Record<string, any>>({
     setEditingCell({ id: null, field: null });
   };
 
-  const handleDelete = (id: number) => {
-    deleteRow(id);
-  };
 
-  const handleAddRow = () => {
-    const newRow = columns.reduce<Record<string, any>>((acc, column) => {
-      acc[column.key as string] = column.type === 'checkbox' ? false : '';
-      return acc;
-    }, {});
-    addRow(newRow as Omit<T, 'id'>);
-  };
 
   const handleKeyDown = (e: React.KeyboardEvent, id: number, field: keyof T) => {
     if (e.key === 'Enter') {

@@ -60,6 +60,16 @@ const LoanApplication: React.FC = () => {
     });
   };
 
+  const handleSave = () => {
+    // TODO: Implement save functionality
+    console.log('Saving loan application:', state);
+    // Here you would typically:
+    // 1. Validate all required fields
+    // 2. Send data to backend API
+    // 3. Show success/error message
+    alert('Save functionality will be implemented. Data logged to console.');
+  };
+
   const renderTabContent = () => {
     switch (state.activeTab) {
       case 'loan-details':
@@ -95,26 +105,36 @@ const LoanApplication: React.FC = () => {
   };
 
   return (
-    <div className="h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-4">
-      {/* Modern container with classic structure */}
-      <div className="h-full bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
-        {/* Modern title bar */}
-        <div className="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 text-white px-6 py-4 border-b border-blue-800">
-          <h1 className="text-xl font-semibold tracking-wide">Loan Application</h1>
-        </div>
+    <div className="h-screen bg-white flex flex-col">
+      {/* Tab Navigation - directly at top, no redundant title */}
+      <div className="px-3 pt-2 pb-0 bg-slate-50 border-b border-slate-200">
+        <TabNavigation
+          activeTab={state.activeTab}
+          onTabChange={setActiveTab}
+        />
+      </div>
 
-        {/* Tab Navigation */}
-        <div className="px-6 pt-4 bg-slate-50 border-b border-slate-200">
-          <TabNavigation
-            activeTab={state.activeTab}
-            onTabChange={setActiveTab}
-          />
-        </div>
+      {/* Tab Content - full width, minimal padding */}
+      <div className="flex-1 p-3 overflow-auto bg-white">
+        {renderTabContent()}
+      </div>
 
-        {/* Tab Content */}
-        <div className="p-6 h-full overflow-auto bg-white">
-          {renderTabContent()}
-        </div>
+      {/* Action Buttons - Fixed at bottom */}
+      <div className="px-3 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-3">
+        <button
+          type="button"
+          onClick={() => window.close()}
+          className="px-6 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded hover:bg-slate-50 transition-colors"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={handleSave}
+          className="px-6 py-2 text-sm font-medium text-white bg-blue-600 rounded hover:bg-blue-700 transition-colors"
+        >
+          Save
+        </button>
       </div>
     </div>
   );
