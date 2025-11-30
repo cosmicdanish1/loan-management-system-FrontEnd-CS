@@ -304,21 +304,21 @@ const DatabaseBackup: React.FC = () => {
 
   if (!showModal) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100">
+      <div className="h-screen flex flex-col overflow-auto bg-slate-50">
         <CustomTitleBar
           title="Database Backup"
           onClose={() => window.electronAPI?.closeWindow?.()}
           onMinimize={() => window.electronAPI?.minimizeWindow?.()}
           onMaximize={() => window.electronAPI?.maximizeWindow?.()}
         />
-        <div className="p-6 flex items-center justify-center" style={{ height: 'calc(100vh - 32px)' }}>
+        <div className="p-3 flex items-center justify-center" style={{ height: 'calc(100vh - 32px)' }}>
           <div className="text-center">
             <Database className="w-16 h-16 text-blue-600 mx-auto mb-4" />
             <h2 className="text-xl font-semibold text-slate-800 mb-2">Database Backup</h2>
-            <p className="text-slate-600 mb-6">Backup utility closed</p>
+            <p className="text-slate-600 mb-3">Backup utility closed</p>
             <button
               onClick={() => setShowModal(true)}
-              className="px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium rounded-lg shadow-md transition-all duration-200"
+              className="px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow-sm transition-all duration-200"
             >
               Open Backup Utility
             </button>
@@ -329,14 +329,14 @@ const DatabaseBackup: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100">
+    <div className="h-screen flex flex-col overflow-auto bg-slate-50">
       <CustomTitleBar
         title="Database Backup"
         onClose={() => window.electronAPI?.closeWindow?.()}
         onMinimize={() => window.electronAPI?.minimizeWindow?.()}
         onMaximize={() => window.electronAPI?.maximizeWindow?.()}
       />
-      <div className="p-6">
+      <div className="p-3">
         <div className="max-w-4xl mx-auto">
           {/* Modal Backdrop */}
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40" />
@@ -346,7 +346,7 @@ const DatabaseBackup: React.FC = () => {
             <div className="bg-white rounded-lg shadow-2xl border border-slate-300 w-full max-w-3xl overflow-hidden">
 
               {/* Title Bar - Matching screenshot */}
-              <div className="bg-gradient-to-r from-blue-400 via-blue-500 to-blue-600 px-4 py-3 border-b border-blue-700 flex items-center justify-between">
+              <div className="bg-blue-600 px-4 py-3 border-b border-blue-700 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <Database className="w-5 h-5 text-white" />
                   <h1 className="text-white font-semibold text-base">
@@ -363,11 +363,11 @@ const DatabaseBackup: React.FC = () => {
               </div>
 
               {/* Main Content */}
-              <div className="p-6 bg-gradient-to-b from-slate-50 to-white">
+              <div className="p-3 bg-white">
 
                 {/* Error Display */}
                 {error && (
-                  <div className="mb-6 p-3 bg-red-50 border border-red-200 rounded-lg">
+                  <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg">
                     <div className="flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 text-red-600" />
                       <span className="text-red-800 text-sm font-medium">{error}</span>
@@ -376,14 +376,14 @@ const DatabaseBackup: React.FC = () => {
                 )}
 
                 {/* Drive Selection */}
-                <div className="mb-6">
+                <div className="mb-3">
                   <div className="flex items-center gap-3 mb-2">
                     <HardDrive className="w-4 h-4 text-slate-600" />
                     <select
                       value={selectedDrive}
                       onChange={(e) => handleDriveChange(e.target.value)}
                       disabled={isLoading || isBackingUp}
-                      className="flex-1 px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm disabled:bg-slate-100 disabled:cursor-not-allowed"
+                      className="flex-1 px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm disabled:bg-slate-100 disabled:cursor-not-allowed"
                     >
                       {drives.length === 0 ? (
                         <option value="">Loading drives...</option>
@@ -407,11 +407,11 @@ const DatabaseBackup: React.FC = () => {
                 </div>
 
                 {/* Main Layout */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
 
                   {/* Folder Tree */}
                   <div className="lg:col-span-2">
-                    <div className="border-2 border-slate-300 rounded-lg bg-white shadow-sm max-h-80 overflow-y-auto">
+                    <div className="border border-slate-200 rounded-lg bg-white shadow-sm max-h-80 overflow-y-auto">
                       <div className="p-3">
                         {renderFolderTree(folderStructure)}
                       </div>
@@ -423,7 +423,7 @@ const DatabaseBackup: React.FC = () => {
                     <button
                       onClick={handleBrowseFolder}
                       disabled={isLoading || isBackingUp}
-                      className="flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 disabled:from-gray-400 disabled:to-gray-500 text-white font-medium rounded-lg shadow-md transition-all duration-200 disabled:cursor-not-allowed text-sm"
+                      className="flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 disabled:from-gray-400 disabled:to-gray-500 text-white font-medium rounded-lg shadow-sm transition-all duration-200 disabled:cursor-not-allowed text-sm"
                     >
                       <Folder className="w-4 h-4" />
                       Browse
@@ -432,7 +432,7 @@ const DatabaseBackup: React.FC = () => {
                     <button
                       onClick={handleBackup}
                       disabled={isBackingUp || !selectedPath || isLoading}
-                      className="flex items-center justify-center gap-2 px-6 py-4 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 disabled:from-gray-400 disabled:to-gray-500 text-white font-medium rounded-lg shadow-md transition-all duration-200 disabled:cursor-not-allowed"
+                      className="flex items-center justify-center gap-2 px-4 py-4 bg-green-600 hover:bg-green-700 disabled:from-gray-400 disabled:to-gray-500 text-white font-medium rounded-lg shadow-sm transition-all duration-200 disabled:cursor-not-allowed"
                     >
                       {isBackingUp ? (
                         <>
@@ -450,7 +450,7 @@ const DatabaseBackup: React.FC = () => {
                     <button
                       onClick={handleExit}
                       disabled={isBackingUp}
-                      className="px-6 py-4 bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 disabled:from-gray-400 disabled:to-gray-500 text-white font-medium rounded-lg shadow-md transition-all duration-200 disabled:cursor-not-allowed"
+                      className="px-4 py-4 bg-gray-600 hover:bg-gray-700 disabled:from-gray-400 disabled:to-gray-500 text-white font-medium rounded-lg shadow-sm transition-all duration-200 disabled:cursor-not-allowed"
                     >
                       Exit
                     </button>
@@ -459,7 +459,7 @@ const DatabaseBackup: React.FC = () => {
 
                 {/* Progress Bar */}
                 {isBackingUp && (
-                  <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                  <div className="mt-3 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                     <div className="flex items-center gap-3 mb-2">
                       <AlertCircle className="w-4 h-4 text-blue-600" />
                       <span className="text-blue-800 font-medium text-sm">Backup in Progress...</span>
@@ -475,14 +475,14 @@ const DatabaseBackup: React.FC = () => {
                 )}
 
                 {/* Selected Path Display */}
-                <div className="mt-6 p-3 bg-orange-50 border-2 border-orange-300 rounded-lg">
+                <div className="mt-3 p-3 bg-orange-50 border-2 border-orange-300 rounded-lg">
                   <div className="text-blue-600 font-mono text-sm break-all">
                     {selectedPath}\\ndcckatol{new Date().toISOString().slice(0, 10).replace(/-/g, '-')}.bak
                   </div>
                 </div>
 
                 {/* Info Section */}
-                <div className="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                <div className="mt-3 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
                   <p className="text-yellow-800 text-sm">
                     <strong>Instructions:</strong> Select the destination folder for your database backup.
                     The backup file will be saved with today's date. Ensure you have sufficient disk space.

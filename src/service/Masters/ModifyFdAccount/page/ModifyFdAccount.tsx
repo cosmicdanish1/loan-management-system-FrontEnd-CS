@@ -109,41 +109,27 @@ const ModifyFdAccount: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4">
-      <div className="max-w-7xl mx-auto">
-        <Card
-          className="shadow-2xl border-0 rounded-2xl overflow-hidden"
-          styles={{ body: { padding: 0 } }}
-        >
-          {/* Header Section */}
-          <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 px-6 py-4">
-            <div className="flex items-center space-x-3">
-              <EditOutlined className="text-white text-2xl" />
-              <Title level={3} className="text-white mb-0 font-bold">
-                MODIFY FD ACCOUNT
-              </Title>
-            </div>
-          </div>
-
-          {/* Content Area */}
-          <div className="bg-white p-6">
+    <div className="h-screen flex flex-col overflow-auto bg-white">
+      {/* Content Area */}
+      <div className="flex-1 p-3 overflow-auto">
+        <div className="max-w-7xl mx-auto">
             {/* Search Section */}
             <Card
-              className="mb-6 border border-slate-200 shadow-sm"
+              className="mb-3 border border-slate-200 shadow-sm"
               style={{
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
+                borderRadius: '6px',
+                background: '#f8fafc'
               }}
-              styles={{ body: { padding: '20px' } }}
+              styles={{ body: { padding: '12px' } }}
             >
-              <div className="mb-4">
-                <Text className="text-pink-600 font-semibold text-lg">Select FD Account</Text>
+              <div className="mb-3">
+                <Text className="text-purple-700 font-semibold text-sm">Select FD Account</Text>
               </div>
 
-              <Row gutter={[24, 16]}>
+              <Row gutter={[16, 12]}>
                 <Col xs={24} md={12}>
                   <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
+                    <Text className="text-purple-700 font-semibold text-sm flex items-center gap-2">
                       <SearchOutlined className="text-pink-600" />
                       FD Account Number
                     </Text>
@@ -167,7 +153,7 @@ const ModifyFdAccount: React.FC = () => {
 
             {/* Member Information */}
             <Card
-              className="mb-6 border border-slate-200 shadow-sm"
+              className="mb-3 border border-slate-200 shadow-sm"
               style={{
                 borderRadius: '8px',
                 background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
@@ -240,7 +226,7 @@ const ModifyFdAccount: React.FC = () => {
 
             {/* FD Details Section */}
             <Card
-              className="mb-6 border border-slate-200 shadow-sm"
+              className="mb-3 border border-slate-200 shadow-sm"
               style={{
                 borderRadius: '8px',
                 background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
@@ -275,7 +261,6 @@ const ModifyFdAccount: React.FC = () => {
                             Deposit Date
                           </Text>
                           <DatePicker
-                            value={data.depositDate ? new Date(data.depositDate) as any : null}
                             onChange={(date) => updateDepositDate(date ? date.format('DD-MMM-YYYY') : '')}
                             placeholder="Select deposit date"
                             className="w-full"
@@ -319,7 +304,6 @@ const ModifyFdAccount: React.FC = () => {
                         <div className="space-y-2">
                           <Text className="text-pink-600 font-semibold text-sm">Maturity Date</Text>
                           <DatePicker
-                            value={data.maturityDate ? new Date(data.maturityDate) as any : null}
                             onChange={(date) => updateMaturityDate(date ? date.format('DD-MMM-YYYY') : '')}
                             placeholder="Select maturity date"
                             className="w-full"
@@ -412,7 +396,6 @@ const ModifyFdAccount: React.FC = () => {
                         <div className="space-y-2">
                           <Text className="text-pink-600 font-semibold text-sm">Last Interest Payment Date</Text>
                           <DatePicker
-                            value={data.lastIntPaymentDate ? new Date(data.lastIntPaymentDate) as any : null}
                             onChange={(date) => updateLastIntPaymentDate(date ? date.format('DD-MMM-YYYY') : '')}
                             placeholder="Select date"
                             className="w-full"
@@ -447,7 +430,7 @@ const ModifyFdAccount: React.FC = () => {
 
             {/* Nominees Section */}
             <Card
-              className="mb-8 border border-slate-200 shadow-sm"
+              className="mb-3 border border-slate-200 shadow-sm"
               style={{
                 borderRadius: '8px',
                 background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
@@ -463,7 +446,7 @@ const ModifyFdAccount: React.FC = () => {
                   onClick={addNominee}
                   icon={<PlusOutlined />}
                   size="middle"
-                  className="font-medium shadow-sm hover:shadow-md"
+                  className="font-medium shadow-sm hover:shadow-sm"
                   style={{
                     borderRadius: '6px',
                     borderColor: '#10b981',
@@ -497,14 +480,14 @@ const ModifyFdAccount: React.FC = () => {
             </Card>
 
             {/* Action Buttons */}
-            <Row justify="center" className="mt-8">
+            <Row justify="center" className="mt-3">
               <Col>
                 <Space size="large" wrap>
                   <Button
                     onClick={handleReset}
                     icon={<ClearOutlined />}
                     size="large"
-                    className="px-8 py-2 h-auto font-semibold border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-700"
+                    className="px-5 py-2 h-auto font-semibold border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-700"
                     style={{
                       borderRadius: '8px',
                       minWidth: '140px'
@@ -517,7 +500,7 @@ const ModifyFdAccount: React.FC = () => {
                     onClick={handleSave}
                     icon={<SaveOutlined />}
                     size="large"
-                    className="px-8 py-2 h-auto font-semibold shadow-lg hover:shadow-xl"
+                    className="px-5 py-2 h-auto font-semibold shadow-lg hover:shadow-lg"
                     style={{
                       background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
                       borderColor: 'transparent',
@@ -530,29 +513,28 @@ const ModifyFdAccount: React.FC = () => {
                 </Space>
               </Col>
             </Row>
-          </div>
 
-          {/* Status Bar */}
-          <div className="bg-gradient-to-r from-gray-100 to-indigo-100 px-6 py-4 border-t border-gray-200">
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
-              <div className="flex flex-wrap items-center gap-4 text-sm">
-                <span className="text-gray-600">
-                  Selected FD: <span className="font-semibold text-gray-800">
-                    {data.selectFD || 'None Selected'}
+            {/* Status Info */}
+            <div className="mt-3 p-3 bg-slate-50 border border-slate-200 rounded shadow-sm">
+              <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-2">
+                <div className="flex flex-wrap items-center gap-3 text-sm">
+                  <span className="text-slate-600">
+                    Selected FD: <span className="font-semibold text-slate-800">
+                      {data.selectFD || 'None Selected'}
+                    </span>
                   </span>
-                </span>
-                <span className="text-gray-600">
-                  Status: <span className="font-semibold text-gray-800">
-                    {data.status || 'Not Set'}
+                  <span className="text-slate-600">
+                    Status: <span className="font-semibold text-slate-800">
+                      {data.status || 'Not Set'}
+                    </span>
                   </span>
-                </span>
-              </div>
-              <div className="text-gray-500 text-sm">
-                FD Account Modification System
+                </div>
+                <div className="text-slate-500 text-xs">
+                  FD Account Modification System
+                </div>
               </div>
             </div>
-          </div>
-        </Card>
+        </div>
       </div>
     </div>
   );

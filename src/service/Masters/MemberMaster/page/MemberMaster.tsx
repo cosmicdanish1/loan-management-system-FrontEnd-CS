@@ -7,36 +7,23 @@ const MemberMaster: React.FC = () => {
   const { formData, handleInputChange } = useMemberForm();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100 p-2 sm:p-4 lg:p-6">
-      <div className="max-w-7xl mx-auto">
-        {/* Window Container - Matching screenshot layout */}
-        <div className="bg-white rounded-lg shadow-xl border border-slate-300 overflow-hidden">
-
-          {/* Title Bar - Matching screenshot */}
-          <div className="bg-gradient-to-r from-blue-400 via-blue-500 to-blue-600 px-4 py-3 border-b border-blue-700">
-            <div className="flex items-center gap-3">
-              <User className="w-5 h-5 text-white" />
-              <h1 className="text-white font-semibold text-lg tracking-wide">
-                Member Master
-              </h1>
-            </div>
-          </div>
-
-          {/* Main Content */}
-          <div className="p-6 bg-gradient-to-b from-slate-50 to-white">
-            <div className="border-2 border-slate-300 rounded-lg p-6 bg-white shadow-sm">
+    <div className="h-screen flex flex-col overflow-auto bg-white">
+      {/* Main Content */}
+      <div className="flex-1 p-3 overflow-auto">
+        <div className="max-w-7xl mx-auto">
+            <div className="border border-slate-200 rounded p-3 bg-white shadow-sm">
 
               {/* Member Number and Active Status */}
-              <div className="flex flex-col lg:flex-row lg:items-center gap-4 mb-6">
+              <div className="flex flex-col lg:flex-row lg:items-center gap-4 mb-3">
                 <div className="flex items-center gap-3">
                   <label className="text-purple-700 font-semibold text-sm min-w-[120px]">Member Number</label>
                   <input
                     type="text"
                     value={formData.memberNumber}
                     onChange={(e) => handleInputChange('memberNumber', e.target.value)}
-                    className="px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm w-32"
+                    className="px-3 py-2 border border-slate-300 rounded bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm w-32"
                   />
-                  <button className="px-3 py-2 bg-slate-200 hover:bg-slate-300 border border-slate-400 rounded-lg text-sm transition-colors duration-200">
+                  <button className="px-3 py-2 bg-slate-200 hover:bg-slate-300 border border-slate-400 rounded text-sm transition-colors shadow">
                     <Search className="w-4 h-4" />
                   </button>
                 </div>
@@ -55,13 +42,13 @@ const MemberMaster: React.FC = () => {
               </div>
 
               {/* Name Fields */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-6">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-3">
                 <div className="lg:col-span-2">
                   <label className="text-purple-700 font-semibold text-sm block mb-2">Members Name</label>
                   <select
                     value={formData.title}
                     onChange={(e) => handleInputChange('title', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   >
                     <option value="Mr">Mr</option>
                     <option value="Mrs">Mrs</option>
@@ -75,7 +62,7 @@ const MemberMaster: React.FC = () => {
                     type="text"
                     value={formData.firstName}
                     onChange={(e) => handleInputChange('firstName', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   />
                 </div>
                 <div className="lg:col-span-3">
@@ -84,7 +71,7 @@ const MemberMaster: React.FC = () => {
                     type="text"
                     value={formData.middleName}
                     onChange={(e) => handleInputChange('middleName', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   />
                 </div>
                 <div className="lg:col-span-4">
@@ -93,13 +80,13 @@ const MemberMaster: React.FC = () => {
                     type="text"
                     value={formData.lastName}
                     onChange={(e) => handleInputChange('lastName', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   />
                 </div>
               </div>
 
               {/* Gender, DOB, Age, and other fields - Row 1 */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-6">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-3">
                 <div className="lg:col-span-2">
                   <div className="flex flex-col gap-3">
                     <label className="flex items-center gap-2">
@@ -131,7 +118,7 @@ const MemberMaster: React.FC = () => {
                   <select
                     value={formData.dateOfBirth}
                     onChange={(e) => handleInputChange('dateOfBirth', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   >
                     <option value="07-Feb-2003">07-Feb-2003</option>
                   </select>
@@ -142,7 +129,7 @@ const MemberMaster: React.FC = () => {
                     type="text"
                     value={formData.monthlyContribution}
                     onChange={(e) => handleInputChange('monthlyContribution', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   />
                 </div>
                 <div className="lg:col-span-4">
@@ -151,20 +138,20 @@ const MemberMaster: React.FC = () => {
                     type="text"
                     value={formData.compulsatoryDeposit}
                     onChange={(e) => handleInputChange('compulsatoryDeposit', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   />
                 </div>
               </div>
 
               {/* Age, Sr.No, Insurance - Row 2 */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-6">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-3">
                 <div className="lg:col-span-1">
                   <label className="text-purple-700 font-semibold text-sm block mb-2">Age</label>
                   <input
                     type="number"
                     value={formData.age}
                     onChange={(e) => handleInputChange('age', parseInt(e.target.value) || 0)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   />
                 </div>
                 <div className="lg:col-span-3">
@@ -173,11 +160,11 @@ const MemberMaster: React.FC = () => {
                     type="text"
                     value={formData.srNoEpfPfNo}
                     onChange={(e) => handleInputChange('srNoEpfPfNo', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   />
                 </div>
                 <div className="lg:col-span-4">
-                  <div className="flex items-center gap-3 mt-8">
+                  <div className="flex items-center gap-3 mt-3">
                     <input
                       type="checkbox"
                       checked={formData.isInsured}
@@ -193,19 +180,19 @@ const MemberMaster: React.FC = () => {
                     type="text"
                     value={formData.amountOfInsurance}
                     onChange={(e) => handleInputChange('amountOfInsurance', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   />
                 </div>
               </div>
 
               {/* Designation, Basic Pay, ShareAmt, Retirement Date - Row 3 */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-6">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-3">
                 <div className="lg:col-span-2">
                   <label className="text-purple-700 font-semibold text-sm block mb-2">Designation</label>
                   <select
                     value={formData.designation}
                     onChange={(e) => handleInputChange('designation', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   >
                     <option value="">Select...</option>
                   </select>
@@ -216,7 +203,7 @@ const MemberMaster: React.FC = () => {
                     type="text"
                     value={formData.basicPay}
                     onChange={(e) => handleInputChange('basicPay', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   />
                 </div>
                 <div className="lg:col-span-2">
@@ -225,7 +212,7 @@ const MemberMaster: React.FC = () => {
                     type="text"
                     value={formData.shareAmt}
                     onChange={(e) => handleInputChange('shareAmt', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   />
                 </div>
                 <div className="lg:col-span-3">
@@ -233,7 +220,7 @@ const MemberMaster: React.FC = () => {
                   <select
                     value={formData.retirementDate}
                     onChange={(e) => handleInputChange('retirementDate', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   >
                     <option value="07-Feb-2003">07-Feb-2003</option>
                   </select>
@@ -241,13 +228,13 @@ const MemberMaster: React.FC = () => {
               </div>
 
               {/* MembershipDate and Department - Row 4 */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-6">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-3">
                 <div className="lg:col-span-2">
                   <label className="text-purple-700 font-semibold text-sm block mb-2">MembershipDate</label>
                   <select
                     value={formData.membershipDate}
                     onChange={(e) => handleInputChange('membershipDate', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   >
                     <option value="01-Apr-2015">01-Apr-2015</option>
                   </select>
@@ -258,19 +245,19 @@ const MemberMaster: React.FC = () => {
                     type="text"
                     value={formData.department}
                     onChange={(e) => handleInputChange('department', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   />
                 </div>
               </div>
 
               {/* Home Address and Status Section */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-3">
                 <div>
                   <label className="text-purple-700 font-semibold text-sm block mb-2">Home address</label>
                   <textarea
                     value={formData.homeAddress}
                     onChange={(e) => handleInputChange('homeAddress', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm h-24 resize-none"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm h-24 resize-none"
                   />
                 </div>
                 <div className="space-y-4">
@@ -280,7 +267,7 @@ const MemberMaster: React.FC = () => {
                       <select
                         value={formData.status}
                         onChange={(e) => handleInputChange('status', e.target.value)}
-                        className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                       >
                         <option value="Regular">Regular</option>
                         <option value="Inactive">Inactive</option>
@@ -292,7 +279,7 @@ const MemberMaster: React.FC = () => {
                       <select
                         value={formData.dateOfWithdrawRetire}
                         onChange={(e) => handleInputChange('dateOfWithdrawRetire', e.target.value)}
-                        className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                       >
                         <option value="07-Feb-2003">07-Feb-2003</option>
                       </select>
@@ -304,7 +291,7 @@ const MemberMaster: React.FC = () => {
                       <select
                         value={formData.castCategory}
                         onChange={(e) => handleInputChange('castCategory', e.target.value)}
-                        className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                       >
                         <option value="OBC">OBC</option>
                         <option value="General">General</option>
@@ -317,7 +304,7 @@ const MemberMaster: React.FC = () => {
                       <select
                         value={formData.memberType}
                         onChange={(e) => handleInputChange('memberType', e.target.value)}
-                        className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                       >
                         <option value="Regular">Regular</option>
                         <option value="Associate">Associate</option>
@@ -329,13 +316,13 @@ const MemberMaster: React.FC = () => {
               </div>
 
               {/* Division/RO and Branch */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-3">
                 <div>
                   <label className="text-purple-700 font-semibold text-sm block mb-2">Division/RO</label>
                   <select
                     value={formData.divisionRo}
                     onChange={(e) => handleInputChange('divisionRo', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   >
                     <option value="">Select...</option>
                   </select>
@@ -345,7 +332,7 @@ const MemberMaster: React.FC = () => {
                   <select
                     value={formData.branch}
                     onChange={(e) => handleInputChange('branch', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   >
                     <option value="">Select...</option>
                   </select>
@@ -353,14 +340,14 @@ const MemberMaster: React.FC = () => {
               </div>
 
               {/* Nominee Section */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-6">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-3">
                 <div className="lg:col-span-4">
                   <label className="text-purple-700 font-semibold text-sm block mb-2">Nominee's Name</label>
                   <input
                     type="text"
                     value={formData.nomineeName}
                     onChange={(e) => handleInputChange('nomineeName', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   />
                 </div>
                 <div className="lg:col-span-3">
@@ -368,7 +355,7 @@ const MemberMaster: React.FC = () => {
                   <select
                     value={formData.declarationDate}
                     onChange={(e) => handleInputChange('declarationDate', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   >
                     <option value="01-Apr-2015">01-Apr-2015</option>
                   </select>
@@ -378,19 +365,19 @@ const MemberMaster: React.FC = () => {
                   <textarea
                     value={formData.remarks}
                     onChange={(e) => handleInputChange('remarks', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm h-20 resize-none"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm h-20 resize-none"
                   />
                 </div>
               </div>
 
               {/* Nominee Address and Relation */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-6">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-3">
                 <div className="lg:col-span-4">
                   <label className="text-purple-700 font-semibold text-sm block mb-2">Nomineee Address</label>
                   <textarea
                     value={formData.nomineeAddress}
                     onChange={(e) => handleInputChange('nomineeAddress', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm h-16 resize-none"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm h-16 resize-none"
                   />
                 </div>
                 <div className="lg:col-span-3">
@@ -398,7 +385,7 @@ const MemberMaster: React.FC = () => {
                   <select
                     value={formData.relationWithNominee}
                     onChange={(e) => handleInputChange('relationWithNominee', e.target.value)}
-                    className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   >
                     <option value="">Select...</option>
                     <option value="Spouse">Spouse</option>
@@ -413,24 +400,23 @@ const MemberMaster: React.FC = () => {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row justify-center items-center gap-4 pt-6 border-t border-slate-200">
+              <div className="flex flex-col sm:flex-row justify-center items-center gap-3 pt-3 mt-3 border-t border-slate-200">
                 <button
                   type="button"
-                  className="flex items-center gap-2 w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 text-white font-medium rounded-lg shadow-md transition-all duration-200 text-sm"
+                  className="flex items-center gap-2 w-full sm:w-auto px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white font-medium rounded shadow transition-colors text-sm"
                 >
                   <RotateCcw className="w-4 h-4" />
                   Reset Form
                 </button>
                 <button
                   type="submit"
-                  className="flex items-center gap-2 w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium rounded-lg shadow-md transition-all duration-200 text-sm"
+                  className="flex items-center gap-2 w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded shadow transition-colors text-sm"
                 >
                   <Save className="w-4 h-4" />
                   Save Member
                 </button>
               </div>
             </div>
-          </div>
         </div>
       </div>
     </div>

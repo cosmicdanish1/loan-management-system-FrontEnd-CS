@@ -10,15 +10,15 @@ const RecurringDetails: React.FC = () => {
   const [totalPages, setTotalPages] = useState<string>('');
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4">
+    <div className="h-screen flex flex-col overflow-auto bg-slate-50">
       <div className="max-w-7xl mx-auto">
         {/* Main Container Card */}
         <Card
-          className="shadow-xl border-0 rounded-2xl"
+          className="shadow-lg border-0 rounded-2xl"
           styles={{ body: { padding: 0 } }}
         >
           {/* Header Section */}
-          <div className="bg-gradient-to-r from-teal-600 via-cyan-600 to-blue-600 px-6 py-4">
+          <div className="bg-gradient-to-r from-teal-600 via-cyan-600 to-blue-600 px-4 py-4">
             <div className="flex items-center space-x-3">
               <FileTextOutlined className="text-white text-2xl" />
               <Title level={3} className="text-white mb-0 font-semibold">
@@ -28,7 +28,7 @@ const RecurringDetails: React.FC = () => {
           </div>
 
           {/* Control Panel */}
-          <div className="bg-gradient-to-r from-gray-50 to-blue-50 px-6 py-6">
+          <div className="bg-gradient-to-r from-gray-50 to-blue-50 px-4 py-3">
             <div className="space-y-4">
               {/* Desktop & Tablet Layout (matches screenshot exactly) */}
               <div className="hidden md:block">
@@ -150,7 +150,7 @@ const RecurringDetails: React.FC = () => {
           </div>
 
           {/* Preview/Content Area */}
-          <div className="p-6 bg-white">
+          <div className="p-3 bg-white">
             <div className="min-h-[400px] bg-gradient-to-br from-gray-50 via-slate-50 to-gray-100 border-2 border-dashed border-gray-300 rounded-2xl flex items-center justify-center">
               <div className="text-center space-y-4">
                 <div className="w-20 h-20 bg-gradient-to-r from-teal-100 to-cyan-100 rounded-full flex items-center justify-center mx-auto">
@@ -175,7 +175,7 @@ const RecurringDetails: React.FC = () => {
           </div>
 
           {/* Status Bar */}
-          <div className="bg-gradient-to-r from-gray-100 to-blue-100 px-6 py-3 border-t border-gray-200">
+          <div className="bg-gradient-to-r from-gray-100 to-blue-100 px-4 py-3 border-t border-gray-200">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-sm">
               <div className="flex flex-wrap items-center gap-4">
                 <span className="text-gray-600">

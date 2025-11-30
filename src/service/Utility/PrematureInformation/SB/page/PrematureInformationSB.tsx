@@ -25,13 +25,13 @@ const PrematureInformationSB: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100 p-6">
+    <div className="h-screen flex flex-col overflow-auto bg-slate-50">
       <div className="max-w-4xl mx-auto">
         {/* Window Container - Modern styling */}
-        <div className="bg-white rounded-lg shadow-xl border border-slate-300 overflow-hidden">
+        <div className="bg-white rounded-lg shadow-lg border border-slate-300 overflow-hidden">
 
           {/* Title Bar - Modern design */}
-          <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-6 py-4 border-b border-blue-700">
+          <div className="bg-blue-600 px-4 py-4 border-b border-blue-700">
             <div className="flex items-center gap-3">
               <FileText className="w-5 h-5 text-white" />
               <h1 className="text-white font-semibold text-lg tracking-wide">
@@ -41,15 +41,15 @@ const PrematureInformationSB: React.FC = () => {
           </div>
 
           {/* Main Content */}
-          <div className="p-8 bg-gradient-to-b from-slate-50 to-white">
+          <div className="p-4 bg-white">
 
             {/* Account Details Section */}
-            <div className="border-2 border-slate-300 rounded-lg p-6 mb-8 bg-white shadow-sm">
-              <h2 className="text-slate-700 font-semibold text-base mb-6 border-b border-slate-200 pb-3">
+            <div className="border border-slate-200 rounded-lg p-3 mb-3 bg-white shadow-sm">
+              <h2 className="text-slate-700 font-semibold text-base mb-3 border-b border-slate-200 pb-3">
                 Account Details
               </h2>
 
-              <div className="space-y-5">
+              <div className="space-y-3">
                 <div className="flex items-center gap-4">
                   <label className="text-slate-700 font-medium text-sm min-w-[140px] text-right">
                     Member No.
@@ -58,7 +58,7 @@ const PrematureInformationSB: React.FC = () => {
                     type="text"
                     value={formData.memberNo}
                     onChange={(e) => updateField('memberNo', e.target.value)}
-                    className="flex-1 px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="flex-1 px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   />
                 </div>
 
@@ -69,7 +69,7 @@ const PrematureInformationSB: React.FC = () => {
                   <select
                     value={formData.accountNo}
                     onChange={(e) => updateField('accountNo', e.target.value)}
-                    className="flex-1 px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="flex-1 px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   >
                     <option value="">Select Account</option>
                     <option value="SB001">SB001</option>
@@ -84,7 +84,7 @@ const PrematureInformationSB: React.FC = () => {
                   <select
                     value={formData.fromDate}
                     onChange={(e) => updateField('fromDate', e.target.value)}
-                    className="flex-1 px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="flex-1 px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   >
                     <option value="19-06-2001">19-06-2001</option>
                   </select>
@@ -97,7 +97,7 @@ const PrematureInformationSB: React.FC = () => {
                   <select
                     value={formData.toDate}
                     onChange={(e) => updateField('toDate', e.target.value)}
-                    className="flex-1 px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="flex-1 px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   >
                     <option value="01-04-2015">01-04-2015</option>
                   </select>
@@ -111,7 +111,7 @@ const PrematureInformationSB: React.FC = () => {
                     type="text"
                     value={formData.interestRate}
                     onChange={(e) => updateField('interestRate', e.target.value)}
-                    className="flex-1 px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="flex-1 px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   />
                 </div>
 
@@ -123,19 +123,19 @@ const PrematureInformationSB: React.FC = () => {
                     type="text"
                     value={formData.depositAmount}
                     onChange={(e) => updateField('depositAmount', e.target.value)}
-                    className="flex-1 px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="flex-1 px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   />
                 </div>
               </div>
             </div>
 
             {/* Premature Details Section */}
-            <div className="border-2 border-slate-300 rounded-lg p-6 mb-8 bg-white shadow-sm">
-              <h2 className="text-slate-700 font-semibold text-base mb-6 border-b border-slate-200 pb-3">
+            <div className="border border-slate-200 rounded-lg p-3 mb-3 bg-white shadow-sm">
+              <h2 className="text-slate-700 font-semibold text-base mb-3 border-b border-slate-200 pb-3">
                 Premature Details
               </h2>
 
-              <div className="space-y-5">
+              <div className="space-y-3">
                 <div className="flex items-center gap-4">
                   <label className="text-slate-700 font-medium text-sm min-w-[200px] text-right">
                     Duration
@@ -144,7 +144,7 @@ const PrematureInformationSB: React.FC = () => {
                     type="text"
                     value={formData.duration}
                     onChange={(e) => updateField('duration', e.target.value)}
-                    className="flex-1 max-w-md px-3 py-2 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                    className="flex-1 max-w-md px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                   />
                 </div>
 
@@ -156,7 +156,7 @@ const PrematureInformationSB: React.FC = () => {
                     type="text"
                     value={formData.applicableInterestRate}
                     readOnly
-                    className="flex-1 max-w-md px-3 py-2 border-2 border-slate-300 rounded-lg bg-slate-50 text-red-600 font-semibold text-sm text-right"
+                    className="flex-1 max-w-md px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 text-red-600 font-semibold text-sm text-right"
                   />
                 </div>
 
@@ -168,7 +168,7 @@ const PrematureInformationSB: React.FC = () => {
                     type="text"
                     value={formData.balance}
                     readOnly
-                    className="flex-1 max-w-md px-3 py-2 border-2 border-slate-300 rounded-lg bg-slate-50 text-red-600 font-semibold text-sm text-right"
+                    className="flex-1 max-w-md px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 text-red-600 font-semibold text-sm text-right"
                   />
                 </div>
 
@@ -180,7 +180,7 @@ const PrematureInformationSB: React.FC = () => {
                     type="text"
                     value={formData.product}
                     readOnly
-                    className="flex-1 max-w-md px-3 py-2 border-2 border-slate-300 rounded-lg bg-slate-50 text-red-600 font-semibold text-sm text-right"
+                    className="flex-1 max-w-md px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 text-red-600 font-semibold text-sm text-right"
                   />
                 </div>
 
@@ -192,7 +192,7 @@ const PrematureInformationSB: React.FC = () => {
                     type="text"
                     value={formData.interest}
                     readOnly
-                    className="flex-1 max-w-md px-3 py-2 border-2 border-slate-300 rounded-lg bg-slate-50 text-red-600 font-semibold text-sm text-right"
+                    className="flex-1 max-w-md px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 text-red-600 font-semibold text-sm text-right"
                   />
                 </div>
 
@@ -204,7 +204,7 @@ const PrematureInformationSB: React.FC = () => {
                     type="text"
                     value={formData.total}
                     readOnly
-                    className="flex-1 max-w-md px-3 py-2 border-2 border-slate-400 rounded-lg bg-slate-100 text-red-600 font-bold text-sm text-right"
+                    className="flex-1 max-w-md px-3 py-2 border border-slate-200 rounded-lg bg-slate-100 text-red-600 font-bold text-sm text-right"
                   />
                 </div>
               </div>
@@ -212,13 +212,13 @@ const PrematureInformationSB: React.FC = () => {
 
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row justify-center items-center gap-4 pt-8">
-              <button className="flex items-center gap-2 w-full sm:w-auto min-w-[120px] px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium rounded-lg shadow-md transition-all duration-200 text-sm justify-center">
+              <button className="flex items-center gap-2 w-full sm:w-auto min-w-[120px] px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow-sm transition-all duration-200 text-sm justify-center">
                 Calculate
               </button>
-              <button className="flex items-center gap-2 w-full sm:w-auto min-w-[120px] px-8 py-3 bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 text-white font-medium rounded-lg shadow-md transition-all duration-200 text-sm justify-center">
+              <button className="flex items-center gap-2 w-full sm:w-auto min-w-[120px] px-5 py-3 bg-gray-600 hover:bg-gray-700 text-white font-medium rounded-lg shadow-sm transition-all duration-200 text-sm justify-center">
                 Cancel
               </button>
-              <button className="flex items-center gap-2 w-full sm:w-auto min-w-[120px] px-8 py-3 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-medium rounded-lg shadow-md transition-all duration-200 text-sm justify-center">
+              <button className="flex items-center gap-2 w-full sm:w-auto min-w-[120px] px-5 py-3 bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg shadow-sm transition-all duration-200 text-sm justify-center">
                 Exit
               </button>
             </div>

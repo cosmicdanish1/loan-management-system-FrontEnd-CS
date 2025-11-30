@@ -4,9 +4,9 @@ import RDMasterForm from '../components/RDMasterForm';
 
 const RdAccountOpening: React.FC = () => {
   const rdMasterProps = useRDMaster();
-  
+
   return (
-    <div className="min-h-screen bg-gray-100 p-4">
+    <div className="h-screen bg-white overflow-auto">
       <RDMasterForm {...rdMasterProps} />
     </div>
   );

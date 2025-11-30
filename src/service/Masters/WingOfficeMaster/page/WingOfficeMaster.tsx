@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Card, Button, Typography, Space } from 'antd';
+import { Button, Space } from 'antd';
 import { 
   BankOutlined, 
   MoreOutlined,
@@ -8,8 +8,6 @@ import {
 } from '@ant-design/icons';
 import OfficeMaster from '../components/OfficeMaster';
 import WingMaster from '../components/WingMaster';
-
-const { Title } = Typography;
 
 const WingOfficeMaster: React.FC = () => {
   const [showWingMaster, setShowWingMaster] = useState(false);
@@ -29,91 +27,80 @@ const WingOfficeMaster: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4">
-      <div className="max-w-6xl mx-auto">
-        <Card
-          className="shadow-2xl border-0 rounded-2xl overflow-hidden"
-          styles={{ body: { padding: 0 } }}
-        >
-          {/* Header Section */}
-          <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 px-6 py-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3">
-                <BankOutlined className="text-white text-2xl" />
-                <Title level={3} className="text-white mb-0 font-bold">
-                  {showWingMaster ? 'WING MASTER' : 'OFFICE MASTER'}
-                </Title>
-              </div>
-              <Button 
-                onClick={toggleView}
-                icon={<MoreOutlined />}
-                size="large"
-                className="text-white border-white hover:bg-white hover:text-blue-600"
+    <div className="h-screen flex flex-col overflow-auto bg-white">
+      {/* Content Area */}
+      <div className="flex-1 p-3 overflow-auto">
+        <div className="max-w-6xl mx-auto">
+          {/* Toggle View Section */}
+          <div className="mb-3 flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded shadow-sm">
+            <div className="flex items-center gap-2">
+              <BankOutlined className="text-blue-600" />
+              <span className="text-slate-800 font-semibold text-sm">
+                {showWingMaster ? 'Wing Master' : 'Office Master'}
+              </span>
+            </div>
+            <Button 
+              onClick={toggleView}
+              icon={<MoreOutlined />}
+              className="text-slate-600 border-slate-300 hover:bg-slate-100 hover:text-slate-800 shadow"
+              style={{ 
+                borderRadius: '6px'
+              }}
+            >
+              Switch to {showWingMaster ? 'Office' : 'Wing'}
+            </Button>
+          </div>
+          <div className="space-y-3">
+            {showWingMaster ? <WingMaster /> : <OfficeMaster />}
+          </div>
+
+          {/* Action Buttons */}
+          <div className="mt-3 flex justify-center">
+            <Space size="middle" wrap>
+              <Button
+                onClick={handleClear}
+                icon={<ClearOutlined />}
+                className="px-4 font-semibold border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-700 shadow"
                 style={{ 
-                  borderRadius: '8px',
-                  background: 'rgba(255, 255, 255, 0.1)',
-                  borderColor: 'rgba(255, 255, 255, 0.3)'
+                  borderRadius: '6px',
+                  minWidth: '140px'
                 }}
-              />
-            </div>
+              >
+                Clear Form
+              </Button>
+              <Button
+                type="primary"
+                onClick={handleSave}
+                icon={<SaveOutlined />}
+                className="px-4 font-semibold shadow"
+                style={{ 
+                  background: '#3b82f6',
+                  borderColor: 'transparent',
+                  borderRadius: '6px',
+                  minWidth: '140px'
+                }}
+              >
+                Save {showWingMaster ? 'Wing' : 'Office'}
+              </Button>
+            </Space>
           </div>
 
-          {/* Content Area */}
-          <div className="bg-white p-6">
-            <div className="space-y-6">
-              {showWingMaster ? <WingMaster /> : <OfficeMaster />}
-            </div>
-
-            {/* Action Buttons */}
-            <div className="mt-8 flex justify-center">
-              <Space size="large" wrap>
-                <Button
-                  onClick={handleClear}
-                  icon={<ClearOutlined />}
-                  size="large"
-                  className="px-8 py-2 h-auto font-semibold border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-700"
-                  style={{ 
-                    borderRadius: '8px',
-                    minWidth: '140px'
-                  }}
-                >
-                  Clear Form
-                </Button>
-                <Button
-                  type="primary"
-                  onClick={handleSave}
-                  icon={<SaveOutlined />}
-                  size="large"
-                  className="px-8 py-2 h-auto font-semibold shadow-lg hover:shadow-xl"
-                  style={{ 
-                    background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
-                    borderColor: 'transparent',
-                    borderRadius: '8px',
-                    minWidth: '140px'
-                  }}
-                >
-                  Save {showWingMaster ? 'Wing' : 'Office'}
-                </Button>
-              </Space>
-            </div>
-          </div>
-
-          {/* Status Bar */}
-          <div className="bg-gradient-to-r from-gray-100 to-indigo-100 px-6 py-4 border-t border-gray-200">
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
-              <div className="flex flex-wrap items-center gap-4 text-sm">
-                <span className="text-gray-600">
-                  Mode: <span className="font-semibold text-gray-800">
+          {/* Status Info */}
+          <div className="mt-3 p-3 bg-slate-50 border border-slate-200 rounded shadow-sm">
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-2">
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <span className="text-slate-600">
+                  Mode: <span className="font-semibold text-slate-800">
                     {showWingMaster ? 'Wing Master' : 'Office Master'}
                   </span>
                 </span>
               </div>
-              <div className="text-gray-500 text-sm">
+              <div className="text-slate-500 text-xs">
                 {showWingMaster ? 'Wing' : 'Office'} Management System
               </div>
             </div>
           </div>
-        </Card>
+        </div>
       </div>
     </div>
   );

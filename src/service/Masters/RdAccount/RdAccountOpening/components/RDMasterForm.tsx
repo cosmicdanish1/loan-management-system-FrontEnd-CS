@@ -110,35 +110,21 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4">
-      <div className="max-w-7xl mx-auto">
-        <Card
-          className="shadow-2xl border-0 rounded-2xl overflow-hidden"
-          styles={{ body: { padding: 0 } }}
-        >
-          {/* Header Section */}
-          <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 px-6 py-4">
-            <div className="flex items-center space-x-3">
-              <BankOutlined className="text-white text-2xl" />
-              <Title level={3} className="text-white mb-0 font-bold">
-                RD MASTER
-              </Title>
-            </div>
-          </div>
-
-          {/* Content Area */}
-          <div className="bg-white p-6">
+    <div className="h-screen flex flex-col overflow-auto bg-white">
+      {/* Content Area */}
+      <div className="flex-1 p-3 overflow-auto">
+        <div className="max-w-7xl mx-auto">
             {/* Member Information Section */}
             <Card 
-              className="mb-6 border border-slate-200 shadow-sm"
+              className="mb-3 border border-slate-200 shadow-sm"
               style={{ 
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
+                borderRadius: '6px',
+                background: '#f8fafc'
               }}
-              styles={{ body: { padding: '20px' } }}
+              styles={{ body: { padding: '12px' } }}
             >
               {/* Member No and Account No Row */}
-              <Row gutter={[24, 16]} className="mb-6">
+              <Row gutter={[16, 12]} className="mb-3">
                 <Col xs={24} sm={12} md={8}>
                   <div className="space-y-2">
                     <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
@@ -252,7 +238,7 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
 
             {/* RD Details Section */}
             <Card 
-              className="mb-6 border border-slate-200 shadow-sm"
+              className="mb-3 border border-slate-200 shadow-sm"
               style={{ 
                 borderRadius: '8px',
                 background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
@@ -275,7 +261,6 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
                             Deposit Date
                           </Text>
                           <DatePicker
-                            value={data.depositDate ? new Date(data.depositDate) as any : null}
                             onChange={(date) => updateDepositDate(date ? date.format('DD-MMM-YYYY') : '')}
                             placeholder="01-Apr-2015"
                             className="w-full"
@@ -367,7 +352,6 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
                         <div className="space-y-2">
                           <Text className="text-pink-600 font-semibold text-sm">Maturity Date</Text>
                           <DatePicker
-                            value={data.maturityDate ? new Date(data.maturityDate) as any : null}
                             onChange={(date) => updateMaturityDate(date ? date.format('DD-MMM-YYYY') : '')}
                             placeholder="22-Apr-2002"
                             className="w-full"
@@ -397,7 +381,7 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
 
             {/* Nominee Details Section */}
             <Card 
-              className="mb-6 border border-slate-200 shadow-sm"
+              className="mb-3 border border-slate-200 shadow-sm"
               style={{ 
                 borderRadius: '8px',
                 background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
@@ -413,7 +397,7 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
                   onClick={addNominee}
                   icon={<PlusOutlined />}
                   size="middle"
-                  className="font-medium shadow-sm hover:shadow-md"
+                  className="font-medium shadow-sm hover:shadow-sm"
                   style={{ 
                     borderRadius: '6px',
                     borderColor: '#10b981',
@@ -449,7 +433,7 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
             </Card>
 
             {/* Recovery and Special Instructions */}
-            <Row gutter={[24, 16]} className="mb-8">
+            <Row gutter={[24, 16]} className="mb-3">
               <Col xs={24} lg={12}>
                 <Card 
                   className="border border-slate-200 shadow-sm h-full"
@@ -496,16 +480,15 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
             </Row>
 
             {/* Action Buttons */}
-            <Row justify="center" className="mt-8">
+            <Row justify="center" className="mt-3">
               <Col>
-                <Space size="large" wrap>
+                <Space size="middle" wrap>
                   <Button
                     onClick={reset}
                     icon={<ClearOutlined />}
-                    size="large"
-                    className="px-8 py-2 h-auto font-semibold border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-700"
+                    className="px-4 font-semibold border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-700 shadow"
                     style={{ 
-                      borderRadius: '8px',
+                      borderRadius: '6px',
                       minWidth: '140px'
                     }}
                   >
@@ -515,12 +498,11 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
                     type="primary"
                     onClick={save}
                     icon={<SaveOutlined />}
-                    size="large"
-                    className="px-8 py-2 h-auto font-semibold shadow-lg hover:shadow-xl"
+                    className="px-4 font-semibold shadow"
                     style={{ 
-                      background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                      background: '#3b82f6',
                       borderColor: 'transparent',
-                      borderRadius: '8px',
+                      borderRadius: '6px',
                       minWidth: '140px'
                     }}
                   >
@@ -529,29 +511,28 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
                 </Space>
               </Col>
             </Row>
-          </div>
 
-          {/* Status Bar */}
-          <div className="bg-gradient-to-r from-gray-100 to-indigo-100 px-6 py-4 border-t border-gray-200">
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
-              <div className="flex flex-wrap items-center gap-4 text-sm">
-                <span className="text-gray-600">
-                  Member: <span className="font-semibold text-gray-800">
-                    {data.memberNo || 'Not Selected'}
+            {/* Status Info */}
+            <div className="mt-3 p-3 bg-slate-50 border border-slate-200 rounded shadow-sm">
+              <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-2">
+                <div className="flex flex-wrap items-center gap-3 text-sm">
+                  <span className="text-slate-600">
+                    Member: <span className="font-semibold text-slate-800">
+                      {data.memberNo || 'Not Selected'}
+                    </span>
                   </span>
-                </span>
-                <span className="text-gray-600">
-                  Account: <span className="font-semibold text-gray-800">
-                    {data.accountNo || 'Not Selected'}
+                  <span className="text-slate-600">
+                    Account: <span className="font-semibold text-slate-800">
+                      {data.accountNo || 'Not Selected'}
+                    </span>
                   </span>
-                </span>
-              </div>
-              <div className="text-gray-500 text-sm">
-                RD Account Management System
+                </div>
+                <div className="text-slate-500 text-xs">
+                  RD Account Management System
+                </div>
               </div>
             </div>
-          </div>
-        </Card>
+        </div>
       </div>
 
       <style dangerouslySetInnerHTML={{

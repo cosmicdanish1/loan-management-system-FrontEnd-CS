@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Card, Input, Select, Radio, DatePicker, Table } from 'antd';
+import { useState } from 'react';
+import { Input, Select, Radio, DatePicker, Table } from 'antd';
 import { CalendarOutlined, DollarOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 
@@ -52,249 +52,225 @@ const VoucherPayment: React.FC = () => {
   const data: PaymentEntry[] = [];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4">
-      <div className="max-w-7xl mx-auto">
-        {/* Main Container Card */}
-        <Card
-          className="shadow-2xl border-0 rounded-2xl overflow-hidden"
-          styles={{ body: { padding: 0 } }}
-        >
-          {/* Header Section */}
-          <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 px-6 py-4">
-            <div className="flex items-center space-x-3">
-              <DollarOutlined className="text-white text-2xl" />
-              <h1 className="text-white text-2xl font-bold mb-0">
-                Voucher Payment
-              </h1>
-            </div>
+    <div className="h-screen flex flex-col overflow-auto bg-white">
+      {/* Content Area */}
+      <div className="flex-1 p-3 overflow-auto">
+        {/* Top Row - Voucher No & Trans Date */}
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 mb-3 pb-3 border-b border-gray-200">
+          <div className="flex items-center gap-3">
+            <label className="text-xs font-semibold text-purple-700 min-w-fit">
+              Voucher No.
+            </label>
+            <Select
+              value={voucherNo}
+              onChange={setVoucherNo}
+              className="w-48"
+              placeholder="Select Voucher"
+              style={{ minWidth: '200px' }}
+            >
+              <Option value="V001">V001</Option>
+              <Option value="V002">V002</Option>
+              <Option value="V003">V003</Option>
+            </Select>
           </div>
+          <div className="flex items-center gap-2">
+            <CalendarOutlined className="text-purple-600 text-sm" />
+            <span className="text-xs font-semibold text-purple-700">
+              Trans Date
+            </span>
+            <span className="text-sm font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded">
+              01-Apr-2015
+            </span>
+          </div>
+        </div>
 
-          {/* Content Area */}
-          <div className="p-6 bg-white">
-            {/* Top Row - Voucher No & Trans Date */}
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6 pb-4 border-b border-gray-200">
-              <div className="flex items-center space-x-3">
-                <label className="text-sm font-semibold text-purple-700 min-w-fit">
-                  Voucher No.
-                </label>
-                <Select
-                  value={voucherNo}
-                  onChange={setVoucherNo}
-                  className="w-48"
-                  size="large"
-                  placeholder="Select Voucher"
-                  style={{ minWidth: '200px' }}
-                >
-                  <Option value="V001">V001</Option>
-                  <Option value="V002">V002</Option>
-                  <Option value="V003">V003</Option>
-                </Select>
-              </div>
-              <div className="flex items-center space-x-3">
-                <CalendarOutlined className="text-purple-600 text-lg" />
-                <span className="text-sm font-semibold text-purple-700">
-                  Trans Date
-                </span>
-                <span className="text-lg font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-lg">
-                  01-Apr-2015
-                </span>
-              </div>
-            </div>
-
-            {/* Payment Type Radio Buttons */}
-            <div className="mb-6">
-              <Radio.Group
-                value={paymentType}
-                onChange={(e) => setPaymentType(e.target.value)}
-                className="w-full"
+        {/* Payment Type Radio Buttons */}
+        <div className="mb-3 p-3 bg-slate-50 border border-slate-200 rounded shadow-sm">
+          <Radio.Group
+            value={paymentType}
+            onChange={(e) => setPaymentType(e.target.value)}
+            className="w-full"
+          >
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Radio
+                value="payment"
+                className="text-sm font-medium text-purple-700"
               >
-                <div className="flex flex-col sm:flex-row gap-6">
-                  <Radio
-                    value="payment"
-                    className="text-lg font-semibold text-purple-700"
-                  >
-                    <span className="ml-2 text-purple-700 font-semibold">Payment</span>
-                  </Radio>
-                  <Radio
-                    value="general"
-                    className="text-lg font-semibold text-purple-700"
-                  >
-                    <span className="ml-2 text-purple-700 font-semibold">General Payment</span>
-                  </Radio>
-                </div>
-              </Radio.Group>
+                <span className="ml-2 text-purple-700 font-medium">Payment</span>
+              </Radio>
+              <Radio
+                value="general"
+                className="text-sm font-medium text-purple-700"
+              >
+                <span className="ml-2 text-purple-700 font-medium">General Payment</span>
+              </Radio>
+            </div>
+          </Radio.Group>
+        </div>
+
+        {/* Member Details Section */}
+        <div className="bg-slate-50 p-3 rounded border border-slate-200 mb-3 shadow-sm">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            {/* Member No */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-purple-700 flex items-center">
+                Member No.
+                <span className="text-red-500 ml-1 text-sm">*</span>
+              </label>
+              <Input
+                value={memberNo}
+                onChange={(e) => setMemberNo(e.target.value)}
+                className="rounded"
+                placeholder="Enter member number"
+              />
             </div>
 
-            {/* Member Details Section */}
-            <div className="bg-gradient-to-r from-purple-50 to-indigo-50 p-6 rounded-xl border-2 border-purple-100 mb-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Member No */}
-                <div className="space-y-2">
-                  <label className="text-sm font-semibold text-purple-700 flex items-center">
-                    Member No.
-                    <span className="text-red-500 ml-1 text-lg">*</span>
-                  </label>
-                  <Input
-                    value={memberNo}
-                    onChange={(e) => setMemberNo(e.target.value)}
-                    className="border-2 border-purple-200 rounded-xl hover:border-purple-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all duration-300"
-                    size="large"
-                    placeholder="Enter member number"
-                  />
-                </div>
-
-                {/* Sub Division */}
-                <div className="space-y-2">
-                  <label className="text-sm font-semibold text-purple-700 flex items-center">
-                    Sub Division
-                    <span className="text-red-500 ml-1 text-lg">*</span>
-                  </label>
-                  <Input
-                    value={subDivision}
-                    onChange={(e) => setSubDivision(e.target.value)}
-                    className="border-2 border-purple-200 rounded-xl hover:border-purple-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all duration-300"
-                    size="large"
-                    placeholder="Enter sub division"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Mode of Payment Section */}
-            <div className="bg-gradient-to-r from-indigo-50 to-blue-50 p-6 rounded-xl border-2 border-indigo-100 mb-6">
-              <h3 className="text-lg font-bold text-indigo-800 mb-4 border-b border-indigo-200 pb-2">
-                Mode Of Payment
-              </h3>
-              
-              {/* Payment Mode Radio & Amount Display */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-                <div className="space-y-4">
-                  <Radio.Group
-                    value={paymentMode}
-                    onChange={(e) => setPaymentMode(e.target.value)}
-                    className="flex flex-col space-y-3"
-                  >
-                    <Radio value="cash" className="text-base font-semibold text-indigo-700">
-                      <span className="ml-2">CASH</span>
-                    </Radio>
-                    <Radio value="bank" className="text-base font-semibold text-indigo-700">
-                      <span className="ml-2">BANK</span>
-                    </Radio>
-                  </Radio.Group>
-                </div>
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="text-center p-4 bg-white rounded-xl border-2 border-blue-200">
-                    <div className="text-sm font-semibold text-blue-700 mb-1">Actual Amount</div>
-                    <div className="text-2xl font-bold text-blue-600">{actualAmount}</div>
-                  </div>
-                  <div className="text-center p-4 bg-white rounded-xl border-2 border-green-200">
-                    <div className="text-sm font-semibold text-green-700 mb-1">Bank Bal</div>
-                    <div className="text-2xl font-bold text-green-600">{bankBalance}</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Cheque Details */}
-              <div className="bg-white p-4 rounded-xl border-2 border-gray-200">
-                <h4 className="text-base font-semibold text-gray-700 mb-4 border-b border-gray-200 pb-2">
-                  Cheque Details
-                </h4>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-semibold text-gray-700">Date</label>
-                    <DatePicker
-                      value={chequeDate}
-                      onChange={(date) => setChequeDate(date)}
-                      className="w-full border-2 border-gray-200 rounded-lg hover:border-indigo-400 focus:border-indigo-500"
-                      size="large"
-                      format="DD-MMM-YYYY"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-semibold text-gray-700">Cheque No</label>
-                    <Input
-                      value={chequeNo}
-                      onChange={(e) => setChequeNo(e.target.value)}
-                      className="border-2 border-gray-200 rounded-lg hover:border-indigo-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all duration-300"
-                      size="large"
-                      placeholder="Enter cheque number"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-semibold text-gray-700">Bank</label>
-                    <Select
-                      value={bankName}
-                      onChange={setBankName}
-                      className="w-full"
-                      size="large"
-                      placeholder="Select Bank"
-                    >
-                      <Option value="sbi">State Bank of India</Option>
-                      <Option value="hdfc">HDFC Bank</Option>
-                      <Option value="icici">ICICI Bank</Option>
-                    </Select>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Payment Entries Table */}
-            <div className="bg-white rounded-xl border-2 border-gray-200 overflow-hidden">
-              <Table
-                columns={columns}
-                dataSource={data}
-                pagination={false}
-                className="voucher-payment-table"
-                size="large"
-                scroll={{ x: 'max-content' }}
-                locale={{
-                  emptyText: (
-                    <div className="py-12 text-center">
-                      <DollarOutlined className="text-4xl text-gray-300 mb-4" />
-                      <p className="text-gray-500 text-lg">No payment entries added yet</p>
-                      <p className="text-gray-400 text-sm">Add payment details to see them here</p>
-                    </div>
-                  ),
-                }}
+            {/* Sub Division */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-purple-700 flex items-center">
+                Sub Division
+                <span className="text-red-500 ml-1 text-sm">*</span>
+              </label>
+              <Input
+                value={subDivision}
+                onChange={(e) => setSubDivision(e.target.value)}
+                className="rounded"
+                placeholder="Enter sub division"
               />
             </div>
           </div>
+        </div>
 
-          {/* Status Bar */}
-          <div className="bg-gradient-to-r from-gray-100 to-indigo-100 px-6 py-4 border-t border-gray-200">
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
-              <div className="flex flex-wrap items-center gap-4 text-sm">
-                <span className="text-gray-600">
-                  Voucher: <span className="font-semibold text-gray-800">
-                    {voucherNo || 'Not Selected'}
-                  </span>
-                </span>
-                <span className="text-gray-400 hidden sm:inline">|</span>
-                <span className="text-gray-600">
-                  Member: <span className="font-semibold text-gray-800">
-                    {memberNo || 'Not Entered'}
-                  </span>
-                </span>
-                <span className="text-gray-400 hidden sm:inline">|</span>
-                <span className="text-gray-600">
-                  Mode: <span className="font-semibold text-gray-800 capitalize">
-                    {paymentMode}
-                  </span>
-                </span>
+        {/* Mode of Payment Section */}
+        <div className="bg-slate-50 p-3 rounded border border-slate-200 mb-3 shadow-sm">
+          <h3 className="text-sm font-bold text-purple-700 mb-3 border-b border-slate-200 pb-2">
+            Mode Of Payment
+          </h3>
+
+          {/* Payment Mode Radio & Amount Display */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-3">
+            <div className="space-y-3">
+              <Radio.Group
+                value={paymentMode}
+                onChange={(e) => setPaymentMode(e.target.value)}
+                className="flex flex-col gap-2"
+              >
+                <Radio value="cash" className="text-sm font-medium text-purple-700">
+                  <span className="ml-2">CASH</span>
+                </Radio>
+                <Radio value="bank" className="text-sm font-medium text-purple-700">
+                  <span className="ml-2">BANK</span>
+                </Radio>
+              </Radio.Group>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="text-center p-3 bg-white rounded border border-blue-200 shadow-sm">
+                <div className="text-xs font-semibold text-blue-700 mb-1">Actual Amount</div>
+                <div className="text-lg font-bold text-blue-600">{actualAmount}</div>
               </div>
-              <div className="text-gray-500 text-sm">
-                Voucher Payment Transaction System
+              <div className="text-center p-3 bg-white rounded border border-green-200 shadow-sm">
+                <div className="text-xs font-semibold text-green-700 mb-1">Bank Bal</div>
+                <div className="text-lg font-bold text-green-600">{bankBalance}</div>
               </div>
             </div>
           </div>
-        </Card>
+
+          {/* Cheque Details */}
+          <div className="bg-white p-3 rounded border border-gray-200 shadow-sm">
+            <h4 className="text-xs font-semibold text-gray-700 mb-3 border-b border-gray-200 pb-2">
+              Cheque Details
+            </h4>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-gray-700">Date</label>
+                <DatePicker
+                  value={chequeDate}
+                  onChange={(date) => setChequeDate(date)}
+                  className="w-full rounded"
+                  format="DD-MMM-YYYY"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-gray-700">Cheque No</label>
+                <Input
+                  value={chequeNo}
+                  onChange={(e) => setChequeNo(e.target.value)}
+                  className="rounded"
+                  placeholder="Enter cheque number"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-gray-700">Bank</label>
+                <Select
+                  value={bankName}
+                  onChange={setBankName}
+                  className="w-full"
+                  placeholder="Select Bank"
+                >
+                  <Option value="sbi">State Bank of India</Option>
+                  <Option value="hdfc">HDFC Bank</Option>
+                  <Option value="icici">ICICI Bank</Option>
+                </Select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Payment Entries Table */}
+        <div className="bg-white rounded border border-gray-200 overflow-hidden shadow-sm">
+          <Table
+            columns={columns}
+            dataSource={data}
+            pagination={false}
+            className="voucher-payment-table"
+            size="small"
+            scroll={{ x: 'max-content' }}
+            locale={{
+              emptyText: (
+                <div className="py-10 text-center">
+                  <DollarOutlined className="text-3xl text-gray-300 mb-3" />
+                  <p className="text-gray-500 text-sm">No payment entries added yet</p>
+                  <p className="text-gray-400 text-xs">Add payment details to see them here</p>
+                </div>
+              ),
+            }}
+          />
+        </div>
+
+        {/* Status Bar */}
+        <div className="mt-3 p-3 bg-slate-50 border border-slate-200 rounded shadow-sm">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-2">
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <span className="text-gray-600">
+                Voucher: <span className="font-semibold text-gray-800">
+                  {voucherNo || 'Not Selected'}
+                </span>
+              </span>
+              <span className="text-gray-400 hidden sm:inline">|</span>
+              <span className="text-gray-600">
+                Member: <span className="font-semibold text-gray-800">
+                  {memberNo || 'Not Entered'}
+                </span>
+              </span>
+              <span className="text-gray-400 hidden sm:inline">|</span>
+              <span className="text-gray-600">
+                Mode: <span className="font-semibold text-gray-800 capitalize">
+                  {paymentMode}
+                </span>
+              </span>
+            </div>
+            <div className="text-gray-500 text-xs">
+              Voucher Payment Transaction System
+            </div>
+          </div>
+        </div>
       </div>
 
       <style dangerouslySetInnerHTML={{
         __html: `
           .voucher-payment-table .ant-table-thead > tr > th {
-            background: linear-gradient(135deg, #f3e8ff 0%, #e0e7ff 100%) !important;
+            background: #f3e8ff !important;
             color: #6b46c1 !important;
             font-weight: 600 !important;
             border-bottom: 2px solid #c4b5fd !important;
@@ -306,7 +282,7 @@ const VoucherPayment: React.FC = () => {
           
           .voucher-payment-table .ant-table-tbody > tr > td {
             border-bottom: 1px solid #e5e7eb !important;
-            padding: 12px 16px !important;
+            padding: 8px 12px !important;
           }
         `
       }} />

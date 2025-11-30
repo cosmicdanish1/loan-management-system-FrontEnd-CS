@@ -31,13 +31,13 @@ export const DayendDisplayRow: React.FC<DayendDisplayProps> = ({
   };
 
   return (
-    <div className={`flex justify-between items-center py-3 px-4 ${className}`}>
+    <div className={`flex justify-between items-center py-2 px-3 ${className}`}>
       <div className="flex items-center space-x-2">
         {isDate && <Calendar className="w-4 h-4 text-gray-500" />}
         {isAmount && <DollarSign className="w-4 h-4 text-gray-500" />}
-        <span className="text-gray-700 font-medium text-lg">{label}</span>
+        <span className="text-gray-700 font-medium text-base">{label}</span>
       </div>
-      <span className={`font-mono text-lg font-semibold ${
+      <span className={`font-mono text-base font-semibold ${
         isAmount ? 'text-blue-800' : isDate ? 'text-purple-700' : 'text-gray-800'
       }`}>
         {formatValue()}
@@ -64,11 +64,11 @@ export const ActionButton: React.FC<ActionButtonProps> = ({
   children,
   className = ""
 }) => {
-  const baseClasses = "flex items-center space-x-2 px-6 py-3 rounded-lg font-semibold text-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed";
+  const baseClasses = "flex items-center space-x-2 px-4 py-2 rounded font-semibold text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed";
   
   const variantClasses = {
-    process: "bg-green-600 text-white hover:bg-green-700 focus:ring-green-500 shadow-lg hover:shadow-xl",
-    refresh: "bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500 shadow-md hover:shadow-lg"
+    process: "bg-green-600 text-white hover:bg-green-700 focus:ring-green-500 shadow",
+    refresh: "bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500 shadow"
   };
 
   const getIcon = () => {
@@ -113,13 +113,13 @@ interface ErrorDisplayProps {
 
 export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, onRetry }) => {
   return (
-    <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
+    <div className="bg-red-50 border border-red-200 rounded p-4 text-center shadow-sm">
       <div className="text-red-800 font-semibold mb-2">Error</div>
-      <div className="text-red-600 mb-4">{error}</div>
+      <div className="text-red-600 mb-3">{error}</div>
       {onRetry && (
         <button
           onClick={onRetry}
-          className="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition-colors"
+          className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 transition-colors shadow"
         >
           Retry
         </button>
@@ -176,31 +176,37 @@ const DayEnd: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
-        <DayendSkeleton />
+      <div className="h-screen bg-white flex items-center justify-center">
+        <div className="max-w-4xl w-full p-3">
+          <DayendSkeleton />
+        </div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
-        <ErrorDisplay error={error} onRetry={refreshData} />
+      <div className="h-screen bg-white flex items-center justify-center">
+        <div className="max-w-4xl w-full p-3">
+          <ErrorDisplay error={error} onRetry={refreshData} />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 bg-white rounded-2xl shadow-xl border border-gray-200">
-      <div className="flex justify-between items-start mb-6 pb-4 border-b border-gray-200">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-800">Day End Process</h1>
-          <p className="text-sm text-gray-500 mt-1">Finalize daily transactions and prepare for the next business day.</p>
-        </div>
-        <StatusIndicator isProcessing={isProcessing} isBalanced={isBalanced} />
-      </div>
+    <div className="h-screen bg-white flex flex-col overflow-auto">
+      <div className="max-w-4xl mx-auto w-full p-3">
+        <div className="bg-white rounded shadow-lg border border-gray-200 p-4">
+          <div className="flex justify-between items-start mb-3 pb-3 border-b border-gray-200">
+            <div>
+              <h1 className="text-xl font-bold text-gray-800">Day End Process</h1>
+              <p className="text-sm text-gray-500 mt-1">Finalize daily transactions and prepare for the next business day.</p>
+            </div>
+            <StatusIndicator isProcessing={isProcessing} isBalanced={isBalanced} />
+          </div>
 
-      <div className="space-y-2 mb-8 bg-gray-50 p-6 rounded-lg">
+          <div className="space-y-2 mb-4 bg-gray-50 p-4 rounded shadow-sm">
         <DayendDisplayRow label="Business Date" value={dayendData.date} isDate />
         <DayendDisplayRow label="Opening Balance" value={dayendData.openingBalance} isAmount />
         <DayendDisplayRow label="Total Credit (+)" value={dayendData.totalCredit} isAmount className="font-semibold text-green-700" />
@@ -216,31 +222,33 @@ const DayEnd: React.FC = () => {
         )}
       </div>
 
-      <div className="flex flex-col sm:flex-row justify-end items-center space-y-3 sm:space-y-0 sm:space-x-4 pt-6 border-t border-gray-200">
-        <ActionButton
-          onClick={refreshData}
-          loading={isLoading && !isProcessing}
-          disabled={isProcessing}
-          variant="refresh"
-        >
-          Refresh
-        </ActionButton>
-        <ActionButton
-          onClick={processDayend}
-          loading={isProcessing}
-          disabled={!isBalanced || isProcessing || isLoading}
-          variant="process"
-        >
-          {isProcessing ? 'Processing...' : 'Process Day End'}
-        </ActionButton>
-      </div>
-      
-      {!isBalanced && !isProcessing && (
-        <div className="mt-4 p-4 bg-yellow-50 border-l-4 border-yellow-400 text-yellow-800 rounded-r-lg">
-          <p className="font-bold">Attention:</p>
-          <p>The system is currently unbalanced. Day End process cannot be initiated. Please review transactions to resolve the discrepancy.</p>
+          <div className="flex flex-col sm:flex-row justify-end items-center space-y-2 sm:space-y-0 sm:space-x-3 pt-3 border-t border-gray-200">
+            <ActionButton
+              onClick={refreshData}
+              loading={isLoading && !isProcessing}
+              disabled={isProcessing}
+              variant="refresh"
+            >
+              Refresh
+            </ActionButton>
+            <ActionButton
+              onClick={processDayend}
+              loading={isProcessing}
+              disabled={!isBalanced || isProcessing || isLoading}
+              variant="process"
+            >
+              {isProcessing ? 'Processing...' : 'Process Day End'}
+            </ActionButton>
+          </div>
+          
+          {!isBalanced && !isProcessing && (
+            <div className="mt-3 p-3 bg-yellow-50 border-l-4 border-yellow-400 text-yellow-800 rounded-r">
+              <p className="font-bold">Attention:</p>
+              <p>The system is currently unbalanced. Day End process cannot be initiated. Please review transactions to resolve the discrepancy.</p>
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 };

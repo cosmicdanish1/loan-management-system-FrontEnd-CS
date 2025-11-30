@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Card, Input, Select, DatePicker, Button, Row, Col, Typography, Space } from 'antd';
 import { 
-  CheckCircleOutlined, 
   UserOutlined, 
   BankOutlined, 
   CalendarOutlined, 
@@ -11,7 +10,7 @@ import {
   DownOutlined
 } from '@ant-design/icons';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 const { Option } = Select;
 const { TextArea } = Input;
 
@@ -67,37 +66,23 @@ const PassRdAccount: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4">
-      <div className="max-w-6xl mx-auto">
-        <Card
-          className="shadow-2xl border-0 rounded-2xl overflow-hidden"
-          styles={{ body: { padding: 0 } }}
-        >
-          {/* Header Section */}
-          <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 px-6 py-4">
-            <div className="flex items-center space-x-3">
-              <CheckCircleOutlined className="text-white text-2xl" />
-              <Title level={3} className="text-white mb-0 font-bold">
-                PASSING OF DEPOSIT ACCOUNT
-              </Title>
-            </div>
-          </div>
-
-          {/* Content Area */}
-          <div className="bg-white p-6">
+    <div className="h-screen flex flex-col overflow-auto bg-white">
+      {/* Content Area */}
+      <div className="flex-1 p-3 overflow-auto">
+        <div className="max-w-6xl mx-auto">
             {/* Member and Account Information */}
             <Card 
-              className="mb-6 border border-slate-200 shadow-sm"
+              className="mb-3 border border-slate-200 shadow-sm"
               style={{ 
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
+                borderRadius: '6px',
+                background: '#f8fafc'
               }}
-              styles={{ body: { padding: '20px' } }}
+              styles={{ body: { padding: '12px' } }}
             >
-              <Row gutter={[24, 16]}>
+              <Row gutter={[16, 12]}>
                 <Col xs={24} sm={12} md={8}>
                   <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
+                    <Text className="text-purple-700 font-semibold text-sm flex items-center gap-2">
                       <UserOutlined className="text-pink-600" />
                       Member No.
                     </Text>
@@ -143,7 +128,7 @@ const PassRdAccount: React.FC = () => {
 
             {/* Deposit Details Section */}
             <Card 
-              className="mb-6 border border-slate-200 shadow-sm"
+              className="mb-3 border border-slate-200 shadow-sm"
               style={{ 
                 borderRadius: '8px',
                 background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
@@ -166,7 +151,6 @@ const PassRdAccount: React.FC = () => {
                             Deposit Date
                           </Text>
                           <DatePicker
-                            value={formData.depositDate ? new Date(formData.depositDate) as any : null}
                             onChange={(date) => updateField('depositDate', date ? date.format('DD-MMM-YYYY') : '')}
                             placeholder="22-Apr-2002"
                             className="w-full"
@@ -260,7 +244,7 @@ const PassRdAccount: React.FC = () => {
 
             {/* Special Instructions Section */}
             <Card 
-              className="mb-8 border border-slate-200 shadow-sm"
+              className="mb-3 border border-slate-200 shadow-sm"
               style={{ 
                 borderRadius: '8px',
                 background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
@@ -280,16 +264,15 @@ const PassRdAccount: React.FC = () => {
             </Card>
 
             {/* Action Buttons */}
-            <Row justify="center" className="mt-8">
+            <Row justify="center" className="mt-3">
               <Col>
-                <Space size="large" wrap>
+                <Space size="middle" wrap>
                   <Button
                     onClick={handleClear}
                     icon={<ClearOutlined />}
-                    size="large"
-                    className="px-8 py-2 h-auto font-semibold border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-700"
+                    className="px-4 font-semibold border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-700 shadow"
                     style={{ 
-                      borderRadius: '8px',
+                      borderRadius: '6px',
                       minWidth: '140px'
                     }}
                   >
@@ -299,12 +282,11 @@ const PassRdAccount: React.FC = () => {
                     type="primary"
                     onClick={handleSave}
                     icon={<SaveOutlined />}
-                    size="large"
-                    className="px-8 py-2 h-auto font-semibold shadow-lg hover:shadow-xl"
+                    className="px-4 font-semibold shadow"
                     style={{ 
-                      background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                      background: '#3b82f6',
                       borderColor: 'transparent',
-                      borderRadius: '8px',
+                      borderRadius: '6px',
                       minWidth: '140px'
                     }}
                   >
@@ -313,29 +295,28 @@ const PassRdAccount: React.FC = () => {
                 </Space>
               </Col>
             </Row>
-          </div>
 
-          {/* Status Bar */}
-          <div className="bg-gradient-to-r from-gray-100 to-indigo-100 px-6 py-4 border-t border-gray-200">
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
-              <div className="flex flex-wrap items-center gap-4 text-sm">
-                <span className="text-gray-600">
-                  Member: <span className="font-semibold text-gray-800">
-                    {formData.memberNo || 'Not Selected'}
+            {/* Status Info */}
+            <div className="mt-3 p-3 bg-slate-50 border border-slate-200 rounded shadow-sm">
+              <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-2">
+                <div className="flex flex-wrap items-center gap-3 text-sm">
+                  <span className="text-slate-600">
+                    Member: <span className="font-semibold text-slate-800">
+                      {formData.memberNo || 'Not Selected'}
+                    </span>
                   </span>
-                </span>
-                <span className="text-gray-600">
-                  Account: <span className="font-semibold text-gray-800">
-                    {formData.accountNo || 'Not Selected'}
+                  <span className="text-slate-600">
+                    Account: <span className="font-semibold text-slate-800">
+                      {formData.accountNo || 'Not Selected'}
+                    </span>
                   </span>
-                </span>
-              </div>
-              <div className="text-gray-500 text-sm">
-                RD Account Passing System
+                </div>
+                <div className="text-slate-500 text-xs">
+                  RD Account Passing System
+                </div>
               </div>
             </div>
-          </div>
-        </Card>
+        </div>
       </div>
     </div>
   );

@@ -2,10 +2,11 @@ import React from 'react';
 
 const Saving: React.FC = () => {
   return (
-    <div className="p-6">
-      <h2 className="text-2xl font-semibold mb-4">Saving [Receipt -- Payment]</h2>
-      <div className="bg-white p-6 rounded-lg shadow">
-        <p>Saving transaction functionality will be implemented here.</p>
+    <div className="h-screen flex flex-col overflow-auto bg-white">
+      <div className="flex-1 p-3 overflow-auto">
+        <div className="bg-slate-50 p-3 rounded border border-slate-200 shadow-sm">
+          <p className="text-sm text-gray-600">Saving transaction functionality will be implemented here.</p>
+        </div>
       </div>
     </div>
   );

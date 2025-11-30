@@ -138,10 +138,10 @@ const InterestReceivableReceivedStatement: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-4 md:p-6">
+    <div className="h-screen flex flex-col overflow-auto bg-slate-50 md:p-3">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
-        <div className="mb-6">
+        <div className="mb-3">
           <Title level={2} className="text-center text-gray-800 mb-2">
             Interest Receivable/Received Statement
           </Title>
@@ -150,10 +150,10 @@ const InterestReceivableReceivedStatement: React.FC = () => {
 
         {/* Filter Section */}
         <Card 
-          className="mb-6 shadow-lg border-0 rounded-xl"
+          className="mb-3 shadow-lg border-0 rounded-xl"
           bodyStyle={{ padding: '24px' }}
         >
-          <div className="space-y-6">
+          <div className="space-y-3">
             {/* Month Selection Row */}
             <Row gutter={[16, 16]} align="middle">
               <Col xs={24} sm={12} md={6}>
@@ -211,7 +211,7 @@ const InterestReceivableReceivedStatement: React.FC = () => {
                     onClick={handleSearch}
                     loading={loading}
                     size="large"
-                    className="bg-gradient-to-r from-blue-500 to-blue-600 border-0 rounded-lg shadow-md hover:shadow-lg"
+                    className="bg-blue-600 border-0 rounded-lg shadow-sm hover:shadow-lg"
                   >
                     Search
                   </Button>
@@ -321,7 +321,7 @@ const InterestReceivableReceivedStatement: React.FC = () => {
 
             {/* Summary Section */}
             {data.length > 0 && (
-              <div className="mt-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+              <div className="mt-3 p-4 bg-blue-600 rounded-lg border border-blue-200">
                 <Row gutter={[16, 16]} className="text-center">
                   <Col xs={12} sm={6}>
                     <div className="space-y-1">

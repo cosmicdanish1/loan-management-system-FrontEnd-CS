@@ -104,13 +104,13 @@ const Find: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100 p-6">
+    <div className="h-screen flex flex-col overflow-auto bg-slate-50">
       <div className="max-w-6xl mx-auto">
         {/* Window Container */}
-        <div className="bg-white rounded-lg shadow-xl border border-slate-300 overflow-hidden">
+        <div className="bg-white rounded-lg shadow-lg border border-slate-300 overflow-hidden">
 
           {/* Title Bar */}
-          <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-6 py-4 border-b border-blue-700">
+          <div className="bg-blue-600 px-4 py-4 border-b border-blue-700">
             <div className="flex items-center gap-3">
               <Search className="w-5 h-5 text-white" />
               <h1 className="text-white font-semibold text-lg tracking-wide">
@@ -120,15 +120,15 @@ const Find: React.FC = () => {
           </div>
 
           {/* Main Content */}
-          <div className="p-8 bg-gradient-to-b from-slate-50 to-white">
+          <div className="p-4 bg-white">
 
             {/* Search Section */}
-            <div className="border-2 border-slate-300 rounded-lg p-6 mb-8 bg-white shadow-sm">
-              <h2 className="text-slate-700 font-semibold text-base mb-6 border-b border-slate-200 pb-3">
+            <div className="border border-slate-200 rounded-lg p-3 mb-3 bg-white shadow-sm">
+              <h2 className="text-slate-700 font-semibold text-base mb-3 border-b border-slate-200 pb-3">
                 Search Criteria
               </h2>
 
-              <div className="space-y-6">
+              <div className="space-y-3">
                 {/* Search Input */}
                 <div className="flex items-center gap-4">
                   <label className="text-slate-700 font-medium text-sm min-w-[100px]">
@@ -140,7 +140,7 @@ const Find: React.FC = () => {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-                      className="w-full px-4 py-3 pl-10 border-2 border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
+                      className="w-full px-4 py-3 pl-10 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
                       placeholder="Enter member name, account number, or transaction details..."
                     />
                     <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 transform -translate-y-1/2" />
@@ -213,7 +213,7 @@ const Find: React.FC = () => {
                   <button
                     onClick={handleSearch}
                     disabled={!searchQuery.trim() || isLoading}
-                    className="flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 disabled:from-gray-400 disabled:to-gray-500 text-white font-medium rounded-lg shadow-md transition-all duration-200 disabled:cursor-not-allowed text-sm"
+                    className="flex items-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 disabled:from-gray-400 disabled:to-gray-500 text-white font-medium rounded-lg shadow-sm transition-all duration-200 disabled:cursor-not-allowed text-sm"
                   >
                     {isLoading ? (
                       <>
@@ -233,8 +233,8 @@ const Find: React.FC = () => {
 
             {/* Results Section */}
             {results.length > 0 && (
-              <div className="border-2 border-slate-300 rounded-lg p-6 bg-white shadow-sm">
-                <h2 className="text-slate-700 font-semibold text-base mb-6 border-b border-slate-200 pb-3">
+              <div className="border border-slate-200 rounded-lg p-3 bg-white shadow-sm">
+                <h2 className="text-slate-700 font-semibold text-base mb-3 border-b border-slate-200 pb-3">
                   Search Results ({results.length} found)
                 </h2>
 
@@ -270,7 +270,7 @@ const Find: React.FC = () => {
 
             {/* No Results */}
             {searchQuery && results.length === 0 && !isLoading && (
-              <div className="border-2 border-slate-300 rounded-lg p-8 bg-white shadow-sm text-center">
+              <div className="border border-slate-200 rounded-lg p-4 bg-white shadow-sm text-center">
                 <Search className="w-12 h-12 text-slate-400 mx-auto mb-4" />
                 <h3 className="text-slate-600 font-medium mb-2">No Results Found</h3>
                 <p className="text-slate-500 text-sm">
@@ -280,7 +280,7 @@ const Find: React.FC = () => {
             )}
 
             {/* Help Section */}
-            <div className="mt-8 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+            <div className="mt-3 p-4 bg-blue-50 border border-blue-200 rounded-lg">
               <p className="text-blue-800 text-sm">
                 <strong>Search Tips:</strong> Use member names, account numbers, or transaction details.
                 Select a specific type to narrow your search results.

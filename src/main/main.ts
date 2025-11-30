@@ -243,6 +243,17 @@ const WINDOW_CONFIGS: Record<string, {
   '/certificate/share-printing': { title: 'Share Certificate Printing', frameless: false, width: 1000, height: 700 },
   '/certificate/passbook-parameter': { title: 'Passbook Parameter Setting', frameless: false, width: 900, height: 650 },
 
+  // Member Statement Reports
+  '/reports/member-statement/saving-statement': { title: 'Saving Statement', frameless: false, width: 1000, height: 750 },
+  '/reports/member-statement/rd-statement': { title: 'RD Statement', frameless: false, width: 1000, height: 750 },
+  '/reports/member-statement/fd-statement': { title: 'FD Statement', frameless: false, width: 1000, height: 750 },
+  '/reports/member-statement/member-statement': { title: 'Member Statement', frameless: false, width: 1000, height: 750 },
+  '/reports/member-statement/rd-statement-new': { title: 'RD Statement New', frameless: false, width: 1000, height: 750 },
+  '/reports/member-statement/fd-statement-new': { title: 'FD Statement New', frameless: false, width: 1000, height: 750 },
+  '/reports/member-statement/new-share-certificate': { title: 'New Share Certificate', frameless: false, width: 1000, height: 750 },
+  '/reports/member-statement/interest-certificate': { title: 'Interest Certificate', frameless: false, width: 1000, height: 750 },
+  '/reports/member-statement/loan-nil-certificate': { title: 'Loan Nil Certificate', frameless: false, width: 1000, height: 750 },
+
   // ===== MASTERS SECTION =====
 
   '/masters/member': { title: 'Member Master', frameless: false, width: 1200, height: 850 },
@@ -494,7 +505,8 @@ const normalizeRoute = (route: string): string => {
 const constructURL = (route: string): string => {
   const normalizedRoute = normalizeRoute(route);
   if (isDev) {
-    return new URL(normalizedRoute, DEV_SERVER_URL).toString();
+    // Force hash routing for consistency with HashRouter in renderer
+    return `${DEV_SERVER_URL}/#${normalizedRoute}`;
   } else {
     const filePath = path.join(__dirname, '../renderer/index.html');
     return `file://${filePath}#${normalizedRoute}`;
@@ -649,6 +661,37 @@ ipcMain.on('open-new-window', (_event, route: string) => {
 
     const config = getWindowConfig(route);
 
+    // ===== SINGLE ACTIVE WINDOW LOGIC =====
+
+    // Check if this is a modal window (allowed to open on top of existing windows)
+    const isModal = config.modal === true;
+
+    // If it's NOT a modal, we must check if a child window is already open
+    if (!isModal) {
+      // Check if we already have an active child window
+      // We iterate through all windows to find one that is NOT the main window and NOT a modal
+      const windows = BrowserWindow.getAllWindows();
+      const activeChild = windows.find(w =>
+        w !== mainWindow &&
+        !w.isDestroyed() &&
+        w.isVisible() &&
+        // We assume any other non-modal window is a "Feature Window"
+        // We can't easily check 'modal' property of existing window, but we can check parent
+        !w.getParentWindow()
+      );
+
+      if (activeChild) {
+        console.log(`[DEBUG] Blocked opening ${route} because a child window is already active.`);
+        activeChild.focus();
+
+        // Optional: Flash the window to alert the user
+        activeChild.flashFrame(true);
+        return;
+      }
+    }
+
+    // ======================================
+
     // FIXED: Prevent duplicate windows for all windows (not just singletons)
     const existingWindow = windowRegistry.get(route);
     if (existingWindow && !existingWindow.isDestroyed()) {
@@ -662,6 +705,18 @@ ipcMain.on('open-new-window', (_event, route: string) => {
 
     // FIXED: Register all windows to prevent duplicates
     windowRegistry.set(route, newWindow);
+
+    // If this is a Feature Window (non-modal), we want to ensure Main Window is accessible but maybe visually indicates it's "parent"
+    // But for "Single Active Window" strictly, we just let it be.
+
+    // When a Feature Window closes, ensure Main Window gets focus
+    if (!isModal) {
+      newWindow.on('closed', () => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.focus();
+        }
+      });
+    }
 
   } catch (error) {
     console.error(`[ERROR] Failed to create window for route ${route}:`, error);

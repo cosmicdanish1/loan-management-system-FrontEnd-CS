@@ -19,27 +19,14 @@ const InterestCalculationPosting: React.FC = () => {
   } = useInterestCalculation();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-6">
-      <div className="max-w-7xl mx-auto">
-        {/* Modern Title Bar */}
-        <div className="bg-white rounded-t-xl shadow-lg border border-slate-200">
-          <div className="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 text-white px-8 py-6 rounded-t-xl">
-            <div className="flex items-center space-x-3">
-              <Calculator className="w-8 h-8" />
-              <div>
-                <h1 className="text-2xl font-semibold tracking-wide">Loan Interest Calculation</h1>
-                <p className="text-blue-100 text-sm mt-1">Calculate and post interest for loan accounts</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
+    <div className="h-screen flex flex-col overflow-auto bg-slate-50">
+      <div className="max-w-7xl mx-auto p-3">
         {/* Main Content Container */}
-        <div className="bg-white rounded-b-xl shadow-lg border-x border-b border-slate-200">
+        <div className="bg-white rounded-lg shadow-lg border border-slate-200">
           {/* Parameters Section */}
-          <div className="p-8 border-b border-slate-200">
+          <div className="p-4 border-b border-slate-200">
             {/* Top Row - Calc Interest For and Post Date */}
-            <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center justify-between mb-3">
               <SelectField
                 label="Calc Interest For"
                 name="calcInterestFor"
@@ -47,10 +34,10 @@ const InterestCalculationPosting: React.FC = () => {
                 onChange={handleInputChange}
                 options={interestCalculationOptions}
                 required
-                className="flex-1 mr-8"
+                className="flex-1 mr-6"
               />
 
-              <div className="flex items-center space-x-6">
+              <div className="flex items-center gap-4">
                 <FormField
                   label="Post Date"
                   name="postDate"
@@ -63,17 +50,17 @@ const InterestCalculationPosting: React.FC = () => {
                 <button
                   onClick={handlePost}
                   disabled={memberRecords.length === 0}
-                  className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-medium rounded-lg shadow-md hover:from-blue-700 hover:to-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex items-center px-5 py-2 bg-blue-600 text-white font-medium rounded-lg shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <Send size={18} className="mr-2" />
+                  <Send size={16} className="mr-2" />
                   Post
                 </button>
               </div>
             </div>
 
             {/* Second Row - Date Range and Print List */}
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center space-x-6">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-4">
                 <FormField
                   label="From Date"
                   name="fromDate"
@@ -95,12 +82,12 @@ const InterestCalculationPosting: React.FC = () => {
                 <button
                   onClick={handlePrintList}
                   disabled={isLoading}
-                  className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-teal-600 to-teal-700 text-white font-medium rounded-lg shadow-md hover:from-teal-700 hover:to-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex items-center px-5 py-2 bg-teal-600 text-white font-medium rounded-lg shadow-sm hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isLoading ? (
-                    <Loader2 size={18} className="mr-2 animate-spin" />
+                    <Loader2 size={16} className="mr-2 animate-spin" />
                   ) : (
-                    <FileText size={18} className="mr-2" />
+                    <FileText size={16} className="mr-2" />
                   )}
                   {isLoading ? 'Loading...' : 'Print List'}
                 </button>
@@ -122,9 +109,9 @@ const InterestCalculationPosting: React.FC = () => {
           </div>
 
           {/* Data Table Section */}
-          <div className="p-8">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-semibold text-slate-800">Member Records</h2>
+          <div className="p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-base font-semibold text-slate-800">Member Records</h2>
               {memberRecords.length > 0 && (
                 <div className="text-sm text-slate-600">
                   Total Records: <span className="font-medium">{memberRecords.length}</span>
@@ -136,30 +123,30 @@ const InterestCalculationPosting: React.FC = () => {
 
             {/* Summary Section */}
             {memberRecords.length > 0 && (
-              <div className="mt-6 bg-slate-50 rounded-lg p-6 border border-slate-200">
-                <h3 className="text-md font-semibold text-slate-800 mb-4">Calculation Summary</h3>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="mt-4 bg-slate-50 rounded-lg p-4 border border-slate-200 shadow-sm">
+                <h3 className="text-sm font-semibold text-slate-800 mb-3">Calculation Summary</h3>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   <div className="text-center">
-                    <p className="text-sm text-slate-600">Total Balance</p>
-                    <p className="text-lg font-semibold text-slate-800">
+                    <p className="text-xs text-slate-600">Total Balance</p>
+                    <p className="text-base font-semibold text-slate-800">
                       ₹{memberRecords.reduce((sum, record) => sum + record.balance, 0).toLocaleString()}
                     </p>
                   </div>
                   <div className="text-center">
-                    <p className="text-sm text-slate-600">Total Interest</p>
-                    <p className="text-lg font-semibold text-blue-600">
+                    <p className="text-xs text-slate-600">Total Interest</p>
+                    <p className="text-base font-semibold text-blue-600">
                       ₹{memberRecords.reduce((sum, record) => sum + record.interest, 0).toLocaleString()}
                     </p>
                   </div>
                   <div className="text-center">
-                    <p className="text-sm text-slate-600">Total Debit</p>
-                    <p className="text-lg font-semibold text-red-600">
+                    <p className="text-xs text-slate-600">Total Debit</p>
+                    <p className="text-base font-semibold text-red-600">
                       ₹{memberRecords.reduce((sum, record) => sum + record.debit, 0).toLocaleString()}
                     </p>
                   </div>
                   <div className="text-center">
-                    <p className="text-sm text-slate-600">Total Credit</p>
-                    <p className="text-lg font-semibold text-green-600">
+                    <p className="text-xs text-slate-600">Total Credit</p>
+                    <p className="text-base font-semibold text-green-600">
                       ₹{memberRecords.reduce((sum, record) => sum + record.credit, 0).toLocaleString()}
                     </p>
                   </div>

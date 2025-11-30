@@ -14,14 +14,10 @@ export default defineConfig({
       localsConvention: 'camelCase',
       generateScopedName: '[name]__[local]___[hash:base64:5]',
     },
-    preprocessorOptions: {
-      less: {
-        javascriptEnabled: true,
-      },
-    },
+
   },
   base: './',
-  
+
   // Configure the development server
   server: {
     port: 5177,
@@ -36,7 +32,7 @@ export default defineConfig({
       port: 5177
     }
   },
-  
+
   // Build configuration
   build: {
     outDir: 'dist/renderer',
@@ -65,12 +61,12 @@ export default defineConfig({
     // Reduce console noise
     reportCompressedSize: false
   },
-  
+
   // Environment variables
   define: {
     'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'development')
   },
-  
+
   // Optimize dependencies
   optimizeDeps: {
     include: ['react', 'react-dom', 'react-router-dom'],

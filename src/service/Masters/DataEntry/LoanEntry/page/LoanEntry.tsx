@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Card, Input, Select, DatePicker, Button, Row, Col, Typography, Space, Table } from 'antd';
 import { 
-  CreditCardOutlined, 
   UserOutlined, 
   CalendarOutlined, 
   DollarOutlined,
@@ -12,7 +11,7 @@ import {
   DownOutlined
 } from '@ant-design/icons';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 const { Option } = Select;
 const { TextArea } = Input;
 
@@ -172,334 +171,306 @@ const LoanEntry: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4">
-      <div className="max-w-7xl mx-auto">
-        <Card
-          className="shadow-2xl border-0 rounded-2xl overflow-hidden"
-          styles={{ body: { padding: 0 } }}
+    <div className="h-screen flex flex-col overflow-auto bg-white">
+      {/* Content Area */}
+      <div className="flex-1 p-3 overflow-auto">
+        {/* Member Information */}
+        <Card 
+          className="mb-3 border border-slate-200 shadow-sm"
+          style={{ 
+            borderRadius: '6px',
+            background: '#f8fafc'
+          }}
+          styles={{ body: { padding: '12px' } }}
         >
-          {/* Header Section */}
-          <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 px-6 py-4">
-            <div className="flex items-center space-x-3">
-              <CreditCardOutlined className="text-white text-2xl" />
-              <Title level={3} className="text-white mb-0 font-bold">
-                LOAN ENTRY
-              </Title>
-            </div>
+          <div className="mb-3">
+            <Text className="text-purple-700 font-semibold text-sm">Member Information</Text>
           </div>
-
-          {/* Content Area */}
-          <div className="bg-white p-6">
-            {/* Member Information */}
-            <Card 
-              className="mb-6 border border-slate-200 shadow-sm"
-              style={{ 
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
-              }}
-              styles={{ body: { padding: '20px' } }}
-            >
-              <div className="mb-4">
-                <Text className="text-pink-600 font-semibold text-lg">Member Information</Text>
-              </div>
-              
-              <Row gutter={[24, 16]}>
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
-                      <UserOutlined className="text-pink-600" />
-                      Member No.
-                    </Text>
-                    <Input
-                      value={formData.memberNo}
-                      onChange={(e) => updateField('memberNo', e.target.value)}
-                      placeholder="Enter member number"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
-                    />
-                  </div>
-                </Col>
-
-                <Col xs={24} sm={12} md={16}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm">
-                      Member Name
-                    </Text>
-                    <Input
-                      value={formData.memberName}
-                      onChange={(e) => updateField('memberName', e.target.value)}
-                      placeholder="Enter member name"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
-                    />
-                  </div>
-                </Col>
-              </Row>
-            </Card>
-
-            {/* Loan Details */}
-            <Card 
-              className="mb-6 border border-slate-200 shadow-sm"
-              style={{ 
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
-              }}
-              styles={{ body: { padding: '20px' } }}
-            >
-              <div className="mb-4">
-                <Text className="text-pink-600 font-semibold text-lg">Loan Details</Text>
-              </div>
-              
-              <Row gutter={[24, 16]}>
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm">
-                      Loan Type
-                    </Text>
-                    <Select
-                      value={formData.loanType}
-                      onChange={(value) => updateField('loanType', value)}
-                      placeholder="Select loan type"
-                      className="w-full"
-                      size="large"
-                      suffixIcon={<DownOutlined className="text-slate-400" />}
-                    >
-                      <Option value="Personal Loan">Personal Loan</Option>
-                      <Option value="Home Loan">Home Loan</Option>
-                      <Option value="Vehicle Loan">Vehicle Loan</Option>
-                      <Option value="Education Loan">Education Loan</Option>
-                      <Option value="Business Loan">Business Loan</Option>
-                      <Option value="Emergency Loan">Emergency Loan</Option>
-                    </Select>
-                  </div>
-                </Col>
-
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
-                      <DollarOutlined className="text-pink-600" />
-                      Loan Amount
-                    </Text>
-                    <Input
-                      value={formData.loanAmount}
-                      onChange={(e) => updateField('loanAmount', e.target.value)}
-                      placeholder="Enter loan amount"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
-                    />
-                  </div>
-                </Col>
-
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm">
-                      Interest Rate (%)
-                    </Text>
-                    <Input
-                      value={formData.interestRate}
-                      onChange={(e) => updateField('interestRate', e.target.value)}
-                      placeholder="Enter interest rate"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
-                    />
-                  </div>
-                </Col>
-
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm">
-                      Loan Period (Months)
-                    </Text>
-                    <Input
-                      value={formData.loanPeriod}
-                      onChange={(e) => updateField('loanPeriod', e.target.value)}
-                      placeholder="Enter loan period"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
-                    />
-                  </div>
-                </Col>
-
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
-                      <CalendarOutlined className="text-pink-600" />
-                      Disbursement Date
-                    </Text>
-                    <DatePicker
-                      value={formData.disbursementDate ? new Date(formData.disbursementDate) as any : null}
-                      onChange={(date) => updateField('disbursementDate', date ? date.format('DD-MMM-YYYY') : '')}
-                      placeholder="Select disbursement date"
-                      className="w-full"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
-                    />
-                  </div>
-                </Col>
-
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm">
-                      Installment Amount
-                    </Text>
-                    <Input
-                      value={formData.installmentAmount}
-                      onChange={(e) => updateField('installmentAmount', e.target.value)}
-                      placeholder="Enter installment amount"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
-                    />
-                  </div>
-                </Col>
-
-                <Col xs={24}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm">
-                      Purpose of Loan
-                    </Text>
-                    <TextArea
-                      value={formData.purpose}
-                      onChange={(e) => updateField('purpose', e.target.value)}
-                      placeholder="Enter purpose of loan..."
-                      rows={3}
-                      style={{ borderRadius: '6px' }}
-                    />
-                  </div>
-                </Col>
-              </Row>
-            </Card>
-
-            {/* Guarantors Section */}
-            <Card 
-              className="mb-6 border border-slate-200 shadow-sm"
-              style={{ 
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
-              }}
-              styles={{ body: { padding: '20px' } }}
-            >
-              <div className="mb-4 flex items-center justify-between">
-                <Text className="text-pink-600 font-semibold text-lg flex items-center gap-2">
-                  <TeamOutlined className="text-pink-600" />
-                  Guarantors
+          
+          <Row gutter={[16, 12]}>
+            <Col xs={24} sm={12} md={8}>
+              <div className="space-y-2">
+                <Text className="text-purple-700 font-semibold text-xs flex items-center gap-2">
+                  <UserOutlined className="text-purple-700" />
+                  Member No.
                 </Text>
-                <Button
-                  onClick={addGuarantor}
-                  icon={<PlusOutlined />}
-                  size="middle"
-                  className="font-medium shadow-sm hover:shadow-md"
-                  style={{ 
-                    borderRadius: '6px',
-                    borderColor: '#10b981',
-                    color: '#059669'
-                  }}
+                <Input
+                  value={formData.memberNo}
+                  onChange={(e) => updateField('memberNo', e.target.value)}
+                  placeholder="Enter member number"
+                  style={{ borderRadius: '6px' }}
+                />
+              </div>
+            </Col>
+
+            <Col xs={24} sm={12} md={16}>
+              <div className="space-y-2">
+                <Text className="text-purple-700 font-semibold text-xs">
+                  Member Name
+                </Text>
+                <Input
+                  value={formData.memberName}
+                  onChange={(e) => updateField('memberName', e.target.value)}
+                  placeholder="Enter member name"
+                  style={{ borderRadius: '6px' }}
+                />
+              </div>
+            </Col>
+          </Row>
+        </Card>
+
+        {/* Loan Details */}
+        <Card 
+          className="mb-3 border border-slate-200 shadow-sm"
+          style={{ 
+            borderRadius: '6px',
+            background: '#f8fafc'
+          }}
+          styles={{ body: { padding: '12px' } }}
+        >
+          <div className="mb-3">
+            <Text className="text-purple-700 font-semibold text-sm">Loan Details</Text>
+          </div>
+          
+          <Row gutter={[16, 12]}>
+            <Col xs={24} sm={12} md={8}>
+              <div className="space-y-2">
+                <Text className="text-purple-700 font-semibold text-xs">
+                  Loan Type
+                </Text>
+                <Select
+                  value={formData.loanType}
+                  onChange={(value) => updateField('loanType', value)}
+                  placeholder="Select loan type"
+                  className="w-full"
+                  suffixIcon={<DownOutlined className="text-slate-400" />}
                 >
-                  Add Guarantor
-                </Button>
+                  <Option value="Personal Loan">Personal Loan</Option>
+                  <Option value="Home Loan">Home Loan</Option>
+                  <Option value="Vehicle Loan">Vehicle Loan</Option>
+                  <Option value="Education Loan">Education Loan</Option>
+                  <Option value="Business Loan">Business Loan</Option>
+                  <Option value="Emergency Loan">Emergency Loan</Option>
+                </Select>
               </div>
+            </Col>
 
-              {/* Guarantor Table */}
-              <div className="bg-white rounded-xl border-2 border-gray-200 overflow-hidden">
-                <Table
-                  columns={guarantorColumns}
-                  dataSource={formData.guarantors}
-                  pagination={false}
-                  className="guarantor-table"
-                  size="middle"
-                  scroll={{ x: 'max-content' }}
-                  locale={{
-                    emptyText: (
-                      <div className="py-16 text-center">
-                        <div className="space-y-4">
-                          <TeamOutlined className="text-4xl text-gray-300" />
-                          <p className="text-gray-500 text-lg">No guarantors added</p>
-                          <p className="text-gray-400 text-sm">Add guarantor information using the button above</p>
-                        </div>
-                      </div>
-                    ),
-                  }}
+            <Col xs={24} sm={12} md={8}>
+              <div className="space-y-2">
+                <Text className="text-purple-700 font-semibold text-xs flex items-center gap-2">
+                  <DollarOutlined className="text-purple-700" />
+                  Loan Amount
+                </Text>
+                <Input
+                  value={formData.loanAmount}
+                  onChange={(e) => updateField('loanAmount', e.target.value)}
+                  placeholder="Enter loan amount"
+                  style={{ borderRadius: '6px' }}
                 />
               </div>
-            </Card>
+            </Col>
 
-            {/* Remarks */}
-            <Card 
-              className="mb-8 border border-slate-200 shadow-sm"
-              style={{ 
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
-              }}
-              styles={{ body: { padding: '20px' } }}
-            >
-              <div className="space-y-4">
-                <Text className="text-pink-600 font-semibold text-lg">Remarks</Text>
+            <Col xs={24} sm={12} md={8}>
+              <div className="space-y-2">
+                <Text className="text-purple-700 font-semibold text-xs">
+                  Interest Rate (%)
+                </Text>
+                <Input
+                  value={formData.interestRate}
+                  onChange={(e) => updateField('interestRate', e.target.value)}
+                  placeholder="Enter interest rate"
+                  style={{ borderRadius: '6px' }}
+                />
+              </div>
+            </Col>
+
+            <Col xs={24} sm={12} md={8}>
+              <div className="space-y-2">
+                <Text className="text-purple-700 font-semibold text-xs">
+                  Loan Period (Months)
+                </Text>
+                <Input
+                  value={formData.loanPeriod}
+                  onChange={(e) => updateField('loanPeriod', e.target.value)}
+                  placeholder="Enter loan period"
+                  style={{ borderRadius: '6px' }}
+                />
+              </div>
+            </Col>
+
+            <Col xs={24} sm={12} md={8}>
+              <div className="space-y-2">
+                <Text className="text-purple-700 font-semibold text-xs flex items-center gap-2">
+                  <CalendarOutlined className="text-purple-700" />
+                  Disbursement Date
+                </Text>
+                <DatePicker
+                  value={formData.disbursementDate ? new Date(formData.disbursementDate) as any : null}
+                  onChange={(date) => updateField('disbursementDate', date ? date.format('DD-MMM-YYYY') : '')}
+                  placeholder="Select disbursement date"
+                  className="w-full"
+                  style={{ borderRadius: '6px' }}
+                />
+              </div>
+            </Col>
+
+            <Col xs={24} sm={12} md={8}>
+              <div className="space-y-2">
+                <Text className="text-purple-700 font-semibold text-xs">
+                  Installment Amount
+                </Text>
+                <Input
+                  value={formData.installmentAmount}
+                  onChange={(e) => updateField('installmentAmount', e.target.value)}
+                  placeholder="Enter installment amount"
+                  style={{ borderRadius: '6px' }}
+                />
+              </div>
+            </Col>
+
+            <Col xs={24}>
+              <div className="space-y-2">
+                <Text className="text-purple-700 font-semibold text-xs">
+                  Purpose of Loan
+                </Text>
                 <TextArea
-                  value={formData.remarks}
-                  onChange={(e) => updateField('remarks', e.target.value)}
-                  placeholder="Enter any remarks or special instructions..."
-                  rows={4}
-                  style={{ borderRadius: '8px' }}
+                  value={formData.purpose}
+                  onChange={(e) => updateField('purpose', e.target.value)}
+                  placeholder="Enter purpose of loan..."
+                  rows={3}
+                  style={{ borderRadius: '6px' }}
                 />
               </div>
+            </Col>
+              </Row>
             </Card>
 
-            {/* Action Buttons */}
-            <Row justify="center" className="mt-8">
-              <Col>
-                <Space size="large" wrap>
-                  <Button
-                    onClick={handleClear}
-                    icon={<ClearOutlined />}
-                    size="large"
-                    className="px-8 py-2 h-auto font-semibold border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-700"
-                    style={{ 
-                      borderRadius: '8px',
-                      minWidth: '140px'
-                    }}
-                  >
-                    Clear Form
-                  </Button>
-                  <Button
-                    type="primary"
-                    onClick={handleSave}
-                    icon={<SaveOutlined />}
-                    size="large"
-                    className="px-8 py-2 h-auto font-semibold shadow-lg hover:shadow-xl"
-                    style={{ 
-                      background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
-                      borderColor: 'transparent',
-                      borderRadius: '8px',
-                      minWidth: '140px'
-                    }}
-                  >
-                    Save Loan Entry
-                  </Button>
-                </Space>
-              </Col>
-            </Row>
+        {/* Guarantors Section */}
+        <Card 
+          className="mb-3 border border-slate-200 shadow-sm"
+          style={{ 
+            borderRadius: '6px',
+            background: '#f8fafc'
+          }}
+          styles={{ body: { padding: '12px' } }}
+        >
+          <div className="mb-3 flex items-center justify-between">
+            <Text className="text-purple-700 font-semibold text-sm flex items-center gap-2">
+              <TeamOutlined className="text-purple-700" />
+              Guarantors
+            </Text>
+            <Button
+              onClick={addGuarantor}
+              icon={<PlusOutlined />}
+              className="font-medium shadow-sm"
+              style={{ 
+                borderRadius: '6px',
+                borderColor: '#10b981',
+                color: '#059669'
+              }}
+            >
+              Add Guarantor
+            </Button>
           </div>
 
-          {/* Status Bar */}
-          <div className="bg-gradient-to-r from-gray-100 to-indigo-100 px-6 py-4 border-t border-gray-200">
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
-              <div className="flex flex-wrap items-center gap-4 text-sm">
-                <span className="text-gray-600">
-                  Loan Type: <span className="font-semibold text-gray-800">
-                    {formData.loanType || 'Not Selected'}
-                  </span>
-                </span>
-                <span className="text-gray-600">
-                  Member: <span className="font-semibold text-gray-800">
-                    {formData.memberNo || 'Not Entered'}
-                  </span>
-                </span>
-              </div>
-              <div className="text-gray-500 text-sm">
-                Loan Entry Management System
-              </div>
-            </div>
+          {/* Guarantor Table */}
+          <div className="bg-white rounded border border-gray-200 overflow-hidden">
+            <Table
+              columns={guarantorColumns}
+              dataSource={formData.guarantors}
+              pagination={false}
+              className="guarantor-table"
+              size="small"
+              scroll={{ x: 'max-content' }}
+              locale={{
+                emptyText: (
+                  <div className="py-12 text-center">
+                    <div className="space-y-3">
+                      <TeamOutlined className="text-3xl text-gray-300" />
+                      <p className="text-gray-500 text-sm">No guarantors added</p>
+                      <p className="text-gray-400 text-xs">Add guarantor information using the button above</p>
+                    </div>
+                  </div>
+                ),
+              }}
+            />
           </div>
         </Card>
+
+        {/* Remarks */}
+        <Card 
+          className="mb-3 border border-slate-200 shadow-sm"
+          style={{ 
+            borderRadius: '6px',
+            background: '#f8fafc'
+          }}
+          styles={{ body: { padding: '12px' } }}
+        >
+          <div className="space-y-3">
+            <Text className="text-purple-700 font-semibold text-sm">Remarks</Text>
+            <TextArea
+              value={formData.remarks}
+              onChange={(e) => updateField('remarks', e.target.value)}
+              placeholder="Enter any remarks or special instructions..."
+              rows={3}
+              style={{ borderRadius: '6px' }}
+            />
+          </div>
+        </Card>
+
+        {/* Action Buttons */}
+        <Row justify="center" className="mt-3">
+          <Col>
+            <Space size="middle" wrap>
+              <Button
+                onClick={handleClear}
+                icon={<ClearOutlined />}
+                className="px-4 font-medium border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-700 shadow-sm"
+                style={{ 
+                  borderRadius: '6px',
+                  minWidth: '120px'
+                }}
+              >
+                Clear Form
+              </Button>
+              <Button
+                type="primary"
+                onClick={handleSave}
+                icon={<SaveOutlined />}
+                className="px-4 font-medium shadow-sm"
+                style={{ 
+                  background: '#3b82f6',
+                  borderColor: 'transparent',
+                  borderRadius: '6px',
+                  minWidth: '120px'
+                }}
+              >
+                Save Loan Entry
+              </Button>
+            </Space>
+          </Col>
+        </Row>
+
+        {/* Status Bar */}
+        <div className="mt-3 p-3 bg-slate-50 border border-slate-200 rounded shadow-sm">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-2">
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <span className="text-gray-600">
+                Loan Type: <span className="font-semibold text-gray-800">
+                  {formData.loanType || 'Not Selected'}
+                </span>
+              </span>
+              <span className="text-gray-600">
+                Member: <span className="font-semibold text-gray-800">
+                  {formData.memberNo || 'Not Entered'}
+                </span>
+              </span>
+            </div>
+            <div className="text-gray-500 text-xs">
+              Loan Entry Management System
+            </div>
+          </div>
+        </div>
       </div>
 
       <style dangerouslySetInnerHTML={{

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Settings, FileText, DollarSign, Calculator } from 'lucide-react';
+import { FileText, DollarSign, Calculator } from 'lucide-react';
 
 type TabType = 'loanParameters' | 'generalSettings';
 
@@ -118,9 +118,9 @@ const ModifyBusinessRules: React.FC = () => {
   };
 
   const renderLoanSection = (title: string, loanType: keyof BusinessRulesData, data: LoanType) => (
-    <div className="border border-slate-300 rounded-lg p-4 bg-white">
-      <h3 className="text-slate-700 font-medium text-sm mb-3">{title}</h3>
-      <div className="grid grid-cols-2 gap-4">
+    <div className="border border-slate-200 rounded p-3 bg-white">
+      <h3 className="text-slate-700 font-medium text-sm mb-2">{title}</h3>
+      <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <label className="text-purple-700 font-medium text-sm min-w-[80px]">Max.Amount</label>
@@ -129,7 +129,7 @@ const ModifyBusinessRules: React.FC = () => {
               step="0.01"
               value={data.maxAmount}
               onChange={(e) => updateLoanType(loanType, 'maxAmount', parseFloat(e.target.value) || 0)}
-              className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="flex-1 px-2 py-1 border border-slate-200 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
           </div>
           <div className="flex items-center gap-2">
@@ -138,7 +138,7 @@ const ModifyBusinessRules: React.FC = () => {
               type="number"
               value={data.numberOfInstallments}
               onChange={(e) => updateLoanType(loanType, 'numberOfInstallments', parseInt(e.target.value) || 0)}
-              className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="flex-1 px-2 py-1 border border-slate-300 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
           </div>
         </div>
@@ -150,7 +150,7 @@ const ModifyBusinessRules: React.FC = () => {
               step="0.01"
               value={data.rate}
               onChange={(e) => updateLoanType(loanType, 'rate', parseFloat(e.target.value) || 0)}
-              className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="flex-1 px-2 py-1 border border-slate-300 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
           </div>
           <div className="flex items-center gap-2">
@@ -159,7 +159,7 @@ const ModifyBusinessRules: React.FC = () => {
               type="number"
               value={data.numberOfGuarantors}
               onChange={(e) => updateLoanType(loanType, 'numberOfGuarantors', parseInt(e.target.value) || 0)}
-              className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="flex-1 px-2 py-1 border border-slate-300 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
           </div>
         </div>
@@ -173,58 +173,45 @@ const ModifyBusinessRules: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100 p-2 sm:p-4 lg:p-6">
-      <div className="max-w-7xl mx-auto">
-        {/* Window Container */}
-        <div className="bg-white rounded-lg shadow-xl border border-slate-300 overflow-hidden">
-
-          {/* Title Bar */}
-          <div className="bg-gradient-to-r from-blue-400 via-blue-500 to-blue-600 px-4 py-3 border-b border-blue-700">
-            <div className="flex items-center gap-3">
-              <Settings className="w-5 h-5 text-white" />
-              <h1 className="text-white font-semibold text-lg tracking-wide">
-                Modify Business Rules
-              </h1>
-            </div>
+    <div className="h-screen bg-white flex flex-col overflow-auto">
+      <div className="max-w-7xl mx-auto w-full flex flex-col h-full">
+        {/* Tab Navigation */}
+        <div className="bg-slate-50 border-b border-slate-200">
+          <div className="flex">
+            <button
+              onClick={() => setActiveTab('loanParameters')}
+              className={`flex-1 px-4 py-2 text-sm font-medium border-r border-slate-200 transition-colors ${activeTab === 'loanParameters'
+                ? 'bg-white text-slate-800 border-b-2 border-blue-500'
+                : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                }`}
+            >
+              <div className="flex items-center justify-center gap-2">
+                <DollarSign className="w-4 h-4" />
+                1. Loan Parameters
+              </div>
+            </button>
+            <button
+              onClick={() => setActiveTab('generalSettings')}
+              className={`flex-1 px-4 py-2 text-sm font-medium transition-colors ${activeTab === 'generalSettings'
+                ? 'bg-white text-slate-800 border-b-2 border-blue-500'
+                : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                }`}
+            >
+              <div className="flex items-center justify-center gap-2">
+                <FileText className="w-4 h-4" />
+                2. General Setting
+              </div>
+            </button>
           </div>
+        </div>
 
-          {/* Tab Navigation */}
-          <div className="bg-slate-100 border-b border-slate-300">
-            <div className="flex">
-              <button
-                onClick={() => setActiveTab('loanParameters')}
-                className={`flex-1 px-6 py-3 text-sm font-medium border-r border-slate-300 transition-colors duration-200 ${activeTab === 'loanParameters'
-                  ? 'bg-white text-slate-800 border-b-2 border-blue-500'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-              >
-                <div className="flex items-center justify-center gap-2">
-                  <DollarSign className="w-4 h-4" />
-                  1. Loan Parameters
-                </div>
-              </button>
-              <button
-                onClick={() => setActiveTab('generalSettings')}
-                className={`flex-1 px-6 py-3 text-sm font-medium transition-colors duration-200 ${activeTab === 'generalSettings'
-                  ? 'bg-white text-slate-800 border-b-2 border-blue-500'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-              >
-                <div className="flex items-center justify-center gap-2">
-                  <FileText className="w-4 h-4" />
-                  2. General Setting
-                </div>
-              </button>
-            </div>
-          </div>
-
-          {/* Content Area */}
-          <div className="p-6 bg-gradient-to-b from-slate-50 to-white min-h-[600px]">
+        {/* Content Area */}
+        <div className="flex-1 p-3 bg-white overflow-auto">
 
             {/* Loan Parameters Tab */}
             {activeTab === 'loanParameters' && (
-              <div className="space-y-6">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                   {renderLoanSection('Loan Against R', 'loanAgainstR', businessRules.loanAgainstR)}
                   {renderLoanSection('Long Term Loan', 'longTermLoan', businessRules.longTermLoan)}
                   {renderLoanSection('Medium Term Loan', 'mediumTermLoan', businessRules.mediumTermLoan)}
@@ -232,9 +219,9 @@ const ModifyBusinessRules: React.FC = () => {
                   {renderLoanSection('Loan On Deposit', 'loanOnDeposit', businessRules.loanOnDeposit)}
 
                   {/* Loan Against Deposits */}
-                  <div className="border border-slate-300 rounded-lg p-4 bg-white">
-                    <h3 className="text-slate-700 font-medium text-sm mb-3">Loan Against Deposits</h3>
-                    <div className="grid grid-cols-2 gap-4">
+                  <div className="border border-slate-200 rounded p-3 bg-white">
+                    <h3 className="text-slate-700 font-medium text-sm mb-2">Loan Against Deposits</h3>
+                    <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-2">
                         <div className="flex items-center gap-2">
                           <label className="text-purple-700 font-medium text-sm min-w-[80px]">Share Value%</label>
@@ -246,7 +233,7 @@ const ModifyBusinessRules: React.FC = () => {
                               ...prev,
                               loanAgainstDeposits: { ...prev.loanAgainstDeposits, shareValue: parseFloat(e.target.value) || 0 }
                             }))}
-                            className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            className="flex-1 px-2 py-1 border border-slate-200 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
                           />
                         </div>
                         <div className="flex items-center gap-2">
@@ -258,7 +245,7 @@ const ModifyBusinessRules: React.FC = () => {
                               ...prev,
                               loanAgainstDeposits: { ...prev.loanAgainstDeposits, overallLimit: parseInt(e.target.value) || 0 }
                             }))}
-                            className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            className="flex-1 px-2 py-1 border border-slate-200 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
                           />
                         </div>
                       </div>
@@ -273,7 +260,7 @@ const ModifyBusinessRules: React.FC = () => {
                               ...prev,
                               loanAgainstDeposits: { ...prev.loanAgainstDeposits, fdPercentage: parseFloat(e.target.value) || 0 }
                             }))}
-                            className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            className="flex-1 px-2 py-1 border border-slate-200 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
                           />
                         </div>
                         <div className="flex items-center gap-2">
@@ -286,7 +273,7 @@ const ModifyBusinessRules: React.FC = () => {
                               ...prev,
                               loanAgainstDeposits: { ...prev.loanAgainstDeposits, basicPay: parseFloat(e.target.value) || 0 }
                             }))}
-                            className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            className="flex-1 px-2 py-1 border border-slate-200 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
                           />
                         </div>
                       </div>
@@ -295,16 +282,16 @@ const ModifyBusinessRules: React.FC = () => {
                 </div>
 
                 {/* Others Section */}
-                <div className="border border-slate-300 rounded-lg p-4 bg-white">
-                  <h3 className="text-slate-700 font-medium text-sm mb-3">Others</h3>
-                  <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="border border-slate-200 rounded p-3 bg-white">
+                  <h3 className="text-slate-700 font-medium text-sm mb-2">Others</h3>
+                  <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
                     <div className="flex items-center gap-2">
                       <label className="text-purple-700 font-medium text-sm min-w-[100px]">Min. Membership (In Months)</label>
                       <input
                         type="number"
                         value={businessRules.others.minMembership}
                         onChange={(e) => updateOthers('minMembership', parseInt(e.target.value) || 0)}
-                        className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="flex-1 px-2 py-1 border border-slate-200 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
                       />
                     </div>
                     <div className="flex items-center gap-2">
@@ -314,7 +301,7 @@ const ModifyBusinessRules: React.FC = () => {
                         step="0.01"
                         value={businessRules.others.minCDAmt}
                         onChange={(e) => updateOthers('minCDAmt', parseFloat(e.target.value) || 0)}
-                        className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="flex-1 px-2 py-1 border border-slate-200 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
                       />
                     </div>
                     <div className="flex items-center gap-2">
@@ -324,7 +311,7 @@ const ModifyBusinessRules: React.FC = () => {
                         step="0.01"
                         value={businessRules.penalRate}
                         onChange={(e) => setBusinessRules(prev => ({ ...prev, penalRate: parseFloat(e.target.value) || 0 }))}
-                        className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="flex-1 px-2 py-1 border border-slate-200 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
                       />
                     </div>
                     <div className="flex items-center gap-2">
@@ -334,7 +321,7 @@ const ModifyBusinessRules: React.FC = () => {
                         step="0.01"
                         value={businessRules.others.minShareAmt}
                         onChange={(e) => updateOthers('minShareAmt', parseFloat(e.target.value) || 0)}
-                        className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="flex-1 px-2 py-1 border border-slate-200 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
                       />
                     </div>
                     <div className="flex items-center gap-2">
@@ -344,7 +331,7 @@ const ModifyBusinessRules: React.FC = () => {
                         step="0.01"
                         value={businessRules.others.maxCDAmt}
                         onChange={(e) => updateOthers('maxCDAmt', parseFloat(e.target.value) || 0)}
-                        className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="flex-1 px-2 py-1 border border-slate-200 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
                       />
                     </div>
                     <div className="flex items-center gap-2">
@@ -354,7 +341,7 @@ const ModifyBusinessRules: React.FC = () => {
                         step="0.01"
                         value={businessRules.others.maxShareAmt}
                         onChange={(e) => updateOthers('maxShareAmt', parseFloat(e.target.value) || 0)}
-                        className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="flex-1 px-2 py-1 border border-slate-200 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
                       />
                     </div>
                     <div className="flex items-center gap-2">
@@ -364,7 +351,7 @@ const ModifyBusinessRules: React.FC = () => {
                         step="0.01"
                         value={businessRules.others.securityDep}
                         onChange={(e) => updateOthers('securityDep', parseFloat(e.target.value) || 0)}
-                        className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="flex-1 px-2 py-1 border border-slate-200 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
                       />
                     </div>
                   </div>
@@ -374,8 +361,8 @@ const ModifyBusinessRules: React.FC = () => {
 
             {/* General Settings Tab */}
             {activeTab === 'generalSettings' && (
-              <div className="border border-slate-300 rounded-lg p-6 bg-white">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div className="border border-slate-200 rounded p-4 bg-white">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   {/* Left Column */}
                   <div className="space-y-4">
                     <div className="flex items-center gap-3">
@@ -425,7 +412,7 @@ const ModifyBusinessRules: React.FC = () => {
                         step="0.01"
                         value={businessRules.generalSettings.minBalanceForSavingAc}
                         onChange={(e) => updateGeneralSetting('minBalanceForSavingAc', parseFloat(e.target.value) || 0)}
-                        className="px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 w-24"
+                        className="px-2 py-1 border border-slate-200 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 w-24"
                       />
                     </div>
                   </div>
@@ -454,7 +441,7 @@ const ModifyBusinessRules: React.FC = () => {
                         type="number"
                         value={businessRules.generalSettings.workingChargesAmount}
                         onChange={(e) => updateGeneralSetting('workingChargesAmount', parseInt(e.target.value) || 0)}
-                        className="px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 w-20"
+                        className="px-2 py-1 border border-slate-200 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 w-20"
                       />
                     </div>
 
@@ -465,7 +452,7 @@ const ModifyBusinessRules: React.FC = () => {
                           type="number"
                           value={businessRules.generalSettings.averageInterestCalculationSlot}
                           onChange={(e) => updateGeneralSetting('averageInterestCalculationSlot', parseInt(e.target.value) || 0)}
-                          className="px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 w-20"
+                          className="px-2 py-1 border border-slate-200 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 w-20"
                         />
                       </div>
 
@@ -475,7 +462,7 @@ const ModifyBusinessRules: React.FC = () => {
                           type="text"
                           value={businessRules.generalSettings.profitHead}
                           onChange={(e) => updateGeneralSetting('profitHead', e.target.value)}
-                          className="flex-1 px-2 py-1 border border-slate-400 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          className="flex-1 px-2 py-1 border border-slate-200 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
                           placeholder="Enter profit head"
                         />
                       </div>
@@ -487,16 +474,15 @@ const ModifyBusinessRules: React.FC = () => {
           </div>
 
           {/* Save Button */}
-          <div className="bg-slate-50 px-6 py-4 border-t border-slate-300 flex justify-center">
+          <div className="bg-slate-50 px-3 py-3 border-t border-slate-200 flex justify-center">
             <button
               onClick={handleSave}
-              className="flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium rounded-lg shadow-md transition-all duration-200"
+              className="flex items-center gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded shadow transition-colors"
             >
               <Calculator className="w-4 h-4" />
               Save Business Rules
             </button>
           </div>
-        </div>
       </div>
     </div>
   );

@@ -68,34 +68,15 @@ const DemandPrintOrder: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100 p-2 sm:p-4 lg:p-6">
-      <div className="max-w-7xl mx-auto">
-        {/* Window Container - Matching screenshot layout */}
-        <div className="bg-white rounded-lg shadow-xl border border-slate-300 overflow-hidden">
-
-          {/* Title Bar - Matching screenshot */}
-          <div className="bg-gradient-to-r from-blue-400 via-blue-500 to-blue-600 px-4 py-3 border-b border-blue-700 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <FileText className="w-5 h-5 text-white" />
-              <h1 className="text-white font-semibold text-lg tracking-wide">
-                Demand Print Order...
-              </h1>
-            </div>
-            <button
-              onClick={() => window.close()}
-              className="text-white hover:bg-white/20 p-1.5 rounded transition-colors"
-              aria-label="Close window"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
+    <div className="h-screen bg-white flex flex-col overflow-auto">
+      <div className="max-w-7xl mx-auto w-full flex flex-col h-full">
+        <div className="bg-white shadow-lg border border-slate-200 overflow-hidden flex-1 flex flex-col">
           {/* Action Bar */}
-          <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 flex justify-between items-center">
+          <div className="bg-slate-50 px-3 py-2 border-b border-slate-200 flex justify-between items-center">
             <div className="flex items-center gap-2">
               <button
                 onClick={handleAddRow}
-                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white font-medium rounded-lg shadow-sm transition-all duration-200 text-sm"
+                className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded shadow transition-colors text-sm"
               >
                 <Plus className="w-4 h-4" />
                 Add Row
@@ -107,29 +88,29 @@ const DemandPrintOrder: React.FC = () => {
           </div>
 
           {/* Table Container */}
-          <div className="overflow-x-auto bg-white">
+          <div className="flex-1 overflow-auto bg-white">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-gradient-to-r from-slate-100 to-slate-200 border-b border-slate-300">
-                  <th className="px-4 py-3 text-left font-semibold text-slate-700 border-r border-slate-300 min-w-[100px]">
+                <tr className="bg-slate-50 border-b border-slate-200">
+                  <th className="px-3 py-2 text-left font-semibold text-slate-700 border-r border-slate-200 min-w-[100px]">
                     Head Code
                   </th>
-                  <th className="px-4 py-3 text-left font-semibold text-slate-700 border-r border-slate-300 min-w-[100px]">
+                  <th className="px-3 py-2 text-left font-semibold text-slate-700 border-r border-slate-200 min-w-[100px]">
                     Head Type
                   </th>
-                  <th className="px-4 py-3 text-left font-semibold text-slate-700 border-r border-slate-300 min-w-[100px]">
+                  <th className="px-3 py-2 text-left font-semibold text-slate-700 border-r border-slate-200 min-w-[100px]">
                     Intt Type
                   </th>
-                  <th className="px-4 py-3 text-left font-semibold text-slate-700 border-r border-slate-300 min-w-[200px]">
+                  <th className="px-3 py-2 text-left font-semibold text-slate-700 border-r border-slate-200 min-w-[200px]">
                     Description
                   </th>
-                  <th className="px-4 py-3 text-left font-semibold text-slate-700 border-r border-slate-300 min-w-[150px]">
+                  <th className="px-3 py-2 text-left font-semibold text-slate-700 border-r border-slate-200 min-w-[150px]">
                     Map Col Name
                   </th>
-                  <th className="px-4 py-3 text-left font-semibold text-slate-700 border-r border-slate-300 min-w-[100px]">
+                  <th className="px-3 py-2 text-left font-semibold text-slate-700 border-r border-slate-200 min-w-[100px]">
                     PrintOrder
                   </th>
-                  <th className="px-4 py-3 text-center font-semibold text-slate-700 min-w-[120px]">
+                  <th className="px-3 py-2 text-center font-semibold text-slate-700 min-w-[120px]">
                     Actions
                   </th>
                 </tr>
@@ -138,9 +119,9 @@ const DemandPrintOrder: React.FC = () => {
                 {rows.map((row, idx) => (
                   <tr 
                     key={idx} 
-                    className="border-b border-slate-200 hover:bg-blue-50 transition-colors duration-150"
+                    className="border-b border-slate-200 hover:bg-blue-50 transition-colors"
                   >
-                    <td className="px-4 py-3 border-r border-slate-200">
+                    <td className="px-3 py-2 border-r border-slate-200">
                       {editingRow === idx ? (
                         <input
                           type="text"
@@ -152,7 +133,7 @@ const DemandPrintOrder: React.FC = () => {
                         <span className="font-mono text-slate-800">{row.headCode}</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 border-r border-slate-200">
+                    <td className="px-3 py-2 border-r border-slate-200">
                       {editingRow === idx ? (
                         <input
                           type="text"
@@ -164,7 +145,7 @@ const DemandPrintOrder: React.FC = () => {
                         <span className="font-medium text-slate-700">{row.headType}</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 border-r border-slate-200">
+                    <td className="px-3 py-2 border-r border-slate-200">
                       {editingRow === idx ? (
                         <input
                           type="text"
@@ -176,7 +157,7 @@ const DemandPrintOrder: React.FC = () => {
                         <span className="text-slate-600">{row.inttType}</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 border-r border-slate-200">
+                    <td className="px-3 py-2 border-r border-slate-200">
                       {editingRow === idx ? (
                         <input
                           type="text"
@@ -188,7 +169,7 @@ const DemandPrintOrder: React.FC = () => {
                         <span className="text-slate-700">{row.description}</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 border-r border-slate-200">
+                    <td className="px-3 py-2 border-r border-slate-200">
                       {editingRow === idx ? (
                         <input
                           type="text"
@@ -210,7 +191,7 @@ const DemandPrintOrder: React.FC = () => {
                         )
                       )}
                     </td>
-                    <td className="px-4 py-3 border-r border-slate-200">
+                    <td className="px-3 py-2 border-r border-slate-200">
                       {editingRow === idx ? (
                         <input
                           type="number"
@@ -222,7 +203,7 @@ const DemandPrintOrder: React.FC = () => {
                         <span className="font-semibold text-slate-800 text-center block">{row.printOrder}</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-center">
+                    <td className="px-3 py-2 text-center">
                       {editingRow === idx ? (
                         <div className="flex items-center justify-center gap-2">
                           <button
@@ -267,12 +248,12 @@ const DemandPrintOrder: React.FC = () => {
 
           {/* Empty State */}
           {rows.length === 0 && (
-            <div className="text-center py-12 bg-slate-50">
-              <FileText className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-              <p className="text-slate-600 mb-4">No demand print order records found</p>
+            <div className="text-center py-8 bg-slate-50">
+              <FileText className="w-10 h-10 text-slate-400 mx-auto mb-3" />
+              <p className="text-slate-600 mb-3">No demand print order records found</p>
               <button
                 onClick={handleAddRow}
-                className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded shadow transition-colors"
               >
                 Add First Record
               </button>
@@ -280,7 +261,7 @@ const DemandPrintOrder: React.FC = () => {
           )}
 
           {/* Footer */}
-          <div className="bg-slate-50 px-4 py-3 border-t border-slate-200">
+          <div className="bg-slate-50 px-3 py-2 border-t border-slate-200">
             <div className="flex justify-between items-center text-sm text-slate-600">
               <span>Configure the print order for demand generation</span>
               <span>Last updated: {new Date().toLocaleDateString()}</span>
@@ -291,20 +272,20 @@ const DemandPrintOrder: React.FC = () => {
         {/* MD Amount Modal */}
         {showMDAmountModal && (
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg shadow-2xl max-w-lg w-full max-h-[80vh] overflow-hidden">
-              <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-4 py-3 flex justify-between items-center">
-                <h3 className="text-white font-semibold text-lg">
+            <div className="bg-white rounded shadow-xl max-w-lg w-full max-h-[80vh] overflow-hidden">
+              <div className="bg-blue-500 px-3 py-2 flex justify-between items-center">
+                <h3 className="text-white font-semibold text-base">
                   MD Amount Details - {selectedHeadCode}
                 </h3>
                 <button
                   onClick={closeModal}
-                  className="text-white hover:bg-white/20 p-1.5 rounded transition-colors"
+                  className="text-white hover:bg-white/20 p-1 rounded transition-colors"
                   aria-label="Close"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="p-4 overflow-y-auto max-h-[calc(80vh-60px)]">
+              <div className="p-3 overflow-y-auto max-h-[calc(80vh-50px)]">
                 <MDAmountDetails />
               </div>
             </div>

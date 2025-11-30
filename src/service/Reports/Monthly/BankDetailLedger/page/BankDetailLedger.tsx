@@ -1,15 +1,13 @@
 import React, { useMemo } from 'react';
-import { format } from 'date-fns';
-import { Button, Card, Form, Row, Col, Select, DatePicker, Spin, Alert, Typography } from 'antd';
+import { Button, Card, Form, Row, Col, Select, DatePicker, Spin, Alert, Typography, Space } from 'antd';
 import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
 import { SearchOutlined, PrinterOutlined, EyeOutlined } from '@ant-design/icons';
-import styles from './BankDetailLedger.module.css';
 import useBankDetailLedger from '../hooks/useBankDetailLedger';
 import { BankAccountInfo, BankTransaction } from '../interfaces/BankDetailLedger.interface';
 
 const { RangePicker } = DatePicker;
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 // Mock bank accounts - in a real app, this would come from an API
 const mockBankAccounts: BankAccountInfo[] = [
@@ -31,8 +29,8 @@ interface BankDetailLedgerProps {
   initialBankAccount?: BankAccountInfo;
 }
 
-const BankDetailLedger: React.FC<BankDetailLedgerProps> = ({ 
-  initialBankAccount = mockBankAccounts[0] 
+const BankDetailLedger: React.FC<BankDetailLedgerProps> = ({
+  initialBankAccount = mockBankAccounts[0]
 }) => {
   const {
     state,
@@ -43,16 +41,16 @@ const BankDetailLedger: React.FC<BankDetailLedgerProps> = ({
     handleScreenView,
   } = useBankDetailLedger(initialBankAccount);
 
-  const { 
-    bankName, 
-    accountNo, 
-    fromDate, 
-    toDate, 
-    isLoading, 
-    error, 
-    transactions, 
-    openingBalance, 
-    closingBalance 
+  const {
+    bankName,
+    accountNo,
+    fromDate,
+    toDate,
+    isLoading,
+    error,
+    transactions,
+    openingBalance,
+    closingBalance
   } = state;
 
   const formatCurrency = (amount: number): string => {
@@ -93,7 +91,7 @@ const BankDetailLedger: React.FC<BankDetailLedgerProps> = ({
   }, [fromDate, toDate]);
 
   const handleBankAccountChange = (value: string) => {
-    const selectedAccount = mockBankAccounts.find(acc => 
+    const selectedAccount = mockBankAccounts.find(acc =>
       `${acc.bankName} - ${acc.accountNo}` === value
     );
     if (selectedAccount) {
@@ -127,268 +125,250 @@ const BankDetailLedger: React.FC<BankDetailLedgerProps> = ({
   }
 
   return (
-    <div className={styles.container}>
-      <Card 
-        className={`${styles.bankCard} ${styles.shadowMd}`}
-        title={
-          <div className={styles.bankCardHeader}>
-            <h1 className={styles.title}>Bank Detail Ledger</h1>
-            <div className={styles.actions}>
-              <Button
-                onClick={handleScreenView}
-                icon={<EyeOutlined />}
-                className={styles.button || ''}
-              >
-                Screen View
-              </Button>
-              <Button
-                onClick={handlePrint}
-                icon={<PrinterOutlined />}
-                className={styles.button || ''}
-                type="primary"
-              >
-                Print
-              </Button>
-            </div>
-          </div>
-        }
-      >
-        <Form layout="vertical" className={styles.form}>
-          <Row gutter={[16, 16]}>
-            <Col xs={24} md={8}>
-              <Form.Item 
-                label="Select Bank Account"
-                required
-                tooltip="Please select a bank account to view transactions"
-              >
-                <Select
-                  placeholder="Select bank account"
-                  className="w-full"
-                  value={`${bankName} - ${accountNo}`}
-                  onChange={handleBankAccountChange}
-                  loading={isLoading}
-                  showSearch
-                  optionFilterProp="children"
-                  filterOption={(input, option) => {
-                    const children = Array.isArray(option?.children) 
-                      ? option?.children.join(' ') 
-                      : option?.children || '';
-                    return String(children).toLowerCase().includes(input.toLowerCase());
-                  }}
+    <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
+      <div className="max-w-7xl mx-auto w-full">
+        {/* Form Card */}
+        <Card className="mb-3 shadow-sm">
+          <Form layout="vertical">
+            <Row gutter={[12, 12]}>
+              <Col xs={24} md={8}>
+                <Form.Item
+                  label="Select Bank Account"
+                  required
+                  className="mb-0"
                 >
-                  {mockBankAccounts.map((account) => (
-                    <Select.Option 
-                      key={`${account.bankName}-${account.accountNo}`}
-                      value={`${account.bankName} - ${account.accountNo}`}
-                    >
-                      {`${account.bankName} - ${account.accountNo}`}
-                    </Select.Option>
-                  ))}
-                </Select>
-              </Form.Item>
-            </Col>
-            <Col xs={24} md={8}>
-              <Form.Item 
-                label="Date Range"
-                required
-                tooltip="Select the date range for transactions"
-              >
-                <RangePicker
-                  className="w-full"
-                  value={dateRangeValue}
-                  onChange={handleDateRangeChange}
-                  format="DD-MMM-YYYY"
-                  disabled={isLoading}
-                  allowClear={false}
-                  ranges={{
-                    'This Month': [dayjs().startOf('month'), dayjs().endOf('month')],
-                    'Last Month': [
-                      dayjs().subtract(1, 'month').startOf('month'),
-                      dayjs().subtract(1, 'month').endOf('month')
-                    ],
-                    'This Year': [
-                      dayjs().startOf('year'),
-                      dayjs().endOf('year')
-                    ],
-                  }}
-                />
-              </Form.Item>
-            </Col>
-            <Col xs={24} md={8} className="flex items-end">
-              <Button 
-                type="primary" 
-                icon={<SearchOutlined />}
-                className="w-full"
-                loading={isLoading}
-                htmlType="submit"
-              >
-                Search
-              </Button>
-            </Col>
-          </Row>
-        </Form>
+                  <Select
+                    placeholder="Select bank account"
+                    className="w-full"
+                    value={`${bankName} - ${accountNo}`}
+                    onChange={handleBankAccountChange}
+                    loading={isLoading}
+                    showSearch
+                    optionFilterProp="children"
+                    filterOption={(input, option) => {
+                      const children = Array.isArray(option?.children)
+                        ? option?.children.join(' ')
+                        : option?.children || '';
+                      return String(children).toLowerCase().includes(input.toLowerCase());
+                    }}
+                  >
+                    {mockBankAccounts.map((account) => (
+                      <Select.Option
+                        key={`${account.bankName}-${account.accountNo}`}
+                        value={`${account.bankName} - ${account.accountNo}`}
+                      >
+                        {`${account.bankName} - ${account.accountNo}`}
+                      </Select.Option>
+                    ))}
+                  </Select>
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={8}>
+                <Form.Item
+                  label="Date Range"
+                  required
+                  className="mb-0"
+                >
+                  <RangePicker
+                    className="w-full"
+                    value={dateRangeValue}
+                    onChange={handleDateRangeChange}
+                    format="DD-MMM-YYYY"
+                    disabled={isLoading}
+                    allowClear={false}
+                    ranges={{
+                      'This Month': [dayjs().startOf('month'), dayjs().endOf('month')],
+                      'Last Month': [
+                        dayjs().subtract(1, 'month').startOf('month'),
+                        dayjs().subtract(1, 'month').endOf('month')
+                      ],
+                      'This Year': [
+                        dayjs().startOf('year'),
+                        dayjs().endOf('year')
+                      ],
+                    }}
+                  />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={8} className="flex items-end">
+                <Space size="small" className="w-full">
+                  <Button
+                    type="primary"
+                    icon={<SearchOutlined />}
+                    loading={isLoading}
+                    htmlType="submit"
+                    className="shadow-sm"
+                  >
+                    Search
+                  </Button>
+                  <Button
+                    onClick={handleScreenView}
+                    icon={<EyeOutlined />}
+                    className="shadow-sm"
+                  >
+                    View
+                  </Button>
+                  <Button
+                    onClick={handlePrint}
+                    icon={<PrinterOutlined />}
+                    className="shadow-sm"
+                  >
+                    Print
+                  </Button>
+                </Space>
+              </Col>
+            </Row>
+          </Form>
+        </Card>
 
         {/* Account Summary */}
-        <div className="mb-6 p-4 bg-gray-50 rounded-md">
-          <h3 className="text-lg font-semibold mb-3">Account Summary</h3>
-          <Row gutter={16}>
+        <Card className="mb-3 shadow-sm">
+          <div className="mb-2">
+            <Text className="text-slate-700 font-semibold text-sm">Account Summary</Text>
+          </div>
+          <Row gutter={12}>
             <Col xs={24} md={8}>
-              <p className="text-sm text-gray-600">Bank Name</p>
-              <p className="font-medium">{bankName}</p>
+              <p className="text-xs text-gray-600 mb-1">Bank Name</p>
+              <p className="font-medium text-sm">{bankName}</p>
             </Col>
             <Col xs={24} md={8}>
-              <p className="text-sm text-gray-600">Account Number</p>
-              <p className="font-medium">{accountNo}</p>
+              <p className="text-xs text-gray-600 mb-1">Account Number</p>
+              <p className="font-medium text-sm">{accountNo}</p>
             </Col>
             <Col xs={24} md={8}>
-              <p className="text-sm text-gray-600">IFSC Code</p>
-              <p className="font-medium">{accountInfo?.ifscCode || 'N/A'}</p>
+              <p className="text-xs text-gray-600 mb-1">IFSC Code</p>
+              <p className="font-medium text-sm">{accountInfo?.ifscCode || 'N/A'}</p>
             </Col>
           </Row>
-        </div>
+        </Card>
 
         {/* Transaction Table */}
-        <div className="mt-6">
-          <div className="flex justify-between items-center mb-4">
-            <Title level={5} className="mb-0">Transaction Details</Title>
-            <Text type="secondary">
+        <Card className="shadow">
+          <div className="flex justify-between items-center mb-3">
+            <Text className="text-slate-700 font-semibold text-sm">Transaction Details</Text>
+            <Text type="secondary" className="text-xs">
               Showing {transactions.length} transactions
             </Text>
           </div>
-          
+
           <div className="overflow-x-auto">
-            <table className={`${styles.table} w-full`}>
-              <thead className="bg-gray-50">
+            <table className="w-full border-collapse">
+              <thead className="bg-slate-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-medium text-slate-600 uppercase">
                     Date
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-medium text-slate-600 uppercase">
                     Voucher No.
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-medium text-slate-600 uppercase">
                     Description
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-medium text-slate-600 uppercase">
                     Reference
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-right text-xs font-medium text-slate-600 uppercase">
                     Debit
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-right text-xs font-medium text-slate-600 uppercase">
                     Credit
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-right text-xs font-medium text-slate-600 uppercase">
                     Balance
                   </th>
                 </tr>
+                {/* Opening Balance Row */}
+                <tr className="bg-slate-100 border-b border-slate-200">
+                  <td colSpan={4} className="px-4 py-2 text-sm font-medium text-slate-700">
+                    Opening Balance
+                  </td>
+                  <td className="px-4 py-2 text-sm text-right text-slate-900">
+                    {openingBalance >= 0 ? formatCurrency(openingBalance) : ''}
+                  </td>
+                  <td className="px-4 py-2 text-sm text-right text-slate-900">
+                    {openingBalance < 0 ? formatCurrency(Math.abs(openingBalance)) : '-'}
+                  </td>
+                  <td className={`px-4 py-2 text-sm text-right ${openingBalance < 0 ? 'text-red-600' : 'text-slate-900'} font-medium`}>
+                    {formatCurrency(openingBalance)}
+                  </td>
+                </tr>
               </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {/* Opening Balance */}
-              <tr className="bg-gray-50">
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {format(fromDate, 'dd-MMM-yyyy')}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  OPENING
-                </td>
-                <td className="px-6 py-4 text-sm text-gray-900">
-                  Opening Balance
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  -
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">
-                  {openingBalance >= 0 ? formatCurrency(openingBalance) : ''}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">
-                  {openingBalance < 0 ? formatCurrency(Math.abs(openingBalance)) : '-'}
-                </td>
-                <td className={`px-6 py-4 whitespace-nowrap text-sm text-right ${
-                  openingBalance < 0 ? 'text-red-600' : 'text-gray-900'
-                } font-medium`}>
-                  {formatCurrency(openingBalance)}
-                </td>
-              </tr>
+              <tbody className="bg-white divide-y divide-slate-200">
                 {transactions.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-center">
+                    <td colSpan={7} className="px-4 py-8 text-sm text-slate-500 text-center">
                       No transactions found for the selected period
                     </td>
                   </tr>
                 ) : (
                   transactions.map((transaction: BankTransaction) => (
-                    <tr 
-                      key={transaction.id} 
-                      className={`hover:bg-gray-50 ${transaction.isOpening ? 'bg-yellow-50' : ''}`}
+                    <tr
+                      key={transaction.id}
+                      className={`hover:bg-slate-50 ${transaction.isOpening ? 'bg-yellow-50' : ''}`}
                     >
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {format(new Date(transaction.date), 'dd-MMM-yyyy')}
+                      <td className="px-4 py-2 text-sm text-slate-900">
+                        {dayjs(transaction.date).format('DD-MMM-YYYY')}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      <td className="px-4 py-2 text-sm text-slate-600">
                         {transaction.voucherNo}
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-900 max-w-xs truncate" title={transaction.description}>
+                      <td className="px-4 py-2 text-sm text-slate-900 max-w-xs truncate" title={transaction.description}>
                         {transaction.description}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      <td className="px-4 py-2 text-sm text-slate-600">
                         {transaction.referenceNo || transaction.chequeNo || '-'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">
+                      <td className="px-4 py-2 text-sm text-right text-slate-900">
                         {transaction.debit > 0 ? formatCurrency(transaction.debit) : '-'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">
+                      <td className="px-4 py-2 text-sm text-right text-slate-900">
                         {transaction.credit > 0 ? formatCurrency(transaction.credit) : '-'}
                       </td>
-                      <td className={`px-6 py-4 whitespace-nowrap text-sm text-right ${
-                        transaction.balance < 0 ? 'text-red-600' : 'text-gray-900'
-                      } font-medium`}>
+                      <td className={`px-4 py-2 text-sm text-right ${transaction.balance < 0 ? 'text-red-600' : 'text-slate-900'} font-medium`}>
                         {formatCurrency(transaction.balance)}
                       </td>
                     </tr>
                   ))
                 )}
-                
+
                 {/* Totals Row */}
                 {transactions.length > 0 && (
-                  <tr className="bg-gray-50">
-                    <td colSpan={4} className="px-6 py-3 text-right text-sm font-medium text-gray-900">
+                  <tr className="bg-slate-50">
+                    <td colSpan={4} className="px-4 py-2 text-right text-sm font-medium text-slate-900">
                       Totals:
                     </td>
-                    <td className="px-6 py-3 text-right text-sm font-medium text-gray-900">
+                    <td className="px-4 py-2 text-right text-sm font-medium text-slate-900">
                       {formatCurrency(totalDebit)}
                     </td>
-                    <td className="px-6 py-3 text-right text-sm font-medium text-gray-900">
+                    <td className="px-4 py-2 text-right text-sm font-medium text-slate-900">
                       {formatCurrency(totalCredit)}
                     </td>
-                    <td className="px-6 py-3 text-right text-sm font-medium text-gray-900">
+                    <td className="px-4 py-2 text-right text-sm font-medium text-slate-900">
                       {formatCurrency(closingBalance)}
                     </td>
                   </tr>
                 )}
-              
+
                 {/* Closing Balance */}
-                <tr className="bg-gray-100 border-t-2 border-gray-200">
-                  <td colSpan={4} className="px-6 py-3 text-right text-sm font-bold text-gray-900">
+                <tr className="bg-slate-100 border-t-2 border-slate-300">
+                  <td colSpan={4} className="px-4 py-2 text-right text-sm font-bold text-slate-900">
                     Closing Balance
                   </td>
-                  <td className="px-6 py-3 text-right text-sm font-bold text-gray-900">
+                  <td className="px-4 py-2 text-right text-sm font-bold text-slate-900">
                     {closingBalance >= 0 ? formatCurrency(closingBalance) : ''}
                   </td>
-                  <td className="px-6 py-3 text-right text-sm font-bold text-gray-900">
+                  <td className="px-4 py-2 text-right text-sm font-bold text-slate-900">
                     {closingBalance < 0 ? formatCurrency(Math.abs(closingBalance)) : '-'}
                   </td>
-                  <td className={`px-6 py-3 text-right text-sm font-bold ${
-                    closingBalance < 0 ? 'text-red-600' : 'text-gray-900'
-                  }`}>
+                  <td className={`px-4 py-2 text-right text-sm font-bold ${closingBalance < 0 ? 'text-red-600' : 'text-slate-900'}`}>
                     {formatCurrency(closingBalance)}
                   </td>
                 </tr>
-            </tbody>
-          </table>
-        </div>
+              </tbody>
+            </table>
+          </div>
+        </Card>
       </div>
-      </Card>
     </div>
   );
 };

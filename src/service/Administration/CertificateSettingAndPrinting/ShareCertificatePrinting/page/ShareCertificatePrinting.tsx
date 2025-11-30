@@ -71,38 +71,28 @@ const ShareCertificatePrinting: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4">
-      <div className="max-w-6xl mx-auto">
+    <div className="h-screen bg-white flex flex-col overflow-auto">
+      <div className="max-w-6xl mx-auto w-full flex flex-col h-full">
         <Card
-          className="shadow-2xl border-0 rounded-2xl overflow-hidden"
-          styles={{ body: { padding: 0 } }}
+          className="shadow-lg border-0 rounded overflow-hidden flex-1 flex flex-col"
+          styles={{ body: { padding: 0, display: 'flex', flexDirection: 'column', flex: 1 } }}
         >
-          {/* Header Section */}
-          <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 px-6 py-4">
-            <div className="flex items-center space-x-3">
-              <ShareAltOutlined className="text-white text-2xl" />
-              <Title level={3} className="text-white mb-0 font-bold">
-                SHARE CERTIFICATE PRINTING
-              </Title>
-            </div>
-          </div>
-
           {/* Content Area */}
-          <div className="bg-white p-6">
+          <div className="bg-white p-3 flex-1 overflow-auto">
             {/* Form Section */}
             <Card 
-              className="mb-6 border border-slate-200 shadow-sm"
+              className="mb-3 border border-slate-200 shadow-sm"
               style={{ 
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
+                borderRadius: '6px',
+                background: '#f8fafc'
               }}
-              styles={{ body: { padding: '20px' } }}
+              styles={{ body: { padding: '12px' } }}
             >
-              <div className="mb-4">
-                <Text className="text-pink-600 font-semibold text-lg">Certificate Details</Text>
+              <div className="mb-3">
+                <Text className="text-pink-600 font-semibold text-base">Certificate Details</Text>
               </div>
               
-              <Row gutter={[24, 16]}>
+              <Row gutter={[16, 12]}>
                 <Col xs={24} sm={12} md={8}>
                   <div className="space-y-2">
                     <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
@@ -243,31 +233,31 @@ const ShareCertificatePrinting: React.FC = () => {
 
             {/* Certificate Preview */}
             <Card 
-              className="mb-8 border border-slate-200 shadow-sm"
+              className="mb-4 border border-slate-200 shadow-sm"
               style={{ 
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
+                borderRadius: '6px',
+                background: '#f8fafc'
               }}
-              styles={{ body: { padding: '20px' } }}
+              styles={{ body: { padding: '12px' } }}
             >
-              <div className="mb-4">
-                <Text className="text-pink-600 font-semibold text-lg flex items-center gap-2">
+              <div className="mb-3">
+                <Text className="text-pink-600 font-semibold text-base flex items-center gap-2">
                   <FileTextOutlined className="text-pink-600" />
                   Certificate Preview
                 </Text>
               </div>
               
-              <div className="bg-white p-8 rounded-xl border-2 border-gray-200 min-h-96">
-                <div className="text-center mb-6">
-                  <Title level={2} className="text-blue-800 mb-2">
+              <div className="bg-white p-6 rounded border border-gray-200 min-h-80 shadow-sm">
+                <div className="text-center mb-4">
+                  <Title level={3} className="text-blue-800 mb-2">
                     SHARE CERTIFICATE
                   </Title>
-                  <Text className="text-gray-600 text-lg">
+                  <Text className="text-gray-600 text-base">
                     Cooperative Credit Society Limited
                   </Text>
                 </div>
 
-                <div className="space-y-4 text-lg">
+                <div className="space-y-3 text-base">
                   <div className="flex justify-between">
                     <span className="font-semibold">Certificate No:</span>
                     <span>{form.certificateNo || '___________'}</span>
@@ -302,7 +292,7 @@ const ShareCertificatePrinting: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="mt-8 pt-6 border-t border-gray-200">
+                <div className="mt-6 pt-4 border-t border-gray-200">
                   <div className="flex justify-between">
                     <div className="text-center">
                       <div className="border-t border-gray-400 w-32 mb-2"></div>
@@ -318,20 +308,19 @@ const ShareCertificatePrinting: React.FC = () => {
             </Card>
 
             {/* Action Buttons */}
-            <Row justify="center" className="mt-8">
+            <Row justify="center" className="mt-4">
               <Col>
-                <Space size="large" wrap>
+                <Space size="middle" wrap>
                   <Button
                     type="primary"
                     onClick={handlePrint}
                     icon={<PrinterOutlined />}
-                    size="large"
-                    className="px-8 py-2 h-auto font-semibold shadow-lg hover:shadow-xl"
+                    className="font-semibold shadow"
                     style={{ 
-                      background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
-                      borderColor: 'transparent',
-                      borderRadius: '8px',
-                      minWidth: '140px'
+                      background: '#3b82f6',
+                      borderColor: '#3b82f6',
+                      borderRadius: '6px',
+                      minWidth: '120px'
                     }}
                   >
                     Print Certificate
@@ -339,11 +328,10 @@ const ShareCertificatePrinting: React.FC = () => {
                   <Button
                     onClick={handleCancel}
                     icon={<ClearOutlined />}
-                    size="large"
-                    className="px-8 py-2 h-auto font-semibold"
+                    className="font-semibold"
                     style={{ 
-                      borderRadius: '8px',
-                      minWidth: '140px',
+                      borderRadius: '6px',
+                      minWidth: '120px',
                       borderColor: '#f59e0b',
                       color: '#f59e0b'
                     }}
@@ -353,12 +341,11 @@ const ShareCertificatePrinting: React.FC = () => {
                   <Button
                     onClick={handleExit}
                     icon={<CloseOutlined />}
-                    size="large"
                     danger
-                    className="px-8 py-2 h-auto font-semibold"
+                    className="font-semibold"
                     style={{ 
-                      borderRadius: '8px',
-                      minWidth: '140px'
+                      borderRadius: '6px',
+                      minWidth: '120px'
                     }}
                   >
                     Exit
@@ -369,9 +356,9 @@ const ShareCertificatePrinting: React.FC = () => {
           </div>
 
           {/* Status Bar */}
-          <div className="bg-gradient-to-r from-gray-100 to-indigo-100 px-6 py-4 border-t border-gray-200">
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
-              <div className="flex flex-wrap items-center gap-4 text-sm">
+          <div className="bg-gray-50 px-3 py-2 border-t border-gray-200">
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-2">
+              <div className="flex flex-wrap items-center gap-3 text-sm">
                 <span className="text-gray-600">
                   Member: <span className="font-semibold text-gray-800">
                     {form.memberNo || 'Not Entered'}
@@ -388,7 +375,7 @@ const ShareCertificatePrinting: React.FC = () => {
                   </span>
                 </span>
               </div>
-              <div className="text-gray-500 text-sm">
+              <div className="text-gray-500 text-xs">
                 Share Certificate Printing System
               </div>
             </div>

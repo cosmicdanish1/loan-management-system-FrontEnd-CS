@@ -239,47 +239,37 @@ const CertificateParameterSetting: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4">
-      <div className="max-w-7xl mx-auto">
+    <div className="h-screen bg-white flex flex-col overflow-auto">
+      <div className="max-w-7xl mx-auto w-full flex flex-col h-full">
         <Card
-          className="shadow-2xl border-0 rounded-2xl overflow-hidden"
-          styles={{ body: { padding: 0 } }}
+          className="shadow-lg border-0 rounded overflow-hidden flex-1 flex flex-col"
+          styles={{ body: { padding: 0, display: 'flex', flexDirection: 'column', flex: 1 } }}
         >
-          {/* Header Section */}
-          <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 px-6 py-4">
-            <div className="flex items-center space-x-3">
-              <SettingOutlined className="text-white text-2xl" />
-              <Title level={3} className="text-white mb-0 font-bold">
-                CERTIFICATE PARAMETER SETTING
-              </Title>
-            </div>
-          </div>
-
           {/* Content Area */}
-          <div className="bg-white p-6">
+          <div className="bg-white p-3 flex-1 overflow-auto">
             {/* Tab Selection */}
             <Card 
-              className="mb-6 border border-slate-200 shadow-sm"
+              className="mb-3 border border-slate-200 shadow-sm"
               style={{ 
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
+                borderRadius: '6px',
+                background: '#f8fafc'
               }}
-              styles={{ body: { padding: '20px' } }}
+              styles={{ body: { padding: '12px' } }}
             >
-              <div className="mb-4">
-                <Text className="text-pink-600 font-semibold text-lg">Certificate Parameters Setting</Text>
+              <div className="mb-2">
+                <Text className="text-pink-600 font-semibold text-base">Certificate Parameters Setting</Text>
               </div>
               
               <Radio.Group
                 value={activeTab}
                 onChange={(e) => setActiveTab(e.target.value)}
-                className="flex gap-8"
+                className="flex gap-4"
               >
-                <Radio value="format" className="text-slate-700 font-medium text-lg">
+                <Radio value="format" className="text-slate-700 font-medium text-base">
                   <FileTextOutlined className="mr-2" />
                   Certificate Format Setting
                 </Radio>
-                <Radio value="detail" className="text-slate-700 font-medium text-lg">
+                <Radio value="detail" className="text-slate-700 font-medium text-base">
                   <TableOutlined className="mr-2" />
                   Certificate Detail Setting
                 </Radio>
@@ -289,18 +279,18 @@ const CertificateParameterSetting: React.FC = () => {
             {/* Format Setting Tab */}
             {activeTab === 'format' && (
               <Card 
-                className="mb-6 border border-slate-200 shadow-sm"
+                className="mb-3 border border-slate-200 shadow-sm"
                 style={{ 
-                  borderRadius: '8px',
-                  background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
+                  borderRadius: '6px',
+                  background: '#f8fafc'
                 }}
-                styles={{ body: { padding: '20px' } }}
+                styles={{ body: { padding: '12px' } }}
               >
-                <div className="mb-4">
-                  <Text className="text-pink-600 font-semibold text-lg">Format Setting</Text>
+                <div className="mb-3">
+                  <Text className="text-pink-600 font-semibold text-base">Format Setting</Text>
                 </div>
                 
-                <Row gutter={[24, 16]}>
+                <Row gutter={[16, 12]}>
                   <Col xs={24} sm={12} md={8}>
                     <div className="space-y-2">
                       <Text className="text-pink-600 font-semibold text-sm">Format Name</Text>
@@ -339,18 +329,18 @@ const CertificateParameterSetting: React.FC = () => {
             {/* Detail Setting Tab */}
             {activeTab === 'detail' && (
               <Card 
-                className="mb-6 border border-slate-200 shadow-sm"
+                className="mb-3 border border-slate-200 shadow-sm"
                 style={{ 
-                  borderRadius: '8px',
-                  background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
+                  borderRadius: '6px',
+                  background: '#f8fafc'
                 }}
-                styles={{ body: { padding: '20px' } }}
+                styles={{ body: { padding: '12px' } }}
               >
-                <div className="mb-4">
-                  <Text className="text-pink-600 font-semibold text-lg">Detail Page Setting</Text>
+                <div className="mb-3">
+                  <Text className="text-pink-600 font-semibold text-base">Detail Page Setting</Text>
                 </div>
                 
-                <Row gutter={[24, 16]} className="mb-6">
+                <Row gutter={[16, 12]} className="mb-3">
                   <Col xs={24} sm={12} md={8}>
                     <div className="space-y-2">
                       <Text className="text-pink-600 font-semibold text-sm">
@@ -368,13 +358,13 @@ const CertificateParameterSetting: React.FC = () => {
                 </Row>
 
                 {/* Fields Table */}
-                <div className="bg-white rounded-xl border-2 border-gray-200 overflow-hidden">
+                <div className="bg-white rounded border border-gray-200 overflow-hidden">
                   <Table
                     columns={columns}
                     dataSource={data.fields}
                     pagination={false}
                     className="certificate-table"
-                    size="middle"
+                    size="small"
                     scroll={{ x: 'max-content' }}
                   />
                 </div>
@@ -382,17 +372,16 @@ const CertificateParameterSetting: React.FC = () => {
             )}
 
             {/* Action Buttons */}
-            <Row justify="center" className="mt-8">
+            <Row justify="center" className="mt-4">
               <Col>
-                <Space size="large" wrap>
+                <Space size="middle" wrap>
                   <Button
                     onClick={handleFind}
                     icon={<SearchOutlined />}
-                    size="large"
-                    className="px-8 py-2 h-auto font-semibold border-blue-300 text-blue-600 hover:border-blue-400 hover:text-blue-700"
+                    className="font-semibold border-blue-300 text-blue-600 hover:border-blue-400 hover:text-blue-700"
                     style={{ 
-                      borderRadius: '8px',
-                      minWidth: '120px'
+                      borderRadius: '6px',
+                      minWidth: '100px'
                     }}
                   >
                     Find
@@ -401,13 +390,12 @@ const CertificateParameterSetting: React.FC = () => {
                     type="primary"
                     onClick={handleSave}
                     icon={<SaveOutlined />}
-                    size="large"
-                    className="px-8 py-2 h-auto font-semibold shadow-lg hover:shadow-xl"
+                    className="font-semibold shadow"
                     style={{ 
-                      background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                      borderColor: 'transparent',
-                      borderRadius: '8px',
-                      minWidth: '120px'
+                      background: '#10b981',
+                      borderColor: '#10b981',
+                      borderRadius: '6px',
+                      minWidth: '100px'
                     }}
                   >
                     Save
@@ -415,11 +403,10 @@ const CertificateParameterSetting: React.FC = () => {
                   <Button
                     onClick={handleCancel}
                     icon={<ClearOutlined />}
-                    size="large"
-                    className="px-8 py-2 h-auto font-semibold border-orange-300 text-orange-600 hover:border-orange-400 hover:text-orange-700"
+                    className="font-semibold border-orange-300 text-orange-600 hover:border-orange-400 hover:text-orange-700"
                     style={{ 
-                      borderRadius: '8px',
-                      minWidth: '120px'
+                      borderRadius: '6px',
+                      minWidth: '100px'
                     }}
                   >
                     Cancel
@@ -427,11 +414,10 @@ const CertificateParameterSetting: React.FC = () => {
                   <Button
                     onClick={handleExit}
                     icon={<CloseOutlined />}
-                    size="large"
-                    className="px-8 py-2 h-auto font-semibold border-red-300 text-red-600 hover:border-red-400 hover:text-red-700"
+                    className="font-semibold border-red-300 text-red-600 hover:border-red-400 hover:text-red-700"
                     style={{ 
-                      borderRadius: '8px',
-                      minWidth: '120px'
+                      borderRadius: '6px',
+                      minWidth: '100px'
                     }}
                   >
                     Exit
@@ -442,9 +428,9 @@ const CertificateParameterSetting: React.FC = () => {
           </div>
 
           {/* Status Bar */}
-          <div className="bg-gradient-to-r from-gray-100 to-indigo-100 px-6 py-4 border-t border-gray-200">
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
-              <div className="flex flex-wrap items-center gap-4 text-sm">
+          <div className="bg-gray-50 px-3 py-2 border-t border-gray-200">
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-2">
+              <div className="flex flex-wrap items-center gap-3 text-sm">
                 <span className="text-gray-600">
                   Active Tab: <span className="font-semibold text-gray-800">
                     {activeTab === 'format' ? 'Format Setting' : 'Detail Setting'}
@@ -456,7 +442,7 @@ const CertificateParameterSetting: React.FC = () => {
                   </span>
                 </span>
               </div>
-              <div className="text-gray-500 text-sm">
+              <div className="text-gray-500 text-xs">
                 Certificate Parameter Configuration System
               </div>
             </div>
@@ -467,7 +453,7 @@ const CertificateParameterSetting: React.FC = () => {
       <style dangerouslySetInnerHTML={{
         __html: `
           .certificate-table .ant-table-thead > tr > th {
-            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%) !important;
+            background: #eff6ff !important;
             color: #1e40af !important;
             font-weight: 600 !important;
             border-bottom: 2px solid #93c5fd !important;
@@ -480,7 +466,7 @@ const CertificateParameterSetting: React.FC = () => {
           
           .certificate-table .ant-table-tbody > tr > td {
             border-bottom: 1px solid #e5e7eb !important;
-            padding: 8px 12px !important;
+            padding: 6px 8px !important;
             text-align: center !important;
           }
         `

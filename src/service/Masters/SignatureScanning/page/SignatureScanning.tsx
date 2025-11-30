@@ -30,52 +30,37 @@ const SignatureScanning: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4">
-      <div className="max-w-6xl mx-auto">
-        <Card
-          className="shadow-2xl border-0 rounded-2xl overflow-hidden"
-          styles={{ body: { padding: 0 } }}
-        >
-          {/* Header Section */}
-          <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 px-6 py-4">
-            <div className="flex items-center space-x-3">
-              <EditOutlined className="text-white text-2xl" />
-              <Title level={3} className="text-white mb-0 font-bold">
-                Signature Scanning
-              </Title>
-            </div>
-          </div>
-
-          {/* Content Area */}
-          <div className="bg-white p-6">
+    <div className="h-screen flex flex-col overflow-auto bg-white">
+      {/* Content Area */}
+      <div className="flex-1 p-3 overflow-auto">
+        <div className="max-w-6xl mx-auto">
             {/* Member Information Section */}
             <Card 
-              className="mb-6 border border-slate-200 shadow-sm"
+              className="mb-3 border border-slate-200 shadow-sm"
               style={{ 
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
+                borderRadius: '6px',
+                background: '#f8fafc'
               }}
-              styles={{ body: { padding: '20px' } }}
+              styles={{ body: { padding: '12px' } }}
             >
-              <div className="mb-4">
-                <Text className="text-slate-700 font-semibold text-lg">Member Information</Text>
+              <div className="mb-3">
+                <Text className="text-slate-700 font-semibold text-sm">Member Information</Text>
               </div>
               
-              <Row gutter={[24, 16]}>
+              <Row gutter={[16, 12]}>
                 {/* Member Number Field */}
                 <Col xs={24} sm={12} md={8}>
                   <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
-                      <IdcardOutlined className="text-pink-600" />
+                    <Text className="text-purple-700 font-semibold text-sm flex items-center gap-2">
+                      <IdcardOutlined className="text-purple-700" />
                       Member Number
                     </Text>
                     <Input
                       value={data.memberNumber}
                       onChange={(e) => updateMemberNumber(e.target.value)}
                       placeholder="Enter member number"
-                      size="large"
                       className="font-mono"
-                      style={{ borderRadius: '8px' }}
+                      style={{ borderRadius: '6px' }}
                     />
                   </div>
                 </Col>
@@ -83,16 +68,15 @@ const SignatureScanning: React.FC = () => {
                 {/* Member Name Field */}
                 <Col xs={24} sm={12} md={16}>
                   <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
-                      <UserOutlined className="text-pink-600" />
+                    <Text className="text-purple-700 font-semibold text-sm flex items-center gap-2">
+                      <UserOutlined className="text-purple-700" />
                       Member Name
                     </Text>
                     <Input
                       value={data.memberName}
                       onChange={(e) => updateMemberName(e.target.value)}
                       placeholder="Enter member name"
-                      size="large"
-                      style={{ borderRadius: '8px' }}
+                      style={{ borderRadius: '6px' }}
                     />
                   </div>
                 </Col>
@@ -101,15 +85,15 @@ const SignatureScanning: React.FC = () => {
 
             {/* Signature Scanning Section */}
             <Card 
-              className="mb-6 border border-slate-200 shadow-sm"
+              className="mb-3 border border-slate-200 shadow-sm"
               style={{ 
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
+                borderRadius: '6px',
+                background: '#f8fafc'
               }}
-              styles={{ body: { padding: '20px' } }}
+              styles={{ body: { padding: '12px' } }}
             >
-              <div className="mb-4">
-                <Text className="text-slate-700 font-semibold text-lg">Signature Canvas</Text>
+              <div className="mb-3">
+                <Text className="text-slate-700 font-semibold text-sm">Signature Canvas</Text>
               </div>
 
               {/* Signature Canvas Area */}
@@ -117,17 +101,17 @@ const SignatureScanning: React.FC = () => {
                 <Card 
                   className="border-2 border-dashed border-slate-300 hover:border-blue-400 transition-colors"
                   style={{ 
-                    borderRadius: '12px',
-                    minHeight: '400px',
-                    background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)'
+                    borderRadius: '6px',
+                    minHeight: '300px',
+                    background: '#ffffff'
                   }}
-                  styles={{ body: { padding: '40px', height: '400px' } }}
+                  styles={{ body: { padding: '24px', height: '300px' } }}
                 >
-                  <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 space-y-4">
-                    <EditOutlined className="text-6xl text-slate-300" />
+                  <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 space-y-3">
+                    <EditOutlined className="text-5xl text-slate-300" />
                     <div className="text-center space-y-2">
-                      <Text className="text-lg font-medium text-slate-500">Signature Canvas Area</Text>
-                      <Text className="text-sm text-slate-400">
+                      <Text className="text-sm font-medium text-slate-500">Signature Canvas Area</Text>
+                      <Text className="text-xs text-slate-400">
                         Draw or upload member signature here
                       </Text>
                     </div>
@@ -143,10 +127,9 @@ const SignatureScanning: React.FC = () => {
                     >
                       <Button 
                         icon={<UploadOutlined />}
-                        size="large"
-                        className="mt-4"
+                        className="mt-3"
                         style={{ 
-                          borderRadius: '8px',
+                          borderRadius: '6px',
                           borderColor: '#cbd5e1',
                           color: '#475569'
                         }}
@@ -160,16 +143,15 @@ const SignatureScanning: React.FC = () => {
             </Card>
 
             {/* Action Buttons */}
-            <Row justify="center" className="mt-8">
+            <Row justify="center" className="mt-3">
               <Col>
-                <Space size="large" wrap>
+                <Space size="middle" wrap>
                   <Button
                     onClick={clearSignature}
                     icon={<ClearOutlined />}
-                    size="large"
-                    className="px-8 py-2 h-auto font-semibold border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-700"
+                    className="px-4 font-semibold border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-700 shadow"
                     style={{ 
-                      borderRadius: '8px',
+                      borderRadius: '6px',
                       minWidth: '140px'
                     }}
                   >
@@ -179,12 +161,11 @@ const SignatureScanning: React.FC = () => {
                     type="primary"
                     onClick={saveSignature}
                     icon={<SaveOutlined />}
-                    size="large"
-                    className="px-8 py-2 h-auto font-semibold shadow-lg hover:shadow-xl"
+                    className="px-4 font-semibold shadow"
                     style={{ 
-                      background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                      background: '#3b82f6',
                       borderColor: 'transparent',
-                      borderRadius: '8px',
+                      borderRadius: '6px',
                       minWidth: '140px'
                     }}
                   >
@@ -193,29 +174,28 @@ const SignatureScanning: React.FC = () => {
                 </Space>
               </Col>
             </Row>
-          </div>
 
-          {/* Status Bar */}
-          <div className="bg-gradient-to-r from-gray-100 to-indigo-100 px-6 py-4 border-t border-gray-200">
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
-              <div className="flex flex-wrap items-center gap-4 text-sm">
-                <span className="text-gray-600">
-                  Member: <span className="font-semibold text-gray-800">
-                    {data.memberNumber || 'Not Selected'}
+            {/* Status Info */}
+            <div className="mt-3 p-3 bg-slate-50 border border-slate-200 rounded shadow-sm">
+              <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-2">
+                <div className="flex flex-wrap items-center gap-3 text-sm">
+                  <span className="text-slate-600">
+                    Member: <span className="font-semibold text-slate-800">
+                      {data.memberNumber || 'Not Selected'}
+                    </span>
                   </span>
-                </span>
-                <span className="text-gray-600">
-                  Name: <span className="font-semibold text-gray-800">
-                    {data.memberName || 'Not Entered'}
+                  <span className="text-slate-600">
+                    Name: <span className="font-semibold text-slate-800">
+                      {data.memberName || 'Not Entered'}
+                    </span>
                   </span>
-                </span>
-              </div>
-              <div className="text-gray-500 text-sm">
-                Signature Management System
+                </div>
+                <div className="text-slate-500 text-xs">
+                  Signature Management System
+                </div>
               </div>
             </div>
-          </div>
-        </Card>
+        </div>
       </div>
     </div>
   );
