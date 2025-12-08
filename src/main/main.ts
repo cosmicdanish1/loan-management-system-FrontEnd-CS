@@ -210,7 +210,7 @@ const WINDOW_CONFIGS: Record<string, {
 
   // Loan Management
   '/loan-application': { title: 'Loan Application', frameless: false, width: 1100, height: 800 },
-  '/loan-application/member-lookup': { title: 'Tabular Listing', frameless: false, width: 900, height: 600, alwaysOnTop: true },
+  '/loan-application/member-lookup': { title: 'Tabular Listing', frameless: false, width: 900, height: 600, modal: true, alwaysOnTop: true },
   '/change-loan-surety': { title: 'Change Loan Surety', frameless: false, width: 900, height: 700 },
   '/interest-calculation-posting': { title: 'Interest Calculation / Posting', frameless: false, width: 1000, height: 750 },
 
@@ -597,9 +597,19 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
     }
   };
 
-  // FIXED: Only set parent for modal windows to prevent hiding main window
-  if (config.modal && mainWindow && !mainWindow.isDestroyed()) {
-    windowOptions.parent = mainWindow;
+  // FIXED: Set parent for modal windows
+  if (config.modal) {
+    // For loan-application child windows, set loan-application as parent
+    if (route.startsWith('/loan-application/')) {
+      const loanAppWindow = windowRegistry.get('/loan-application');
+      if (loanAppWindow && !loanAppWindow.isDestroyed()) {
+        windowOptions.parent = loanAppWindow;
+      }
+    } 
+    // For other modals, set main window as parent
+    else if (mainWindow && !mainWindow.isDestroyed()) {
+      windowOptions.parent = mainWindow;
+    }
   }
 
   const newWindow = new BrowserWindow(windowOptions);
@@ -666,8 +676,12 @@ ipcMain.on('open-new-window', (_event, route: string) => {
     // Check if this is a modal window (allowed to open on top of existing windows)
     const isModal = config.modal === true;
 
-    // If it's NOT a modal, we must check if a child window is already open
-    if (!isModal) {
+    // Exception: Allow child windows for loan-application routes
+    const isLoanApplicationChild = route.startsWith('/loan-application/');
+    const hasLoanApplicationParent = windowRegistry.has('/loan-application');
+
+    // If it's NOT a modal and NOT a loan-application child, check if a child window is already open
+    if (!isModal && !(isLoanApplicationChild && hasLoanApplicationParent)) {
       // Check if we already have an active child window
       // We iterate through all windows to find one that is NOT the main window and NOT a modal
       const windows = BrowserWindow.getAllWindows();
@@ -742,6 +756,25 @@ ipcMain.on('open-settings-window', () => {
   settingsWindow.on('closed', () => {
     settingsWindow = null;
   });
+});
+
+// Handle member selection from lookup window
+ipcMain.on('member-selected', (_event, memberData) => {
+  console.log('[DEBUG] Member selected:', memberData);
+  
+  // Find the loan application window and send the data to it
+  const loanAppWindow = windowRegistry.get('/loan-application');
+  if (loanAppWindow && !loanAppWindow.isDestroyed()) {
+    loanAppWindow.webContents.send('member-selected', memberData);
+    console.log('[DEBUG] Sent member data to loan application window');
+  }
+  
+  // Close the lookup window
+  const lookupWindow = windowRegistry.get('/loan-application/member-lookup');
+  if (lookupWindow && !lookupWindow.isDestroyed()) {
+    lookupWindow.close();
+    console.log('[DEBUG] Closed member lookup window');
+  }
 });
 
 // Handle graceful quit

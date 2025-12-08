@@ -31,6 +31,8 @@ interface PaymentEntry {
 const LoanPayment: FC<LoanPaymentProps> = () => {
   // Local state for form fields
   const [loanCaseNo, setLoanCaseNo] = useState("");
+  const [loanCases, setLoanCases] = useState<any[]>([]);
+  const [isLoadingCases, setIsLoadingCases] = useState(false);
   const [memberNo, setMemberNo] = useState("");
   const [memberName, setMemberName] = useState("");
   const [sanctionAmount, setSanctionAmount] = useState("");
@@ -52,6 +54,92 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
 
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // Fetch pending loans on component mount
+  React.useEffect(() => {
+    fetchPendingLoans();
+  }, []);
+
+  const fetchPendingLoans = async () => {
+    setIsLoadingCases(true);
+    try {
+      console.log('Fetching pending loans...');
+      const response = await fetch('http://localhost:3000/api/v1/members/loans/pending');
+      if (response.ok) {
+        const result = await response.json();
+        // Extract data array from wrapped response
+        const loans = Array.isArray(result) ? result : (result.data || []);
+        setLoanCases(loans);
+        console.log('✅ Fetched pending loans:', loans.length, 'cases');
+      } else {
+        console.error('Failed to fetch pending loans');
+        setLoanCases([]);
+      }
+    } catch (error) {
+      console.error('Error fetching pending loans:', error);
+      setLoanCases([]);
+    } finally {
+      setIsLoadingCases(false);
+    }
+  };
+
+  const handleLoanCaseChange = async (caseNo: string) => {
+    setLoanCaseNo(caseNo);
+    
+    if (!caseNo) return;
+    
+    try {
+      console.log('Loading loan details for case:', caseNo);
+      const response = await fetch(`http://localhost:3000/api/v1/members/loans/case/${caseNo}`);
+      if (response.ok) {
+        const loanData = await response.json();
+        console.log('✅ Loaded loan details:', loanData);
+        
+        // Populate main form fields
+        setMemberNo(loanData.memberNo);
+        setMemberName(loanData.memberName);
+        setSanctionAmount(loanData.appliedAmount);
+        setOfficeNo(loanData.officeNo);
+        setSubDivision(loanData.subDivision);
+        
+        // Populate modal fields
+        setModalLoanCaseNo(loanData.loanCaseNo);
+        setModalLoanType(loanData.loanType);
+        setModalMemberNo(loanData.memberNo);
+        setModalMemberName(loanData.memberName);
+        setModalOfficeNo(loanData.officeNo);
+        setModalSubDivision(loanData.subDivision);
+        setModalAppliedAmount(loanData.appliedAmount);
+        setModalApplicationDate(loanData.applicationDate);
+        setModalBasicPay(loanData.basicPay);
+        setModalCurrentBalance(loanData.currentBalance);
+        setModalShareAmount(loanData.shareAmount);
+        setModalPurpose(loanData.purpose);
+        setModalFormNumber(loanData.formNumber);
+        setModalRate(loanData.rate);
+        setModalPenalRate(loanData.penalRate);
+        setModalNoOfInstallments(loanData.noOfInstallments);
+        setModalInstallAmount(loanData.installmentAmount);
+        setModalSanctionedAmount(loanData.sanctionedAmount || loanData.appliedAmount);
+        setModalSanctionDate(loanData.sanctionDate || '');
+        // Populate surety fields
+        setModalSurety1Gr(loanData.surety1Gr || '0');
+        setModalSurety1Name(loanData.surety1Name || '');
+        setModalSurety1Division(loanData.surety1Office || '');
+        setModalSurety1LoanBalance(loanData.surety1LoanBalance || '0');
+        setModalSurety2Gr(loanData.surety2Gr || '0');
+        setModalSurety2Name(loanData.surety2Name || '');
+        setModalSurety2Division(loanData.surety2Office || '');
+        setModalSurety2LoanBalance(loanData.surety2LoanBalance || '0');
+      } else {
+        console.error('Failed to load loan details');
+        alert('Failed to load loan details');
+      }
+    } catch (error) {
+      console.error('Error loading loan details:', error);
+      alert('Error loading loan details. Please try again.');
+    }
+  };
 
   // Modal form fields
   const [modalLoanCaseNo, setModalLoanCaseNo] = useState("");
@@ -93,11 +181,50 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
     setIsModalOpen(false);
   };
 
-  const handleModalSave = () => {
-    // Save modal data and close
-    setSanctionLoanAmount(modalSanctionedAmount);
-    setNoOfInstallments(modalNoOfInstallments);
-    closeModal();
+  const handleModalSave = async () => {
+    try {
+      const sanctionData = {
+        sanctionedAmount: modalSanctionedAmount,
+        sanctionDate: modalSanctionDate,
+        noOfInstallments: parseInt(modalNoOfInstallments) || 0,
+        rate: parseFloat(modalRate) || 0,
+        penalRate: parseFloat(modalPenalRate) || 0,
+        installmentAmount: parseFloat(modalInstallAmount) || 0
+      };
+      
+      console.log('Saving sanction data:', sanctionData);
+      
+      const response = await fetch(
+        `http://localhost:3000/api/v1/members/loans/sanction/${modalLoanCaseNo}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(sanctionData)
+        }
+      );
+      
+      if (response.ok) {
+        const result = await response.json();
+        console.log('✅ Sanction saved:', result);
+        
+        // Update main form
+        setSanctionLoanAmount(modalSanctionedAmount);
+        setNoOfInstallments(modalNoOfInstallments);
+        
+        alert('✅ Loan sanctioned successfully!');
+        closeModal();
+        
+        // Refresh loan cases
+        fetchPendingLoans();
+      } else {
+        throw new Error('Failed to save sanction');
+      }
+    } catch (error) {
+      console.error('❌ Error saving sanction:', error);
+      alert('❌ Failed to save sanction. Please try again.');
+    }
   };
 
   const columns = [
@@ -155,13 +282,16 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
               </label>
               <Select
                 value={loanCaseNo}
-                onChange={setLoanCaseNo}
+                onChange={handleLoanCaseChange}
                 className="w-full"
                 placeholder="Select Loan Case"
+                loading={isLoadingCases}
               >
-                <Option value="LC001">LC001</Option>
-                <Option value="LC002">LC002</Option>
-                <Option value="LC003">LC003</Option>
+                {loanCases.map((loan) => (
+                  <Option key={loan.loanCaseNo} value={loan.loanCaseNo}>
+                    {loan.loanCaseNo} - {loan.memberName} ({loan.loanType})
+                  </Option>
+                ))}
               </Select>
             </div>
           </div>
@@ -471,335 +601,278 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
 
       {/* Sanction Loan Case Modal */}
       <Modal
-        title={
-          <div className="flex justify-between items-center">
-            <span className="font-bold text-gray-800">Sanction Loan Case</span>
-          </div>
-        }
+        title={<span className="text-sm font-bold text-gray-800">Sanction Loan Case</span>}
         open={isModalOpen}
         onCancel={closeModal}
         footer={null}
-        width={900}
+        width={1000}
         centered
         maskClosable={false}
         className="sanction-loan-modal"
         styles={{
-          body: { padding: "16px" },
+          body: { padding: "12px", maxHeight: "85vh", overflowY: "auto" },
           mask: { backgroundColor: "rgba(0, 0, 0, 0.4)" },
         }}
       >
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-2">
           {/* Left Column */}
-          <div className="lg:col-span-2 space-y-3">
-            {/* Top Section */}
-            <div className="bg-slate-50 p-3 rounded border border-slate-200">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="space-y-3">
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-purple-700">
-                      Loan Case No
-                    </Text>
-                    <Select
-                      value={modalLoanCaseNo}
-                      onChange={setModalLoanCaseNo}
-                      className="w-full"
-                      placeholder="Select Loan Case"
-                    >
-                      <Option value="LC001">LC001</Option>
-                      <Option value="LC002">LC002</Option>
-                    </Select>
-                  </div>
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-purple-700">
-                      Member No
-                    </Text>
-                    <div className="text-sm font-bold text-blue-600 bg-white p-2 rounded border border-blue-100">
-                      {modalMemberNo || "MBNo"}
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-purple-700">
-                      Office No
-                    </Text>
-                    <div className="text-sm font-bold text-blue-600 bg-white p-2 rounded border border-blue-100">
-                      {modalOfficeNo || "SubDivision"}
-                    </div>
+          <div className="col-span-2 space-y-2">
+            {/* Top Section - Loan Case Selector */}
+            <div className="bg-blue-50 p-2 rounded border border-blue-200">
+              <div className="grid grid-cols-4 gap-2 text-xs">
+                <div>
+                  <Text className="text-[10px] font-semibold text-blue-700">Loan Case No</Text>
+                  <Select
+                    size="small"
+                    value={modalLoanCaseNo}
+                    onChange={(value) => {
+                      setModalLoanCaseNo(value);
+                      handleLoanCaseChange(value);
+                    }}
+                    className="w-full text-xs"
+                    placeholder="Select"
+                  >
+                    {loanCases.map((loan) => (
+                      <Option key={loan.loanCaseNo} value={loan.loanCaseNo}>
+                        {loan.loanCaseNo}
+                      </Option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Text className="text-[10px] font-semibold text-gray-600">Loan Type</Text>
+                  <div className="text-xs font-bold text-gray-700 bg-white p-1 rounded border border-gray-200">
+                    {modalLoanType || "-"}
                   </div>
                 </div>
-                <div className="space-y-3">
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-purple-700">
-                      Loan Type
-                    </Text>
-                    <div className="text-sm font-bold text-blue-600 bg-white p-2 rounded border border-blue-100">
-                      {modalLoanType || "Type"}
-                    </div>
+                <div>
+                  <Text className="text-[10px] font-semibold text-gray-600">Member No</Text>
+                  <div className="text-xs font-bold text-gray-700 bg-white p-1 rounded border border-gray-200">
+                    {modalMemberNo || "-"}
                   </div>
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-purple-700">
-                      Name
-                    </Text>
-                    <div className="text-sm font-bold text-blue-600 bg-white p-2 rounded border border-blue-100">
-                      {modalMemberName || "Name"}
-                    </div>
+                </div>
+                <div>
+                  <Text className="text-[10px] font-semibold text-gray-600">Name</Text>
+                  <div className="text-xs font-bold text-gray-700 bg-white p-1 rounded border border-gray-200 truncate">
+                    {modalMemberName || "-"}
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Member Details */}
-            <div className="bg-slate-50 p-3 rounded border border-slate-200">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="space-y-3">
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-purple-700">
-                      Applied Amount
-                    </Text>
-                    <div className="text-sm font-bold text-blue-600 bg-white p-2 rounded border border-blue-100">
-                      {modalAppliedAmount || "Amount"}
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-purple-700">
-                      Basic Pay
-                    </Text>
-                    <div className="text-sm font-bold text-blue-600 bg-white p-2 rounded border border-blue-100">
-                      {modalBasicPay || "Basic"}
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-purple-700">
-                      Current Balance
-                    </Text>
-                    <div className="text-sm font-bold text-blue-600 bg-white p-2 rounded border border-blue-100">
-                      {modalCurrentBalance}
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-purple-700">
-                      Purpose
-                    </Text>
-                    <div className="text-sm font-bold text-blue-600 bg-white p-2 rounded border border-blue-100">
-                      {modalPurpose || "Purpose"}
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-purple-700">
-                      Form Number
-                    </Text>
-                    <div className="text-sm font-bold text-blue-600 bg-white p-2 rounded border border-blue-100">
-                      {modalFormNumber}
-                    </div>
+            {/* Member Details - Read Only */}
+            <div className="bg-slate-50 p-2 rounded border border-slate-200">
+              <h3 className="text-[10px] font-bold text-gray-700 mb-1">Loan Details (Read Only)</h3>
+              <div className="grid grid-cols-4 gap-2 text-xs">
+                <div>
+                  <Text className="text-[10px] font-semibold text-gray-600">Office No</Text>
+                  <div className="text-xs font-bold text-gray-700 bg-white p-1 rounded border border-gray-200">
+                    {modalOfficeNo || "-"}
                   </div>
                 </div>
-                <div className="space-y-3">
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-purple-700">
-                      Application Date
-                    </Text>
-                    <div className="text-sm font-bold text-blue-600 bg-white p-2 rounded border border-blue-100">
-                      {modalApplicationDate || "AppDate"}
-                    </div>
+                <div>
+                  <Text className="text-[10px] font-semibold text-gray-600">Applied Amount</Text>
+                  <div className="text-xs font-bold text-gray-700 bg-white p-1 rounded border border-gray-200">
+                    {modalAppliedAmount || "-"}
                   </div>
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-purple-700">
-                      Share Amount
-                    </Text>
-                    <div className="text-sm font-bold text-blue-600 bg-white p-2 rounded border border-blue-100">
-                      {modalShareAmount || "ShareAmount"}
-                    </div>
+                </div>
+                <div>
+                  <Text className="text-[10px] font-semibold text-gray-600">Application Date</Text>
+                  <div className="text-xs font-bold text-gray-700 bg-white p-1 rounded border border-gray-200">
+                    {modalApplicationDate || "-"}
+                  </div>
+                </div>
+                <div>
+                  <Text className="text-[10px] font-semibold text-gray-600">Form Number</Text>
+                  <div className="text-xs font-bold text-gray-700 bg-white p-1 rounded border border-gray-200">
+                    {modalFormNumber}
+                  </div>
+                </div>
+                <div>
+                  <Text className="text-[10px] font-semibold text-gray-600">Basic Pay</Text>
+                  <div className="text-xs font-bold text-gray-700 bg-white p-1 rounded border border-gray-200">
+                    {modalBasicPay || "-"}
+                  </div>
+                </div>
+                <div>
+                  <Text className="text-[10px] font-semibold text-gray-600">Current Balance</Text>
+                  <div className="text-xs font-bold text-gray-700 bg-white p-1 rounded border border-gray-200">
+                    {modalCurrentBalance}
+                  </div>
+                </div>
+                <div>
+                  <Text className="text-[10px] font-semibold text-gray-600">Share Amount</Text>
+                  <div className="text-xs font-bold text-gray-700 bg-white p-1 rounded border border-gray-200">
+                    {modalShareAmount || "-"}
+                  </div>
+                </div>
+                <div>
+                  <Text className="text-[10px] font-semibold text-gray-600">Purpose</Text>
+                  <div className="text-xs font-bold text-gray-700 bg-white p-1 rounded border border-gray-200 truncate">
+                    {modalPurpose || "-"}
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Surety Information */}
-            <div className="bg-slate-50 p-3 rounded border border-slate-200">
-              <h3 className="text-sm font-bold text-purple-800 mb-3 border-b border-purple-200 pb-1">
-                Surety Information
+            {/* Surety Information - Read Only */}
+            <div className="bg-slate-50 p-2 rounded border border-slate-200">
+              <h3 className="text-[10px] font-bold text-gray-700 mb-1 border-b border-gray-200 pb-1">
+                Surety Information (Read Only)
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2 text-xs">
                 {/* Surety 1 */}
-                <div className="space-y-3">
-                  <h4 className="text-xs font-semibold text-purple-700">
-                    Surety 1
-                  </h4>
-                  <div className="space-y-1">
-                    <div className="text-sm font-bold text-blue-600 bg-white p-2 rounded border border-blue-100">
-                      {modalSurety1Gr || "Gr1"} - {modalSurety1Name || "Name"}
-                    </div>
+                <div>
+                  <div className="text-[10px] font-semibold text-gray-600 mb-1">Surety 1</div>
+                  <div className="text-xs font-bold text-gray-700 bg-white p-1 rounded border border-gray-200 mb-1 truncate">
+                    {modalSurety1Gr || "-"} - {modalSurety1Name || "-"}
                   </div>
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-gray-700">
-                      Office No
-                    </Text>
-                    <div className="text-sm font-bold text-blue-600 bg-white p-2 rounded border border-blue-100">
-                      {modalSurety1Division || "Division"}
+                  <div className="grid grid-cols-2 gap-1">
+                    <div>
+                      <Text className="text-[9px] text-gray-600">Office No</Text>
+                      <div className="text-[10px] text-gray-700 bg-white p-1 rounded border border-gray-200 truncate">
+                        {modalSurety1Division || "-"}
+                      </div>
                     </div>
-                  </div>
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-gray-700">
-                      Loan Balance
-                    </Text>
-                    <div className="text-sm font-bold text-blue-600 bg-white p-2 rounded border border-blue-100">
-                      {modalSurety1LoanBalance}
+                    <div>
+                      <Text className="text-[9px] text-gray-600">Loan Balance</Text>
+                      <div className="text-[10px] text-gray-700 bg-white p-1 rounded border border-gray-200">
+                        {modalSurety1LoanBalance}
+                      </div>
                     </div>
                   </div>
                 </div>
 
                 {/* Surety 2 */}
-                <div className="space-y-3">
-                  <h4 className="text-xs font-semibold text-purple-700">
-                    Surety 2
-                  </h4>
-                  <div className="space-y-1">
-                    <div className="text-sm font-bold text-blue-600 bg-white p-2 rounded border border-blue-100">
-                      {modalSurety2Gr || "Gr2"} - {modalSurety2Name || "Name"}
-                    </div>
+                <div>
+                  <div className="text-[10px] font-semibold text-gray-600 mb-1">Surety 2</div>
+                  <div className="text-xs font-bold text-gray-700 bg-white p-1 rounded border border-gray-200 mb-1 truncate">
+                    {modalSurety2Gr || "-"} - {modalSurety2Name || "-"}
                   </div>
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-gray-700">
-                      Office No
-                    </Text>
-                    <div className="text-sm font-bold text-blue-600 bg-white p-2 rounded border border-blue-100">
-                      {modalSurety2Division || "Division"}
+                  <div className="grid grid-cols-2 gap-1">
+                    <div>
+                      <Text className="text-[9px] text-gray-600">Office No</Text>
+                      <div className="text-[10px] text-gray-700 bg-white p-1 rounded border border-gray-200 truncate">
+                        {modalSurety2Division || "-"}
+                      </div>
                     </div>
-                  </div>
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-gray-700">
-                      Loan Balance
-                    </Text>
-                    <div className="text-sm font-bold text-blue-600 bg-white p-2 rounded border border-blue-100">
-                      {modalSurety2LoanBalance}
+                    <div>
+                      <Text className="text-[9px] text-gray-600">Loan Balance</Text>
+                      <div className="text-[10px] text-gray-700 bg-white p-1 rounded border border-gray-200">
+                        {modalSurety2LoanBalance}
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Bottom Section - Sanction Details */}
-            <div className="bg-slate-50 p-3 rounded border border-slate-200">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div className="space-y-3">
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-purple-700">
-                      Sanctioned Amount
-                    </Text>
-                    <Input
-                      value={modalSanctionedAmount}
-                      onChange={(e) => setModalSanctionedAmount(e.target.value)}
-                      className="rounded"
-                      placeholder="Enter amount"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-purple-700">
-                      Rate
-                    </Text>
-                    <Input
-                      value={modalRate}
-                      onChange={(e) => setModalRate(e.target.value)}
-                      className="rounded"
-                      placeholder="Enter rate"
-                    />
-                  </div>
+            {/* Bottom Section - Sanction Details - EDITABLE */}
+            <div className="bg-green-50 p-2 rounded border border-green-300">
+              <h3 className="text-[10px] font-bold text-green-800 mb-1">✏️ Sanction Details (Editable Fields)</h3>
+              <div className="grid grid-cols-4 gap-2">
+                <div>
+                  <Text className="text-[10px] font-semibold text-green-700">Sanctioned Amount *</Text>
+                  <Input
+                    size="small"
+                    value={modalSanctionedAmount}
+                    onChange={(e) => setModalSanctionedAmount(e.target.value)}
+                    className="text-xs"
+                    placeholder="Enter amount"
+                  />
                 </div>
-                <div className="space-y-3">
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-purple-700">
-                      Sanction Date
-                    </Text>
-                    <Input
-                      value={modalSanctionDate}
-                      onChange={(e) => setModalSanctionDate(e.target.value)}
-                      className="rounded"
-                      placeholder="Date"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-purple-700">
-                      Penal Rate
-                    </Text>
-                    <Input
-                      value={modalPenalRate}
-                      onChange={(e) => setModalPenalRate(e.target.value)}
-                      className="rounded"
-                      placeholder="Enter penal rate"
-                    />
-                  </div>
+                <div>
+                  <Text className="text-[10px] font-semibold text-green-700">Sanction Date *</Text>
+                  <Input
+                    size="small"
+                    value={modalSanctionDate}
+                    onChange={(e) => setModalSanctionDate(e.target.value)}
+                    className="text-xs"
+                    placeholder="DD-MM-YYYY"
+                  />
                 </div>
-                <div className="space-y-3">
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-purple-700">
-                      No Of Installments
-                    </Text>
-                    <Input
-                      value={modalNoOfInstallments}
-                      onChange={(e) => setModalNoOfInstallments(e.target.value)}
-                      className="rounded"
-                      placeholder="Enter installments"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-purple-700">
-                      Install Amt
-                    </Text>
-                    <Input
-                      value={modalInstallAmount}
-                      onChange={(e) => setModalInstallAmount(e.target.value)}
-                      className="rounded"
-                      placeholder="Install amount"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Text className="text-xs font-semibold text-purple-700">
-                      Intl. Amt
-                    </Text>
-                    <Input
-                      value={modalIntAmount}
-                      onChange={(e) => setModalIntAmount(e.target.value)}
-                      className="rounded"
-                      placeholder="Interest amount"
-                    />
-                  </div>
+                <div>
+                  <Text className="text-[10px] font-semibold text-green-700">Rate % *</Text>
+                  <Input
+                    size="small"
+                    value={modalRate}
+                    onChange={(e) => setModalRate(e.target.value)}
+                    className="text-xs"
+                    placeholder="e.g. 10.5"
+                  />
+                </div>
+                <div>
+                  <Text className="text-[10px] font-semibold text-green-700">Penal Rate %</Text>
+                  <Input
+                    size="small"
+                    value={modalPenalRate}
+                    onChange={(e) => setModalPenalRate(e.target.value)}
+                    className="text-xs"
+                    placeholder="e.g. 2"
+                  />
+                </div>
+                <div>
+                  <Text className="text-[10px] font-semibold text-green-700">No Of Installments *</Text>
+                  <Input
+                    size="small"
+                    value={modalNoOfInstallments}
+                    onChange={(e) => setModalNoOfInstallments(e.target.value)}
+                    className="text-xs"
+                    placeholder="e.g. 12"
+                  />
+                </div>
+                <div>
+                  <Text className="text-[10px] font-semibold text-green-700">Installment Amount *</Text>
+                  <Input
+                    size="small"
+                    value={modalInstallAmount}
+                    onChange={(e) => setModalInstallAmount(e.target.value)}
+                    className="text-xs"
+                    placeholder="Per month"
+                  />
+                </div>
+                <div>
+                  <Text className="text-[10px] font-semibold text-green-700">Interest Amount</Text>
+                  <Input
+                    size="small"
+                    value={modalIntAmount}
+                    onChange={(e) => setModalIntAmount(e.target.value)}
+                    className="text-xs"
+                    placeholder="Total interest"
+                  />
                 </div>
               </div>
             </div>
           </div>
 
           {/* Right Column - Rules & Amount */}
-          <div className="space-y-3">
-            <div className="bg-slate-50 p-3 rounded border border-slate-200 h-full">
-              <div className="grid grid-cols-2 gap-3 mb-3">
-                <div className="text-center p-2 bg-white rounded border border-purple-200">
-                  <div className="text-xs font-semibold text-purple-700">
-                    Rules
-                  </div>
+          <div>
+            <div className="bg-slate-50 p-2 rounded border border-slate-200">
+              <div className="grid grid-cols-2 gap-1 mb-1">
+                <div className="text-center p-1 bg-white rounded border border-purple-200">
+                  <div className="text-[10px] font-semibold text-purple-700">Rules</div>
                 </div>
-                <div className="text-center p-2 bg-white rounded border border-purple-200">
-                  <div className="text-xs font-semibold text-purple-700">
-                    Amount
-                  </div>
+                <div className="text-center p-1 bg-white rounded border border-purple-200">
+                  <div className="text-[10px] font-semibold text-purple-700">Amount</div>
                 </div>
               </div>
-              <div className="bg-white h-64 rounded border-2 border-dashed border-slate-300 flex items-center justify-center">
-                <Text className="text-gray-400 text-xs">
-                  Rules and Amount details
-                </Text>
+              <div className="bg-white h-48 rounded border border-dashed border-slate-300 flex items-center justify-center">
+                <Text className="text-gray-400 text-[10px]">Rules & Amount</Text>
               </div>
             </div>
           </div>
         </div>
 
         {/* Modal Footer */}
-        <div className="flex justify-end space-x-3 pt-4 border-t border-slate-200 mt-3">
-          <Button onClick={closeModal} className="px-4">
+        <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 mt-2">
+          <Button size="small" onClick={closeModal} className="text-xs">
             Cancel
           </Button>
           <Button
+            size="small"
             type="primary"
             onClick={handleModalSave}
-            className="px-4 bg-green-600 hover:bg-green-700 border-green-600"
+            className="text-xs bg-green-600 hover:bg-green-700 border-green-600"
           >
             Save & Close
           </Button>

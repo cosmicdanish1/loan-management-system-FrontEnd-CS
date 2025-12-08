@@ -14,12 +14,14 @@ const validSendChannels = [
   'window-unmaximize',
   'window-close',
   'reset-window-states',
-  'update-settings'
+  'update-settings',
+  'member-selected'
 ];
 
 const validReceiveChannels = [
   'message',
-  'settings-updated'
+  'settings-updated',
+  'member-selected'
 ];
 
 const validInvokeChannels = [
@@ -142,6 +144,26 @@ contextBridge.exposeInMainWorld('electronAPI', {
       secureIpcRenderer.send(channel, ...args);
     } else {
       console.warn(`Blocked attempt to send on channel: ${channel}`);
+    }
+  },
+  
+  // Expose ipcRenderer for component communication
+  ipcRenderer: {
+    send: (channel: string, ...args: unknown[]) => {
+      if (isValidChannel(channel, validSendChannels)) {
+        secureIpcRenderer.send(channel, ...args);
+      }
+    },
+    on: (channel: string, func: (...args: any[]) => void) => {
+      if (isValidChannel(channel, validReceiveChannels)) {
+        return secureIpcRenderer.on(channel, func);
+      }
+      return () => {};
+    },
+    removeAllListeners: (channel: string) => {
+      if (isValidChannel(channel, validReceiveChannels)) {
+        secureIpcRenderer.removeAllListeners(channel);
+      }
     }
   }
 });

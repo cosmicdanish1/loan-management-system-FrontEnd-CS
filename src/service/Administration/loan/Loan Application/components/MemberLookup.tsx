@@ -11,8 +11,8 @@ interface Member {
 }
 
 interface MemberLookupProps {
-  onSelect: (memberNo: string) => void;
-  onClose: () => void;
+  onSelect?: (memberNo: string) => void;
+  onClose?: () => void;
 }
 
 const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose }) => {
@@ -41,7 +41,7 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose }) => {
         }
       } catch (error) {
         console.error('Error fetching members:', error);
-        setError(`Network error: ${error.message}`);
+        setError(`Network error: ${(error as Error).message}`);
         setMembers([]);
         setFilteredMembers([]);
       } finally {
@@ -65,14 +65,22 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose }) => {
     }
   }, [searchTerm, members]);
 
-  const handleSelect = (memberNo: string) => {
-    onSelect(memberNo);
-    onClose();
+  const handleSelect = (member: Member) => {
+    console.log('Member selected:', member);
+    
+    // Send member data to parent window via IPC
+    if (window.electronAPI) {
+      window.electronAPI.send('member-selected', member);
+    }
+    
+    // Also call the callback if provided (for in-component usage)
+    onSelect?.(member.memberNo);
+    onClose?.();
   };
 
   return (
     <div className="h-screen flex flex-col bg-slate-50">
-    
+
 
       {/* Search Bar */}
       <div className="p-2 bg-white border-b border-slate-300">
@@ -116,10 +124,9 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose }) => {
               {filteredMembers.map((member, index) => (
                 <tr
                   key={member.memberNo}
-                  onClick={() => handleSelect(member.memberNo)}
-                  className={`cursor-pointer hover:bg-blue-600 hover:text-white transition-colors ${
-                    index % 2 === 0 ? 'bg-white' : 'bg-slate-50'
-                  }`}
+                  onClick={() => handleSelect(member)}
+                  className={`cursor-pointer hover:bg-blue-600 hover:text-white transition-colors ${index % 2 === 0 ? 'bg-white' : 'bg-slate-50'
+                    }`}
                 >
                   <td className="px-2 py-1 border-r border-slate-300">{member.memberNo}</td>
                   <td className="px-2 py-1 border-r border-slate-300">{member.name}</td>

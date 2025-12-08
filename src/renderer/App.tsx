@@ -198,7 +198,7 @@ const App: React.FC = () => {
             <Route element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
               {/* Administration Routes */}
               <Route path="/loan-application" element={<LoanApplication />} />
-              {/* <Route path="/administration/loan/member-lookup" element={<MemberLookup />} /> */}
+              <Route path="/loan-application/member-lookup" element={<MemberLookup />} />
               <Route path="/change-loan-surety" element={<ChangeLoanSurety />} />
               <Route path="/interest-calculation-posting" element={<InterestCalculationPosting />} />
               <Route path="/day-end" element={<DayEnd />} />

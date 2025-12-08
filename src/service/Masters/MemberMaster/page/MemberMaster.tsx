@@ -1,424 +1,902 @@
-import React from 'react';
-import { User, Calendar, MapPin, FileText, Users, Search, Save, RotateCcw } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Search, Save, RotateCcw } from 'lucide-react';
 import { useMemberForm } from '../Hook/useMemberForm';
-import type { MemberFormData, SelectOption } from '../interface/interface';
+import MemberLookupModal from '../components/MemberLookupModal';
 
 const MemberMaster: React.FC = () => {
-  const { formData, handleInputChange } = useMemberForm();
+  const { formData, handleInputChange, resetForm, setFormValues } = useMemberForm();
+  const [showLookupModal, setShowLookupModal] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Log formData changes
+  useEffect(() => {
+    console.log('🎯 FormData changed in MemberMaster:', {
+      memberNumber: formData.memberNumber,
+      firstName: formData.firstName,
+      middleName: formData.middleName,
+      lastName: formData.lastName,
+      fullFormData: formData
+    });
+  }, [formData]);
+
+  const handleSearchClick = () => {
+    setShowLookupModal(true);
+  };
+
+  const handleSave = async () => {
+    try {
+      setIsSaving(true);
+
+      // Validate required fields
+      if (!formData.firstName || !formData.lastName) {
+        alert('Please enter member name');
+        return;
+      }
+
+      // If no member number, generate one (you can implement auto-generation)
+      if (!formData.memberNumber) {
+        alert('Please enter member number or search for existing member');
+        return;
+      }
+
+      console.log('Saving member data:', formData);
+
+      const response = await fetch('http://localhost:3000/api/v1/members/save-member', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData),
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        console.log('Save result:', result);
+        alert(result.message || 'Member saved successfully!');
+      } else {
+        const error = await response.json();
+        console.error('Save error:', error);
+        alert('Failed to save member: ' + (error.message || 'Unknown error'));
+      }
+    } catch (error) {
+      console.error('Error saving member:', error);
+      alert('Error saving member. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleReset = () => {
+    if (confirm('Are you sure you want to reset the form?')) {
+      resetForm();
+    }
+  };
+
+  const handleMemberSelect = async (memberNo: string) => {
+    setShowLookupModal(false);
+
+    try {
+      console.log('🔍 Fetching details for member:', memberNo);
+
+      // Fetch full member details
+      const response = await fetch(`http://localhost:3000/api/v1/members/details/${memberNo}`);
+
+      console.log('📡 Response status:', response.status);
+
+      if (response.ok) {
+        const responseData = await response.json();
+        console.log('✅ Fetched member details:', JSON.stringify(responseData, null, 2));
+
+        // Extract the actual member data from the response
+        const memberDetails = responseData.data || responseData;
+        console.log('📦 Extracted member data:', memberDetails);
+
+        // Use setFormValues to update all fields at once
+        setFormValues({
+          memberNumber: memberDetails.memberNumber || memberNo,
+          title: memberDetails.title || 'Mr',
+          firstName: memberDetails.firstName || '',
+          middleName: memberDetails.middleName || '',
+          lastName: memberDetails.lastName || '',
+          gender: memberDetails.gender || 'male',
+          dateOfBirth: memberDetails.dateOfBirth || '',
+          age: memberDetails.age || 0,
+          srNoEpfPfNo: memberDetails.srNoEpfPfNo || '',
+          designation: memberDetails.designation || '',
+          basicPay: memberDetails.basicPay || '0',
+          shareAmt: memberDetails.shareAmt || '0',
+          retirementDate: memberDetails.retirementDate || '',
+          membershipDate: memberDetails.membershipDate || '',
+          department: memberDetails.department || '',
+          homeAddress: memberDetails.homeAddress || '',
+          status: memberDetails.status || 'Regular',
+          dateOfWithdrawRetire: memberDetails.dateOfWithdrawRetire || '',
+          castCategory: memberDetails.castCategory || 'General',
+          memberType: memberDetails.memberType || 'Regular',
+          divisionRo: memberDetails.divisionRo || '',
+          branch: memberDetails.branch || '',
+          nomineeName: memberDetails.nomineeName || '',
+          nomineeAddress: memberDetails.nomineeAddress || '',
+          relationWithNominee: memberDetails.relationWithNominee || '',
+          declarationDate: memberDetails.declarationDate || '',
+          remarks: memberDetails.remarks || '',
+          isActive: memberDetails.isActive !== undefined ? memberDetails.isActive : true,
+          isInsured: memberDetails.isInsured !== undefined ? memberDetails.isInsured : false,
+          amountOfInsurance: memberDetails.amountOfInsurance || '0',
+          monthlyContribution: memberDetails.monthlyContribution || '0',
+          compulsatoryDeposit: memberDetails.compulsatoryDeposit || '0',
+        });
+
+        console.log('✅ Form populated successfully with setFormValues');
+      } else {
+        const errorText = await response.text();
+        console.error('❌ Failed to fetch member details:', errorText);
+        alert('Failed to fetch member details: ' + errorText);
+      }
+    } catch (error) {
+      console.error('❌ Error fetching member details:', error);
+      alert('Error fetching member details: ' + (error as Error).message);
+    }
+  };
 
   return (
     <div className="h-screen flex flex-col overflow-auto bg-white">
       {/* Main Content */}
-      <div className="flex-1 p-3 overflow-auto">
+      <div className="flex-1 p-2 overflow-auto bg-gradient-to-br from-slate-50 to-slate-100">
         <div className="max-w-7xl mx-auto">
-            <div className="border border-slate-200 rounded p-3 bg-white shadow-sm">
+          {/* Member Information Card */}
+          <div className="border-2 border-blue-400 rounded-lg p-2 bg-gradient-to-r from-blue-50 to-indigo-50 shadow-md mb-2">
+            {/* Top Row: Badge, Member Number, Search, Active */}
+            <div className="flex flex-col lg:flex-row lg:items-center gap-2 mb-2">
+              <span className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-bold shadow-md inline-block">
+                Member Information
+              </span>
 
-              {/* Member Number and Active Status */}
-              <div className="flex flex-col lg:flex-row lg:items-center gap-4 mb-3">
-                <div className="flex items-center gap-3">
-                  <label className="text-purple-700 font-semibold text-sm min-w-[120px]">Member Number</label>
-                  <input
-                    type="text"
-                    value={formData.memberNumber}
-                    onChange={(e) => handleInputChange('memberNumber', e.target.value)}
-                    className="px-3 py-2 border border-slate-300 rounded bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm w-32"
-                  />
-                  <button className="px-3 py-2 bg-slate-200 hover:bg-slate-300 border border-slate-400 rounded text-sm transition-colors shadow">
-                    <Search className="w-4 h-4" />
-                  </button>
-                </div>
-                <div className="text-blue-600 text-sm font-medium">
-                  (For New Member, Leave Blank Member Number)
-                </div>
-                <div className="ml-auto flex items-center gap-3">
-                  <input
-                    type="checkbox"
-                    checked={formData.isActive}
-                    onChange={(e) => handleInputChange('isActive', e.target.checked)}
-                    className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
-                  />
-                  <label className="text-purple-700 font-semibold text-sm">Active</label>
-                </div>
-              </div>
-
-              {/* Name Fields */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-3">
-                <div className="lg:col-span-2">
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">Members Name</label>
-                  <select
-                    value={formData.title}
-                    onChange={(e) => handleInputChange('title', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  >
-                    <option value="Mr">Mr</option>
-                    <option value="Mrs">Mrs</option>
-                    <option value="Ms">Ms</option>
-                    <option value="Dr">Dr</option>
-                  </select>
-                </div>
-                <div className="lg:col-span-3">
-                  <label className="text-slate-600 text-sm block mb-2">First Name</label>
-                  <input
-                    type="text"
-                    value={formData.firstName}
-                    onChange={(e) => handleInputChange('firstName', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  />
-                </div>
-                <div className="lg:col-span-3">
-                  <label className="text-slate-600 text-sm block mb-2">Middle Name</label>
-                  <input
-                    type="text"
-                    value={formData.middleName}
-                    onChange={(e) => handleInputChange('middleName', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  />
-                </div>
-                <div className="lg:col-span-4">
-                  <label className="text-slate-600 text-sm block mb-2">Last Name</label>
-                  <input
-                    type="text"
-                    value={formData.lastName}
-                    onChange={(e) => handleInputChange('lastName', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  />
-                </div>
-              </div>
-
-              {/* Gender, DOB, Age, and other fields - Row 1 */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-3">
-                <div className="lg:col-span-2">
-                  <div className="flex flex-col gap-3">
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name="gender"
-                        value="male"
-                        checked={formData.gender === 'male'}
-                        onChange={(e) => handleInputChange('gender', 'male')}
-                        className="w-4 h-4 text-blue-600 border-slate-300 focus:ring-blue-500"
-                      />
-                      <span className="text-purple-700 font-semibold text-sm">Male</span>
-                    </label>
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name="gender"
-                        value="female"
-                        checked={formData.gender === 'female'}
-                        onChange={(e) => handleInputChange('gender', 'female')}
-                        className="w-4 h-4 text-blue-600 border-slate-300 focus:ring-blue-500"
-                      />
-                      <span className="text-purple-700 font-semibold text-sm">Female</span>
-                    </label>
-                  </div>
-                </div>
-                <div className="lg:col-span-3">
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">Date Of Birth</label>
-                  <select
-                    value={formData.dateOfBirth}
-                    onChange={(e) => handleInputChange('dateOfBirth', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  >
-                    <option value="07-Feb-2003">07-Feb-2003</option>
-                  </select>
-                </div>
-                <div className="lg:col-span-3">
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">Monthly Subscription</label>
-                  <input
-                    type="text"
-                    value={formData.monthlyContribution}
-                    onChange={(e) => handleInputChange('monthlyContribution', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  />
-                </div>
-                <div className="lg:col-span-4">
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">Compulsary Deposit</label>
-                  <input
-                    type="text"
-                    value={formData.compulsatoryDeposit}
-                    onChange={(e) => handleInputChange('compulsatoryDeposit', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  />
-                </div>
-              </div>
-
-              {/* Age, Sr.No, Insurance - Row 2 */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-3">
-                <div className="lg:col-span-1">
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">Age</label>
-                  <input
-                    type="number"
-                    value={formData.age}
-                    onChange={(e) => handleInputChange('age', parseInt(e.target.value) || 0)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  />
-                </div>
-                <div className="lg:col-span-3">
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">Sr.No/EPF/P.NO</label>
-                  <input
-                    type="text"
-                    value={formData.srNoEpfPfNo}
-                    onChange={(e) => handleInputChange('srNoEpfPfNo', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  />
-                </div>
-                <div className="lg:col-span-4">
-                  <div className="flex items-center gap-3 mt-3">
-                    <input
-                      type="checkbox"
-                      checked={formData.isInsured}
-                      onChange={(e) => handleInputChange('isInsured', e.target.checked)}
-                      className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
-                    />
-                    <label className="text-purple-700 font-semibold text-sm">Whether Insured [Yes / No]</label>
-                  </div>
-                </div>
-                <div className="lg:col-span-4">
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">Amount Of Insurance</label>
-                  <input
-                    type="text"
-                    value={formData.amountOfInsurance}
-                    onChange={(e) => handleInputChange('amountOfInsurance', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  />
-                </div>
-              </div>
-
-              {/* Designation, Basic Pay, ShareAmt, Retirement Date - Row 3 */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-3">
-                <div className="lg:col-span-2">
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">Designation</label>
-                  <select
-                    value={formData.designation}
-                    onChange={(e) => handleInputChange('designation', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  >
-                    <option value="">Select...</option>
-                  </select>
-                </div>
-                <div className="lg:col-span-2">
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">Basic Pay</label>
-                  <input
-                    type="text"
-                    value={formData.basicPay}
-                    onChange={(e) => handleInputChange('basicPay', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  />
-                </div>
-                <div className="lg:col-span-2">
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">ShareAmt</label>
-                  <input
-                    type="text"
-                    value={formData.shareAmt}
-                    onChange={(e) => handleInputChange('shareAmt', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  />
-                </div>
-                <div className="lg:col-span-3">
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">Retirement Date</label>
-                  <select
-                    value={formData.retirementDate}
-                    onChange={(e) => handleInputChange('retirementDate', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  >
-                    <option value="07-Feb-2003">07-Feb-2003</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* MembershipDate and Department - Row 4 */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-3">
-                <div className="lg:col-span-2">
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">MembershipDate</label>
-                  <select
-                    value={formData.membershipDate}
-                    onChange={(e) => handleInputChange('membershipDate', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  >
-                    <option value="01-Apr-2015">01-Apr-2015</option>
-                  </select>
-                </div>
-                <div className="lg:col-span-4">
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">Department</label>
-                  <input
-                    type="text"
-                    value={formData.department}
-                    onChange={(e) => handleInputChange('department', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  />
-                </div>
-              </div>
-
-              {/* Home Address and Status Section */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-3">
-                <div>
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">Home address</label>
-                  <textarea
-                    value={formData.homeAddress}
-                    onChange={(e) => handleInputChange('homeAddress', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm h-24 resize-none"
-                  />
-                </div>
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="text-purple-700 font-semibold text-sm block mb-2">Status</label>
-                      <select
-                        value={formData.status}
-                        onChange={(e) => handleInputChange('status', e.target.value)}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                      >
-                        <option value="Regular">Regular</option>
-                        <option value="Inactive">Inactive</option>
-                        <option value="Suspended">Suspended</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-purple-700 font-semibold text-sm block mb-2">Date Of Withdrawl / Retire</label>
-                      <select
-                        value={formData.dateOfWithdrawRetire}
-                        onChange={(e) => handleInputChange('dateOfWithdrawRetire', e.target.value)}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                      >
-                        <option value="07-Feb-2003">07-Feb-2003</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="text-purple-700 font-semibold text-sm block mb-2">Cast Category</label>
-                      <select
-                        value={formData.castCategory}
-                        onChange={(e) => handleInputChange('castCategory', e.target.value)}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                      >
-                        <option value="OBC">OBC</option>
-                        <option value="General">General</option>
-                        <option value="SC">SC</option>
-                        <option value="ST">ST</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-purple-700 font-semibold text-sm block mb-2">Member Type</label>
-                      <select
-                        value={formData.memberType}
-                        onChange={(e) => handleInputChange('memberType', e.target.value)}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                      >
-                        <option value="Regular">Regular</option>
-                        <option value="Associate">Associate</option>
-                        <option value="Honorary">Honorary</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Division/RO and Branch */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-3">
-                <div>
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">Division/RO</label>
-                  <select
-                    value={formData.divisionRo}
-                    onChange={(e) => handleInputChange('divisionRo', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  >
-                    <option value="">Select...</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">Branch</label>
-                  <select
-                    value={formData.branch}
-                    onChange={(e) => handleInputChange('branch', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  >
-                    <option value="">Select...</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Nominee Section */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-3">
-                <div className="lg:col-span-4">
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">Nominee's Name</label>
-                  <input
-                    type="text"
-                    value={formData.nomineeName}
-                    onChange={(e) => handleInputChange('nomineeName', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  />
-                </div>
-                <div className="lg:col-span-3">
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">Declaration Date</label>
-                  <select
-                    value={formData.declarationDate}
-                    onChange={(e) => handleInputChange('declarationDate', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  >
-                    <option value="01-Apr-2015">01-Apr-2015</option>
-                  </select>
-                </div>
-                <div className="lg:col-span-5">
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">Remarks</label>
-                  <textarea
-                    value={formData.remarks}
-                    onChange={(e) => handleInputChange('remarks', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm h-20 resize-none"
-                  />
-                </div>
-              </div>
-
-              {/* Nominee Address and Relation */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-3">
-                <div className="lg:col-span-4">
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">Nomineee Address</label>
-                  <textarea
-                    value={formData.nomineeAddress}
-                    onChange={(e) => handleInputChange('nomineeAddress', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm h-16 resize-none"
-                  />
-                </div>
-                <div className="lg:col-span-3">
-                  <label className="text-purple-700 font-semibold text-sm block mb-2">Relation with Nominee</label>
-                  <select
-                    value={formData.relationWithNominee}
-                    onChange={(e) => handleInputChange('relationWithNominee', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm"
-                  >
-                    <option value="">Select...</option>
-                    <option value="Spouse">Spouse</option>
-                    <option value="Son">Son</option>
-                    <option value="Daughter">Daughter</option>
-                    <option value="Father">Father</option>
-                    <option value="Mother">Mother</option>
-                    <option value="Brother">Brother</option>
-                    <option value="Sister">Sister</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row justify-center items-center gap-3 pt-3 mt-3 border-t border-slate-200">
+              <div className="flex items-center gap-2">
+                <label className="text-blue-700 font-semibold text-xs whitespace-nowrap">Member No:</label>
+                <input
+                  type="text"
+                  value={formData.memberNumber}
+                  onChange={(e) => handleInputChange('memberNumber', e.target.value)}
+                  className="px-3 py-1.5 border-2 border-blue-300 rounded bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-semibold w-32"
+                  placeholder="Auto"
+                />
                 <button
-                  type="button"
-                  className="flex items-center gap-2 w-full sm:w-auto px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white font-medium rounded shadow transition-colors text-sm"
+                  onClick={handleSearchClick}
+                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition-all shadow-md flex items-center gap-1"
                 >
-                  <RotateCcw className="w-4 h-4" />
-                  Reset Form
+                  <Search className="w-3.5 h-3.5" />
+                  <span>Search</span>
                 </button>
-                <button
-                  type="submit"
-                  className="flex items-center gap-2 w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded shadow transition-colors text-sm"
-                >
-                  <Save className="w-4 h-4" />
-                  Save Member
-                </button>
+              </div>
+
+              <span className="text-blue-600 text-xs italic">
+                (Leave blank for new member)
+              </span>
+
+              <div className="lg:ml-auto flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border-2 border-green-400 shadow-sm">
+                <input
+                  type="checkbox"
+                  checked={formData.isActive}
+                  onChange={(e) => handleInputChange('isActive', e.target.checked)}
+                  className="w-4 h-4 text-green-600 border-green-300 rounded focus:ring-green-500"
+                />
+                <label className="text-green-700 font-bold text-sm whitespace-nowrap">Active Member</label>
               </div>
             </div>
+
+            {/* Name Fields Row */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+              <div className="lg:col-span-2">
+                <label className="text-blue-700 font-semibold text-xs block mb-1">Title</label>
+                <select
+                  value={formData.title}
+                  onChange={(e) => handleInputChange('title', e.target.value)}
+                  className="w-full px-2 py-2 border-2 border-blue-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm shadow-sm"
+                >
+                  <option value="Mr">Mr</option>
+                  <option value="Mrs">Mrs</option>
+                  <option value="Ms">Ms</option>
+                  <option value="Smt.">Smt.</option>
+                  <option value="Dr">Dr</option>
+                </select>
+              </div>
+              <div className="lg:col-span-3">
+                <label className="text-blue-700 font-semibold text-xs block mb-1">First Name *</label>
+                <input
+                  type="text"
+                  value={formData.firstName}
+                  onChange={(e) => handleInputChange('firstName', e.target.value)}
+                  className="w-full px-2 py-2 border-2 border-blue-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm shadow-sm"
+                  placeholder="Enter first name"
+                />
+              </div>
+              <div className="lg:col-span-3">
+                <label className="text-blue-700 font-semibold text-xs block mb-1">Middle Name</label>
+                <input
+                  type="text"
+                  value={formData.middleName}
+                  onChange={(e) => handleInputChange('middleName', e.target.value)}
+                  className="w-full px-2 py-2 border-2 border-blue-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm shadow-sm"
+                  placeholder="Enter middle name"
+                />
+              </div>
+              <div className="lg:col-span-4">
+                <label className="text-blue-700 font-semibold text-xs block mb-1">Last Name *</label>
+                <input
+                  type="text"
+                  value={formData.lastName}
+                  onChange={(e) => handleInputChange('lastName', e.target.value)}
+                  className="w-full px-2 py-2 border-2 border-blue-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm shadow-sm"
+                  placeholder="Enter last name"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Personal & Employment Details Card */}
+          <div className="border-2 border-purple-300 rounded-lg p-2 bg-gradient-to-r from-purple-50 to-pink-50 shadow-md mb-2">
+            <h3 className="text-sm font-bold text-purple-800 mb-2 flex items-center gap-2">
+              <span className="bg-purple-600 text-white px-2 py-1 rounded text-xs">Personal & Employment Details</span>
+            </h3>
+
+            {/* Row 1: Gender, DOB, Age, Monthly Contribution, Compulsary Deposit */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 mb-2">
+              <div className="lg:col-span-2">
+                <label className="text-purple-700 font-semibold text-xs block mb-2">Gender</label>
+                <div className="flex gap-3">
+                  <label className="flex items-center gap-1 bg-white px-2 py-1 rounded border-2 border-purple-200 shadow-sm">
+                    <input
+                      type="radio"
+                      name="gender"
+                      value="male"
+                      checked={formData.gender === 'male'}
+                      onChange={() => handleInputChange('gender', 'male')}
+                      className="w-3 h-3 text-purple-600 border-slate-300 focus:ring-purple-500"
+                    />
+                    <span className="text-purple-700 font-semibold text-xs">Male</span>
+                  </label>
+                  <label className="flex items-center gap-1 bg-white px-2 py-1 rounded border-2 border-purple-200 shadow-sm">
+                    <input
+                      type="radio"
+                      name="gender"
+                      value="female"
+                      checked={formData.gender === 'female'}
+                      onChange={() => handleInputChange('gender', 'female')}
+                      className="w-3 h-3 text-purple-600 border-slate-300 focus:ring-purple-500"
+                    />
+                    <span className="text-purple-700 font-semibold text-xs">Female</span>
+                  </label>
+                </div>
+              </div>
+              <div className="lg:col-span-2">
+                <label className="text-purple-700 font-semibold text-xs block mb-1">Date Of Birth</label>
+                <input
+                  type="date"
+                  value={formData.dateOfBirth}
+                  onChange={(e) => handleInputChange('dateOfBirth', e.target.value)}
+                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                />
+              </div>
+              <div className="lg:col-span-1">
+                <label className="text-purple-700 font-semibold text-xs block mb-1">Age</label>
+                <input
+                  type="number"
+                  value={formData.age}
+                  onChange={(e) => handleInputChange('age', parseInt(e.target.value) || 0)}
+                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                />
+              </div>
+              <div className="lg:col-span-3">
+                <label className="text-purple-700 font-semibold text-xs block mb-1">Monthly Contribution</label>
+                <input
+                  type="text"
+                  value={formData.monthlyContribution}
+                  onChange={(e) => handleInputChange('monthlyContribution', e.target.value)}
+                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                />
+              </div>
+              <div className="lg:col-span-4">
+                <label className="text-purple-700 font-semibold text-xs block mb-1">Compulsary Deposit</label>
+                <input
+                  type="text"
+                  value={formData.compulsatoryDeposit}
+                  onChange={(e) => handleInputChange('compulsatoryDeposit', e.target.value)}
+                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                />
+              </div>
+            </div>
+
+            {/* Row 2: Sr.No, Designation, Basic Pay, ShareAmt, Insurance */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 mb-2">
+              <div className="lg:col-span-2">
+                <label className="text-purple-700 font-semibold text-xs block mb-1">Sr.No/EPF/P.NO</label>
+                <input
+                  type="text"
+                  value={formData.srNoEpfPfNo}
+                  onChange={(e) => handleInputChange('srNoEpfPfNo', e.target.value)}
+                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                />
+              </div>
+              <div className="lg:col-span-2">
+                <label className="text-purple-700 font-semibold text-xs block mb-1">Designation</label>
+                <select
+                  value={formData.designation}
+                  onChange={(e) => handleInputChange('designation', e.target.value)}
+                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                >
+                  <option value="">Select...</option>
+                  <option value="A./M.">A./M.</option>
+                  <option value="A./ASST">A./ASST</option>
+                  <option value="T.A.">T.A.</option>
+                  <option value="CHEMIST">CHEMIST</option>
+                  <option value="A./MAN">A./MAN</option>
+                  <option value="A./MGR">A./MGR</option>
+                  <option value="A./T.A.">A./T.A.</option>
+                  <option value="C.O">C.O</option>
+                  <option value="A.C.T.">A.C.T.</option>
+                  <option value="A.C.T.A.">A.C.T.A.</option>
+                  <option value="C.T.(P)">C.T.(P)</option>
+                  <option value="A.G.M.">A.G.M.</option>
+                  <option value="A.M.">A.M.</option>
+                  <option value="A.M.(BOE)">A.M.(BOE)</option>
+                  <option value="A.MGR">A.MGR</option>
+                  <option value="A.MGR.">A.MGR.</option>
+                  <option value="A.M.(BOE)">A.M.(BOE)</option>
+                  <option value="A.SSTT.">A.SSTT.</option>
+                  <option value="A.T">A.T</option>
+                  <option value="A.TYP">A.TYP</option>
+                  <option value="A.TY.">A.TY.</option>
+                  <option value="ACO">ACO</option>
+                  <option value="ACJSA">ACJSA</option>
+                  <option value="ACT">ACT</option>
+                  <option value="ACT (BO)">ACT (BO)</option>
+                  <option value="ACT (T)">ACT (T)</option>
+                  <option value="ACT-SB">ACT-SB</option>
+                  <option value="ACT-S-3">ACT-S-3</option>
+                  <option value="ACT(T)">ACT(T)</option>
+                  <option value="ACTT">ACTT</option>
+                  <option value="ACTTA">ACTTA</option>
+                  <option value="ADD. CMO">ADD. CMO</option>
+                  <option value="AFSO">AFSO</option>
+                  <option value="AG">AG</option>
+                  <option value="AGM">AGM</option>
+                  <option value="AM">AM</option>
+                  <option value="AMGR">AMGR</option>
+                  <option value="ASST">ASST</option>
+                  <option value="ASST - MANAGER">ASST - MANAGER</option>
+                  <option value="ASST MGR">ASST MGR</option>
+                  <option value="ASST MANAGER">ASST MANAGER</option>
+                  <option value="ASST. MANAGER">ASST. MANAGER</option>
+                  <option value="ASST. NURSING">ASST. NURSING</option>
+                  <option value="ASSTT">ASSTT</option>
+                  <option value="ASSTT MANAGER">ASSTT MANAGER</option>
+                  <option value="ASSTT TEACHER">ASSTT TEACHER</option>
+                  <option value="ASSTT. MANAGER">ASSTT. MANAGER</option>
+                  <option value="ASSTT. TYPIST">ASSTT. TYPIST</option>
+                  <option value="ASTT MGR">ASTT MGR</option>
+                  <option value="ATDDT">ATDDT</option>
+                  <option value="ATDTT">ATDTT</option>
+                  <option value="ATT">ATT</option>
+                  <option value="ATT.">ATT.</option>
+                  <option value="ATTDD">ATTDD</option>
+                  <option value="ATTDT">ATTDT</option>
+                  <option value="ATTDIT">ATTDIT</option>
+                  <option value="ATTSDT">ATTSDT</option>
+                  <option value="AV.OPR/SR.TECH">AV.OPR/SR.TECH</option>
+                  <option value="BLASTER">BLASTER</option>
+                  <option value="BR.MGR">BR.MGR</option>
+                  <option value="BURNER">BURNER</option>
+                  <option value="C MAN">C MAN</option>
+                  <option value="C MA">C MA</option>
+                  <option value="C OPR">C OPR</option>
+                  <option value="EC R OPERATOR">EC R OPERATOR</option>
+                  <option value="C/ATTDT">C/ATTDT</option>
+                  <option value="C/A">C/A</option>
+                  <option value="C.M.">C.M.</option>
+                  <option value="C.M OPR.">C.M OPR.</option>
+                  <option value="C.M. TECH">C.M. TECH</option>
+                  <option value="C.M.O">C.M.O</option>
+                  <option value="C.MAN">C.MAN</option>
+                  <option value="C.MAN M-TECH">C.MAN M-TECH</option>
+                  <option value="C.MAN/M.TECH">C.MAN/M.TECH</option>
+                  <option value="C.MAN,SR.TECH">C.MAN,SR.TECH</option>
+                  <option value="C.OPR.">C.OPR.</option>
+                  <option value="C.R.OPERATOR">C.R.OPERATOR</option>
+                  <option value="C.T.T.">C.T.T.</option>
+                  <option value="CASTE">CASTE</option>
+                  <option value="CASTER">CASTER</option>
+                  <option value="CHARGE MAN">CHARGE MAN</option>
+                  <option value="CHARGEMAN">CHARGEMAN</option>
+                  <option value="CHEKAR">CHEKAR</option>
+                  <option value="CHIF MEDIGAL OFFIC">CHIF MEDIGAL OFFIC</option>
+                  <option value="HM">HM</option>
+                  <option value="CHOUK">CHOUK</option>
+                  <option value="CHOWKIDAR">CHOWKIDAR</option>
+                  <option value="CHR">CHR</option>
+                  <option value="F MASTER OP">F MASTER OP</option>
+                  <option value="CLEARK">CLEARK</option>
+                  <option value="CLERK">CLERK</option>
+                  <option value="CM">CM</option>
+                  <option value="CM OPERATOR">CM OPERATOR</option>
+                  <option value="CM OPRATOR">CM OPRATOR</option>
+                  <option value="CM/SOPT">CM/SOPT</option>
+                  <option value="CMO">CMO</option>
+                  <option value="CO-ORD">CO-ORD</option>
+                  <option value="COGGER">COGGER</option>
+                  <option value="CORD">CORD</option>
+                  <option value="CONT.CO CC">CONT.CO CC</option>
+                  <option value="D DE">D DE</option>
+                  <option value="DEPUTY MANAGER">DEPUTY MANAGER</option>
+                  <option value="DERING">DERING</option>
+                  <option value="DGM">DGM</option>
+                  <option value="DOOR FITTER">DOOR FITTER</option>
+                  <option value="DP MGR.">DP MGR.</option>
+                  <option value="DPR">DPR</option>
+                  <option value="DREBER">DREBER</option>
+                  <option value="DRIVER">DRIVER</option>
+                  <option value="D/P">D/P</option>
+                  <option value="D.P.C.">D.P.C.</option>
+                  <option value="D.P.R.">D.P.R.</option>
+                  <option value="DY. MGR">DY. MGR</option>
+                  <option value="E/HAND">E/HAND</option>
+                  <option value="ELE. FITTER">ELE. FITTER</option>
+                  <option value="ELE./FITT.">ELE./FITT.</option>
+                  <option value="ELEC">ELEC</option>
+                  <option value="ELECT">ELECT</option>
+                  <option value="ELECT.">ELECT.</option>
+                  <option value="ELECTRICIAN">ELECTRICIAN</option>
+                  <option value="EME OPR.">EME OPR.</option>
+                  <option value="F MAN">F MAN</option>
+                  <option value="F/MAN">F/MAN</option>
+                  <option value="F/A">F/A</option>
+                  <option value="FARRASH">FARRASH</option>
+                  <option value="FED">FED</option>
+                  <option value="FIRE MAN">FIRE MAN</option>
+                  <option value="FIRE OFFICER">FIRE OFFICER</option>
+                  <option value="FITTER">FITTER</option>
+                  <option value="FM-FED">FM-FED</option>
+                  <option value="FORMINST">FORMINST</option>
+                  <option value="FSOG MAN">FSOG MAN</option>
+                  <option value="G/MAN">G/MAN</option>
+                  <option value="GENERAL MANAGER">GENERAL MANAGER</option>
+                  <option value="GM">GM</option>
+                  <option value="GR.">GR.</option>
+                  <option value="H/A">H/A</option>
+                  <option value="H.A.">H.A.</option>
+                  <option value="H.ATTDT">H.ATTDT</option>
+                  <option value="H.B.">H.B.</option>
+                  <option value="H.E.Z.A.">H.E.Z.A.</option>
+                  <option value="H.MAN">H.MAN</option>
+                  <option value="H.S.K.">H.S.K.</option>
+                  <option value="HA">HA</option>
+                  <option value="HA NURSING">HA NURSING</option>
+                  <option value="HATTDT">HATTDT</option>
+                  <option value="HELPER">HELPER</option>
+                  <option value="HOSPITAL ATTDT">HOSPITAL ATTDT</option>
+                  <option value="I TECH.">I TECH.</option>
+                  <option value="INSPECTOR">INSPECTOR</option>
+                  <option value="INST/TECH">INST/TECH</option>
+                  <option value="INST. TECH">INST. TECH</option>
+                  <option value="JE.MGR">JE.MGR</option>
+                  <option value="JGR">JGR</option>
+                  <option value="JMT - LAB">JMT - LAB</option>
+                  <option value="JR.ASST">JR.ASST</option>
+                  <option value="JR.MGR">JR.MGR</option>
+                  <option value="JR.OPR">JR.OPR</option>
+                  <option value="JR.PLANNER">JR.PLANNER</option>
+                  <option value="JR.STAFF">JR.STAFF</option>
+                  <option value="JSN(T)">JSN(T)</option>
+                  <option value="JSA">JSA</option>
+                  <option value="KHALASI">KHALASI</option>
+                  <option value="KHALSI">KHALSI</option>
+                  <option value="LAB ASSTT">LAB ASSTT</option>
+                  <option value="LAB ATTD.">LAB ATTD.</option>
+                  <option value="LAB TECH">LAB TECH</option>
+                  <option value="LECTURER">LECTURER</option>
+                  <option value="LFM">LFM</option>
+                  <option value="LOCO OPR">LOCO OPR</option>
+                  <option value="L/MAN">L/MAN</option>
+                  <option value="L/FM">L/FM</option>
+                  <option value="MAG.">MAG.</option>
+                  <option value="MALI">MALI</option>
+                  <option value="MANAGER">MANAGER</option>
+                  <option value="MASTER OPR">MASTER OPR</option>
+                  <option value="MAZDOOR">MAZDOOR</option>
+                  <option value="MEDICAL TECHNOLO">MEDICAL TECHNOLO</option>
+                  <option value="ME">ME</option>
+                  <option value="MESON">MESON</option>
+                  <option value="MGR">MGR</option>
+                  <option value="MINING MATE">MINING MATE</option>
+                  <option value="MLO/OCI">MLO/OCI</option>
+                  <option value="MOCT">MOCT</option>
+                  <option value="MOPR">MOPR</option>
+                  <option value="MT">MT</option>
+                  <option value="MTA">MTA</option>
+                  <option value="MTO">MTO</option>
+                  <option value="N/S">N/S</option>
+                  <option value="N.S.S">N.S.S</option>
+                  <option value="NURSE STAFF">NURSE STAFF</option>
+                  <option value="NURSING ATTND">NURSING ATTND</option>
+                  <option value="NURSING SISTER">NURSING SISTER</option>
+                  <option value="O.A.">O.A.</option>
+                  <option value="O.C.M">O.C.M</option>
+                  <option value="O.C.T">O.C.T</option>
+                  <option value="O.C.T.(T)">O.C.T.(T)</option>
+                  <option value="O.OPR.">O.OPR.</option>
+                  <option value="OCT">OCT</option>
+                  <option value="OCT (T)">OCT (T)</option>
+                  <option value="OPER.">OPER.</option>
+                  <option value="OPERATO">OPERATO</option>
+                  <option value="OPR">OPR</option>
+                  <option value="OPR.">OPR.</option>
+                  <option value="OPTV">OPTV</option>
+                  <option value="P.A">P.A</option>
+                  <option value="P.ATTD">P.ATTD</option>
+                  <option value="P.CHOW">P.CHOW</option>
+                  <option value="P.G ASSTT">P.G ASSTT</option>
+                  <option value="P/MARKAR">P/MARKAR</option>
+                  <option value="PECN">PECN</option>
+                  <option value="PEON">PEON</option>
+                  <option value="PHARM">PHARM</option>
+                  <option value="PHARMACIST">PHARMACIST</option>
+                  <option value="PLANNER">PLANNER</option>
+                  <option value="PLANT ATTDT">PLANT ATTDT</option>
+                  <option value="PLUMBER">PLUMBER</option>
+                  <option value="R ASSTT">R ASSTT</option>
+                  <option value="RAIL/PROSE">RAIL/PROSE</option>
+                  <option value="RECORDER">RECORDER</option>
+                  <option value="RIGGER">RIGGER</option>
+                  <option value="RMI">RMI</option>
+                  <option value="ROOM BOY">ROOM BOY</option>
+                  <option value="S/A">S/A</option>
+                  <option value="S/ASST">S/ASST</option>
+                  <option value="S/ATTDT">S/ATTDT</option>
+                  <option value="S.C">S.C</option>
+                  <option value="S.K">S.K</option>
+                  <option value="S MANAGER">S MANAGER</option>
+                  <option value="S OCT">S OCT</option>
+                  <option value="S/TECH">S/TECH</option>
+                  <option value="SAPULAR">SAPULAR</option>
+                  <option value="SCHOOL ATTDT">SCHOOL ATTDT</option>
+                  <option value="SEC.OFFICER">SEC.OFFICER</option>
+                  <option value="SEC INCH.">SEC INCH.</option>
+                  <option value="SECTION OFFICER">SECTION OFFICER</option>
+                  <option value="SEMPLER">SEMPLER</option>
+                  <option value="SHIPPER">SHIPPER</option>
+                  <option value="SMS II">SMS II</option>
+                  <option value="SO">SO</option>
+                  <option value="SOT">SOT</option>
+                  <option value="SPORTS COORDINATOR">SPORTS COORDINATOR</option>
+                  <option value="SR A S">SR A S</option>
+                  <option value="SR ASTT">SR ASTT</option>
+                  <option value="SR LOCO OPR">SR LOCO OPR</option>
+                  <option value="SR MANAGER">SR MANAGER</option>
+                  <option value="SR OPR">SR OPR</option>
+                  <option value="SR TECH">SR TECH</option>
+                  <option value="STAFF NURSE">STAFF NURSE</option>
+                  <option value="STORE KEEPAR">STORE KEEPAR</option>
+                  <option value="SUPERVISAR">SUPERVISAR</option>
+                  <option value="SURVEYOR">SURVEYOR</option>
+                  <option value="SWEEPER">SWEEPER</option>
+                  <option value="T MAN">T MAN</option>
+                  <option value="T/MAN">T/MAN</option>
+                  <option value="T.O.T">T.O.T</option>
+                  <option value="T.O.T.">T.O.T.</option>
+                  <option value="TTP">TTP</option>
+                  <option value="TECH">TECH</option>
+                  <option value="TECHNICIAN">TECHNICIAN</option>
+                  <option value="TEACHER">TEACHER</option>
+                  <option value="TO">TO</option>
+                  <option value="TT">TT</option>
+                  <option value="R MAN">R MAN</option>
+                  <option value="TURNER">TURNER</option>
+                  <option value="V.A">V.A</option>
+                  <option value="V.OPERATOR">V.OPERATOR</option>
+                  <option value="V/ATTDT">V/ATTDT</option>
+                  <option value="V/OPR">V/OPR</option>
+                  <option value="V.I.P">V.I.P</option>
+                  <option value="W/G">W/G</option>
+                  <option value="WAP">WAP</option>
+                  <option value="WELDER">WELDER</option>
+                  <option value="WG">WG</option>
+                  <option value="WGC">WGC</option>
+                  <option value="W./ATTDT">W./ATTDT</option>
+                </select>
+              </div>
+              <div className="lg:col-span-2">
+                <label className="text-purple-700 font-semibold text-xs block mb-1">Basic Pay</label>
+                <input
+                  type="text"
+                  value={formData.basicPay}
+                  onChange={(e) => handleInputChange('basicPay', e.target.value)}
+                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                />
+              </div>
+              <div className="lg:col-span-2">
+                <label className="text-purple-700 font-semibold text-xs block mb-1">ShareAmt</label>
+                <input
+                  type="text"
+                  value={formData.shareAmt}
+                  onChange={(e) => handleInputChange('shareAmt', e.target.value)}
+                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                />
+              </div>
+              <div className="lg:col-span-2">
+                <div className="flex items-center gap-2 mt-5 bg-white px-2 py-1.5 rounded border-2 border-orange-300 shadow-sm">
+                  <input
+                    type="checkbox"
+                    checked={formData.isInsured}
+                    onChange={(e) => handleInputChange('isInsured', e.target.checked)}
+                    className="w-4 h-4 text-orange-600 border-slate-300 rounded focus:ring-orange-500"
+                  />
+                  <label className="text-orange-700 font-bold text-xs">Insured</label>
+                </div>
+              </div>
+              <div className="lg:col-span-2">
+                <label className="text-purple-700 font-semibold text-xs block mb-1">Amount Of Insurance</label>
+                <input
+                  type="text"
+                  value={formData.amountOfInsurance}
+                  onChange={(e) => handleInputChange('amountOfInsurance', e.target.value)}
+                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                />
+              </div>
+            </div>
+
+            {/* Row 3: Membership Date, Retirement Date, Department */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-2">
+              <div>
+                <label className="text-purple-700 font-semibold text-xs block mb-1">MembershipDate</label>
+                <input
+                  type="date"
+                  value={formData.membershipDate}
+                  onChange={(e) => handleInputChange('membershipDate', e.target.value)}
+                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-purple-700 font-semibold text-xs block mb-1">Retirement Date</label>
+                <input
+                  type="date"
+                  value={formData.retirementDate}
+                  onChange={(e) => handleInputChange('retirementDate', e.target.value)}
+                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-purple-700 font-semibold text-xs block mb-1">Department</label>
+                <input
+                  type="text"
+                  value={formData.department}
+                  onChange={(e) => handleInputChange('department', e.target.value)}
+                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Address & Status Details Card */}
+          <div className="border-2 border-green-300 rounded-lg p-2 bg-gradient-to-r from-green-50 to-emerald-50 shadow-md mb-2">
+            <h3 className="text-sm font-bold text-green-800 mb-2 flex items-center gap-2">
+              <span className="bg-green-600 text-white px-2 py-1 rounded text-xs">Address & Status Details</span>
+            </h3>
+
+            {/* Row 1: Home Address, Status, Date Withdrawl/Retire */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 mb-2">
+              <div className="lg:col-span-6">
+                <label className="text-green-700 font-semibold text-xs block mb-1">Home Address</label>
+                <textarea
+                  value={formData.homeAddress}
+                  onChange={(e) => handleInputChange('homeAddress', e.target.value)}
+                  className="w-full px-2 py-1.5 border-2 border-green-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 text-xs h-20 resize-none"
+                  placeholder="Enter complete home address..."
+                />
+              </div>
+              <div className="lg:col-span-3">
+                <label className="text-green-700 font-semibold text-xs block mb-1">Status</label>
+                <select
+                  value={formData.status}
+                  onChange={(e) => handleInputChange('status', e.target.value)}
+                  className="w-full px-2 py-1.5 border-2 border-green-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 text-xs"
+                >
+                  <option value="Regular">Regular</option>
+                  <option value="Retire">Retire</option>
+                  <option value="Withdrawl">Withdrawl</option>
+                  <option value="Expire">Expire</option>
+                </select>
+              </div>
+              <div className="lg:col-span-3">
+                <label className="text-green-700 font-semibold text-xs block mb-1">Date Withdrawl/Retire</label>
+                <input
+                  type="date"
+                  value={formData.dateOfWithdrawRetire}
+                  onChange={(e) => handleInputChange('dateOfWithdrawRetire', e.target.value)}
+                  className="w-full px-2 py-1.5 border-2 border-green-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 text-xs"
+                />
+              </div>
+            </div>
+
+            {/* Row 2: Cast Category and Member Type */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+              <div>
+                <label className="text-green-700 font-semibold text-xs block mb-1">Cast Category</label>
+                <select
+                  value={formData.castCategory}
+                  onChange={(e) => handleInputChange('castCategory', e.target.value)}
+                  className="w-full px-2 py-1.5 border-2 border-green-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 text-xs"
+                >
+                  <option value="OBC">OBC</option>
+                  <option value="General">General</option>
+                  <option value="SC">SC</option>
+                  <option value="ST">ST</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-green-700 font-semibold text-xs block mb-1">Member Type</label>
+                <select
+                  value={formData.memberType}
+                  onChange={(e) => handleInputChange('memberType', e.target.value)}
+                  className="w-full px-2 py-1.5 border-2 border-green-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 text-xs"
+                >
+                  <option value="Regular">Regular</option>
+                  <option value="Other">Other</option>
+                  <option value="Nominal">Nominal</option>
+                  <option value="Co-Op Member">Co-Op Member</option>
+                  <option value="Well Wisher Member">Well Wisher Member</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Organization & Nominee Details Card */}
+          <div className="border-2 border-orange-300 rounded-lg p-2 bg-gradient-to-r from-orange-50 to-amber-50 shadow-md mb-2">
+            <h3 className="text-sm font-bold text-orange-800 mb-2 flex items-center gap-2">
+              <span className="bg-orange-600 text-white px-2 py-1 rounded text-xs">Organization & Nominee Details</span>
+            </h3>
+
+            {/* Division/RO and Branch */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-3">
+              <div>
+                <label className="text-orange-700 font-semibold text-xs block mb-1">Division/RO</label>
+                <select
+                  value={formData.divisionRo}
+                  onChange={(e) => handleInputChange('divisionRo', e.target.value)}
+                  className="w-full px-2 py-1.5 border-2 border-orange-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-xs"
+                >
+                  <option value="">Select...</option>
+                  <option value="1-BHILAI">1-BHILAI</option>
+                  <option value="BHILAI">BHILAI</option>
+                  <option value="2-POWER HOUSE">2-POWER HOUSE</option>
+                  <option value="POWER HOUSE">POWER HOUSE</option>
+                  <option value="3-RISALI">3-RISALI</option>
+                  <option value="RISALI">RISALI</option>
+                  <option value="4-NANDINI">4-NANDINI</option>
+                  <option value="NANDINI">NANDINI</option>
+                  <option value="5-DALLI RAJHRA">5-DALLI RAJHRA</option>
+                  <option value="DALLI RAJHRA">DALLI RAJHRA</option>
+                  <option value="6-MECON">6-MECON</option>
+                  <option value="BHILAI">BHILAI</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-orange-700 font-semibold text-xs block mb-1">Branch</label>
+                <select
+                  value={formData.branch}
+                  onChange={(e) => handleInputChange('branch', e.target.value)}
+                  className="w-full px-2 py-1.5 border-2 border-orange-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-xs"
+                >
+                  <option value="">Select...</option>
+                  <option value="1-BHILAI">1-BHILAI</option>
+                  <option value="BHILAI">BHILAI</option>
+                  <option value="2-POWER HOUSE">2-POWER HOUSE</option>
+                  <option value="POWER HOUSE">POWER HOUSE</option>
+                  <option value="3-RISALI">3-RISALI</option>
+                  <option value="RISALI">RISALI</option>
+                  <option value="4-NANDINI">4-NANDINI</option>
+                  <option value="NANDINI">NANDINI</option>
+                  <option value="5-DALLI RAJHRA">5-DALLI RAJHRA</option>
+                  <option value="DALLI RAJHRA">DALLI RAJHRA</option>
+                  <option value="6-MECON">6-MECON</option>
+                  <option value="BHILAI">BHILAI</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Nominee Section */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+              <div className="lg:col-span-3">
+                <label className="text-purple-700 font-semibold text-xs block mb-1">Nominee's Name</label>
+                <input
+                  type="text"
+                  value={formData.nomineeName}
+                  onChange={(e) => handleInputChange('nomineeName', e.target.value)}
+                  className="w-full px-2 py-1 border border-slate-200 rounded bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs"
+                />
+              </div>
+              <div className="lg:col-span-3">
+                <label className="text-purple-700 font-semibold text-xs block mb-1">Nomineee Address</label>
+                <input
+                  type="text"
+                  value={formData.nomineeAddress}
+                  onChange={(e) => handleInputChange('nomineeAddress', e.target.value)}
+                  className="w-full px-2 py-1 border border-slate-200 rounded bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs"
+                />
+              </div>
+              <div className="lg:col-span-2">
+                <label className="text-purple-700 font-semibold text-xs block mb-1">Relation with Nominee</label>
+                <select
+                  value={formData.relationWithNominee}
+                  onChange={(e) => handleInputChange('relationWithNominee', e.target.value)}
+                  className="w-full px-2 py-1 border border-slate-200 rounded bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs"
+                >
+                  <option value="">Select...</option>
+                  <option value="Wife">Wife</option>
+                  <option value="Husband">Husband</option>
+                  <option value="Spouse">Spouse</option>
+                  <option value="Son">Son</option>
+                  <option value="Daughter">Daughter</option>
+                  <option value="Father">Father</option>
+                  <option value="Mother">Mother</option>
+                  <option value="Brother">Brother</option>
+                  <option value="Sister">Sister</option>
+                  <option value="Nephew">Nephew</option>
+                </select>
+              </div>
+              <div className="lg:col-span-2">
+                <label className="text-purple-700 font-semibold text-xs block mb-1">Declaration Date</label>
+                <input
+                  type="date"
+                  value={formData.declarationDate}
+                  onChange={(e) => handleInputChange('declarationDate', e.target.value)}
+                  className="w-full px-2 py-1 border border-slate-300 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-xs"
+                />
+              </div>
+              <div className="lg:col-span-2">
+                <label className="text-purple-700 font-semibold text-xs block mb-1">Remarks</label>
+                <input
+                  type="text"
+                  value={formData.remarks}
+                  onChange={(e) => handleInputChange('remarks', e.target.value)}
+                  className="w-full px-2 py-1 border border-slate-200 rounded bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs"
+                />
+              </div>
+            </div>
+
+          </div>
+
+          {/* Action Buttons Card */}
+          <div className="border-2 border-slate-300 rounded-lg p-4 bg-gradient-to-r from-slate-50 to-gray-50 shadow-lg">
+            <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
+              <button
+                type="button"
+                onClick={handleReset}
+                disabled={isSaving}
+                className="flex items-center justify-center gap-2 w-full sm:w-48 px-6 py-3 bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-700 hover:to-gray-800 text-white font-bold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>Reset Form</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={isSaving}
+                className="flex items-center justify-center gap-2 w-full sm:w-48 px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+              >
+                <Save className="w-4 h-4" />
+                <span>{isSaving ? 'Saving...' : 'Save Member'}</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
+      {/* Member Lookup Modal */}
+      {showLookupModal && (
+        <MemberLookupModal
+          onSelect={handleMemberSelect}
+          onClose={() => setShowLookupModal(false)}
+        />
+      )}
     </div>
   );
 };

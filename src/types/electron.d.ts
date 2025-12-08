@@ -32,6 +32,13 @@ declare global {
       resetWindowStates?: () => void;
       getWindowStates?: () => Promise<any>;
       
+      // IPC Communication
+      ipcRenderer?: {
+        send: (channel: string, ...args: any[]) => void;
+        on: (channel: string, func: (...args: any[]) => void) => void;
+        removeAllListeners: (channel: string) => void;
+      };
+      
       // Generic methods
       [key: string]: any;
     };
