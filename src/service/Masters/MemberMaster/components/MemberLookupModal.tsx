@@ -16,22 +16,26 @@ interface MemberLookupModalProps {
 
 const MemberLookupModal: React.FC<MemberLookupModalProps> = ({ onSelect, onClose }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [members, setMembers] = useState<Member[]>([]);
+
   const [filteredMembers, setFilteredMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch members from API
+  // Fetch members from API with server-side search
   useEffect(() => {
     const fetchMembers = async () => {
       try {
         setLoading(true);
         setError(null);
-        const response = await fetch('http://localhost:3000/api/v1/members/lookup');
+        
+        // Use server-side search if search term exists
+        const searchParam = searchTerm ? `?search=${encodeURIComponent(searchTerm)}` : '';
+        const response = await fetch(`http://localhost:3000/api/v1/members/lookup${searchParam}`);
+        
         if (response.ok) {
           const result = await response.json();
           const membersData = result.data || [];
-          setMembers(membersData);
+          console.log(`🔍 Fetched ${membersData.length} members for search: "${searchTerm}"`);
           setFilteredMembers(membersData);
         } else {
           setError(`Server error: ${response.status} ${response.statusText}`);
@@ -39,28 +43,16 @@ const MemberLookupModal: React.FC<MemberLookupModalProps> = ({ onSelect, onClose
       } catch (error) {
         console.error('Error fetching members:', error);
         setError(`Network error: ${(error as Error).message}`);
-        setMembers([]);
         setFilteredMembers([]);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchMembers();
-  }, []);
-
-  useEffect(() => {
-    if (searchTerm) {
-      const filtered = members.filter(member =>
-        member.memberNo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        member.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        member.officeNo.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-      setFilteredMembers(filtered);
-    } else {
-      setFilteredMembers(members);
-    }
-  }, [searchTerm, members]);
+    // Debounce search to avoid too many API calls
+    const timeoutId = setTimeout(fetchMembers, 300);
+    return () => clearTimeout(timeoutId);
+  }, [searchTerm]);
 
   const handleSelect = (member: Member) => {
     onSelect(member.memberNo);

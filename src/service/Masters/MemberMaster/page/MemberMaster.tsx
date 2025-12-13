@@ -7,15 +7,37 @@ const MemberMaster: React.FC = () => {
   const { formData, handleInputChange, resetForm, setFormValues } = useMemberForm();
   const [showLookupModal, setShowLookupModal] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoadingMember, setIsLoadingMember] = useState(false);
+  const [notification, setNotification] = useState<{
+    type: 'success' | 'error' | 'info';
+    message: string;
+  } | null>(null);
+
+
+  // Auto-hide notification after 5 seconds
+  useEffect(() => {
+    if (notification) {
+      const timer = setTimeout(() => {
+        setNotification(null);
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [notification]);
+
+
+
+  const showNotification = (type: 'success' | 'error' | 'info', message: string) => {
+    setNotification({ type, message });
+  };
 
   // Log formData changes
   useEffect(() => {
-    console.log('🎯 FormData changed in MemberMaster:', {
+    console.log('🎯 MemberMaster FormData:', {
       memberNumber: formData.memberNumber,
       firstName: formData.firstName,
-      middleName: formData.middleName,
       lastName: formData.lastName,
-      fullFormData: formData
+      isNewMember: !formData.memberNumber,
+      totalFields: Object.keys(formData).length
     });
   }, [formData]);
 
@@ -23,44 +45,170 @@ const MemberMaster: React.FC = () => {
     setShowLookupModal(true);
   };
 
+  const validateForm = () => {
+    const errors: string[] = [];
+
+    // Required field validation
+    if (!formData.firstName?.trim()) {
+      errors.push('First Name is required');
+    }
+    if (!formData.lastName?.trim()) {
+      errors.push('Last Name is required');
+    }
+    if (!formData.divisionRo?.trim()) {
+      errors.push('Division/RO is required');
+    }
+
+    // Age validation
+    if (formData.age < 0 || formData.age > 120) {
+      errors.push('Age must be between 0 and 120');
+    }
+
+    // Date validation
+    if (formData.dateOfBirth) {
+      const dob = new Date(formData.dateOfBirth);
+      const today = new Date();
+      if (dob > today) {
+        errors.push('Date of Birth cannot be in the future');
+      }
+    }
+
+    // Retirement date validation
+    if (formData.retirementDate && formData.dateOfBirth) {
+      const dob = new Date(formData.dateOfBirth);
+      const retirement = new Date(formData.retirementDate);
+      if (retirement <= dob) {
+        errors.push('Retirement Date must be after Date of Birth');
+      }
+    }
+
+    // Insurance validation
+    if (formData.isInsured) {
+      const insuranceAmount = parseFloat(formData.amountOfInsurance);
+      if (!insuranceAmount || insuranceAmount <= 0) {
+        errors.push('Insurance amount is required when member is insured');
+      }
+    }
+
+    // Numeric field validation
+    const numericFields = ['basicPay', 'shareAmt', 'monthlyContribution', 'compulsatoryDeposit', 'amountOfInsurance'];
+    numericFields.forEach(field => {
+      const value = formData[field as keyof typeof formData];
+      if (value && isNaN(Number(value))) {
+        errors.push(`${field.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())} must be a valid number`);
+      }
+    });
+
+    return errors;
+  };
+
   const handleSave = async () => {
+
+    console.log('� HuANDLE SAVE CALLED - Starting save process...');
+    console.log('📋 Current formData:', formData);
+    
     try {
       setIsSaving(true);
 
-      // Validate required fields
-      if (!formData.firstName || !formData.lastName) {
-        alert('Please enter member name');
+      // Validate form
+      const validationErrors = validateForm();
+      if (validationErrors.length > 0) {
+
+        showNotification('error', 'Please fix the following errors:\n' + validationErrors.join('\n'));
         return;
       }
+      
 
-      // If no member number, generate one (you can implement auto-generation)
+
+      let memberDataToSave = { ...formData };
+
+      // If no member number, this is a new member - generate member number
       if (!formData.memberNumber) {
-        alert('Please enter member number or search for existing member');
-        return;
+
+        console.log('🆕 Creating new member - generating member number...');
+        
+        try {
+          const generateResponse = await fetch('http://localhost:3000/api/v1/members/generate/member-number');
+          if (generateResponse.ok) {
+            const responseData = await generateResponse.json();
+            console.log('🔍 Full API response:', responseData);
+            
+            // Extract member number from the nested response structure
+            const memberNumber = responseData.data?.memberNumber || responseData.memberNumber;
+            
+            if (!memberNumber) {
+              console.error('❌ No member number in response:', responseData);
+              throw new Error('Member number not found in API response');
+            }
+            
+            memberDataToSave.memberNumber = memberNumber;
+
+            console.log('✅ Generated member number:', memberNumber);
+          } else {
+            throw new Error('Failed to generate member number');
+          }
+        } catch (generateError) {
+          console.error('❌ Error generating member number:', generateError);
+          showNotification('error', 'Failed to generate member number. Please try again.');
+          return;
+        }
+      } else {
+        console.log('📝 Updating existing member:', formData.memberNumber);
       }
 
-      console.log('Saving member data:', formData);
+      console.log('💾 Saving member data:', memberDataToSave);
 
       const response = await fetch('http://localhost:3000/api/v1/members/save-member', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(memberDataToSave),
       });
 
       if (response.ok) {
         const result = await response.json();
-        console.log('Save result:', result);
-        alert(result.message || 'Member saved successfully!');
+
+        console.log('✅ Save result:', result);
+        
+        const isNewMember = !formData.memberNumber;
+        
+        console.log('🔍 DEBUG: Checking dialog conditions:');
+        console.log('  - isNewMember:', isNewMember);
+        console.log('  - formData.memberNumber:', formData.memberNumber);
+        console.log('  - memberDataToSave.memberNumber:', memberDataToSave.memberNumber);
+        console.log('  - Condition met:', isNewMember && memberDataToSave.memberNumber);
+        
+        // Update form with the saved member number (for new members)
+        if (isNewMember && memberDataToSave.memberNumber) {
+          console.log('🎉 NEW MEMBER CREATED - Showing native dialog');
+          
+          handleInputChange('memberNumber', memberDataToSave.memberNumber);
+          
+          // Show native success dialog (same as loan application)
+          const dialogMessage = `✅ Member Registration Saved Successfully!\n\n` +
+            `🆕 New Member Number: ${memberDataToSave.memberNumber}\n` +
+            `👤 Member: ${formData.title} ${formData.firstName} ${formData.middleName} ${formData.lastName}\n` +
+            `🔢 Member No: ${memberDataToSave.memberNumber}\n` +
+            `🏢 Division: ${formData.divisionRo}\n` +
+            `💼 Designation: ${formData.designation || 'Not specified'}`;
+
+          console.log('📋 Dialog message prepared:', dialogMessage);
+          alert(dialogMessage);
+          console.log('✅ Native alert() called successfully');
+        } else {
+          console.log('📝 EXISTING MEMBER UPDATED - Showing notification');
+          // Show notification for existing member update
+          showNotification('success', 'Member updated successfully!');
+        }
       } else {
         const error = await response.json();
-        console.error('Save error:', error);
-        alert('Failed to save member: ' + (error.message || 'Unknown error'));
+        console.error('❌ Save error:', error);
+        showNotification('error', 'Failed to save member: ' + (error.message || 'Unknown error'));
       }
     } catch (error) {
-      console.error('Error saving member:', error);
-      alert('Error saving member. Please try again.');
+      console.error('❌ Error saving member:', error);
+      showNotification('error', 'Error saving member. Please try again.');
     } finally {
       setIsSaving(false);
     }
@@ -74,9 +222,11 @@ const MemberMaster: React.FC = () => {
 
   const handleMemberSelect = async (memberNo: string) => {
     setShowLookupModal(false);
+    setIsLoadingMember(true);
 
     try {
       console.log('🔍 Fetching details for member:', memberNo);
+      showNotification('info', `Loading member details for ${memberNo}...`);
 
       // Fetch full member details
       const response = await fetch(`http://localhost:3000/api/v1/members/details/${memberNo}`);
@@ -128,19 +278,54 @@ const MemberMaster: React.FC = () => {
         });
 
         console.log('✅ Form populated successfully with setFormValues');
+        showNotification('success', `Member details loaded successfully for ${memberNo}`);
       } else {
         const errorText = await response.text();
         console.error('❌ Failed to fetch member details:', errorText);
-        alert('Failed to fetch member details: ' + errorText);
+        showNotification('error', 'Failed to fetch member details: ' + errorText);
       }
     } catch (error) {
       console.error('❌ Error fetching member details:', error);
-      alert('Error fetching member details: ' + (error as Error).message);
+      showNotification('error', 'Error fetching member details: ' + (error as Error).message);
+    } finally {
+      setIsLoadingMember(false);
     }
   };
 
   return (
     <div className="h-screen flex flex-col overflow-auto bg-white">
+      {/* Notification */}
+      {notification && (
+        <div className={`fixed top-4 right-4 z-50 max-w-md p-4 rounded-lg shadow-lg border-l-4 ${
+          notification.type === 'success' 
+            ? 'bg-green-50 border-green-500 text-green-800' 
+            : notification.type === 'error'
+            ? 'bg-red-50 border-red-500 text-red-800'
+            : 'bg-blue-50 border-blue-500 text-blue-800'
+        }`}>
+          <div className="flex items-start">
+            <div className="flex-1">
+              <div className={`font-semibold text-sm ${
+                notification.type === 'success' ? 'text-green-800' : 
+                notification.type === 'error' ? 'text-red-800' : 'text-blue-800'
+              }`}>
+                {notification.type === 'success' ? '✅ Success' : 
+                 notification.type === 'error' ? '❌ Error' : 'ℹ️ Info'}
+              </div>
+              <div className="text-xs mt-1 whitespace-pre-line">
+                {notification.message}
+              </div>
+            </div>
+            <button
+              onClick={() => setNotification(null)}
+              className="ml-2 text-gray-400 hover:text-gray-600"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Main Content */}
       <div className="flex-1 p-2 overflow-auto bg-gradient-to-br from-slate-50 to-slate-100">
         <div className="max-w-7xl mx-auto">
@@ -163,15 +348,24 @@ const MemberMaster: React.FC = () => {
                 />
                 <button
                   onClick={handleSearchClick}
-                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition-all shadow-md flex items-center gap-1"
+                  disabled={isLoadingMember}
+                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition-all shadow-md flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <Search className="w-3.5 h-3.5" />
-                  <span>Search</span>
+                  {isLoadingMember ? (
+                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  ) : (
+                    <Search className="w-3.5 h-3.5" />
+                  )}
+                  <span>{isLoadingMember ? 'Loading...' : 'Search'}</span>
                 </button>
               </div>
 
-              <span className="text-blue-600 text-xs italic">
-                (Leave blank for new member)
+              <span className={`text-xs font-semibold px-2 py-1 rounded ${
+                formData.memberNumber 
+                  ? 'bg-green-100 text-green-700 border border-green-300' 
+                  : 'bg-blue-100 text-blue-700 border border-blue-300'
+              }`}>
+                {formData.memberNumber ? '📝 Editing Member' : '🆕 New Member'}
               </span>
 
               <div className="lg:ml-auto flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border-2 border-green-400 shadow-sm">
@@ -274,7 +468,25 @@ const MemberMaster: React.FC = () => {
                 <input
                   type="date"
                   value={formData.dateOfBirth}
-                  onChange={(e) => handleInputChange('dateOfBirth', e.target.value)}
+                  onChange={(e) => {
+                    const dob = e.target.value;
+                    handleInputChange('dateOfBirth', dob);
+                    
+                    // Auto-calculate age when DOB changes
+                    if (dob) {
+                      const today = new Date();
+                      const birthDate = new Date(dob);
+                      let age = today.getFullYear() - birthDate.getFullYear();
+                      const monthDiff = today.getMonth() - birthDate.getMonth();
+                      
+                      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+                        age--;
+                      }
+                      
+                      handleInputChange('age', age);
+                      console.log(`🎂 Auto-calculated age: ${age} from DOB: ${dob}`);
+                    }
+                  }}
                   className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
                 />
               </div>
@@ -284,25 +496,33 @@ const MemberMaster: React.FC = () => {
                   type="number"
                   value={formData.age}
                   onChange={(e) => handleInputChange('age', parseInt(e.target.value) || 0)}
-                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs bg-gray-50"
+                  placeholder="Auto"
+                  title="Age is auto-calculated from Date of Birth"
                 />
               </div>
               <div className="lg:col-span-3">
                 <label className="text-purple-700 font-semibold text-xs block mb-1">Monthly Contribution</label>
                 <input
-                  type="text"
+                  type="number"
+                  min="0"
+                  step="0.01"
                   value={formData.monthlyContribution}
                   onChange={(e) => handleInputChange('monthlyContribution', e.target.value)}
                   className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                  placeholder="0.00"
                 />
               </div>
               <div className="lg:col-span-4">
                 <label className="text-purple-700 font-semibold text-xs block mb-1">Compulsary Deposit</label>
                 <input
-                  type="text"
+                  type="number"
+                  min="0"
+                  step="0.01"
                   value={formData.compulsatoryDeposit}
                   onChange={(e) => handleInputChange('compulsatoryDeposit', e.target.value)}
                   className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                  placeholder="0.00"
                 />
               </div>
             </div>
@@ -607,40 +827,78 @@ const MemberMaster: React.FC = () => {
               <div className="lg:col-span-2">
                 <label className="text-purple-700 font-semibold text-xs block mb-1">Basic Pay</label>
                 <input
-                  type="text"
+                  type="number"
+                  min="0"
+                  step="0.01"
                   value={formData.basicPay}
                   onChange={(e) => handleInputChange('basicPay', e.target.value)}
                   className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                  placeholder="0.00"
                 />
               </div>
               <div className="lg:col-span-2">
                 <label className="text-purple-700 font-semibold text-xs block mb-1">ShareAmt</label>
                 <input
-                  type="text"
+                  type="number"
+                  min="0"
+                  step="0.01"
                   value={formData.shareAmt}
                   onChange={(e) => handleInputChange('shareAmt', e.target.value)}
                   className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                  placeholder="0.00"
                 />
               </div>
               <div className="lg:col-span-2">
-                <div className="flex items-center gap-2 mt-5 bg-white px-2 py-1.5 rounded border-2 border-orange-300 shadow-sm">
+                <div className={`flex items-center gap-2 mt-5 px-2 py-1.5 rounded border-2 shadow-sm transition-all ${
+                  formData.isInsured 
+                    ? 'bg-orange-50 border-orange-400' 
+                    : 'bg-white border-orange-300'
+                }`}>
                   <input
                     type="checkbox"
                     checked={formData.isInsured}
-                    onChange={(e) => handleInputChange('isInsured', e.target.checked)}
+                    onChange={(e) => {
+                      const isInsured = e.target.checked;
+                      handleInputChange('isInsured', isInsured);
+                      // Clear insurance amount if unchecked
+                      if (!isInsured) {
+                        handleInputChange('amountOfInsurance', '0');
+                      }
+                      console.log(`🛡️ Insurance status changed: ${isInsured ? 'Enabled' : 'Disabled'}`);
+                    }}
                     className="w-4 h-4 text-orange-600 border-slate-300 rounded focus:ring-orange-500"
                   />
-                  <label className="text-orange-700 font-bold text-xs">Insured</label>
+                  <label className="text-orange-700 font-bold text-xs">
+                    Insured {formData.isInsured && '✓'}
+                  </label>
                 </div>
               </div>
               <div className="lg:col-span-2">
-                <label className="text-purple-700 font-semibold text-xs block mb-1">Amount Of Insurance</label>
+                <label className={`font-semibold text-xs block mb-1 ${
+                  formData.isInsured ? 'text-purple-700' : 'text-gray-400'
+                }`}>
+                  Amount Of Insurance {formData.isInsured && <span className="text-red-500">*</span>}
+                </label>
                 <input
-                  type="text"
+                  type="number"
+                  min="0"
+                  step="0.01"
                   value={formData.amountOfInsurance}
                   onChange={(e) => handleInputChange('amountOfInsurance', e.target.value)}
-                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                  disabled={!formData.isInsured}
+                  className={`w-full px-2 py-1.5 border-2 rounded shadow-sm focus:outline-none text-xs transition-all ${
+                    formData.isInsured
+                      ? 'border-purple-200 bg-white focus:ring-2 focus:ring-purple-500 focus:border-purple-500'
+                      : 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed'
+                  }`}
+                  placeholder={formData.isInsured ? "Enter insurance amount" : "Check 'Insured' to enable"}
+                  title={formData.isInsured ? "Enter the insurance amount" : "Please check 'Insured' checkbox first"}
                 />
+                {!formData.isInsured && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    💡 Check "Insured" checkbox above to enable this field
+                  </p>
+                )}
               </div>
             </div>
 
@@ -758,7 +1016,7 @@ const MemberMaster: React.FC = () => {
             {/* Division/RO and Branch */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-3">
               <div>
-                <label className="text-orange-700 font-semibold text-xs block mb-1">Division/RO</label>
+                <label className="text-orange-700 font-semibold text-xs block mb-1">Division/RO *</label>
                 <select
                   value={formData.divisionRo}
                   onChange={(e) => handleInputChange('divisionRo', e.target.value)}
@@ -884,8 +1142,19 @@ const MemberMaster: React.FC = () => {
                 className="flex items-center justify-center gap-2 w-full sm:w-48 px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
               >
                 <Save className="w-4 h-4" />
-                <span>{isSaving ? 'Saving...' : 'Save Member'}</span>
+                <span>
+                  {isSaving 
+                    ? 'Saving...' 
+                    : formData.memberNumber 
+                      ? 'Update Member' 
+                      : 'Create Member'
+                  }
+                </span>
               </button>
+              
+
+              
+
             </div>
           </div>
         </div>
@@ -897,6 +1166,8 @@ const MemberMaster: React.FC = () => {
           onClose={() => setShowLookupModal(false)}
         />
       )}
+
+
     </div>
   );
 };
