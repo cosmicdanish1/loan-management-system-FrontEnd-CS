@@ -1,105 +1,201 @@
-import React, { useState } from 'react';
-import { DatePicker, Radio, Input, Select, Card, Row, Col, Typography, Space } from 'antd';
-import { CalendarOutlined, PrinterOutlined, DesktopOutlined, BankOutlined } from '@ant-design/icons';
+import React, { useState, useEffect } from 'react';
+import { Card, Row, Col, Table, message, Button, DatePicker, Space, Select } from 'antd';
+import { PrinterOutlined, CalendarOutlined, DollarOutlined } from '@ant-design/icons';
 import dayjs, { Dayjs } from 'dayjs';
+import { apiService } from '../../../../../services/api';
 
-const { Text } = Typography;
 const { Option } = Select;
 
-const NewLoanDisbursed: React.FC = () => {
-  const [accountType, setAccountType] = useState<string>('LOAN ON DEPOSIT');
-  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs('2015-04-01'));
-  const [toDate, setToDate] = useState<Dayjs | null>(dayjs('2015-04-01'));
-  const [outputType, setOutputType] = useState<string>('screen');
-  const [pages, setPages] = useState<string>('');
+interface LoanRecord {
+  key: string;
+  mbno: string;
+  memberName: string;
+  designation: string;
+  department: string;
+  loanType: string;
+  loanCaseNo: string;
+  loanAmount: number;
+  installmentAmount: number;
+  numberOfInstallments: number;
+  purpose: string;
+  disbursementDate: string;
+}
 
-  const accountTypes = [
-    'LOAN ON DEPOSIT',
-    'EMERGENCY LOAN',
-    'PERSONAL LOAN',
-    'HOME LOAN',
-    'CAR LOAN',
-    'EDUCATION LOAN',
-    'BUSINESS LOAN',
-    'GOLD LOAN'
+interface LoanType {
+  code: string;
+  name: string;
+}
+
+const NewLoanDisbursed: React.FC = () => {
+  const [data, setData] = useState<LoanRecord[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs().startOf('month'));
+  const [loanTypes, setLoanTypes] = useState<LoanType[]>([]);
+  const [selectedLoanType, setSelectedLoanType] = useState<string>('');
+
+  useEffect(() => {
+    fetchLoanTypes();
+  }, []);
+
+  const fetchLoanTypes = async () => {
+    try {
+      const response = await apiService.getLoanTypes();
+      if (response.success && Array.isArray(response.data)) {
+        setLoanTypes(response.data);
+      }
+    } catch (error) {
+      console.error('Error fetching loan types:', error);
+    }
+  };
+
+  const fetchLoanData = async () => {
+    if (!fromDate) {
+      message.warning('Please select a from date');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await apiService.getNewLoanDisbursed(
+        fromDate.format('YYYY-MM-DD'),
+        selectedLoanType || undefined
+      );
+
+      if (response.success && Array.isArray(response.data)) {
+        setData(response.data);
+      } else {
+        setData([]);
+        message.error('Failed to fetch loan data');
+      }
+    } catch (error) {
+      console.error('Error fetching loan data:', error);
+      message.error('Failed to fetch loan data');
+      setData([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const calculateTotals = () => {
+    const totalAmount = data.reduce((sum, item) => sum + item.loanAmount, 0);
+    return { totalAmount };
+  };
+
+  const { totalAmount } = calculateTotals();
+
+  const columns = [
+    {
+      title: 'DATE',
+      dataIndex: 'disbursementDate',
+      key: 'disbursementDate',
+      width: 120,
+      render: (date: string) => dayjs(date).format('DD-MMM-YYYY'),
+    },
+    {
+      title: 'MEMBER NO',
+      dataIndex: 'mbno',
+      key: 'mbno',
+      width: 100,
+    },
+    {
+      title: 'MEMBER NAME',
+      dataIndex: 'memberName',
+      key: 'memberName',
+      width: 200,
+    },
+    {
+      title: 'DESIGNATION',
+      dataIndex: 'designation',
+      key: 'designation',
+      width: 150,
+    },
+    {
+      title: 'LOAN TYPE',
+      dataIndex: 'loanType',
+      key: 'loanType',
+      width: 100,
+    },
+    {
+      title: 'CASE NO',
+      dataIndex: 'loanCaseNo',
+      key: 'loanCaseNo',
+      width: 100,
+    },
+    {
+      title: 'LOAN AMOUNT',
+      dataIndex: 'loanAmount',
+      key: 'loanAmount',
+      width: 150,
+      align: 'right' as const,
+      render: (value: number) => (
+        <span className="text-green-600 font-semibold">
+          ₹{value.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+        </span>
+      ),
+    },
+    {
+      title: 'EMI',
+      dataIndex: 'installmentAmount',
+      key: 'installmentAmount',
+      width: 120,
+      align: 'right' as const,
+      render: (value: number) => (
+        <span>₹{value.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+      ),
+    },
+    {
+      title: 'INSTALLMENTS',
+      dataIndex: 'numberOfInstallments',
+      key: 'numberOfInstallments',
+      width: 100,
+      align: 'center' as const,
+    },
+    {
+      title: 'PURPOSE',
+      dataIndex: 'purpose',
+      key: 'purpose',
+      width: 200,
+      ellipsis: true,
+    },
   ];
 
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
-      <div className="max-w-5xl mx-auto w-full">
-        {/* Control Panel */}
-        <Card className="mb-3 shadow-sm">
-          <div className="space-y-3">
-            {/* First Row - A/c Type, Output Type, Pages */}
+    <>
+      <style>{`
+        @media print {
+          body * {
+            visibility: hidden;
+          }
+          .print-area, .print-area * {
+            visibility: visible;
+          }
+          .print-area {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+          }
+          .no-print {
+            display: none !important;
+          }
+          .print-header {
+            text-align: center;
+            margin-bottom: 20px;
+          }
+        }
+      `}</style>
+
+      <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
+        <div className="max-w-7xl mx-auto w-full">
+          {/* Control Panel */}
+          <Card className="mb-3 shadow-sm no-print">
             <Row gutter={[12, 12]} align="middle">
-              {/* A/c Type Section */}
-              <Col xs={24} sm={12} md={8}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    <BankOutlined className="mr-2 text-blue-600" />
-                    A/c Type
-                  </label>
-                  <Select
-                    value={accountType}
-                    onChange={setAccountType}
-                    className="w-full"
-                    placeholder="Select account type"
-                    showSearch
-                    filterOption={(input, option) =>
-                      (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
-                    }
-                  >
-                    {accountTypes.map(type => (
-                      <Option key={type} value={type}>{type}</Option>
-                    ))}
-                  </Select>
-                </div>
-              </Col>
-
-              {/* Output Type Section */}
-              <Col xs={24} sm={8} md={8}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Output Type
-                  </label>
-                  <Radio.Group
-                    value={outputType}
-                    onChange={(e) => setOutputType(e.target.value)}
-                  >
-                    <Space direction="horizontal" size="middle">
-                      <Radio value="screen">
-                        <DesktopOutlined className="mr-1 text-green-600" />
-                        <span className="font-medium text-slate-700">Screen</span>
-                      </Radio>
-                      <Radio value="printer">
-                        <PrinterOutlined className="mr-1 text-purple-600" />
-                        <span className="font-medium text-slate-700">Printer</span>
-                      </Radio>
-                    </Space>
-                  </Radio.Group>
-                </div>
-              </Col>
-
-              {/* Pages Section */}
-              <Col xs={24} sm={4} md={4}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Pages *
-                  </label>
-                  <Input
-                    value={pages}
-                    onChange={(e) => setPages(e.target.value)}
-                    placeholder="Pages"
-                    suffix={<span className="text-slate-400 text-xs">pages</span>}
-                  />
-                </div>
-              </Col>
-            </Row>
-
-            {/* Second Row - Date Range */}
-            <Row gutter={[12, 12]} align="middle">
-              {/* From Date Section */}
-              <Col xs={24} sm={12} md={6}>
+              {/* From Date */}
+              <Col xs={24} sm={12} md={5}>
                 <div className="space-y-2">
                   <label className="block text-sm font-medium text-slate-700">
                     <CalendarOutlined className="mr-2 text-blue-600" />
@@ -110,52 +206,129 @@ const NewLoanDisbursed: React.FC = () => {
                     onChange={setFromDate}
                     className="w-full"
                     format="DD-MMM-YYYY"
-                    placeholder="Select from date"
                   />
                 </div>
               </Col>
 
-              {/* To Date Section */}
+              {/* Loan Type */}
               <Col xs={24} sm={12} md={6}>
                 <div className="space-y-2">
                   <label className="block text-sm font-medium text-slate-700">
-                    <CalendarOutlined className="mr-2 text-blue-600" />
-                    To Date
+                    <DollarOutlined className="mr-2 text-blue-600" />
+                    Loan Type (Optional)
                   </label>
-                  <DatePicker
-                    value={toDate}
-                    onChange={setToDate}
+                  <Select
+                    value={selectedLoanType}
+                    onChange={setSelectedLoanType}
                     className="w-full"
-                    format="DD-MMM-YYYY"
-                    placeholder="Select to date"
-                  />
+                    placeholder="All Loan Types"
+                    allowClear
+                    showSearch
+                  >
+                    {loanTypes.map(type => (
+                      <Option key={type.code} value={type.code}>
+                        {type.name}
+                      </Option>
+                    ))}
+                  </Select>
+                </div>
+              </Col>
+
+              {/* Action Buttons */}
+              <Col xs={24} sm={12} md={4}>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-slate-700">
+                    Actions
+                  </label>
+                  <Space>
+                    <Button
+                      type="primary"
+                      onClick={fetchLoanData}
+                      loading={loading}
+                    >
+                      Generate
+                    </Button>
+                    <Button
+                      onClick={handlePrint}
+                      disabled={data.length === 0}
+                      icon={<PrinterOutlined />}
+                    >
+                      Print
+                    </Button>
+                  </Space>
                 </div>
               </Col>
             </Row>
-          </div>
-        </Card>
+          </Card>
 
-        {/* Content Area */}
-        <Card className="shadow" styles={{ body: { padding: '16px', minHeight: '500px' } }}>
-          <div className="border-2 border-dashed border-slate-200 rounded p-4 h-full flex items-center justify-center">
-            <div className="text-center space-y-3">
-              <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto">
-                <BankOutlined className="text-xl text-blue-600" />
-              </div>
-              <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-slate-700">
-                  New Loan Disbursed Report
-                </h3>
-                <p className="text-xs text-slate-500 max-w-md">
-                  Select account type and date range to generate the new loan disbursed report.
-                  The report will display all newly disbursed loans within the selected date range.
-                </p>
-              </div>
+          {/* Printable Area */}
+          <div className="print-area">
+            {/* Print Header */}
+            <div className="print-header" style={{ display: 'none' }}>
+              <h1 style={{ fontSize: '24px', fontWeight: 'bold' }}>New Loan Disbursed Report</h1>
+              <p style={{ fontSize: '14px' }}>
+                Loans Disbursed From: {fromDate?.format('DD-MMM-YYYY')}
+                {selectedLoanType && ` | Type: ${selectedLoanType}`}
+              </p>
+              <hr style={{ margin: '20px 0' }} />
             </div>
+
+            {/* Data Table */}
+            <Card className="shadow">
+              <div className="overflow-x-auto">
+                <Table
+                  columns={columns}
+                  dataSource={data}
+                  pagination={false}
+                  scroll={{ x: 1400 }}
+                  bordered
+                  size="small"
+                  loading={loading}
+                  summary={() => (
+                    data.length > 0 && (
+                      <Table.Summary fixed>
+                        <Table.Summary.Row style={{ backgroundColor: '#f0f0f0', fontWeight: 'bold' }}>
+                          <Table.Summary.Cell index={0} colSpan={6} align="right">
+                            <strong>TOTAL ({data.length} loans):</strong>
+                          </Table.Summary.Cell>
+                          <Table.Summary.Cell index={6} align="right">
+                            <span className="text-green-600 font-bold">
+                              ₹{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                            </span>
+                          </Table.Summary.Cell>
+                          <Table.Summary.Cell index={7} colSpan={3} />
+                        </Table.Summary.Row>
+                      </Table.Summary>
+                    )
+                  )}
+                  locale={{
+                    emptyText: (
+                      <div className="py-12 text-center">
+                        <div className="space-y-3">
+                          <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto">
+                            <DollarOutlined className="text-xl text-blue-600" />
+                          </div>
+                          <div className="space-y-1">
+                            <h3 className="text-sm font-semibold text-slate-700">
+                              No Loans Found
+                            </h3>
+                            <p className="text-xs text-slate-500 max-w-md mx-auto">
+                              {selectedLoanType
+                                ? `No ${selectedLoanType} loans disbursed since ${fromDate?.format('DD-MMM-YYYY')}.`
+                                : 'Select a date and click Generate to view disbursed loans.'}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  }}
+                />
+              </div>
+            </Card>
           </div>
-        </Card>
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 

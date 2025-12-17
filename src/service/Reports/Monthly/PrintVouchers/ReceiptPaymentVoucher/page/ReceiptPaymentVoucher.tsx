@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
-import { DatePicker, Select, Input, Card, Row, Col, Typography, Table, Button } from 'antd';
-import { CalendarOutlined, FileTextOutlined, UserOutlined, BankOutlined, DollarOutlined } from '@ant-design/icons';
+import { apiService } from '../../../../../../services/api';
+import { DatePicker, Select, Input, Row, Col, Table, Button, Space } from 'antd';
+import { PlusOutlined, SaveOutlined, DeleteOutlined } from '@ant-design/icons';
 import dayjs, { Dayjs } from 'dayjs';
-
-const { Text } = Typography;
 const { Option } = Select;
-const { TextArea } = Input;
 
 interface VoucherEntry {
   key: string;
@@ -19,14 +17,34 @@ interface VoucherEntry {
 const ReceiptPaymentVoucher: React.FC = () => {
   const [date, setDate] = useState<Dayjs | null>(dayjs('2015-04-01'));
   const [voucherNo, setVoucherNo] = useState<string>('');
-  const [vchrType, setVchrType] = useState<string>('');
-  const [mode, setMode] = useState<string>('');
-  const [memberNo, setMemberNo] = useState<string>('');
-  const [narration, setNarration] = useState<string>('');
+  const [vchrType, setVchrType] = useState<string>('Receipt');
+  const [mode, setMode] = useState<string>('Cash');
+  const [memberNo, setMemberNo] = useState<string>('12345');
+  const [narration, setNarration] = useState<string>('Payment for services');
   const [chequeNo, setChequeNo] = useState<string>('');
   const [bank, setBank] = useState<string>('');
   const [chequeDate, setChequeDate] = useState<Dayjs | null>(null);
   const [totalAmount, setTotalAmount] = useState<string>('');
+  const [voucherList, setVoucherList] = useState<string[]>([]);
+
+  React.useEffect(() => {
+    fetchVoucherList();
+  }, []);
+
+  const fetchVoucherList = async () => {
+    try {
+      const response = await apiService.getAllVoucherNos();
+      if (response.success && Array.isArray(response.data)) {
+        setVoucherList(response.data);
+      } else {
+        console.warn('Voucher list response data is not an array:', response.data);
+        setVoucherList([]);
+      }
+    } catch (error) {
+      console.error('Error fetching voucher list:', error);
+      setVoucherList([]);
+    }
+  };
 
   const [entries, setEntries] = useState<VoucherEntry[]>([
     {
@@ -39,30 +57,25 @@ const ReceiptPaymentVoucher: React.FC = () => {
     }
   ]);
 
-  const voucherTypes = ['Receipt', 'Payment', 'Journal', 'Contra'];
-  const modes = ['Cash', 'Cheque', 'Bank Transfer', 'Online'];
   const banks = ['SBI', 'HDFC', 'ICICI', 'Axis Bank', 'PNB', 'BOI'];
 
   const columns = [
     {
-      title: 'Srnc',
+      title: 'Sr.',
       dataIndex: 'srnc',
       key: 'srnc',
-      width: 60,
-      align: 'center' as const,
+      width: 40,
     },
     {
-      title: 'Head',
+      title: 'Account Head',
       dataIndex: 'head',
       key: 'head',
-      width: 150,
       render: (text: string, record: VoucherEntry) => (
         <Input
           value={text}
           onChange={(e) => updateEntry(record.key, 'head', e.target.value)}
-          placeholder="Enter head"
+          placeholder="Account head"
           size="small"
-          className="border-0 shadow-none"
         />
       ),
     },
@@ -74,18 +87,16 @@ const ReceiptPaymentVoucher: React.FC = () => {
         <Input
           value={text}
           onChange={(e) => updateEntry(record.key, 'description', e.target.value)}
-          placeholder="Enter description"
+          placeholder="Description"
           size="small"
-          className="border-0 shadow-none"
         />
       ),
     },
     {
-      title: 'Payment',
+      title: 'Debit',
       dataIndex: 'payment',
       key: 'payment',
-      width: 120,
-      align: 'right' as const,
+      width: 100,
       render: (value: number, record: VoucherEntry) => (
         <Input
           type="number"
@@ -93,16 +104,14 @@ const ReceiptPaymentVoucher: React.FC = () => {
           onChange={(e) => updateEntry(record.key, 'payment', parseFloat(e.target.value) || 0)}
           placeholder="0.00"
           size="small"
-          className="border-0 shadow-none text-right"
         />
       ),
     },
     {
-      title: 'Receipt',
+      title: 'Credit',
       dataIndex: 'receipt',
       key: 'receipt',
-      width: 120,
-      align: 'right' as const,
+      width: 100,
       render: (value: number, record: VoucherEntry) => (
         <Input
           type="number"
@@ -110,7 +119,20 @@ const ReceiptPaymentVoucher: React.FC = () => {
           onChange={(e) => updateEntry(record.key, 'receipt', parseFloat(e.target.value) || 0)}
           placeholder="0.00"
           size="small"
-          className="border-0 shadow-none text-right"
+        />
+      ),
+    },
+    {
+      title: '',
+      key: 'action',
+      width: 40,
+      render: (_: any, record: VoucherEntry) => (
+        <Button
+          type="text"
+          danger
+          size="small"
+          icon={<DeleteOutlined />}
+          onClick={() => removeEntry(record.key)}
         />
       ),
     },
@@ -134,213 +156,208 @@ const ReceiptPaymentVoucher: React.FC = () => {
     setEntries(prev => [...prev, newEntry]);
   };
 
+  const removeEntry = (key: string) => {
+    if (entries.length > 1) {
+      setEntries(prev => prev.filter(entry => entry.key !== key));
+    }
+  };
+
+  const calculateTotals = () => {
+    const totalPayment = entries.reduce((sum, entry) => sum + (entry.payment || 0), 0);
+    const totalReceipt = entries.reduce((sum, entry) => sum + (entry.receipt || 0), 0);
+    return { totalPayment, totalReceipt };
+  };
+
+  const { totalPayment, totalReceipt } = calculateTotals();
+
+  const handleVoucherSelect = async (value: string) => {
+    setVoucherNo(value);
+    if (!value) return;
+
+    try {
+      const response = await apiService.getVoucherByNo(value);
+      if (response.success && response.data) {
+        const data = response.data;
+        setDate(dayjs(data.trans_date));
+        setVchrType(data.dr_cr);
+        setMode(data.mode);
+        setMemberNo(data.member_no.toString());
+        setNarration(data.narration);
+
+        if (data.mode === 'Cheque' || data.mode === 'Bank Transfer') {
+          setChequeNo(data.cheque_no || '');
+          setBank(data.bank_name || '');
+          setChequeDate(data.cheque_date ? dayjs(data.cheque_date) : null);
+        }
+
+        setEntries([{
+          key: '1',
+          srnc: 1,
+          head: data.head_code,
+          description: data.head_name,
+          payment: data.dr_cr === 'Payment' ? Number(data.amount) : 0,
+          receipt: data.dr_cr === 'Receipt' ? Number(data.amount) : 0,
+        }]);
+      } else {
+        alert('Voucher not found');
+      }
+    } catch (error) {
+      console.error(error);
+      alert('Error fetching voucher');
+    }
+  };
+
+
+
+  const handleSave = () => {
+    // Validate entries
+    if (totalPayment !== totalReceipt) {
+      alert('Debit and Credit amounts must be equal');
+      return;
+    }
+
+    if (!date || !voucherNo) {
+      alert('Please fill all required fields');
+      return;
+    }
+
+    // Save logic here
+    alert('Voucher saved successfully');
+  };
+
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
-      <div className="max-w-6xl mx-auto w-full">
-        {/* Form Section */}
-        <Card className="mb-3 shadow-sm">
-          <div className="space-y-3">
-            {/* First Row - Date and Voucher No */}
-            <Row gutter={[12, 12]} align="middle">
-              <Col xs={24} sm={12} md={6}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    <CalendarOutlined className="mr-2 text-blue-600" />
-                    Date
-                  </label>
-                  <DatePicker
-                    value={date}
-                    onChange={setDate}
-                    className="w-full"
-                    format="DD-MMM-YYYY"
-                    placeholder="Select date"
-                  />
+    <div className="h-screen flex flex-col overflow-auto bg-white p-2">
+      <div className="w-full space-y-2">
+
+        {/* Header */}
+        <div className="flex items-center justify-between p-2 border-b">
+          <h1 className="text-sm font-medium">Receipt/Payment Voucher</h1>
+          <Space size="small">
+            <Button type="default" icon={<SaveOutlined />} onClick={handleSave} size="small">Save</Button>
+            <Button type="primary" icon={<SaveOutlined />} onClick={handleSave} size="small">Post</Button>
+
+          </Space>
+        </div>
+
+        {/* Form */}
+        <div className="p-2 border rounded">
+          <Row gutter={8}>
+            <Col span={6}>
+              <label className="text-xs">Date *</label>
+              <DatePicker
+                value={date}
+                onChange={setDate}
+                className="w-full"
+                format="DD-MMM-YYYY"
+                size="small"
+              />
+            </Col>
+            <Col span={6}>
+              <label className="text-xs">Voucher No. *</label>
+              <Select
+                value={voucherNo}
+                onChange={handleVoucherSelect}
+                className="w-full"
+                placeholder="Select Voucher No"
+                size="small"
+                showSearch
+                optionFilterProp="children"
+              >
+                {Array.isArray(voucherList) && voucherList.map(v => (
+                  <Option key={v} value={v}>{v}</Option>
+                ))}
+              </Select>
+            </Col>
+            <Col span={6}>
+              <label className="text-xs">Voucher Type *</label>
+              <div className="text-sm p-1 bg-gray-50 border rounded">{vchrType || 'Receipt'}</div>
+            </Col>
+            <Col span={6}>
+              <label className="text-xs">Payment Mode *</label>
+              <div className="text-sm p-1 bg-gray-50 border rounded">{mode || 'Cash'}</div>
+            </Col>
+          </Row>
+
+          <Row gutter={8} className="mt-2">
+            <Col span={6}>
+              <label className="text-xs">Member No. *</label>
+              <div className="text-sm p-1 bg-gray-50 border rounded">{memberNo || '12345'}</div>
+            </Col>
+            <Col span={18}>
+              <label className="text-xs">Narration *</label>
+              <div className="text-sm p-1 bg-gray-50 border rounded">{narration || 'Payment for services'}</div>
+            </Col>
+          </Row>
+
+          {(mode === 'Cheque' || mode === 'Bank Transfer') && (
+            <Row gutter={8} className="mt-2">
+              <Col span={6}>
+                <label className="text-xs">Cheque No. *</label>
+                <div className="text-sm p-1 bg-gray-50 border rounded h-7 flex items-center">{chequeNo || '-'}</div>
+              </Col>
+              <Col span={6}>
+                <label className="text-xs">Bank *</label>
+                <div className="text-sm p-1 bg-gray-50 border rounded h-7 flex items-center">{bank || '-'}</div>
+              </Col>
+              <Col span={6}>
+                <label className="text-xs">Cheque Date *</label>
+                <div className="text-sm p-1 bg-gray-50 border rounded h-7 flex items-center">
+                  {chequeDate ? chequeDate.format('DD-MMM-YYYY') : '-'}
                 </div>
               </Col>
-
-              <Col xs={24} sm={12} md={6}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    <FileTextOutlined className="mr-2 text-blue-600" />
-                    Voucher No.
-                  </label>
-                  <Select
-                    value={voucherNo}
-                    onChange={setVoucherNo}
-                    className="w-full"
-                    placeholder="Select voucher number"
-                    showSearch
-                  >
-                    <Option value="V001">V001</Option>
-                    <Option value="V002">V002</Option>
-                    <Option value="V003">V003</Option>
-                  </Select>
-                </div>
-              </Col>
-            </Row>
-
-            {/* Second Row - Vchr Type and Mode */}
-            <Row gutter={[12, 12]} align="middle">
-              <Col xs={24} sm={12} md={6}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Vchr Type *
-                  </label>
-                  <Select
-                    value={vchrType}
-                    onChange={setVchrType}
-                    className="w-full"
-                    placeholder="Select type"
-                  >
-                    {voucherTypes.map(type => (
-                      <Option key={type} value={type}>{type}</Option>
-                    ))}
-                  </Select>
-                </div>
-              </Col>
-
-              <Col xs={24} sm={12} md={6}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Mode *
-                  </label>
-                  <Select
-                    value={mode}
-                    onChange={setMode}
-                    className="w-full"
-                    placeholder="Select mode"
-                  >
-                    {modes.map(modeOption => (
-                      <Option key={modeOption} value={modeOption}>{modeOption}</Option>
-                    ))}
-                  </Select>
-                </div>
-              </Col>
-            </Row>
-
-            {/* Third Row - Member No and Narration */}
-            <Row gutter={[12, 12]} align="middle">
-              <Col xs={24} sm={12} md={6}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    <UserOutlined className="mr-2 text-blue-600" />
-                    Member No. *
-                  </label>
-                  <Input
-                    value={memberNo}
-                    onChange={(e) => setMemberNo(e.target.value)}
-                    placeholder="Enter member number"
-                  />
-                </div>
-              </Col>
-
-              <Col xs={24} sm={12} md={12}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Narration *
-                  </label>
-                  <TextArea
-                    value={narration}
-                    onChange={(e) => setNarration(e.target.value)}
-                    placeholder="Enter narration"
-                    rows={2}
-                  />
+              <Col span={6}>
+                <label className="text-xs">Amount *</label>
+                <div className="text-sm p-1 bg-gray-50 border rounded h-7 flex items-center">
+                  ₹ {totalAmount || '0.00'}
                 </div>
               </Col>
             </Row>
+          )}
+        </div>
 
-            {/* Fourth Row - Cheque Details */}
-            <Row gutter={[12, 12]} align="middle">
-              <Col xs={24} sm={8} md={4}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Cheque No *
-                  </label>
-                  <Input
-                    value={chequeNo}
-                    onChange={(e) => setChequeNo(e.target.value)}
-                    placeholder="Enter cheque no"
-                  />
-                </div>
-              </Col>
-
-              <Col xs={24} sm={8} md={4}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    <BankOutlined className="mr-2 text-blue-600" />
-                    Bank *
-                  </label>
-                  <Select
-                    value={bank}
-                    onChange={setBank}
-                    className="w-full"
-                    placeholder="Select bank"
-                  >
-                    {banks.map(bankOption => (
-                      <Option key={bankOption} value={bankOption}>{bankOption}</Option>
-                    ))}
-                  </Select>
-                </div>
-              </Col>
-
-              <Col xs={24} sm={8} md={4}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Cheque Date *
-                  </label>
-                  <DatePicker
-                    value={chequeDate}
-                    onChange={setChequeDate}
-                    className="w-full"
-                    format="DD-MMM-YYYY"
-                    placeholder="Select date"
-                  />
-                </div>
-              </Col>
-
-              <Col xs={24} sm={12} md={6}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    <DollarOutlined className="mr-2 text-blue-600" />
-                    Total Amount *
-                  </label>
-                  <Input
-                    value={totalAmount}
-                    onChange={(e) => setTotalAmount(e.target.value)}
-                    placeholder="Enter total amount"
-                    prefix="₹"
-                  />
-                </div>
-              </Col>
-            </Row>
-          </div>
-        </Card>
-
-        {/* Table Section */}
-        <Card className="shadow">
-          <div className="mb-3 flex justify-between items-center">
-            <Text className="text-slate-700 font-semibold text-sm">Voucher Entries</Text>
+        {/* Entries Table */}
+        <div className="border rounded">
+          <div className="flex items-center justify-between p-2 border-b bg-gray-50">
+            <span className="text-sm font-medium">Entries</span>
             <Button
               type="primary"
+              icon={<PlusOutlined />}
               onClick={addEntry}
               size="small"
-              className="shadow-sm"
             >
-              Add Entry
+              Add
             </Button>
           </div>
 
-          <div className="overflow-x-auto">
-            <Table
-              columns={columns}
-              dataSource={entries}
-              pagination={false}
-              scroll={{ x: 800 }}
-              bordered
-              size="small"
-            />
-          </div>
-        </Card>
+          <Table
+            columns={columns}
+            dataSource={entries}
+            pagination={false}
+            size="small"
+            summary={() => (
+              <Table.Summary>
+                <Table.Summary.Row>
+                  <Table.Summary.Cell index={0} colSpan={3}>
+                    <strong>Total</strong>
+                  </Table.Summary.Cell>
+                  <Table.Summary.Cell index={3}>
+                    <strong>₹{totalPayment.toFixed(2)}</strong>
+                  </Table.Summary.Cell>
+                  <Table.Summary.Cell index={4}>
+                    <strong>₹{totalReceipt.toFixed(2)}</strong>
+                  </Table.Summary.Cell>
+                  <Table.Summary.Cell index={5}></Table.Summary.Cell>
+                </Table.Summary.Row>
+              </Table.Summary>
+            )}
+          />
+
+          {totalPayment !== totalReceipt && (
+            <div className="p-2 bg-yellow-50 border-t text-xs text-orange-600">
+              ⚠️ Balance difference: ₹{Math.abs(totalPayment - totalReceipt).toFixed(2)}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

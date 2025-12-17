@@ -67,12 +67,16 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose }) => {
 
   const handleSelect = (member: Member) => {
     console.log('✅ [MEMBER-LOOKUP] Member selected:', member);
-    
+
+    // Save to localStorage for cross-window communication (WORKAROUND)
+    localStorage.setItem('selected-member', JSON.stringify(member));
+    console.log('💾 [MEMBER-LOOKUP] Saved member to localStorage');
+
     // Send member data to parent window via IPC
     if (window.electronAPI) {
       window.electronAPI.send('member-selected', member);
     }
-    
+
     // Also call the callback if provided (for in-component usage)
     onSelect?.(member.memberNo);
     onClose?.();
@@ -88,7 +92,7 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose }) => {
           </div>
           <h1 className="font-semibold">Member Lookup</h1>
         </div>
-        <button 
+        <button
           onClick={() => window.close()}
           className="text-white hover:bg-white hover:bg-opacity-20 rounded p-1"
         >
@@ -139,9 +143,8 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose }) => {
                 <tr
                   key={member.memberNo}
                   onClick={() => handleSelect(member)}
-                  className={`cursor-pointer hover:bg-blue-600 hover:text-white transition-colors ${
-                    index % 2 === 0 ? 'bg-white' : 'bg-slate-50'
-                  }`}
+                  className={`cursor-pointer hover:bg-blue-600 hover:text-white transition-colors ${index % 2 === 0 ? 'bg-white' : 'bg-slate-50'
+                    }`}
                 >
                   <td className="px-2 py-1 border-r border-slate-300 font-mono font-semibold">{member.memberNo}</td>
                   <td className="px-2 py-1 border-r border-slate-300 font-medium">{member.name}</td>
@@ -150,8 +153,7 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose }) => {
                   <td className="px-2 py-1 border-r border-slate-300">{member.officeNo}</td>
                   <td className="px-2 py-1">{member.address}</td>
                 </tr>
-              ))}
-            </tbody>
+              ))}</tbody>
           </table>
         )}
       </div>
@@ -159,7 +161,7 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose }) => {
       {/* Status Bar */}
       <div className="bg-slate-200 px-2 py-1 text-xs text-slate-700 border-t border-slate-300 flex items-center justify-between">
         <span>{filteredMembers.length} member(s) found</span>
-        <span>Double-click to select member</span>
+        <span>Click to select member</span>
       </div>
     </div>
   );

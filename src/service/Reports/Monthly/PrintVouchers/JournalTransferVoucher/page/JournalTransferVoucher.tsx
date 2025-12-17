@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { DatePicker, Select, Input, Card, Row, Col, Typography, Table } from 'antd';
-import { CalendarOutlined, FileTextOutlined, BankOutlined } from '@ant-design/icons';
+import { DatePicker, Select, Input, Card, Row, Col, Typography, Table, message, Button } from 'antd';
+import { apiService } from '../../../../../../services/api';
+import { CalendarOutlined, FileTextOutlined, BankOutlined, PrinterOutlined } from '@ant-design/icons';
 import dayjs, { Dayjs } from 'dayjs';
 
-const { Text } = Typography;
 const { Option } = Select;
 const { TextArea } = Input;
 
@@ -25,8 +25,59 @@ const JournalTransferVoucher: React.FC = () => {
   const [chequeNo, setChequeNo] = useState<string>('');
 
   const [entries, setEntries] = useState<VoucherEntry[]>([]);
+  const [voucherList, setVoucherList] = useState<string[]>([]);
 
-  const voucherOptions = ['JV001', 'JV002', 'JV003', 'TV001', 'TV002', 'TV003'];
+  React.useEffect(() => {
+    fetchVoucherList();
+  }, []);
+
+  const fetchVoucherList = async () => {
+    try {
+      const response = await apiService.getAllJournalVoucherNos();
+      if (response.success && Array.isArray(response.data)) {
+        setVoucherList(response.data);
+      } else {
+        setVoucherList([]);
+      }
+    } catch (error) {
+      console.error('Error fetching voucher list:', error);
+      setVoucherList([]);
+    }
+  };
+
+  const handleVoucherSelect = async (value: string) => {
+    setSelectVoucher(value);
+    setVoucherNo(value);
+
+    try {
+      const response = await apiService.getJournalVoucherByNo(value);
+      if (response.success && response.data) {
+        const data = response.data;
+        setSelectDate(dayjs(data.trans_date));
+        setNarration(data.narration);
+
+        const mappedEntries = data.entries.map((entry: any, index: number) => ({
+          key: index.toString(),
+          mbNo: entry.member_code?.toString() || '',
+          name: entry.member_name || '',
+          code: entry.head_code || '',
+          accountName: entry.head_name || '',
+          debit: entry.debit || 0,
+          credit: entry.credit || 0,
+        }));
+        setEntries(mappedEntries);
+      } else {
+        message.error('Voucher not found');
+      }
+    } catch (error) {
+      console.error('Error fetching voucher details:', error);
+      message.error('Error fetching voucher details');
+    }
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
 
   const columns = [
     {
@@ -34,60 +85,24 @@ const JournalTransferVoucher: React.FC = () => {
       dataIndex: 'mbNo',
       key: 'mbNo',
       width: 100,
-      render: (text: string, record: VoucherEntry) => (
-        <Input
-          value={text}
-          onChange={(e) => updateEntry(record.key, 'mbNo', e.target.value)}
-          placeholder="Member No"
-          size="small"
-          className="border-0 shadow-none"
-        />
-      ),
     },
     {
       title: 'Name',
       dataIndex: 'name',
       key: 'name',
-      width: 150,
-      render: (text: string, record: VoucherEntry) => (
-        <Input
-          value={text}
-          onChange={(e) => updateEntry(record.key, 'name', e.target.value)}
-          placeholder="Member Name"
-          size="small"
-          className="border-0 shadow-none"
-        />
-      ),
+      width: 200,
     },
     {
       title: 'Code',
       dataIndex: 'code',
       key: 'code',
       width: 100,
-      render: (text: string, record: VoucherEntry) => (
-        <Input
-          value={text}
-          onChange={(e) => updateEntry(record.key, 'code', e.target.value)}
-          placeholder="Code"
-          size="small"
-          className="border-0 shadow-none"
-        />
-      ),
     },
     {
-      title: 'Name',
+      title: 'Account Name',
       dataIndex: 'accountName',
       key: 'accountName',
-      width: 150,
-      render: (text: string, record: VoucherEntry) => (
-        <Input
-          value={text}
-          onChange={(e) => updateEntry(record.key, 'accountName', e.target.value)}
-          placeholder="Account Name"
-          size="small"
-          className="border-0 shadow-none"
-        />
-      ),
+      width: 200,
     },
     {
       title: 'Debit',
@@ -95,16 +110,7 @@ const JournalTransferVoucher: React.FC = () => {
       key: 'debit',
       width: 120,
       align: 'right' as const,
-      render: (value: number, record: VoucherEntry) => (
-        <Input
-          type="number"
-          value={value || ''}
-          onChange={(e) => updateEntry(record.key, 'debit', parseFloat(e.target.value) || 0)}
-          placeholder="0.00"
-          size="small"
-          className="border-0 shadow-none text-right"
-        />
-      ),
+      render: (value: number) => value ? value.toFixed(2) : '',
     },
     {
       title: 'Credit',
@@ -112,170 +118,141 @@ const JournalTransferVoucher: React.FC = () => {
       key: 'credit',
       width: 120,
       align: 'right' as const,
-      render: (value: number, record: VoucherEntry) => (
-        <Input
-          type="number"
-          value={value || ''}
-          onChange={(e) => updateEntry(record.key, 'credit', parseFloat(e.target.value) || 0)}
-          placeholder="0.00"
-          size="small"
-          className="border-0 shadow-none text-right"
-        />
-      ),
+      render: (value: number) => value ? value.toFixed(2) : '',
     },
   ];
 
-  const updateEntry = (key: string, field: string, value: any) => {
-    setEntries(prev => prev.map(entry =>
-      entry.key === key ? { ...entry, [field]: value } : entry
-    ));
-  };
-
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
-      <div className="max-w-6xl mx-auto w-full">
-        {/* Control Panel */}
-        <Card className="mb-3 shadow-sm">
-          <Row gutter={[12, 12]} align="middle">
-            {/* Select Date */}
-            <Col xs={24} sm={12} md={6}>
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-700">
-                  <CalendarOutlined className="mr-2 text-blue-600" />
-                  Select Date
-                </label>
-                <DatePicker
-                  value={selectDate}
-                  onChange={setSelectDate}
-                  className="w-full"
-                  format="DD-MMM-YYYY"
-                  placeholder="Select date"
-                />
-              </div>
-            </Col>
+    <div className="h-screen flex flex-col overflow-hidden bg-gray-100">
+      <div className="flex-1 overflow-auto p-4">
+        <div className="max-w-7xl mx-auto w-full space-y-4">
 
-            {/* Select Voucher */}
-            <Col xs={24} sm={12} md={6}>
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-700">
-                  <FileTextOutlined className="mr-2 text-blue-600" />
-                  Select Voucher
-                </label>
-                <Select
-                  value={selectVoucher}
-                  onChange={setSelectVoucher}
-                  className="w-full"
-                  placeholder="Select voucher"
-                  showSearch
-                >
-                  {voucherOptions.map(voucher => (
-                    <Option key={voucher} value={voucher}>{voucher}</Option>
-                  ))}
-                </Select>
-              </div>
-            </Col>
-          </Row>
-        </Card>
-
-        {/* Voucher Number Section */}
-        <Card className="mb-3 shadow-sm">
-          <Row gutter={[12, 12]} align="middle">
-            <Col xs={24} sm={12} md={6}>
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-700">
-                  Voucher No. *
-                </label>
-                <Input
-                  value={voucherNo}
-                  onChange={(e) => setVoucherNo(e.target.value)}
-                  placeholder="Enter voucher number"
-                />
-              </div>
-            </Col>
-
-            {/* Debit and Credit Headers */}
-            <Col xs={24} sm={12} md={12} className="flex justify-end">
-              <div className="flex gap-4">
-                <div className="text-center">
-                  <span className="text-base font-bold text-red-600">Debit</span>
+          {/* Top Control Panel - Compact */}
+          <Card size="small" className="shadow-md border-0 rounded-xl overflow-hidden" bodyStyle={{ padding: '16px' }}>
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-purple-500"></div>
+            <Row gutter={[16, 16]} align="middle">
+              <Col xs={24} sm={8} md={6} lg={5}>
+                <div className="flex flex-col">
+                  <span className="text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wider">Select Date</span>
+                  <DatePicker
+                    value={selectDate}
+                    onChange={setSelectDate}
+                    disabled
+                    className="w-full bg-gray-50 border-gray-200 rounded-md"
+                    format="DD-MMM-YYYY"
+                    size="middle"
+                    suffixIcon={<CalendarOutlined className="text-blue-500" />}
+                  />
                 </div>
-                <div className="text-center">
-                  <span className="text-base font-bold text-green-600">Credit</span>
-                </div>
-              </div>
-            </Col>
-          </Row>
-        </Card>
+              </Col>
 
-        {/* Table Section */}
-        <Card className="mb-3 shadow">
-          <div className="overflow-x-auto">
+              <Col xs={24} sm={8} md={6} lg={5}>
+                <div className="flex flex-col">
+                  <span className="text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wider">Select Voucher</span>
+                  <Select
+                    value={selectVoucher}
+                    onChange={handleVoucherSelect}
+                    className="w-full"
+                    placeholder="Select"
+                    showSearch
+                    optionFilterProp="children"
+                    size="middle"
+                    suffixIcon={<FileTextOutlined className="text-blue-500" />}
+                  >
+                    {Array.isArray(voucherList) && voucherList.map(voucher => (
+                      <Option key={voucher} value={voucher}>{voucher}</Option>
+                    ))}
+                  </Select>
+                </div>
+              </Col>
+
+              <Col xs={24} sm={8} md={6} lg={5}>
+                <div className="flex flex-col">
+                  <span className="text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wider">Voucher No.</span>
+                  <Input
+                    value={voucherNo}
+                    readOnly
+                    className="bg-gray-50 text-gray-700 font-medium border-gray-200 rounded-md"
+                    size="middle"
+                  />
+                </div>
+              </Col>
+
+              <Col xs={24} sm={8} md={6} lg={5}>
+                <div className="flex flex-col">
+                  <span className="text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wider">&nbsp;</span>
+                  <Button
+                    type="primary"
+                    icon={<PrinterOutlined />}
+                    onClick={handlePrint}
+                    className="w-full bg-blue-600 shadow-md h-[32px]"
+                    size="middle"
+                  >
+                    Print PDF
+                  </Button>
+                </div>
+              </Col>
+            </Row>
+          </Card>
+
+          {/* Table Section */}
+          <Card size="small" className="shadow-md border-0 rounded-xl overflow-hidden" bodyStyle={{ padding: 0 }}>
+            <div className="absolute top-0 left-0 w-full h-1 bg-gray-200"></div>
             <Table
               columns={columns}
               dataSource={entries}
               pagination={false}
-              scroll={{ x: 800 }}
-              bordered
-              size="small"
+              scroll={{ y: 'calc(100vh - 380px)' }}
+              bordered={false}
+              size="middle"
+              rowClassName="hover:bg-blue-50 transition-colors"
+              className="custom-table"
               locale={{
                 emptyText: (
-                  <div className="py-12 text-center">
+                  <div className="py-12 text-center bg-gray-50">
                     <div className="space-y-3">
-                      <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto">
-                        <FileTextOutlined className="text-xl text-blue-600" />
+                      <div className="w-16 h-16 bg-white rounded-full shadow-sm flex items-center justify-center mx-auto">
+                        <FileTextOutlined className="text-3xl text-gray-300" />
                       </div>
-                      <div className="space-y-1">
-                        <h3 className="text-sm font-semibold text-slate-700">
-                          No Transfer Entries
-                        </h3>
-                        <p className="text-xs text-slate-500 max-w-md mx-auto">
-                          Select a date and voucher to load transfer entries.
-                          Voucher details will appear here when available.
-                        </p>
-                      </div>
+                      <p className="text-sm text-gray-500 font-medium">No entries found</p>
                     </div>
                   </div>
                 )
               }}
             />
-          </div>
-        </Card>
+          </Card>
 
-        {/* Bottom Section - Narration and Cheque No */}
-        <Card className="shadow-sm">
-          <Row gutter={[12, 12]} align="top">
-            {/* Narration */}
-            <Col xs={24} sm={16} md={16}>
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-700">
-                  <FileTextOutlined className="mr-2 text-blue-600" />
-                  Narration
-                </label>
-                <TextArea
-                  value={narration}
-                  onChange={(e) => setNarration(e.target.value)}
-                  placeholder="Enter narration details"
-                  rows={3}
-                />
-              </div>
-            </Col>
+          {/* Bottom Section - Compact */}
+          <Card size="small" className="shadow-md border-0 rounded-xl overflow-hidden" bodyStyle={{ padding: '16px' }}>
+            <Row gutter={[24, 16]}>
+              <Col xs={24} md={16}>
+                <div className="flex flex-col h-full">
+                  <span className="text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wider">Narration</span>
+                  <TextArea
+                    value={narration}
+                    readOnly
+                    className="bg-gray-50 text-gray-700 border-gray-200 rounded-md flex-1"
+                    rows={2}
+                    style={{ resize: 'none' }}
+                  />
+                </div>
+              </Col>
+              <Col xs={24} md={8}>
+                <div className="flex flex-col">
+                  <span className="text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wider">Cheque No.</span>
+                  <Input
+                    value={chequeNo}
+                    readOnly
+                    className="bg-gray-50 text-gray-700 font-medium border-gray-200 rounded-md"
+                    size="middle"
+                    prefix={<BankOutlined className="text-gray-400" />}
+                  />
+                </div>
+              </Col>
+            </Row>
+          </Card>
 
-            {/* Cheque No */}
-            <Col xs={24} sm={8} md={8}>
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-700">
-                  <BankOutlined className="mr-2 text-blue-600" />
-                  Cheque No.
-                </label>
-                <Input
-                  value={chequeNo}
-                  onChange={(e) => setChequeNo(e.target.value)}
-                  placeholder="Enter cheque number"
-                />
-              </div>
-            </Col>
-          </Row>
-        </Card>
+        </div>
       </div>
     </div>
   );

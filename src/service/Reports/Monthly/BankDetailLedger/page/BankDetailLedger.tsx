@@ -1,375 +1,375 @@
-import React, { useMemo } from 'react';
-import { Button, Card, Form, Row, Col, Select, DatePicker, Spin, Alert, Typography, Space } from 'antd';
-import type { Dayjs } from 'dayjs';
-import dayjs from 'dayjs';
-import { SearchOutlined, PrinterOutlined, EyeOutlined } from '@ant-design/icons';
-import useBankDetailLedger from '../hooks/useBankDetailLedger';
-import { BankAccountInfo, BankTransaction } from '../interfaces/BankDetailLedger.interface';
+import React, { useState, useEffect } from 'react';
+import { DatePicker, Radio, Card, Row, Col, Space, Table, message, Select, Button } from 'antd';
+import { CalendarOutlined, PrinterOutlined, DesktopOutlined, BankOutlined } from '@ant-design/icons';
+import dayjs, { Dayjs } from 'dayjs';
+import { apiService } from '../../../../../services/api';
 
-const { RangePicker } = DatePicker;
-const { Text } = Typography;
+const { Option } = Select;
 
-// Mock bank accounts - in a real app, this would come from an API
-const mockBankAccounts: BankAccountInfo[] = [
-  {
-    bankName: 'State Bank of India',
-    accountNo: '1234567890',
-    ifscCode: 'SBIN0001234',
-    branch: 'Mumbai Main Branch'
-  },
-  {
-    bankName: 'HDFC Bank',
-    accountNo: '9876543210',
-    ifscCode: 'HDFC0001234',
-    branch: 'Delhi Branch'
-  },
-];
-
-interface BankDetailLedgerProps {
-  initialBankAccount?: BankAccountInfo;
+interface LedgerTransaction {
+  key: string;
+  date: string;
+  voucherNo: string;
+  narration: string;
+  debit: number;
+  credit: number;
+  balance: number;
 }
 
-const BankDetailLedger: React.FC<BankDetailLedgerProps> = ({
-  initialBankAccount = mockBankAccounts[0]
-}) => {
-  const {
-    state,
-    accountInfo,
-    updateDateRange,
-    updateBankAccount,
-    handlePrint,
-    handleScreenView,
-  } = useBankDetailLedger(initialBankAccount);
+interface BankOption {
+  code: string;
+  name: string;
+}
 
-  const {
-    bankName,
-    accountNo,
-    fromDate,
-    toDate,
-    isLoading,
-    error,
-    transactions,
-    openingBalance,
-    closingBalance
-  } = state;
+const BankDetailLedger: React.FC = () => {
+  const [selectedBank, setSelectedBank] = useState<string>('');
+  const [bankList, setBankList] = useState<BankOption[]>([]);
+  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs().startOf('month'));
+  const [toDate, setToDate] = useState<Dayjs | null>(dayjs());
+  const [outputType, setOutputType] = useState<string>('screen');
+  const [data, setData] = useState<LedgerTransaction[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [bankName, setBankName] = useState<string>('');
+  const [openingBalance, setOpeningBalance] = useState<number>(0);
 
-  const formatCurrency = (amount: number): string => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount);
-  };
+  useEffect(() => {
+    fetchBankList();
+  }, []);
 
-  // Calculate totals for the footer
-  const { totalDebit, totalCredit } = useMemo(() => {
-    return transactions.reduce((acc, transaction) => ({
-      totalDebit: acc.totalDebit + (transaction.debit || 0),
-      totalCredit: acc.totalCredit + (transaction.credit || 0),
-    }), { totalDebit: 0, totalCredit: 0 });
-  }, [transactions]);
-
-  const [dateRangeValue, setDateRangeValue] = React.useState<[Dayjs, Dayjs]>(() => [
-    dayjs(fromDate),
-    dayjs(toDate)
-  ]);
-
-  const handleDateRangeChange = (dates: [Dayjs | null, Dayjs | null] | null) => {
-    if (dates && dates[0] && dates[1]) {
-      setDateRangeValue([dates[0], dates[1]]);
-      updateDateRange({
-        fromDate: dates[0].toDate(),
-        toDate: dates[1].toDate(),
-      });
+  const fetchBankList = async () => {
+    try {
+      const response = await apiService.getBankList();
+      if (response.success && Array.isArray(response.data)) {
+        setBankList(response.data);
+      }
+    } catch (error) {
+      console.error('Error fetching bank list:', error);
+      message.error('Failed to load bank accounts');
     }
   };
 
-  // Update dateRangeValue when fromDate or toDate changes externally
-  React.useEffect(() => {
-    setDateRangeValue([dayjs(fromDate), dayjs(toDate)]);
-  }, [fromDate, toDate]);
+  const fetchLedgerData = async () => {
+    if (!selectedBank) {
+      message.warning('Please select a bank account');
+      return;
+    }
+    if (!fromDate || !toDate) {
+      message.warning('Please select date range');
+      return;
+    }
 
-  const handleBankAccountChange = (value: string) => {
-    const selectedAccount = mockBankAccounts.find(acc =>
-      `${acc.bankName} - ${acc.accountNo}` === value
-    );
-    if (selectedAccount) {
-      updateBankAccount(selectedAccount);
+    setLoading(true);
+    try {
+      const response = await apiService.getBankDetailLedger(
+        selectedBank,
+        fromDate.format('YYYY-MM-DD'),
+        toDate.format('YYYY-MM-DD')
+      );
+
+      if (response.success && response.data) {
+        setData(response.data.transactions || []);
+        setBankName(response.data.bankName || '');
+        setOpeningBalance(response.data.openingBalance || 0);
+      } else {
+        setData([]);
+        message.error('Failed to fetch ledger data');
+      }
+    } catch (error) {
+      console.error('Error fetching ledger data:', error);
+      message.error('Failed to fetch ledger data');
+      setData([]);
+    } finally {
+      setLoading(false);
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Spin size="large" tip="Loading bank transactions...">
-          <div className="w-full h-32" />
-        </Spin>
-      </div>
-    );
-  }
+  const handlePrint = () => {
+    window.print();
+  };
 
-  if (error) {
-    return (
-      <div className="p-4">
-        <Alert
-          message="Error"
-          description={error}
-          type="error"
-          showIcon
-          closable
-          className="mb-4"
-        />
-      </div>
-    );
-  }
+  const calculateTotals = () => {
+    const totalDebit = data.reduce((sum, item) => sum + item.debit, 0);
+    const totalCredit = data.reduce((sum, item) => sum + item.credit, 0);
+    const closingBalance = data.length > 0 ? data[data.length - 1].balance : openingBalance;
+    return { totalDebit, totalCredit, closingBalance };
+  };
+
+  const { totalDebit, totalCredit, closingBalance } = calculateTotals();
+
+  const columns = [
+    {
+      title: 'DATE',
+      dataIndex: 'date',
+      key: 'date',
+      width: 120,
+      render: (date: string) => dayjs(date).format('DD-MMM-YYYY'),
+    },
+    {
+      title: 'VOUCHER NO',
+      dataIndex: 'voucherNo',
+      key: 'voucherNo',
+      width: 120,
+    },
+    {
+      title: 'NARRATION',
+      dataIndex: 'narration',
+      key: 'narration',
+    },
+    {
+      title: 'DEBIT',
+      dataIndex: 'debit',
+      key: 'debit',
+      width: 150,
+      align: 'right' as const,
+      render: (value: number) => (
+        <span className="text-green-600 font-semibold">
+          {value > 0 ? `₹${value.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : '-'}
+        </span>
+      ),
+    },
+    {
+      title: 'CREDIT',
+      dataIndex: 'credit',
+      key: 'credit',
+      width: 150,
+      align: 'right' as const,
+      render: (value: number) => (
+        <span className="text-red-600 font-semibold">
+          {value > 0 ? `₹${value.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : '-'}
+        </span>
+      ),
+    },
+    {
+      title: 'BALANCE',
+      dataIndex: 'balance',
+      key: 'balance',
+      width: 150,
+      align: 'right' as const,
+      render: (value: number) => (
+        <span className={`font-semibold ${value >= 0 ? 'text-blue-600' : 'text-orange-600'}`}>
+          ₹{Math.abs(value).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+          {value < 0 && ' Cr'}
+        </span>
+      ),
+    },
+  ];
 
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
-      <div className="max-w-7xl mx-auto w-full">
-        {/* Form Card */}
-        <Card className="mb-3 shadow-sm">
-          <Form layout="vertical">
-            <Row gutter={[12, 12]}>
-              <Col xs={24} md={8}>
-                <Form.Item
-                  label="Select Bank Account"
-                  required
-                  className="mb-0"
-                >
+    <>
+      <style>{`
+        @media print {
+          body * {
+            visibility: hidden;
+          }
+          .print-area, .print-area * {
+            visibility: visible;
+          }
+          .print-area {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+          }
+          .no-print {
+            display: none !important;
+          }
+          .print-header {
+            text-align: center;
+            margin-bottom: 20px;
+          }
+        }
+      `}</style>
+
+      <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
+        <div className="max-w-7xl mx-auto w-full">
+          {/* Control Panel */}
+          <Card className="mb-3 shadow-sm no-print">
+            <Row gutter={[12, 12]} align="middle">
+              {/* Head Name */}
+              <Col xs={24} sm={12} md={6}>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-slate-700">
+                    <BankOutlined className="mr-2 text-blue-600" />
+                    Head Name
+                  </label>
                   <Select
-                    placeholder="Select bank account"
+                    value={selectedBank}
+                    onChange={setSelectedBank}
                     className="w-full"
-                    value={`${bankName} - ${accountNo}`}
-                    onChange={handleBankAccountChange}
-                    loading={isLoading}
+                    placeholder="Select bank account"
                     showSearch
-                    optionFilterProp="children"
-                    filterOption={(input, option) => {
-                      const children = Array.isArray(option?.children)
-                        ? option?.children.join(' ')
-                        : option?.children || '';
-                      return String(children).toLowerCase().includes(input.toLowerCase());
-                    }}
+                    filterOption={(input, option) =>
+                      (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
+                    }
                   >
-                    {mockBankAccounts.map((account) => (
-                      <Select.Option
-                        key={`${account.bankName}-${account.accountNo}`}
-                        value={`${account.bankName} - ${account.accountNo}`}
-                      >
-                        {`${account.bankName} - ${account.accountNo}`}
-                      </Select.Option>
+                    {bankList.map(bank => (
+                      <Option key={bank.code} value={bank.code}>
+                        {bank.name}
+                      </Option>
                     ))}
                   </Select>
-                </Form.Item>
+                </div>
               </Col>
-              <Col xs={24} md={8}>
-                <Form.Item
-                  label="Date Range"
-                  required
-                  className="mb-0"
-                >
-                  <RangePicker
+
+              {/* From Date */}
+              <Col xs={24} sm={12} md={5}>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-slate-700">
+                    <CalendarOutlined className="mr-2 text-blue-600" />
+                    From Date
+                  </label>
+                  <DatePicker
+                    value={fromDate}
+                    onChange={setFromDate}
                     className="w-full"
-                    value={dateRangeValue}
-                    onChange={handleDateRangeChange}
                     format="DD-MMM-YYYY"
-                    disabled={isLoading}
-                    allowClear={false}
-                    ranges={{
-                      'This Month': [dayjs().startOf('month'), dayjs().endOf('month')],
-                      'Last Month': [
-                        dayjs().subtract(1, 'month').startOf('month'),
-                        dayjs().subtract(1, 'month').endOf('month')
-                      ],
-                      'This Year': [
-                        dayjs().startOf('year'),
-                        dayjs().endOf('year')
-                      ],
-                    }}
                   />
-                </Form.Item>
+                </div>
               </Col>
-              <Col xs={24} md={8} className="flex items-end">
-                <Space size="small" className="w-full">
-                  <Button
-                    type="primary"
-                    icon={<SearchOutlined />}
-                    loading={isLoading}
-                    htmlType="submit"
-                    className="shadow-sm"
+
+              {/* To Date */}
+              <Col xs={24} sm={12} md={5}>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-slate-700">
+                    <CalendarOutlined className="mr-2 text-blue-600" />
+                    To Date
+                  </label>
+                  <DatePicker
+                    value={toDate}
+                    onChange={setToDate}
+                    className="w-full"
+                    format="DD-MMM-YYYY"
+                  />
+                </div>
+              </Col>
+
+              {/* Output Type */}
+              <Col xs={24} sm={12} md={4}>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-slate-700">
+                    Output Type
+                  </label>
+                  <Radio.Group
+                    value={outputType}
+                    onChange={(e) => setOutputType(e.target.value)}
                   >
-                    Search
-                  </Button>
-                  <Button
-                    onClick={handleScreenView}
-                    icon={<EyeOutlined />}
-                    className="shadow-sm"
-                  >
-                    View
-                  </Button>
-                  <Button
-                    onClick={handlePrint}
-                    icon={<PrinterOutlined />}
-                    className="shadow-sm"
-                  >
-                    Print
-                  </Button>
-                </Space>
+                    <Space>
+                      <Radio value="screen">
+                        <DesktopOutlined className="mr-1 text-green-600" />
+                      </Radio>
+                      <Radio value="printer">
+                        <PrinterOutlined className="mr-1 text-purple-600" />
+                      </Radio>
+                    </Space>
+                  </Radio.Group>
+                </div>
+              </Col>
+
+              {/* Action Buttons */}
+              <Col xs={24} sm={12} md={4}>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-slate-700">
+                    Actions
+                  </label>
+                  <Space>
+                    <Button
+                      type="primary"
+                      onClick={fetchLedgerData}
+                      loading={loading}
+                    >
+                      Generate
+                    </Button>
+                    <Button
+                      onClick={handlePrint}
+                      disabled={data.length === 0}
+                      icon={<PrinterOutlined />}
+                    >
+                      Print
+                    </Button>
+                  </Space>
+                </div>
               </Col>
             </Row>
-          </Form>
-        </Card>
+          </Card>
 
-        {/* Account Summary */}
-        <Card className="mb-3 shadow-sm">
-          <div className="mb-2">
-            <Text className="text-slate-700 font-semibold text-sm">Account Summary</Text>
+          {/* Printable Area */}
+          <div className="print-area">
+            {/* Print Header */}
+            <div className="print-header" style={{ display: 'none' }}>
+              <h1 style={{ fontSize: '24px', fontWeight: 'bold' }}>Bank Detail Ledger Report</h1>
+              <h2 style={{ fontSize: '18px' }}>{bankName}</h2>
+              <p style={{ fontSize: '14px' }}>
+                From {fromDate?.format('DD-MMM-YYYY')} To {toDate?.format('DD-MMM-YYYY')}
+              </p>
+              <hr style={{ margin: '20px 0' }} />
+            </div>
+
+            {/* Data Table */}
+            <Card className="shadow">
+              <div className="overflow-x-auto">
+                <Table
+                  columns={columns}
+                  dataSource={data}
+                  pagination={false}
+                  scroll={{ x: 1000 }}
+                  bordered
+                  size="small"
+                  loading={loading}
+                  summary={() => (
+                    data.length > 0 && (
+                      <Table.Summary fixed>
+                        <Table.Summary.Row style={{ backgroundColor: '#f0f0f0', fontWeight: 'bold' }}>
+                          <Table.Summary.Cell index={0} colSpan={3} align="right">
+                            <strong>TOTAL:</strong>
+                          </Table.Summary.Cell>
+                          <Table.Summary.Cell index={3} align="right">
+                            <span className="text-green-600 font-bold">
+                              ₹{totalDebit.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                            </span>
+                          </Table.Summary.Cell>
+                          <Table.Summary.Cell index={4} align="right">
+                            <span className="text-red-600 font-bold">
+                              ₹{totalCredit.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                            </span>
+                          </Table.Summary.Cell>
+                          <Table.Summary.Cell index={5} align="right">
+                            <span className="text-blue-600 font-bold">
+                              ₹{Math.abs(closingBalance).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                              {closingBalance < 0 && ' Cr'}
+                            </span>
+                          </Table.Summary.Cell>
+                        </Table.Summary.Row>
+                      </Table.Summary>
+                    )
+                  )}
+                  locale={{
+                    emptyText: (
+                      <div className="py-12 text-center">
+                        <div className="space-y-3">
+                          <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto">
+                            <BankOutlined className="text-xl text-blue-600" />
+                          </div>
+                          <div className="space-y-1">
+                            <h3 className="text-sm font-semibold text-slate-700">
+                              No Bank Ledger Data
+                            </h3>
+                            <p className="text-xs text-slate-500 max-w-md mx-auto">
+                              {selectedBank
+                                ? 'No transactions found for the selected bank account and date range.'
+                                : 'Select a bank account and date range, then click Generate to view transactions.'}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  }}
+                />
+              </div>
+            </Card>
           </div>
-          <Row gutter={12}>
-            <Col xs={24} md={8}>
-              <p className="text-xs text-gray-600 mb-1">Bank Name</p>
-              <p className="font-medium text-sm">{bankName}</p>
-            </Col>
-            <Col xs={24} md={8}>
-              <p className="text-xs text-gray-600 mb-1">Account Number</p>
-              <p className="font-medium text-sm">{accountNo}</p>
-            </Col>
-            <Col xs={24} md={8}>
-              <p className="text-xs text-gray-600 mb-1">IFSC Code</p>
-              <p className="font-medium text-sm">{accountInfo?.ifscCode || 'N/A'}</p>
-            </Col>
-          </Row>
-        </Card>
-
-        {/* Transaction Table */}
-        <Card className="shadow">
-          <div className="flex justify-between items-center mb-3">
-            <Text className="text-slate-700 font-semibold text-sm">Transaction Details</Text>
-            <Text type="secondary" className="text-xs">
-              Showing {transactions.length} transactions
-            </Text>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead className="bg-slate-50">
-                <tr>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-slate-600 uppercase">
-                    Date
-                  </th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-slate-600 uppercase">
-                    Voucher No.
-                  </th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-slate-600 uppercase">
-                    Description
-                  </th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-slate-600 uppercase">
-                    Reference
-                  </th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-slate-600 uppercase">
-                    Debit
-                  </th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-slate-600 uppercase">
-                    Credit
-                  </th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-slate-600 uppercase">
-                    Balance
-                  </th>
-                </tr>
-                {/* Opening Balance Row */}
-                <tr className="bg-slate-100 border-b border-slate-200">
-                  <td colSpan={4} className="px-4 py-2 text-sm font-medium text-slate-700">
-                    Opening Balance
-                  </td>
-                  <td className="px-4 py-2 text-sm text-right text-slate-900">
-                    {openingBalance >= 0 ? formatCurrency(openingBalance) : ''}
-                  </td>
-                  <td className="px-4 py-2 text-sm text-right text-slate-900">
-                    {openingBalance < 0 ? formatCurrency(Math.abs(openingBalance)) : '-'}
-                  </td>
-                  <td className={`px-4 py-2 text-sm text-right ${openingBalance < 0 ? 'text-red-600' : 'text-slate-900'} font-medium`}>
-                    {formatCurrency(openingBalance)}
-                  </td>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-slate-200">
-                {transactions.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="px-4 py-8 text-sm text-slate-500 text-center">
-                      No transactions found for the selected period
-                    </td>
-                  </tr>
-                ) : (
-                  transactions.map((transaction: BankTransaction) => (
-                    <tr
-                      key={transaction.id}
-                      className={`hover:bg-slate-50 ${transaction.isOpening ? 'bg-yellow-50' : ''}`}
-                    >
-                      <td className="px-4 py-2 text-sm text-slate-900">
-                        {dayjs(transaction.date).format('DD-MMM-YYYY')}
-                      </td>
-                      <td className="px-4 py-2 text-sm text-slate-600">
-                        {transaction.voucherNo}
-                      </td>
-                      <td className="px-4 py-2 text-sm text-slate-900 max-w-xs truncate" title={transaction.description}>
-                        {transaction.description}
-                      </td>
-                      <td className="px-4 py-2 text-sm text-slate-600">
-                        {transaction.referenceNo || transaction.chequeNo || '-'}
-                      </td>
-                      <td className="px-4 py-2 text-sm text-right text-slate-900">
-                        {transaction.debit > 0 ? formatCurrency(transaction.debit) : '-'}
-                      </td>
-                      <td className="px-4 py-2 text-sm text-right text-slate-900">
-                        {transaction.credit > 0 ? formatCurrency(transaction.credit) : '-'}
-                      </td>
-                      <td className={`px-4 py-2 text-sm text-right ${transaction.balance < 0 ? 'text-red-600' : 'text-slate-900'} font-medium`}>
-                        {formatCurrency(transaction.balance)}
-                      </td>
-                    </tr>
-                  ))
-                )}
-
-                {/* Totals Row */}
-                {transactions.length > 0 && (
-                  <tr className="bg-slate-50">
-                    <td colSpan={4} className="px-4 py-2 text-right text-sm font-medium text-slate-900">
-                      Totals:
-                    </td>
-                    <td className="px-4 py-2 text-right text-sm font-medium text-slate-900">
-                      {formatCurrency(totalDebit)}
-                    </td>
-                    <td className="px-4 py-2 text-right text-sm font-medium text-slate-900">
-                      {formatCurrency(totalCredit)}
-                    </td>
-                    <td className="px-4 py-2 text-right text-sm font-medium text-slate-900">
-                      {formatCurrency(closingBalance)}
-                    </td>
-                  </tr>
-                )}
-
-                {/* Closing Balance */}
-                <tr className="bg-slate-100 border-t-2 border-slate-300">
-                  <td colSpan={4} className="px-4 py-2 text-right text-sm font-bold text-slate-900">
-                    Closing Balance
-                  </td>
-                  <td className="px-4 py-2 text-right text-sm font-bold text-slate-900">
-                    {closingBalance >= 0 ? formatCurrency(closingBalance) : ''}
-                  </td>
-                  <td className="px-4 py-2 text-right text-sm font-bold text-slate-900">
-                    {closingBalance < 0 ? formatCurrency(Math.abs(closingBalance)) : '-'}
-                  </td>
-                  <td className={`px-4 py-2 text-right text-sm font-bold ${closingBalance < 0 ? 'text-red-600' : 'text-slate-900'}`}>
-                    {formatCurrency(closingBalance)}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </Card>
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 

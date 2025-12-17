@@ -389,8 +389,8 @@ const Navbar: React.FC = () => {
       'MODIFY_SHORT_RECOVERY': { route: '/transaction/demand-recovery/modify-short-recovery', electronMethod: 'openNewWindow' },
 
       // Print Vouchers
-      'RECEIPT_PAYMENT_VOUCHER': { route: '/reports/print-vouchers/receipt-payment', electronMethod: 'openNewWindow' },
-      'JOURNAL_TRANSFER_VOUCHER': { route: '/reports/print-vouchers/journal-transfer', electronMethod: 'openNewWindow' },
+      'RECEIPT_PAYMENT_VOUCHER': { route: '/reports/monthly/print-vouchers/receipt-payment', electronMethod: 'openNewWindow' },
+      'JOURNAL_TRANSFER_VOUCHER': { route: '/reports/monthly/print-vouchers/journal-transfer', electronMethod: 'openNewWindow' },
 
       // Reports
       'MEMBER_LEDGER_REPORT': { route: '/reports/member-ledger', electronMethod: 'openNewWindow' },

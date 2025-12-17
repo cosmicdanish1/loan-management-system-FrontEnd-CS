@@ -180,9 +180,13 @@ class ApiService {
       const data = await response.json();
       console.log(`[API] Response from ${endpoint}:`, data);
 
+      // Check if the response is wrapped in a standard format { statusCode, message, data }
+      // If so, unwrap it to return the actual data payload
+      const actualData = (data && data.data !== undefined) ? data.data : data;
+
       return {
         success: true,
-        data,
+        data: actualData,
       };
     } catch (error) {
       console.error(`[API] Error in ${endpoint}:`, error);
@@ -205,12 +209,12 @@ class ApiService {
     if (response.success && response.data) {
       // Check if backend wrapped the response
       const authData = response.data.data || response.data;
-      
+
       if (authData.accessToken) {
         this.token = authData.accessToken;
         localStorage.setItem('accessToken', authData.accessToken);
         localStorage.setItem('refreshToken', authData.refreshToken);
-        
+
         // Return in the expected format
         return {
           success: true,
@@ -365,7 +369,7 @@ class ApiService {
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }
-    
+
     return response.blob();
   }
 
@@ -744,12 +748,70 @@ class ApiService {
       toDate: data.toDate,
       ...(data.outputType && { outputType: data.outputType })
     });
-    
+
     return this.request(`/general-ledger/report?${params.toString()}`);
   }
 
   async getGeneralLedgerHeadMasters(): Promise<ApiResponse> {
     return this.request('/general-ledger/head-masters');
+  }
+
+
+
+  // Print Voucher methods
+  async getVoucherByNo(voucherNo: string): Promise<ApiResponse> {
+    return this.request(`/print-voucher/${voucherNo}`);
+  }
+
+  async getAllVoucherNos(): Promise<ApiResponse<string[]>> {
+    return this.request('/print-voucher/list/all');
+  }
+
+  async getAllJournalVoucherNos(): Promise<ApiResponse<string[]>> {
+    return this.request('/print-voucher/journal/list/all');
+  }
+
+  async getJournalVoucherByNo(voucherNo: string): Promise<ApiResponse> {
+    return this.request(`/print-voucher/journal/${voucherNo}`);
+  }
+
+  async getCashBookMonthly(month: string, year: number): Promise<ApiResponse> {
+    return this.request(`/report/cash-book-monthly?month=${month}&year=${year}`);
+  }
+
+
+  async getHeadList(): Promise<ApiResponse> {
+    return this.request('/report/head-list');
+  }
+
+  async getDetailLedger(headCode: string, fromDate: string, toDate: string): Promise<ApiResponse> {
+    return this.request(`/report/detail-ledger?head_code=${headCode}&from_date=${fromDate}&to_date=${toDate}`);
+  }
+
+  async getBankList(): Promise<ApiResponse> {
+    return this.request('/report/bank-list');
+  }
+
+  async getBankDetailLedger(bankHeadCode: string, fromDate: string, toDate: string): Promise<ApiResponse> {
+    return this.request(`/report/bank-detail-ledger?bank_head_code=${bankHeadCode}&from_date=${fromDate}&to_date=${toDate}`);
+  }
+
+  async getDefaulterList(minBalance?: number): Promise<ApiResponse> {
+    const params = minBalance ? `?minBalance=${minBalance}` : '';
+    return this.request(`/report/defaulter-list${params}`);
+  }
+
+  async getLoanTypes(): Promise<ApiResponse> {
+    return this.request('/report/loan-types');
+  }
+
+  async getNewLoanDisbursed(fromDate: string, loanType?: string): Promise<ApiResponse> {
+    const params = loanType ? `?fromDate=${fromDate}&loanType=${loanType}` : `?fromDate=${fromDate}`;
+    return this.request(`/report/new-loan-disbursed${params}`);
+  }
+
+  async getMemberLoanLedger(memberCode: string, asOnDate: string, loanCategory: string): Promise<ApiResponse> {
+    return this.request(`/report/member-loan-ledger?memberCode=${memberCode}&asOnDate=${asOnDate}&loanCategory=${loanCategory}`);
   }
 }
 
