@@ -309,6 +309,7 @@ const WINDOW_CONFIGS: Record<string, {
 
   // General Reports
   '/reports/member-ledger': { title: 'Member Ledger Report', frameless: false, width: 1400, height: 950 },
+  '/reports/member-ledger/member-lookup': { title: 'Member Lookup - Ledger Report', frameless: false, width: 900, height: 600, modal: true, alwaysOnTop: true },
   '/reports/general-ledger': { title: 'General Ledger', frameless: false, width: 1400, height: 950 },
   '/reports/member-detail-ledger': { title: 'Member Detail Ledger', frameless: false, width: 1300, height: 900 },
   '/reports/jotting-report': { title: 'Jotting Report', frameless: false, width: 1200, height: 850 },
@@ -552,7 +553,28 @@ const setupWindowEventHandlers = (window: BrowserWindow, route: string) => {
   // Ready to show
   window.once('ready-to-show', () => {
     console.log(`[DEBUG] Window ready to show for route: ${route}`);
+    console.log(`[DEBUG] Window bounds before show:`, window.getBounds());
+    console.log(`[DEBUG] Window visible before show:`, window.isVisible());
+    
     window.show();
+    window.focus(); // Ensure window gets focus
+    
+    // For modal windows, ensure they're properly focused
+    const windowConfig = getWindowConfig(route);
+    if (windowConfig.modal) {
+      window.moveTop();
+      window.setAlwaysOnTop(true);
+      // Briefly disable always on top to allow normal interaction
+      setTimeout(() => {
+        if (!window.isDestroyed()) {
+          window.setAlwaysOnTop(false);
+        }
+      }, 100);
+    }
+    
+    console.log(`[DEBUG] Window shown for route: ${route}`);
+    console.log(`[DEBUG] Window bounds after show:`, window.getBounds());
+    console.log(`[DEBUG] Window visible after show:`, window.isVisible());
   });
 
   // Cleanup on close
@@ -569,16 +591,35 @@ const setupWindowEventHandlers = (window: BrowserWindow, route: string) => {
 };
 
 const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
+  console.log(`[DEBUG] Creating window for route: ${route} with config:`, config);
+  
   // Load saved window states
   const savedStates = loadWindowStates();
   const savedState = savedStates[route];
+
+  // For modal windows, ensure they appear in the center of the screen
+  let windowX: number | undefined = savedState?.x;
+  let windowY: number | undefined = savedState?.y;
+  
+  if (config.modal && (!windowX || !windowY)) {
+    // Center modal windows on screen
+    const { screen } = require('electron');
+    const primaryDisplay = screen.getPrimaryDisplay();
+    const { width: screenWidth, height: screenHeight } = primaryDisplay.workAreaSize;
+    const windowWidth = config.width || 1000;
+    const windowHeight = config.height || 800;
+    
+    windowX = Math.round((screenWidth - windowWidth) / 2);
+    windowY = Math.round((screenHeight - windowHeight) / 2);
+    console.log(`[DEBUG] Centering modal window at: ${windowX}, ${windowY}`);
+  }
 
   const windowOptions: Electron.BrowserWindowConstructorOptions = {
     // Use saved dimensions or default config
     width: savedState?.width || config.width || 1000,
     height: savedState?.height || config.height || 800,
-    ...(savedState?.x !== undefined && { x: savedState.x }),
-    ...(savedState?.y !== undefined && { y: savedState.y }),
+    ...(windowX !== undefined && { x: windowX }),
+    ...(windowY !== undefined && { y: windowY }),
     show: false,
     frame: !config.frameless,
     titleBarStyle: config.frameless ? 'hidden' : 'default',
@@ -596,6 +637,8 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
       preload: PRELOAD_PATH
     }
   };
+  
+  console.log(`[DEBUG] Window options:`, windowOptions);
 
   // FIXED: Set parent for modal windows
   if (config.modal) {
@@ -643,7 +686,32 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
   // Load URL
   const url = constructURL(route);
   console.log(`[DEBUG] Loading URL: ${url} with saved state:`, savedState);
-  newWindow.loadURL(url);
+  console.log(`[DEBUG] Window bounds:`, newWindow.getBounds());
+  console.log(`[DEBUG] Window visible:`, newWindow.isVisible());
+  
+  newWindow.loadURL(url).then(() => {
+    console.log(`[DEBUG] URL loaded successfully for route: ${route}`);
+  }).catch(error => {
+    console.error(`[ERROR] Failed to load URL for route ${route}:`, error);
+  });
+  
+  // Add additional debugging for page load events
+  newWindow.webContents.on('did-start-loading', () => {
+    console.log(`[DEBUG] Started loading page for route: ${route}`);
+  });
+  
+  newWindow.webContents.on('did-finish-load', () => {
+    console.log(`[DEBUG] Finished loading page for route: ${route}`);
+    newWindow.setTitle(config.title);
+  });
+  
+  newWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
+    console.error(`[ERROR] Failed to load page for route ${route}:`, {
+      errorCode,
+      errorDescription,
+      validatedURL
+    });
+  });
 
   // Force set title after page loads (prevents page from overriding it)
   newWindow.webContents.on('did-finish-load', () => {
@@ -819,6 +887,20 @@ ipcMain.on('member-selected', (_event, memberData) => {
   if (memberBalanceLookupWindow && !memberBalanceLookupWindow.isDestroyed()) {
     memberBalanceLookupWindow.close();
     console.log('[DEBUG] Closed member balance lookup window');
+  }
+
+  // Find the member ledger report window and send the data to it
+  const memberLedgerWindow = windowRegistry.get('/reports/member-ledger');
+  if (memberLedgerWindow && !memberLedgerWindow.isDestroyed()) {
+    memberLedgerWindow.webContents.send('member-selected', memberData);
+    console.log('[DEBUG] Sent member data to member ledger report window');
+  }
+  
+  // Close the member ledger report lookup window
+  const memberLedgerLookupWindow = windowRegistry.get('/reports/member-ledger/member-lookup');
+  if (memberLedgerLookupWindow && !memberLedgerLookupWindow.isDestroyed()) {
+    memberLedgerLookupWindow.close();
+    console.log('[DEBUG] Closed member ledger report lookup window');
   }
 });
 

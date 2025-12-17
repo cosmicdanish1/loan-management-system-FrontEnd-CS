@@ -95,6 +95,7 @@ export const ROUTES = {
 
     // Reports - General
     MEMBER_LEDGER_REPORT: '/reports/member-ledger',
+    MEMBER_LEDGER_REPORT_LOOKUP: '/reports/member-ledger/member-lookup',
     GENERAL_LEDGER: '/reports/general-ledger',
     MEMBER_DETAIL_LEDGER: '/reports/member-detail-ledger',
     JOTTING_REPORT: '/reports/jotting-report',

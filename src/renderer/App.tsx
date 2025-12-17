@@ -77,6 +77,7 @@ const FDWithdrawalInterestPayment = lazy(() => import('../service/Transaction/Fi
 
 // Lazy load report components
 const MemberLedgerReport = lazy(() => import('../service/Reports/MemberLedgerReport/page/page/MemberLedgerReport'));
+const MemberLedgerReportLookup = lazy(() => import('../service/Reports/MemberLedgerReport/components/MemberLookup'));
 const GeneralLedger = lazy(() => import('../service/Reports/GeneralLedger/page/GeneralLedger'));
 const MemberDetailLedger = lazy(() => import('../service/Reports/MemberDetailLedger/page/MemberDetailLedger'));
 // Lazy load more report components
@@ -234,6 +235,7 @@ const App: React.FC = () => {
 
               {/* Reports - General */}
               <Route path="/reports/member-ledger" element={<MemberLedgerReport />} />
+              <Route path="/reports/member-ledger/member-lookup" element={<MemberLedgerReportLookup />} />
               <Route path="/reports/general-ledger" element={<GeneralLedger />} />
               <Route path="/reports/member-detail-ledger" element={<MemberDetailLedger />} />
               <Route path="/reports/jotting-report" element={<JottingReport />} />

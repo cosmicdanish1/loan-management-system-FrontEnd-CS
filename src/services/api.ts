@@ -674,6 +674,35 @@ class ApiService {
     return this.request(`/consolidation/report?${params.toString()}`);
   }
 
+  // Member Ledger methods
+  async getMemberLedgerReport(data: {
+    memberNumber: string;
+    headCode: string;
+    fromDate: string;
+    toDate: string;
+    outputType?: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams({
+      memberNumber: data.memberNumber,
+      headCode: data.headCode,
+      fromDate: data.fromDate,
+      toDate: data.toDate
+    });
+    if (data.outputType) {
+      params.append('outputType', data.outputType);
+    }
+    return this.request(`/member-ledger/report?${params.toString()}`);
+  }
+
+  async validateMember(memberNumber: string): Promise<ApiResponse> {
+    const params = new URLSearchParams({ memberNumber });
+    return this.request(`/member-ledger/validate-member?${params.toString()}`);
+  }
+
+  async getHeadMasters(): Promise<ApiResponse> {
+    return this.request('/member-ledger/head-masters');
+  }
+
   async calculateMemberInterest(data: {
     memberCode: string;
     fromDate: string;
