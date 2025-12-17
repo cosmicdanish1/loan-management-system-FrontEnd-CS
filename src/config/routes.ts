@@ -172,11 +172,11 @@ export const ROUTES = {
     CALCULATOR: '/utility/calculator',
     FIND: '/utility/find',
     MEMBER_BALANCE: '/utility/member-balance',
+    MEMBER_BALANCE_LOOKUP: '/utility/member-balance/member-lookup',
     EMI_CHART: '/utility/emi-chart',
     DATABASE_BACKUP: '/utility/database-backup',
     UPDATE_SAVING_INTEREST: '/utility/update-saving-interest',
     INTEREST_RECEIVABLE_RECEIVED_STATEMENT: '/utility/interest-receivable-received-statement',
-    ANDAJ_PATRAK_FORMAT: '/utility/andaj-patrak-format',
 
     // Help
     ABOUT: '/help/about',

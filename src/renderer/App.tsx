@@ -151,11 +151,11 @@ const PrematureInformationSB = lazy(() => import('../service/Utility/PrematureIn
 const Calculator = lazy(() => import('../service/Utility/Calculator/page/Calculator'));
 const Find = lazy(() => import('../service/Utility/Find/page/Find'));
 const MemberBalance = lazy(() => import('../service/Utility/MemberBalance/page/MemberBalance'));
+const MemberBalanceLookup = lazy(() => import('../service/Utility/MemberBalance/components/MemberLookup'));
 const EMIChart = lazy(() => import('../service/Utility/EMIChart/page/EMIChart'));
 const DatabaseBackup = lazy(() => import('../service/Utility/DatabaseBackup/page/DatabaseBackup'));
 const UpdateSavingInterest = lazy(() => import('../service/Utility/UpdateSavingInterest/page/UpdateSavingInterest'));
 const InterestReceivableReceivedStatement = lazy(() => import('../service/Utility/InterestReceivableReceivedStatement/page/InterestReceivableReceivedStatement'));
-const AndajPatrakFormat = lazy(() => import('../service/Utility/AndajPatrakFormat/page/AndajPatrakFormat'));
 
 // Lazy load Help components
 const About = lazy(() => import('../service/Help/About/page/About'));
@@ -295,11 +295,11 @@ const App: React.FC = () => {
               <Route path="/utility/calculator" element={<Calculator />} />
               <Route path="/utility/find" element={<Find />} />
               <Route path="/utility/member-balance" element={<MemberBalance />} />
+              <Route path="/utility/member-balance/member-lookup" element={<MemberBalanceLookup />} />
               <Route path="/utility/emi-chart" element={<EMIChart />} />
               <Route path="/utility/database-backup" element={<DatabaseBackup />} />
               <Route path="/utility/update-saving-interest" element={<UpdateSavingInterest />} />
               <Route path="/utility/interest-receivable-received-statement" element={<InterestReceivableReceivedStatement />} />
-              <Route path="/utility/andaj-patrak-format" element={<AndajPatrakFormat />} />
 
               {/* Help Routes */}
               <Route path="/help/about" element={<About />} />

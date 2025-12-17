@@ -219,7 +219,6 @@
 | 115 | Database Backup | `Utility/DatabaseBackup/page/` | `UTILITY_DATABASE_BACKUP` | ✅ `/utility/database-backup` | Match |
 | 116 | Update Saving Interest | `Utility/UpdateSavingInterest/page/` | `UTILITY_UPDATE_SAVING_INTEREST` | ✅ `/utility/update-saving-interest` | Match |
 | 117 | Interest Receivable/Received Statement | `Utility/InterestReceivableReceivedStatement/page/` | `UTILITY_INTEREST_RECEIVABLE_RECEIVED_STATEMENT` | ✅ `/utility/interest-receivable-received-statement` | Match |
-| 118 | Andaj Patrak Format | `Utility/AndajPatrakFormat/page/` | `UTILITY_ANDAJ_PATRAK_FORMAT` | ✅ `/utility/andaj-patrak-format` | Match |
 
 ---
 

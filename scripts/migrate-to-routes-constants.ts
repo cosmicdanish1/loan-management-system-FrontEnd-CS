@@ -125,7 +125,6 @@ const ROUTE_TO_CONSTANT_MAP: Record<string, string> = {
     '/utility/database-backup': 'ROUTES.DATABASE_BACKUP',
     '/utility/update-saving-interest': 'ROUTES.UPDATE_SAVING_INTEREST',
     '/utility/interest-receivable-received-statement': 'ROUTES.INTEREST_RECEIVABLE_RECEIVED_STATEMENT',
-    '/utility/andaj-patrak-format': 'ROUTES.ANDAJ_PATRAK_FORMAT',
     '/help/about': 'ROUTES.ABOUT',
     '/help/contents': 'ROUTES.CONTENTS',
     '/exit/option1': 'ROUTES.EXIT_OPTION1',

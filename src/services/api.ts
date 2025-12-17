@@ -208,7 +208,7 @@ class ApiService {
       
       if (authData.accessToken) {
         this.token = authData.accessToken;
-        localStorage.setItem('accessToken', this.token);
+        localStorage.setItem('accessToken', authData.accessToken);
         localStorage.setItem('refreshToken', authData.refreshToken);
         
         // Return in the expected format
@@ -258,7 +258,7 @@ class ApiService {
 
     if (response.success && response.data) {
       this.token = response.data.accessToken;
-      localStorage.setItem('accessToken', this.token);
+      localStorage.setItem('accessToken', response.data.accessToken);
     }
 
     return response;
@@ -324,6 +324,144 @@ class ApiService {
       method: 'POST',
       body: JSON.stringify(loanData),
     });
+  }
+
+  async searchMemberLoans(params?: Record<string, any>): Promise<ApiResponse> {
+    const queryString = params ? '?' + new URLSearchParams(params).toString() : '';
+    return this.request(`/loans/search/member-loans${queryString}`);
+  }
+
+  async getLoanEMISchedule(loanCaseNo: string): Promise<ApiResponse> {
+    return this.request(`/loans/master/${loanCaseNo}/emi-schedule`);
+  }
+
+  async getLoanFromMaster(loanCaseNo: string): Promise<ApiResponse> {
+    return this.request(`/loans/master/loan-case/${loanCaseNo}`);
+  }
+
+  async calculateEMI(principal: number, annualRate: number, tenureMonths: number): Promise<ApiResponse> {
+    return this.request('/loans/calculate-emi', {
+      method: 'POST',
+      body: JSON.stringify({ principal, annualRate, tenureMonths }),
+    });
+  }
+
+  async generateAmortizationSchedule(principal: number, annualRate: number, tenureMonths: number): Promise<ApiResponse> {
+    return this.request('/loans/amortization-schedule', {
+      method: 'POST',
+      body: JSON.stringify({ principal, annualRate, tenureMonths }),
+    });
+  }
+
+  async exportEMISchedulePDF(loanCaseNo: string): Promise<Blob> {
+    const url = `${this.baseURL}/loans/master/${loanCaseNo}/emi-schedule/export`;
+    const config: RequestInit = {
+      headers: {
+        ...(this.token && { Authorization: `Bearer ${this.token}` }),
+      },
+    };
+
+    const response = await fetch(url, config);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    
+    return response.blob();
+  }
+
+  // Database Backup methods
+  async createDatabaseBackup(options: {
+    destinationPath: string;
+    includeSchema?: boolean;
+    includeData?: boolean;
+    compressionLevel?: number;
+    customName?: string;
+  }): Promise<ApiResponse> {
+    return this.request('/backup/create', {
+      method: 'POST',
+      body: JSON.stringify(options),
+    });
+  }
+
+  async validateBackupDestination(destinationPath: string): Promise<ApiResponse> {
+    return this.request('/backup/validate-destination', {
+      method: 'POST',
+      body: JSON.stringify({ destinationPath }),
+    });
+  }
+
+  async getBackupList(backupPath?: string): Promise<ApiResponse> {
+    const queryString = backupPath ? `?backupPath=${encodeURIComponent(backupPath)}` : '';
+    return this.request(`/backup/list${queryString}`);
+  }
+
+  async testDatabaseConnection(): Promise<ApiResponse> {
+    return this.request('/backup/test-connection');
+  }
+
+  async getDatabaseInfo(): Promise<ApiResponse> {
+    return this.request('/backup/database-info');
+  }
+
+  async cleanupOldBackups(options?: {
+    backupPath?: string;
+    retentionDays?: number;
+  }): Promise<ApiResponse> {
+    return this.request('/backup/cleanup', {
+      method: 'POST',
+      body: JSON.stringify(options || {}),
+    });
+  }
+
+  // Interest Management methods
+  async updateSavingInterest(options: {
+    fromDate: string;
+    toDate: string;
+    interestRate: number;
+    accountHead?: string;
+    voucherNumber?: string;
+    narration?: string;
+  }): Promise<ApiResponse> {
+    return this.request('/interest/update-saving-interest', {
+      method: 'POST',
+      body: JSON.stringify(options),
+    });
+  }
+
+  async previewInterestCalculation(options: {
+    fromDate: string;
+    toDate: string;
+    interestRate: number;
+    accountHead?: string;
+    voucherNumber?: string;
+    narration?: string;
+  }): Promise<ApiResponse> {
+    return this.request('/interest/preview-calculation', {
+      method: 'POST',
+      body: JSON.stringify(options),
+    });
+  }
+
+  async validateInterestParameters(options: {
+    fromDate: string;
+    toDate: string;
+    interestRate: number;
+    accountHead?: string;
+    voucherNumber?: string;
+    narration?: string;
+  }): Promise<ApiResponse> {
+    return this.request('/interest/validate-parameters', {
+      method: 'POST',
+      body: JSON.stringify(options),
+    });
+  }
+
+  async getInterestHistory(): Promise<ApiResponse> {
+    return this.request('/interest/history');
+  }
+
+  async getCurrentInterestRate(): Promise<ApiResponse> {
+    return this.request('/interest/current-rate');
   }
 
   // Deposit methods
@@ -457,6 +595,111 @@ class ApiService {
   // App info
   async getAppInfo(): Promise<ApiResponse> {
     return this.request('/');
+  }
+
+  // Cash Book methods
+  async getCashBookReport(date: string, outputType?: string): Promise<ApiResponse> {
+    const params = new URLSearchParams({ date });
+    if (outputType) {
+      params.append('outputType', outputType);
+    }
+    return this.request(`/cashbook/report?${params.toString()}`);
+  }
+
+  async createCashBookTransaction(transactionData: {
+    transType: string;
+    transDate: string;
+    memberCode?: string;
+    headCode: string;
+    headName: string;
+    debit: number;
+    credit: number;
+    narration?: string;
+    voucherNo?: string;
+    createdBy?: string;
+  }): Promise<ApiResponse> {
+    return this.request('/cashbook/transaction', {
+      method: 'POST',
+      body: JSON.stringify(transactionData),
+    });
+  }
+
+  async getCashBookActiveMembers(): Promise<ApiResponse> {
+    return this.request('/cashbook/members/active');
+  }
+
+  async getCashBookCurrentInterestRate(): Promise<ApiResponse> {
+    return this.request('/cashbook/interest-rate');
+  }
+
+  async getCashBookMemberBalance(memberCode: string): Promise<ApiResponse> {
+    return this.request(`/cashbook/member/balance?memberCode=${memberCode}`);
+  }
+
+  async getTransactionsByDateRange(startDate: string, endDate: string): Promise<ApiResponse> {
+    const params = new URLSearchParams({ startDate, endDate });
+    return this.request(`/cashbook/transactions?${params.toString()}`);
+  }
+
+  // Day Book methods
+  async getDayBookReport(date: string, outputType?: string, filterType?: string): Promise<ApiResponse> {
+    const params = new URLSearchParams({ date });
+    if (outputType) {
+      params.append('outputType', outputType);
+    }
+    if (filterType) {
+      params.append('filterType', filterType);
+    }
+    return this.request(`/daybook/report?${params.toString()}`);
+  }
+
+  async getDayBookSBReport(date: string, outputType?: string): Promise<ApiResponse> {
+    const params = new URLSearchParams({ date });
+    if (outputType) {
+      params.append('outputType', outputType);
+    }
+    return this.request(`/daybook/report/sb?${params.toString()}`);
+  }
+
+  async getDayBookActiveMembers(): Promise<ApiResponse> {
+    return this.request('/daybook/active-members');
+  }
+
+  // Consolidation methods
+  async getConsolidationReport(date: string, outputType?: string): Promise<ApiResponse> {
+    const params = new URLSearchParams({ date });
+    if (outputType) {
+      params.append('outputType', outputType);
+    }
+    return this.request(`/consolidation/report?${params.toString()}`);
+  }
+
+  async calculateMemberInterest(data: {
+    memberCode: string;
+    fromDate: string;
+    toDate: string;
+    interestRate?: number;
+  }): Promise<ApiResponse> {
+    return this.request('/daybook/calculate-interest', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async payMemberInterest(data: {
+    memberCode: string;
+    interestAmount: number;
+    paymentDate: string;
+    narration?: string;
+  }): Promise<ApiResponse> {
+    return this.request('/daybook/pay-interest', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getDayBookInterestRate(): Promise<ApiResponse> {
+    return this.request('/daybook/interest-rate');
   }
 }
 

@@ -27,7 +27,8 @@ const validReceiveChannels = [
 const validInvokeChannels = [
   'get-app-version',
   'open-external',
-  'get-window-states'
+  'get-window-states',
+  'print-content'
 ];
 
 // Validate IPC channel names
@@ -137,6 +138,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Window state management
   resetWindowStates: () => secureIpcRenderer.send('reset-window-states'),
   getWindowStates: () => secureIpcRenderer.invoke('get-window-states'),
+  
+  // Printing
+  printContent: (htmlContent: string) => {
+    if (typeof htmlContent === 'string') {
+      return secureIpcRenderer.invoke('print-content', htmlContent);
+    }
+    return Promise.reject(new Error('Invalid HTML content provided'));
+  },
   
   // Generic send method for settings and other features
   send: (channel: string, ...args: unknown[]) => {

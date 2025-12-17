@@ -270,7 +270,6 @@ const navConfig: NavItem[] = [
       { title: 'Database BackUp', action: 'DATABASE_BACKUP' },
       { title: 'Update Saving Intt.', action: 'UPDATE_SAVING_INTT' },
       { title: 'Interest Receivable/Received Statement', action: 'INTEREST_RECEIVABLE_RECEIVED_STATEMENT' },
-      { title: 'AndajPatrakFormat', action: 'ANDAJPATRAKFORMAT' },
     ]
   },
   {
@@ -456,7 +455,6 @@ const Navbar: React.FC = () => {
       'DATABASE_BACKUP': { route: '/utility/database-backup', electronMethod: 'openNewWindow' },
       'UPDATE_SAVING_INTT': { route: '/utility/update-saving-interest', electronMethod: 'openNewWindow' },
       'INTEREST_RECEIVABLE_RECEIVED_STATEMENT': { route: '/utility/interest-receivable-received-statement', electronMethod: 'openNewWindow' },
-      'ANDAJPATRAKFORMAT': { route: '/utility/andaj-patrak-format', electronMethod: 'openNewWindow' },
       // Help Routes
       'ABOUT': { route: '/help/about', electronMethod: 'openNewWindow' },
       'CONTENTS': { route: '/help/contents', electronMethod: 'openNewWindow' },

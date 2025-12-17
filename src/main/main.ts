@@ -385,11 +385,11 @@ const WINDOW_CONFIGS: Record<string, {
   '/utility/calculator': { title: 'Loan Calculator', frameless: false, width: 1200, height: 800, resizable: true, alwaysOnTop: false, singleton: true },
   '/utility/find': { title: 'Find & Search', frameless: false, width: 1000, height: 700, resizable: true, alwaysOnTop: false, singleton: true },
   '/utility/member-balance': { title: 'Member Balance', frameless: false, width: 900, height: 700 },
+  '/utility/member-balance/member-lookup': { title: 'Member Lookup', frameless: false, width: 900, height: 600, modal: true, alwaysOnTop: true },
   '/utility/emi-chart': { title: 'EMI Chart', frameless: false, width: 800, height: 600 },
   '/utility/database-backup': { title: 'Database BackUp', frameless: true, width: 1200, height: 900 },
   '/utility/update-saving-interest': { title: 'Update Saving Intt.', frameless: false, width: 800, height: 600 },
   '/utility/interest-receivable-received-statement': { title: 'Interest Receivable/Received Statement', frameless: false, width: 1200, height: 850 },
-  '/utility/andaj-patrak-format': { title: 'AndajPatrakFormat', frameless: false, width: 1000, height: 750 },
 
   // ===== HELP SECTION =====
 
@@ -605,7 +605,14 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
       if (loanAppWindow && !loanAppWindow.isDestroyed()) {
         windowOptions.parent = loanAppWindow;
       }
-    } 
+    }
+    // For member-balance child windows, set member-balance as parent
+    else if (route.startsWith('/utility/member-balance/')) {
+      const memberBalanceWindow = windowRegistry.get('/utility/member-balance');
+      if (memberBalanceWindow && !memberBalanceWindow.isDestroyed()) {
+        windowOptions.parent = memberBalanceWindow;
+      }
+    }
     // For other modals, set main window as parent
     else if (mainWindow && !mainWindow.isDestroyed()) {
       windowOptions.parent = mainWindow;
@@ -670,37 +677,61 @@ ipcMain.on('open-new-window', (_event, route: string) => {
     }
 
     const config = getWindowConfig(route);
+    console.log(`[DEBUG] Window config for ${route}:`, config);
 
     // ===== SINGLE ACTIVE WINDOW LOGIC =====
 
     // Check if this is a modal window (allowed to open on top of existing windows)
     const isModal = config.modal === true;
+    console.log(`[DEBUG] Is modal window: ${isModal}`);
 
-    // Exception: Allow child windows for loan-application routes
-    const isLoanApplicationChild = route.startsWith('/loan-application/');
-    const hasLoanApplicationParent = windowRegistry.has('/loan-application');
+    // FIXED: Modal windows should always be allowed to open - skip all blocking logic
+    if (isModal) {
+      console.log(`[DEBUG] Allowing modal window ${route} to open - skipping blocking logic`);
+    } else {
+      // Exception: Allow child windows for loan-application and member-balance routes
+      const isLoanApplicationChild = route.startsWith('/loan-application/');
+      const hasLoanApplicationParent = windowRegistry.has('/loan-application');
+      const isMemberBalanceChild = route.startsWith('/utility/member-balance/');
+      const hasMemberBalanceParent = windowRegistry.has('/utility/member-balance');
+      
+      console.log(`[DEBUG] Route analysis:`, {
+        isModal,
+        isLoanApplicationChild,
+        hasLoanApplicationParent,
+        isMemberBalanceChild,
+        hasMemberBalanceParent
+      });
 
-    // If it's NOT a modal and NOT a loan-application child, check if a child window is already open
-    if (!isModal && !(isLoanApplicationChild && hasLoanApplicationParent)) {
-      // Check if we already have an active child window
-      // We iterate through all windows to find one that is NOT the main window and NOT a modal
-      const windows = BrowserWindow.getAllWindows();
-      const activeChild = windows.find(w =>
-        w !== mainWindow &&
-        !w.isDestroyed() &&
-        w.isVisible() &&
-        // We assume any other non-modal window is a "Feature Window"
-        // We can't easily check 'modal' property of existing window, but we can check parent
-        !w.getParentWindow()
-      );
+      // Child windows with proper parents should be allowed
+      // Only block standalone non-modal windows
+      const isAllowedChildWindow = (isLoanApplicationChild && hasLoanApplicationParent) || 
+                                   (isMemberBalanceChild && hasMemberBalanceParent);
+      
+      console.log(`[DEBUG] Child window check:`, {
+        isAllowedChildWindow,
+        isLoanApplicationChild,
+        hasLoanApplicationParent,
+        isMemberBalanceChild,
+        hasMemberBalanceParent
+      });
+      
+      if (!isAllowedChildWindow) {
+        // Check if we already have an active standalone window
+        const windows = BrowserWindow.getAllWindows();
+        const activeStandaloneWindow = windows.find(w =>
+          w !== mainWindow &&
+          !w.isDestroyed() &&
+          w.isVisible() &&
+          !w.getParentWindow()
+        );
 
-      if (activeChild) {
-        console.log(`[DEBUG] Blocked opening ${route} because a child window is already active.`);
-        activeChild.focus();
-
-        // Optional: Flash the window to alert the user
-        activeChild.flashFrame(true);
-        return;
+        if (activeStandaloneWindow) {
+          console.log(`[DEBUG] Blocked opening ${route} because a standalone window is already active.`);
+          activeStandaloneWindow.focus();
+          activeStandaloneWindow.flashFrame(true);
+          return;
+        }
       }
     }
 
@@ -769,11 +800,25 @@ ipcMain.on('member-selected', (_event, memberData) => {
     console.log('[DEBUG] Sent member data to loan application window');
   }
   
-  // Close the lookup window
-  const lookupWindow = windowRegistry.get('/loan-application/member-lookup');
-  if (lookupWindow && !lookupWindow.isDestroyed()) {
-    lookupWindow.close();
-    console.log('[DEBUG] Closed member lookup window');
+  // Find the member balance window and send the data to it
+  const memberBalanceWindow = windowRegistry.get('/utility/member-balance');
+  if (memberBalanceWindow && !memberBalanceWindow.isDestroyed()) {
+    memberBalanceWindow.webContents.send('member-selected', memberData);
+    console.log('[DEBUG] Sent member data to member balance window');
+  }
+  
+  // Close the loan application lookup window
+  const loanLookupWindow = windowRegistry.get('/loan-application/member-lookup');
+  if (loanLookupWindow && !loanLookupWindow.isDestroyed()) {
+    loanLookupWindow.close();
+    console.log('[DEBUG] Closed loan application member lookup window');
+  }
+  
+  // Close the member balance lookup window
+  const memberBalanceLookupWindow = windowRegistry.get('/utility/member-balance/member-lookup');
+  if (memberBalanceLookupWindow && !memberBalanceLookupWindow.isDestroyed()) {
+    memberBalanceLookupWindow.close();
+    console.log('[DEBUG] Closed member balance lookup window');
   }
 });
 
@@ -821,6 +866,49 @@ ipcMain.on('reset-window-states', () => {
 // Get current window states (for settings display)
 ipcMain.handle('get-window-states', () => {
   return loadWindowStates();
+});
+
+// Print content handler
+ipcMain.handle('print-content', async (_event, htmlContent: string) => {
+  try {
+    // Create a new hidden window for printing
+    const printWindow = new BrowserWindow({
+      width: 800,
+      height: 600,
+      show: false,
+      webPreferences: {
+        nodeIntegration: false,
+        contextIsolation: true,
+        sandbox: false, // Need to disable sandbox for printing
+      },
+    });
+
+    // Load the HTML content
+    await printWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(htmlContent)}`);
+
+    // Wait for content to load
+    await new Promise<void>(resolve => {
+      printWindow.webContents.once('dom-ready', () => resolve());
+    });
+
+    // Print the content with correct options
+    return new Promise<{ success: boolean }>((resolve, reject) => {
+      printWindow.webContents.print({
+        silent: false,
+        printBackground: true
+      }, (success, failureReason) => {
+        printWindow.close();
+        if (success) {
+          resolve({ success: true });
+        } else {
+          reject(new Error(failureReason));
+        }
+      });
+    });
+  } catch (error) {
+    console.error('Print error:', error);
+    throw error;
+  }
 });
 
 // Window control handlers for frameless windows

@@ -24,6 +24,9 @@ declare global {
       selectFolder?: () => Promise<string | null>;
       checkPath?: (path: string) => Promise<{ exists: boolean; isDirectory: boolean }>;
       
+      // Printing
+      printContent?: (htmlContent: string) => Promise<void>;
+      
       // Settings
       onSettingsUpdate?: (callback: (settings: any) => void) => void;
       send?: (channel: string, ...args: any[]) => void;

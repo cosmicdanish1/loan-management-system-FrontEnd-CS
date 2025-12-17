@@ -12,6 +12,8 @@ interface MemberBalanceData {
   memberNo: string;
   memberName: string;
   officeName: string;
+  divisionRo: string;
+  branch: string;
   basicPay: string;
   isActive: boolean;
   membershipDeposit: string;
@@ -25,11 +27,13 @@ interface MemberBalanceData {
   totalLoanBalance: string;
   fixedDepositBalance: string;
   recurringDepositBalance: string;
+  savingsBankBalance: string;
   loanExecRec: string;
   suspenseBalance: string;
   totalAssets: string;
   totalLiabilities: string;
   netBalance: string;
+  balanceItems?: BalanceItem[];
   lastUpdated: string;
   balanceDate: string;
 }
@@ -47,7 +51,7 @@ const MemberBalance: React.FC = () => {
     // Open member lookup window
     console.log('Opening member lookup window...');
     if (window.electronAPI && window.electronAPI.openNewWindow) {
-      window.electronAPI.openNewWindow('/member-balance/member-lookup');
+      window.electronAPI.openNewWindow('/utility/member-balance/member-lookup');
       console.log('Member lookup window opened');
     } else {
       console.error('window.electronAPI.openNewWindow is not available');
@@ -113,17 +117,26 @@ const MemberBalance: React.FC = () => {
 
       setMemberData(balanceData);
 
-      // Convert balance data to display format
-      const balanceItems: BalanceItem[] = [
-        { code: 'MD', headName: 'Membership Deposit', balance: parseFloat(balanceData.membershipDeposit), type: 'asset' as const },
-        { code: 'CD', headName: 'Compulsory Deposit', balance: parseFloat(balanceData.compulsoryDeposit), type: 'asset' as const },
-        { code: 'SH', headName: 'Share Amount', balance: parseFloat(balanceData.shareAmount), type: 'asset' as const },
-        { code: 'FD', headName: 'Fixed Deposit', balance: parseFloat(balanceData.fixedDepositBalance), type: 'asset' as const },
-        { code: 'RD', headName: 'Recurring Deposit', balance: parseFloat(balanceData.recurringDepositBalance), type: 'asset' as const },
-        { code: 'RLN', headName: 'Regular Loan', balance: -parseFloat(balanceData.regularLoanBalance), type: 'liability' as const },
-        { code: 'ELN', headName: 'Emergency Loan', balance: -parseFloat(balanceData.emergencyLoanBalance), type: 'liability' as const },
-        { code: 'SUSP', headName: 'Suspense Balance', balance: parseFloat(balanceData.suspenseBalance), type: 'asset' as const }
-      ].filter(item => item.balance !== 0); // Only show non-zero balances
+      // Use balanceItems from backend if available, otherwise convert legacy format
+      let balanceItems: BalanceItem[] = [];
+      
+      if (balanceData.balanceItems && balanceData.balanceItems.length > 0) {
+        // Use the detailed balance items from backend
+        balanceItems = balanceData.balanceItems.filter(item => item.balance !== 0);
+      } else {
+        // Fallback to legacy format conversion
+        balanceItems = [
+          { code: 'MD', headName: 'Membership Deposit', balance: parseFloat(balanceData.membershipDeposit), type: 'asset' as const },
+          { code: 'CD', headName: 'Compulsory Deposit', balance: parseFloat(balanceData.compulsoryDeposit), type: 'asset' as const },
+          { code: 'SH', headName: 'Share Amount', balance: parseFloat(balanceData.shareAmount), type: 'asset' as const },
+          { code: 'FD', headName: 'Fixed Deposit', balance: parseFloat(balanceData.fixedDepositBalance), type: 'asset' as const },
+          { code: 'RD', headName: 'Recurring Deposit', balance: parseFloat(balanceData.recurringDepositBalance), type: 'asset' as const },
+          { code: 'SB', headName: 'Savings Bank', balance: parseFloat(balanceData.savingsBankBalance || '0'), type: 'asset' as const },
+          { code: 'RLN', headName: 'Regular Loan', balance: -parseFloat(balanceData.regularLoanBalance), type: 'liability' as const },
+          { code: 'ELN', headName: 'Emergency Loan', balance: -parseFloat(balanceData.emergencyLoanBalance), type: 'liability' as const },
+          { code: 'SUSP', headName: 'Suspense Balance', balance: parseFloat(balanceData.suspenseBalance), type: 'asset' as const }
+        ].filter(item => item.balance !== 0); // Only show non-zero balances
+      }
 
       setBalances(balanceItems);
       
@@ -230,13 +243,14 @@ const MemberBalance: React.FC = () => {
 
           {/* Member Details */}
           {memberData && (
-            <div className="bg-blue-50 border border-blue-200 rounded p-2 text-xs">
-              <div className="flex items-center justify-between">
+            <div className="bg-blue-50 border border-blue-200 rounded p-3 text-xs">
+              {/* Member Name and Status Row */}
+              <div className="flex items-center justify-between mb-2">
                 <div>
-                  <span className="font-medium text-gray-900">{memberData.memberName}</span>
-                  <span className="text-gray-600 ml-2">({memberData.memberNo})</span>
+                  <span className="font-semibold text-gray-900 text-sm">{memberData.memberName}</span>
+                  <span className="text-gray-600 ml-2 font-medium">({memberData.memberNo})</span>
                 </div>
-                <span className={`px-2 py-1 rounded text-xs ${
+                <span className={`px-2 py-1 rounded text-xs font-medium ${
                   memberData.isActive 
                     ? 'bg-green-100 text-green-800' 
                     : 'bg-red-100 text-red-800'
@@ -244,8 +258,21 @@ const MemberBalance: React.FC = () => {
                   {memberData.isActive ? 'Active' : 'Inactive'}
                 </span>
               </div>
-              <div className="text-gray-600 mt-1">
-                {memberData.officeName} • Pay: ₹{parseFloat(memberData.basicPay).toLocaleString('en-IN')}
+              
+              {/* Organization Details */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-gray-700">
+                <div>
+                  <span className="font-medium text-gray-800">Division/RO:</span>
+                  <span className="ml-1">{memberData.divisionRo}</span>
+                </div>
+                <div>
+                  <span className="font-medium text-gray-800">Branch:</span>
+                  <span className="ml-1">{memberData.branch}</span>
+                </div>
+                <div>
+                  <span className="font-medium text-gray-800">Basic Pay:</span>
+                  <span className="ml-1 font-semibold text-green-700">₹{parseFloat(memberData.basicPay).toLocaleString('en-IN')}</span>
+                </div>
               </div>
             </div>
           )}
