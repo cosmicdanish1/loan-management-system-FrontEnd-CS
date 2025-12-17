@@ -730,6 +730,27 @@ class ApiService {
   async getDayBookInterestRate(): Promise<ApiResponse> {
     return this.request('/daybook/interest-rate');
   }
+
+  // General Ledger API methods
+  async getGeneralLedgerReport(data: {
+    headCode: string;
+    fromDate: string;
+    toDate: string;
+    outputType?: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams({
+      headCode: data.headCode,
+      fromDate: data.fromDate,
+      toDate: data.toDate,
+      ...(data.outputType && { outputType: data.outputType })
+    });
+    
+    return this.request(`/general-ledger/report?${params.toString()}`);
+  }
+
+  async getGeneralLedgerHeadMasters(): Promise<ApiResponse> {
+    return this.request('/general-ledger/head-masters');
+  }
 }
 
 export const apiService = new ApiService();
