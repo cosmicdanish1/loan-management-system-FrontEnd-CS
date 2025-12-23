@@ -1,321 +1,365 @@
 import React, { useState } from 'react';
-import { Card, Typography, Radio, Select, Input } from 'antd';
-import { FileTextOutlined } from '@ant-design/icons';
+import { Card, Input, Radio, Select, Button, Table, message, Tag } from 'antd';
+import { CloseCircleOutlined, EyeOutlined, LoadingOutlined, FileTextOutlined, PrinterOutlined } from '@ant-design/icons';
+import { apiService } from '../../../../../services/api';
 
-const { Title, Text } = Typography;
 const { Option } = Select;
 
+interface AccountClosingEntry {
+  key: string;
+  memberCode: string;
+  memberName: string;
+  accountNo: string;
+  accountType: string;
+  closingDate: string;
+  finalAmount: number;
+  description: string;
+}
+
 const AccountClosingRegister: React.FC = () => {
-  const [accountType, setAccountType] = useState<string>('');
-  const [selectedMonth, setSelectedMonth] = useState<string>('');
-  const [selectedYear, setSelectedYear] = useState<string>('');
+  const [accountType, setAccountType] = useState<string>('ALL');
+  const [month, setMonth] = useState<number>(new Date().getMonth() + 1);
+  const [year, setYear] = useState<number>(new Date().getFullYear());
   const [outputType, setOutputType] = useState<string>('screen');
   const [totalPages, setTotalPages] = useState<string>('');
+  const [loading, setLoading] = useState(false);
+  const [reportData, setReportData] = useState<AccountClosingEntry[]>([]);
+  const [summary, setSummary] = useState<any>(null);
 
-  // Sample data - replace with actual data
-  const accountTypes = ['Fixed Deposit', 'Recurring Deposit', 'Savings Account', 'All Types'];
-  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  const years = ['2023', '2024', '2025', '2026', '2027'];
+  const accountTypes = [
+    { value: 'ALL', label: 'All Account Types' },
+    { value: 'FD', label: 'Fixed Deposit' },
+    { value: 'RD', label: 'Recurring Deposit' },
+    { value: 'REGULAR_LOAN', label: 'Regular Loan' },
+    { value: 'SHORT_LOAN', label: 'Short Term Loan' }
+  ];
+
+  const months = [
+    { value: 1, label: 'January' },
+    { value: 2, label: 'February' },
+    { value: 3, label: 'March' },
+    { value: 4, label: 'April' },
+    { value: 5, label: 'May' },
+    { value: 6, label: 'June' },
+    { value: 7, label: 'July' },
+    { value: 8, label: 'August' },
+    { value: 9, label: 'September' },
+    { value: 10, label: 'October' },
+    { value: 11, label: 'November' },
+    { value: 12, label: 'December' }
+  ];
+
+  const years = Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - 5 + i);
+
+  const handleGenerate = async () => {
+    setLoading(true);
+    setReportData([]);
+    setSummary(null);
+    
+    try {
+      const response = await apiService.getAccountClosingRegister({
+        accountType: accountType === 'ALL' ? undefined : accountType,
+        month,
+        year,
+        outputType
+      });
+
+      if (response.success && response.data) {
+        const { data, summary } = response.data;
+        setReportData(data || []);
+        setSummary(summary);
+        
+        if (data && data.length > 0) {
+          message.success(`Found ${data.length} closed accounts`);
+        } else {
+          message.info('No account closures found for the selected period');
+        }
+      } else {
+        message.error(response.error || 'Failed to generate report');
+      }
+    } catch (error) {
+      console.error('Account Closing Register Error:', error);
+      message.error('Failed to generate account closing register');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePrint = () => {
+    if (!reportData.length) {
+      message.warning('No data to print');
+      return;
+    }
+
+    const monthName = months.find(m => m.value === month)?.label || month.toString();
+    
+    const printContent = `
+      <html>
+        <head>
+          <title>Account Closing Register</title>
+          <style>
+            body { font-family: Arial, sans-serif; margin: 20px; }
+            .header { text-align: center; margin-bottom: 30px; }
+            .org-name { font-size: 18px; font-weight: bold; margin-bottom: 5px; }
+            .report-title { font-size: 16px; font-weight: bold; margin-bottom: 20px; }
+            .period-info { margin-bottom: 20px; text-align: center; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+            th { background-color: #f5f5f5; font-weight: bold; }
+            .text-right { text-align: right; }
+            .footer { margin-top: 30px; text-align: center; font-size: 12px; color: #666; }
+            @media print { body { margin: 0; } .no-print { display: none; } }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="org-name">Employee Cooperative Credit Society</div>
+            <div class="report-title">Account Closing Register</div>
+          </div>
+          <div class="period-info">
+            <strong>Period:</strong> ${monthName} ${year}
+            <br><strong>Account Type:</strong> ${accountTypes.find(t => t.value === accountType)?.label || 'All'}
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Member Code</th>
+                <th>Member Name</th>
+                <th>Account No</th>
+                <th>Type</th>
+                <th>Closing Date</th>
+                <th class="text-right">Final Amount</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${reportData.map(entry => `
+                <tr>
+                  <td>${entry.memberCode}</td>
+                  <td>${entry.memberName}</td>
+                  <td>${entry.accountNo}</td>
+                  <td>${entry.accountType}</td>
+                  <td>${new Date(entry.closingDate).toLocaleDateString('en-IN')}</td>
+                  <td class="text-right">₹${entry.finalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
+                  <td>${entry.description}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          ${summary ? `
+            <div style="margin-top: 20px; text-align: center;">
+              <strong>Summary:</strong> ${summary.totalAccounts} accounts closed, 
+              Total Amount: ₹${summary.totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+            </div>
+          ` : ''}
+          <div class="footer">
+            <p>Generated on: ${new Date().toLocaleDateString('en-IN')} ${new Date().toLocaleTimeString('en-IN')}</p>
+            <p>Employee Cooperative Credit Society - Account Closing Register</p>
+          </div>
+        </body>
+      </html>
+    `;
+
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(printContent);
+      printWindow.document.close();
+      printWindow.focus();
+      setTimeout(() => {
+        printWindow.print();
+        printWindow.close();
+      }, 250);
+    }
+  };
+
+  const columns = [
+    { title: 'Member Code', dataIndex: 'memberCode', key: 'memberCode', width: 100 },
+    { title: 'Member Name', dataIndex: 'memberName', key: 'memberName' },
+    { title: 'Account No', dataIndex: 'accountNo', key: 'accountNo', width: 120 },
+    { title: 'Type', dataIndex: 'accountType', key: 'accountType', width: 80 },
+    {
+      title: 'Closing Date',
+      dataIndex: 'closingDate',
+      key: 'closingDate',
+      width: 120,
+      render: (date: string) => new Date(date).toLocaleDateString('en-IN')
+    },
+    {
+      title: 'Final Amount',
+      dataIndex: 'finalAmount',
+      key: 'finalAmount',
+      align: 'right' as const,
+      width: 120,
+      render: (val: number) => `₹${val?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
+    },
+    { title: 'Description', dataIndex: 'description', key: 'description', ellipsis: true },
+  ];
 
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50">
-      <div className="max-w-7xl mx-auto">
-        {/* Main Container Card */}
-        <Card
-          className="shadow-lg border-0 rounded-2xl"
-          styles={{ body: { padding: 0 } }}
-        >
-          {/* Header Section */}
-          <div className="bg-gradient-to-r from-teal-600 via-cyan-600 to-blue-600 px-4 py-4">
-            <div className="flex items-center space-x-3">
-              <FileTextOutlined className="text-white text-2xl" />
-              <Title level={3} className="text-white mb-0 font-semibold">
-                Account Closing Register
-              </Title>
+    <div className="h-screen bg-gray-50 p-2 overflow-auto">
+      <div className="max-w-full mx-auto space-y-2">
+        {/* Header */}
+        <Card className="shadow-sm p-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="p-1 bg-red-100 rounded">
+                <CloseCircleOutlined className="w-4 h-4 text-red-600" />
+              </div>
+              <div>
+                <h1 className="text-lg font-semibold text-gray-900">Account Closing Register</h1>
+                <p className="text-xs text-gray-600">Track closed accounts and settlements</p>
+              </div>
+            </div>
+            <Tag color="red">FY 2024-25</Tag>
+          </div>
+        </Card>
+
+        {/* Controls */}
+        <Card className="shadow-sm p-2">
+          <div className="space-y-2">
+            {/* First Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Account Type
+                </label>
+                <Select
+                  value={accountType}
+                  onChange={setAccountType}
+                  className="w-full"
+                  size="small"
+                >
+                  {accountTypes.map(type => (
+                    <Option key={type.value} value={type.value}>{type.label}</Option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Month
+                </label>
+                <Select
+                  value={month}
+                  onChange={setMonth}
+                  className="w-full"
+                  size="small"
+                >
+                  {months.map(m => (
+                    <Option key={m.value} value={m.value}>{m.label}</Option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Year
+                </label>
+                <Select
+                  value={year}
+                  onChange={setYear}
+                  className="w-full"
+                  size="small"
+                >
+                  {years.map(y => (
+                    <Option key={y} value={y}>{y}</Option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Total Pages
+                </label>
+                <Input
+                  value={totalPages}
+                  onChange={(e) => setTotalPages(e.target.value)}
+                  className="w-full"
+                  size="small"
+                  type="number"
+                />
+              </div>
+            </div>
+
+            {/* Second Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Output Type
+                </label>
+                <Radio.Group
+                  value={outputType}
+                  onChange={(e) => setOutputType(e.target.value)}
+                  className="flex gap-3"
+                >
+                  <Radio value="screen" className="text-sm">Screen</Radio>
+                  <Radio value="printer" className="text-sm">Printer</Radio>
+                </Radio.Group>
+              </div>
+              <div className="flex items-end">
+                <Button
+                  type="primary"
+                  icon={loading ? <LoadingOutlined /> : <EyeOutlined />}
+                  onClick={handleGenerate}
+                  loading={loading}
+                  className="w-full"
+                  size="small"
+                >
+                  Generate Report
+                </Button>
+              </div>
             </div>
           </div>
+        </Card>
 
-          {/* Control Panel */}
-          <div className="bg-gradient-to-r from-gray-50 to-blue-50 px-4 py-3">
-            <div className="space-y-4">
-              {/* Desktop & Tablet Layout (matches screenshot exactly) */}
-              <div className="hidden md:block">
-                {/* First Row - A/C Type, Radio buttons, Total Pages */}
-                <div className="grid grid-cols-12 gap-4 items-end mb-4">
-                  {/* A/C Type - spans 3 columns */}
-                  <div className="col-span-3">
-                    <div className="space-y-1">
-                      <Text className="text-sm font-semibold text-purple-700">
-                        A/C Type :
-                      </Text>
-                      <Select
-                        value={accountType}
-                        onChange={setAccountType}
-                        className="w-full"
-                        size="large"
-                        placeholder=""
-                        popupClassName="z-[9999]"
-                      >
-                        {accountTypes.map(type => (
-                          <Option key={type} value={type}>
-                            {type}
-                          </Option>
-                        ))}
-                      </Select>
-                    </div>
-                  </div>
-
-                  {/* Spacer */}
-                  <div className="col-span-3"></div>
-
-                  {/* Radio buttons - spans 3 columns */}
-                  <div className="col-span-3">
-                    <div className="space-y-1">
-                      <div className="h-5"></div>
-                      <Radio.Group
-                        value={outputType}
-                        onChange={(e) => setOutputType(e.target.value)}
-                        className="flex space-x-4"
-                      >
-                        <Radio value="screen" className="text-sm font-medium text-gray-700">
-                          <span>Screen</span>
-                        </Radio>
-                        <Radio value="printer" className="text-sm font-medium text-gray-700">
-                          <span>Printer</span>
-                        </Radio>
-                      </Radio.Group>
-                    </div>
-                  </div>
-
-                  {/* Total Pages - spans 3 columns */}
-                  <div className="col-span-3">
-                    <div className="space-y-1">
-                      <Text className="text-sm font-semibold text-purple-700">
-                        Total Pages
-                      </Text>
-                      <Text className="block text-xs text-red-500">*</Text>
-                      <Input
-                        value={totalPages}
-                        onChange={(e) => setTotalPages(e.target.value)}
-                        className="border-2 border-gray-200 rounded-xl hover:border-teal-500 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all duration-300"
-                        size="large"
-                        placeholder=""
-                        type="number"
-                      />
-                    </div>
-                  </div>
+        {/* Content Area */}
+        <Card className="shadow-sm">
+          {reportData.length > 0 ? (
+            <div>
+              <div className="flex justify-between items-center mb-3">
+                <div className="flex items-center gap-2">
+                  <FileTextOutlined className="text-red-500" />
+                  <span className="text-sm font-medium">Account Closures</span>
                 </div>
-
-                {/* Second Row - Select Month, Select Year */}
-                <div className="grid grid-cols-12 gap-4 items-end">
-                  {/* Select Month - spans 3 columns */}
-                  <div className="col-span-3">
-                    <div className="space-y-1">
-                      <Text className="text-sm font-semibold text-purple-700">
-                        Select Month :
-                      </Text>
-                      <Select
-                        value={selectedMonth}
-                        onChange={setSelectedMonth}
-                        className="w-full"
-                        size="large"
-                        placeholder=""
-                        popupClassName="z-[9999]"
-                      >
-                        {months.map(month => (
-                          <Option key={month} value={month}>
-                            {month}
-                          </Option>
-                        ))}
-                      </Select>
+                <div className="flex items-center gap-3">
+                  {summary && (
+                    <div className="text-right">
+                      <div className="text-xs text-gray-500">Total Amount</div>
+                      <div className="text-sm font-bold text-red-600">
+                        ₹{summary.totalAmount?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      </div>
                     </div>
-                  </div>
-
-                  {/* Select Year - spans 3 columns */}
-                  <div className="col-span-3">
-                    <div className="space-y-1">
-                      <Text className="text-sm font-semibold text-purple-700">
-                        Select Year :
-                      </Text>
-                      <Select
-                        value={selectedYear}
-                        onChange={setSelectedYear}
-                        className="w-full"
-                        size="large"
-                        placeholder=""
-                        popupClassName="z-[9999]"
-                      >
-                        {years.map(year => (
-                          <Option key={year} value={year}>
-                            {year}
-                          </Option>
-                        ))}
-                      </Select>
-                    </div>
-                  </div>
-
-                  {/* Spacer for remaining columns */}
-                  <div className="col-span-6"></div>
-                </div>
-              </div>
-
-              {/* Mobile Layout (stacked vertically for better usability) */}
-              <div className="md:hidden space-y-4">
-                {/* A/C Type */}
-                <div className="space-y-2">
-                  <Text className="text-sm font-semibold text-purple-700">
-                    A/C Type :
-                  </Text>
-                  <Select
-                    value={accountType}
-                    onChange={setAccountType}
-                    className="w-full"
-                    size="large"
-                    placeholder=""
-                    popupClassName="z-[9999]"
+                  )}
+                  <Button
+                    icon={<PrinterOutlined />}
+                    onClick={handlePrint}
+                    size="small"
                   >
-                    {accountTypes.map(type => (
-                      <Option key={type} value={type}>
-                        {type}
-                      </Option>
-                    ))}
-                  </Select>
-                </div>
-
-                {/* Month and Year */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <Text className="text-sm font-semibold text-purple-700">
-                      Select Month :
-                    </Text>
-                    <Select
-                      value={selectedMonth}
-                      onChange={setSelectedMonth}
-                      className="w-full"
-                      size="large"
-                      placeholder=""
-                      popupClassName="z-[9999]"
-                    >
-                      {months.map(month => (
-                        <Option key={month} value={month}>
-                          {month}
-                        </Option>
-                      ))}
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Text className="text-sm font-semibold text-purple-700">
-                      Select Year :
-                    </Text>
-                    <Select
-                      value={selectedYear}
-                      onChange={setSelectedYear}
-                      className="w-full"
-                      size="large"
-                      placeholder=""
-                      popupClassName="z-[9999]"
-                    >
-                      {years.map(year => (
-                        <Option key={year} value={year}>
-                          {year}
-                        </Option>
-                      ))}
-                    </Select>
-                  </div>
-                </div>
-
-                {/* Output Options */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <Text className="text-sm font-semibold text-purple-700">
-                      Output Type
-                    </Text>
-                    <Radio.Group
-                      value={outputType}
-                      onChange={(e) => setOutputType(e.target.value)}
-                      className="flex flex-col space-y-1"
-                    >
-                      <Radio value="screen" className="text-sm font-medium text-gray-700">
-                        <span>Screen</span>
-                      </Radio>
-                      <Radio value="printer" className="text-sm font-medium text-gray-700">
-                        <span>Printer</span>
-                      </Radio>
-                    </Radio.Group>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Text className="text-sm font-semibold text-purple-700">
-                      Total Pages
-                    </Text>
-                    <Text className="block text-xs text-red-500">*</Text>
-                    <Input
-                      value={totalPages}
-                      onChange={(e) => setTotalPages(e.target.value)}
-                      className="border-2 border-gray-200 rounded-xl hover:border-teal-500 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all duration-300"
-                      size="large"
-                      placeholder=""
-                      type="number"
-                    />
-                  </div>
+                    Print
+                  </Button>
                 </div>
               </div>
+              <Table
+                columns={columns}
+                dataSource={reportData}
+                pagination={{ pageSize: 50, showSizeChanger: true }}
+                size="small"
+                bordered
+                scroll={{ x: 800 }}
+              />
             </div>
-          </div>
-
-          {/* Preview/Content Area */}
-          <div className="p-3 bg-white">
-            <div className="min-h-[400px] bg-gradient-to-br from-gray-50 via-slate-50 to-gray-100 border-2 border-dashed border-gray-300 rounded-2xl flex items-center justify-center">
-              <div className="text-center space-y-4">
-                <div className="w-20 h-20 bg-gradient-to-r from-teal-100 to-cyan-100 rounded-full flex items-center justify-center mx-auto">
-                  <FileTextOutlined className="text-3xl text-teal-600" />
+          ) : (
+            <div className="min-h-[400px] border-2 border-dashed border-gray-200 rounded p-4 flex items-center justify-center">
+              <div className="text-center space-y-3">
+                <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto">
+                  <CloseCircleOutlined className="w-6 h-6 text-red-600" />
                 </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-semibold text-gray-700">
-                    Account Closing Register Preview Area
-                  </h3>
-                  <p className="text-gray-500 max-w-md mx-auto">
-                    Configure date range and account type above to generate the account closing register report.
+                <div>
+                  <h3 className="text-sm font-semibold text-gray-700">Account Closing Register</h3>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Select period and account type to generate the closing register
                   </p>
                 </div>
-                <div className="pt-2">
-                  <div className="inline-flex items-center space-x-2 text-sm text-gray-600 bg-teal-100 px-4 py-2 rounded-lg">
-                    <span className="w-2 h-2 bg-teal-500 rounded-full"></span>
-                    <span>Ready to generate closing register</span>
-                  </div>
-                </div>
               </div>
             </div>
-          </div>
-
-          {/* Status Bar */}
-          <div className="bg-gradient-to-r from-gray-100 to-blue-100 px-4 py-3 border-t border-gray-200">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-sm">
-              <div className="flex flex-wrap items-center gap-4">
-                <span className="text-gray-600">
-                  Period: <span className="font-semibold text-gray-800">
-                    {selectedMonth && selectedYear ? `${selectedMonth} ${selectedYear}` : 'Not Set'}
-                  </span>
-                </span>
-                <span className="text-gray-400 hidden sm:inline">|</span>
-                <span className="text-gray-600">
-                  Account Type: <span className="font-semibold text-gray-800">
-                    {accountType || 'Not Selected'}
-                  </span>
-                </span>
-                <span className="text-gray-400 hidden sm:inline">|</span>
-                <span className="text-gray-600">
-                  Output: <span className="font-semibold text-gray-800">
-                    {outputType === 'screen' ? 'Screen' : 'Printer'}
-                  </span>
-                </span>
-              </div>
-              <div className="text-gray-500">
-                Account Closing Register
-              </div>
-            </div>
-          </div>
+          )}
         </Card>
       </div>
     </div>

@@ -1,305 +1,380 @@
-import React, { useState } from 'react';
-import { Card, Typography, Radio, Input, Select } from 'antd';
-import { FileTextOutlined } from '@ant-design/icons';
+import React, { useState, useEffect } from 'react';
+import { Input, Select, Card, Row, Col, Typography, Space, Button, message, Tag, Divider, Descriptions } from 'antd';
+import { BankOutlined, PrinterOutlined, UserOutlined, EyeOutlined, LoadingOutlined, FileTextOutlined, SafetyOutlined, SearchOutlined } from '@ant-design/icons';
+import dayjs from 'dayjs';
+import { apiService } from '../../../../../services/api';
 
-const { Title, Text } = Typography;
+const { Text, Title } = Typography;
 const { Option } = Select;
+
+interface RecoveryDetailsData {
+  memberNo: string;
+  memberName: string;
+  address: string;
+  demandMonth: number;
+  demandYear: number;
+  period: string;
+  totalDemand: number;
+  loanRecoveries: {
+    regularLoan: number;
+    emergencyLoan: number;
+    advanceLoan: number;
+    miscLoan: number;
+  };
+  depositRecoveries: {
+    recurringDeposit: number;
+    monthlyDeposit: number;
+    compulsoryDeposit: number;
+    shareAmount: number;
+  };
+  charges: {
+    bankCharges: number;
+    otherCharges: number;
+  };
+  balanceForMonth: number;
+  demandGeneratedDate: string;
+  demandPostedDate: string;
+  status: string;
+}
 
 const RecoveryDetails: React.FC = () => {
   const [memberNumber, setMemberNumber] = useState<string>('');
+  const [memberName, setMemberName] = useState<string>('');
   const [selectedMonth, setSelectedMonth] = useState<string>('APR');
-  const [selectedYear, setSelectedYear] = useState<string>('2015');
+  const [selectedYear, setSelectedYear] = useState<string>('2025');
   const [outputType, setOutputType] = useState<string>('screen');
-  const [totalPages, setTotalPages] = useState<string>('');
+  const [loading, setLoading] = useState(false);
+  const [recoveryData, setRecoveryData] = useState<RecoveryDetailsData | null>(null);
 
-  // Sample data - replace with actual data
   const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-  const years = ['2023', '2024', '2025', '2026', '2027', '2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022'];
+  const years = ['2023', '2024', '2025', '2026', '2027'];
+
+  // Listen for member selection from lookup window
+  useEffect(() => {
+    const handleMemberSelected = (memberData: any) => {
+      console.log('✅ [RECOVERY-DETAILS] Member auto-fill data received:', memberData);
+      if (memberData && memberData.memberNo) {
+        setMemberNumber(memberData.memberNo);
+        if (memberData.name) setMemberName(memberData.name);
+      }
+    };
+
+    if (window.electronAPI && window.electronAPI.ipcRenderer) {
+      window.electronAPI.ipcRenderer.on('member-selected', handleMemberSelected);
+    }
+
+    return () => {
+      if (window.electronAPI && window.electronAPI.ipcRenderer) {
+        window.electronAPI.ipcRenderer.removeAllListeners('member-selected');
+      }
+    };
+  }, []);
+
+  const handleMemberLookup = () => {
+    if (window.electronAPI && window.electronAPI.openNewWindow) {
+      window.electronAPI.openNewWindow('/reports/member-ledger/member-lookup');
+    } else {
+      message.warning('Member Lookup is only available in Electron app');
+    }
+  };
+
+  const handleMemberNoChange = (value: string) => {
+    const numbersOnly = value.replace(/[^0-9]/g, '');
+    setMemberNumber(numbersOnly);
+    setMemberName(''); // Clear member name when number changes
+  };
+
+  const handleGenerate = async () => {
+    if (!memberNumber.trim()) {
+      message.error('Please enter member number');
+      return;
+    }
+
+    setLoading(true);
+    setRecoveryData(null);
+    try {
+      const requestData = {
+        memberNo: memberNumber.trim(),
+        month: selectedMonth,
+        year: selectedYear,
+        outputType: outputType
+      };
+
+      const response = await apiService.getRecoveryDetails(requestData);
+
+      if (response.success && response.data) {
+        setRecoveryData(response.data);
+        setMemberName(response.data.memberName);
+        message.success('Recovery Details generated successfully');
+      } else {
+        message.error(response.error || 'Failed to generate recovery details');
+      }
+    } catch (error) {
+      console.error('Recovery Details Error:', error);
+      message.error('Failed to generate recovery details');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50">
-      <div className="max-w-7xl mx-auto">
-        {/* Main Container Card */}
-        <Card
-          className="shadow-lg border-0 rounded-2xl"
-          styles={{ body: { padding: 0 } }}
-        >
-          {/* Header Section */}
-          <div className="bg-gradient-to-r from-teal-600 via-cyan-600 to-blue-600 px-4 py-4">
-            <div className="flex items-center space-x-3">
-              <FileTextOutlined className="text-white text-2xl" />
-              <Title level={3} className="text-white mb-0 font-semibold">
-                Recovery Details
-              </Title>
+    <div className="h-screen flex flex-col bg-white overflow-hidden p-2">
+      <div className="max-w-[1200px] mx-auto w-full flex flex-col h-full space-y-2">
+
+        {/* Header */}
+        <div className="bg-white px-4 py-2 rounded-lg border border-slate-100 shadow-sm flex justify-between items-center">
+          <div className="flex items-center space-x-3">
+            <div className="bg-orange-50 p-2 rounded-lg">
+              <BankOutlined className="text-orange-600 text-xl" />
+            </div>
+            <div>
+              <Title level={5} style={{ margin: 0, fontWeight: 700 }}>5. RECOVERY DETAILS</Title>
+              <Text type="secondary" style={{ fontSize: '11px' }}>View member recovery details by period</Text>
             </div>
           </div>
+          <Tag color="orange" className="rounded-full border-0 bg-orange-50 text-orange-600 font-bold px-4 py-0.5">RECOVERY</Tag>
+        </div>
 
-          {/* Control Panel */}
-          <div className="bg-gradient-to-r from-gray-50 to-blue-50 px-4 py-3">
-            <div className="space-y-4">
-              {/* Desktop & Tablet Layout (matches screenshot exactly) */}
-              <div className="hidden md:block">
-                {/* First Row - Member Number, Radio buttons, Total Pages */}
-                <div className="grid grid-cols-12 gap-4 items-end mb-4">
-                  {/* Member Number - spans 3 columns */}
-                  <div className="col-span-3">
-                    <div className="space-y-1">
-                      <Text className="text-sm font-semibold text-purple-700">
-                        Member Number
-                        <span className="text-red-500 ml-1">*</span>
-                      </Text>
-                      <Input
-                        value={memberNumber}
-                        onChange={(e) => setMemberNumber(e.target.value)}
-                        className="border-2 border-gray-200 rounded-xl hover:border-teal-500 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all duration-300"
-                        size="large"
-                        placeholder=""
-                      />
-                    </div>
-                  </div>
-
-                  {/* Spacer */}
-                  <div className="col-span-3"></div>
-
-                  {/* Radio buttons - spans 3 columns */}
-                  <div className="col-span-3">
-                    <div className="space-y-1">
-                      <div className="h-5"></div>
-                      <Radio.Group
-                        value={outputType}
-                        onChange={(e) => setOutputType(e.target.value)}
-                        className="flex space-x-4"
-                      >
-                        <Radio value="screen" className="text-sm font-medium text-gray-700">
-                          <span>Screen</span>
-                        </Radio>
-                        <Radio value="printer" className="text-sm font-medium text-gray-700">
-                          <span>Printer</span>
-                        </Radio>
-                      </Radio.Group>
-                    </div>
-                  </div>
-
-                  {/* Total Pages - spans 3 columns */}
-                  <div className="col-span-3">
-                    <div className="space-y-1">
-                      <Text className="text-sm font-semibold text-purple-700">
-                        Total Pages
-                        <span className="text-red-500 ml-1">*</span>
-                      </Text>
-                      <Input
-                        value={totalPages}
-                        onChange={(e) => setTotalPages(e.target.value)}
-                        className="border-2 border-gray-200 rounded-xl hover:border-teal-500 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all duration-300"
-                        size="large"
-                        placeholder=""
-                        type="number"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Second Row - Select Month, Select Year */}
-                <div className="grid grid-cols-12 gap-4 items-end">
-                  {/* Select Month - spans 3 columns */}
-                  <div className="col-span-3">
-                    <div className="space-y-1">
-                      <Text className="text-sm font-semibold text-purple-700">
-                        Select Month :
-                      </Text>
-                      <Select
-                        value={selectedMonth}
-                        onChange={setSelectedMonth}
-                        className="w-full"
-                        size="large"
-                        popupClassName="z-[9999]"
-                      >
-                        {months.map(month => (
-                          <Option key={month} value={month}>
-                            {month}
-                          </Option>
-                        ))}
-                      </Select>
-                    </div>
-                  </div>
-
-                  {/* Select Year - spans 3 columns */}
-                  <div className="col-span-3">
-                    <div className="space-y-1">
-                      <Text className="text-sm font-semibold text-purple-700">
-                        Select Year :
-                      </Text>
-                      <Select
-                        value={selectedYear}
-                        onChange={setSelectedYear}
-                        className="w-full"
-                        size="large"
-                        popupClassName="z-[9999]"
-                      >
-                        {years.map(year => (
-                          <Option key={year} value={year}>
-                            {year}
-                          </Option>
-                        ))}
-                      </Select>
-                    </div>
-                  </div>
-
-                  {/* Spacer for remaining columns */}
-                  <div className="col-span-6"></div>
-                </div>
-              </div>
-
-              {/* Mobile Layout (stacked vertically for better usability) */}
-              <div className="md:hidden space-y-4">
-                {/* Member Number */}
-                <div className="space-y-2">
-                  <Text className="text-sm font-semibold text-purple-700">
-                    Member Number
-                    <span className="text-red-500 ml-1">*</span>
-                  </Text>
+        {/* Control Panel */}
+        <Card className="border border-slate-100 shadow-md rounded-lg" styles={{ body: { padding: '12px' } }}>
+          <Row gutter={[16, 12]} align="bottom">
+            <Col xs={24} sm={12} md={6} lg={6}>
+              <div className="space-y-1">
+                <Text strong className="text-slate-500 text-[10px] uppercase">Member Number</Text>
+                <div className="flex">
                   <Input
                     value={memberNumber}
-                    onChange={(e) => setMemberNumber(e.target.value)}
-                    className="border-2 border-gray-200 rounded-xl hover:border-teal-500 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all duration-300"
-                    size="large"
-                    placeholder=""
+                    onChange={(e) => handleMemberNoChange(e.target.value)}
+                    className="h-9 rounded-r-none flex-1"
+                    placeholder="Enter member number"
+                    prefix={<UserOutlined className="text-slate-400" />}
+                  />
+                  <Button
+                    onClick={handleMemberLookup}
+                    className="h-9 rounded-l-none border-l-0"
+                    icon={<SearchOutlined />}
+                    title="Open Member Lookup"
                   />
                 </div>
-
-                {/* Month and Year */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <Text className="text-sm font-semibold text-purple-700">
-                      Select Month :
-                    </Text>
-                    <Select
-                      value={selectedMonth}
-                      onChange={setSelectedMonth}
-                      className="w-full"
-                      size="large"
-                      popupClassName="z-[9999]"
-                    >
-                      {months.map(month => (
-                        <Option key={month} value={month}>
-                          {month}
-                        </Option>
-                      ))}
-                    </Select>
+                {memberName && (
+                  <div className="text-xs text-green-600 font-medium">
+                    Member: {memberName}
                   </div>
-
-                  <div className="space-y-2">
-                    <Text className="text-sm font-semibold text-purple-700">
-                      Select Year :
-                    </Text>
-                    <Select
-                      value={selectedYear}
-                      onChange={setSelectedYear}
-                      className="w-full"
-                      size="large"
-                      popupClassName="z-[9999]"
-                    >
-                      {years.map(year => (
-                        <Option key={year} value={year}>
-                          {year}
-                        </Option>
-                      ))}
-                    </Select>
-                  </div>
-                </div>
-
-                {/* Output Options */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <Text className="text-sm font-semibold text-purple-700">
-                      Output Type
-                    </Text>
-                    <Radio.Group
-                      value={outputType}
-                      onChange={(e) => setOutputType(e.target.value)}
-                      className="flex flex-col space-y-1"
-                    >
-                      <Radio value="screen" className="text-sm font-medium text-gray-700">
-                        <span>Screen</span>
-                      </Radio>
-                      <Radio value="printer" className="text-sm font-medium text-gray-700">
-                        <span>Printer</span>
-                      </Radio>
-                    </Radio.Group>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Text className="text-sm font-semibold text-purple-700">
-                      Total Pages
-                      <span className="text-red-500 ml-1">*</span>
-                    </Text>
-                    <Input
-                      value={totalPages}
-                      onChange={(e) => setTotalPages(e.target.value)}
-                      className="border-2 border-gray-200 rounded-xl hover:border-teal-500 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all duration-300"
-                      size="large"
-                      placeholder=""
-                      type="number"
-                    />
-                  </div>
-                </div>
+                )}
               </div>
-            </div>
-          </div>
+            </Col>
 
-          {/* Preview/Content Area */}
-          <div className="p-3 bg-white">
-            <div className="min-h-[400px] bg-gradient-to-br from-gray-50 via-slate-50 to-gray-100 border-2 border-dashed border-gray-300 rounded-2xl flex items-center justify-center">
-              <div className="text-center space-y-4">
-                <div className="w-20 h-20 bg-gradient-to-r from-teal-100 to-cyan-100 rounded-full flex items-center justify-center mx-auto">
-                  <FileTextOutlined className="text-3xl text-teal-600" />
-                </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-semibold text-gray-700">
-                    Recovery Details Preview Area
-                  </h3>
-                  <p className="text-gray-500 max-w-md mx-auto">
-                    Configure member number and period above to generate the recovery details report.
-                  </p>
-                </div>
-                <div className="pt-2">
-                  <div className="inline-flex items-center space-x-2 text-sm text-gray-600 bg-teal-100 px-4 py-2 rounded-lg">
-                    <span className="w-2 h-2 bg-teal-500 rounded-full"></span>
-                    <span>Ready to generate recovery details</span>
-                  </div>
-                </div>
+            <Col xs={24} sm={12} md={4} lg={4}>
+              <div className="space-y-1">
+                <Text strong className="text-slate-500 text-[10px] uppercase">Month</Text>
+                <Select
+                  value={selectedMonth}
+                  onChange={setSelectedMonth}
+                  className="w-full h-9"
+                  placeholder="Select month"
+                >
+                  {months.map(month => (
+                    <Option key={month} value={month}>{month}</Option>
+                  ))}
+                </Select>
               </div>
-            </div>
-          </div>
+            </Col>
 
-          {/* Status Bar */}
-          <div className="bg-gradient-to-r from-gray-100 to-blue-100 px-4 py-3 border-t border-gray-200">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-sm">
-              <div className="flex flex-wrap items-center gap-4">
-                <span className="text-gray-600">
-                  Member: <span className="font-semibold text-gray-800">
-                    {memberNumber || 'Not Entered'}
-                  </span>
-                </span>
-                <span className="text-gray-400 hidden sm:inline">|</span>
-                <span className="text-gray-600">
-                  Period: <span className="font-semibold text-gray-800">
-                    {selectedMonth} {selectedYear}
-                  </span>
-                </span>
-                <span className="text-gray-400 hidden sm:inline">|</span>
-                <span className="text-gray-600">
-                  Output: <span className="font-semibold text-gray-800">
-                    {outputType === 'screen' ? 'Screen' : 'Printer'}
-                  </span>
-                </span>
+            <Col xs={24} sm={12} md={4} lg={4}>
+              <div className="space-y-1">
+                <Text strong className="text-slate-500 text-[10px] uppercase">Year</Text>
+                <Select
+                  value={selectedYear}
+                  onChange={setSelectedYear}
+                  className="w-full h-9"
+                  placeholder="Select year"
+                >
+                  {years.map(year => (
+                    <Option key={year} value={year}>{year}</Option>
+                  ))}
+                </Select>
               </div>
-              <div className="text-gray-500">
-                Recovery Details Report
+            </Col>
+
+            <Col xs={24} sm={12} md={4} lg={4}>
+              <div className="space-y-1">
+                <Text strong className="text-slate-500 text-[10px] uppercase">Output Type</Text>
+                <Select
+                  value={outputType}
+                  onChange={setOutputType}
+                  className="w-full h-9"
+                  placeholder="Select output type"
+                >
+                  <Option value="screen">Screen</Option>
+                  <Option value="printer">Printer</Option>
+                </Select>
               </div>
-            </div>
-          </div>
+            </Col>
+
+            <Col xs={24} sm={24} md={6} lg={6}>
+              <Button
+                type="primary"
+                block
+                icon={loading ? <LoadingOutlined /> : <EyeOutlined />}
+                onClick={handleGenerate}
+                loading={loading}
+                className="bg-orange-600 h-9 rounded font-bold shadow-sm"
+              >
+                GENERATE
+              </Button>
+            </Col>
+          </Row>
         </Card>
+
+        {/* Content Area */}
+        <div className="flex-1 overflow-auto bg-white rounded-lg border border-slate-100 shadow-sm">
+          {recoveryData ? (
+            <div className="h-full flex flex-col">
+              <div className="px-4 py-2 bg-slate-50 border-b flex justify-between items-center">
+                <Space>
+                  <SafetyOutlined className="text-orange-500" />
+                  <Text strong className="text-xs text-slate-600 uppercase">Recovery Details - {recoveryData.period}</Text>
+                </Space>
+                <Tag color={recoveryData.status === 'Posted' ? 'green' : 'orange'}>
+                  {recoveryData.status}
+                </Tag>
+              </div>
+
+              <div className="flex-1 p-6 overflow-auto">
+                <div className="max-w-4xl mx-auto space-y-6">
+                  {/* Member Information */}
+                  <Card className="shadow-sm">
+                    <Title level={5} className="text-orange-600 mb-4">Member Information</Title>
+                    <Descriptions column={2} size="small">
+                      <Descriptions.Item label="Member Number">{recoveryData.memberNo}</Descriptions.Item>
+                      <Descriptions.Item label="Member Name">{recoveryData.memberName}</Descriptions.Item>
+                      <Descriptions.Item label="Address" span={2}>{recoveryData.address}</Descriptions.Item>
+                      <Descriptions.Item label="Recovery Period">{recoveryData.period}</Descriptions.Item>
+                      <Descriptions.Item label="Total Demand">
+                        <Text className="font-bold text-orange-600 text-lg">
+                          ₹{recoveryData.totalDemand.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        </Text>
+                      </Descriptions.Item>
+                    </Descriptions>
+                  </Card>
+
+                  {/* Loan Recoveries */}
+                  <Card className="shadow-sm">
+                    <Title level={5} className="text-blue-600 mb-4">Loan Recoveries</Title>
+                    <Row gutter={[16, 16]}>
+                      <Col xs={24} sm={12} md={6}>
+                        <div className="text-center p-4 bg-blue-50 rounded-lg">
+                          <Text className="block text-xs text-slate-500 uppercase">Regular Loan</Text>
+                          <Text className="block text-lg font-bold text-blue-600">
+                            ₹{recoveryData.loanRecoveries.regularLoan.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          </Text>
+                        </div>
+                      </Col>
+                      <Col xs={24} sm={12} md={6}>
+                        <div className="text-center p-4 bg-green-50 rounded-lg">
+                          <Text className="block text-xs text-slate-500 uppercase">Emergency Loan</Text>
+                          <Text className="block text-lg font-bold text-green-600">
+                            ₹{recoveryData.loanRecoveries.emergencyLoan.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          </Text>
+                        </div>
+                      </Col>
+                      <Col xs={24} sm={12} md={6}>
+                        <div className="text-center p-4 bg-purple-50 rounded-lg">
+                          <Text className="block text-xs text-slate-500 uppercase">Advance Loan</Text>
+                          <Text className="block text-lg font-bold text-purple-600">
+                            ₹{recoveryData.loanRecoveries.advanceLoan.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          </Text>
+                        </div>
+                      </Col>
+                      <Col xs={24} sm={12} md={6}>
+                        <div className="text-center p-4 bg-yellow-50 rounded-lg">
+                          <Text className="block text-xs text-slate-500 uppercase">Misc Loan</Text>
+                          <Text className="block text-lg font-bold text-yellow-600">
+                            ₹{recoveryData.loanRecoveries.miscLoan.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          </Text>
+                        </div>
+                      </Col>
+                    </Row>
+                  </Card>
+
+                  {/* Deposit Recoveries */}
+                  <Card className="shadow-sm">
+                    <Title level={5} className="text-green-600 mb-4">Deposit Recoveries</Title>
+                    <Row gutter={[16, 16]}>
+                      <Col xs={24} sm={12} md={6}>
+                        <div className="text-center p-4 bg-green-50 rounded-lg">
+                          <Text className="block text-xs text-slate-500 uppercase">Recurring Deposit</Text>
+                          <Text className="block text-lg font-bold text-green-600">
+                            ₹{recoveryData.depositRecoveries.recurringDeposit.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          </Text>
+                        </div>
+                      </Col>
+                      <Col xs={24} sm={12} md={6}>
+                        <div className="text-center p-4 bg-blue-50 rounded-lg">
+                          <Text className="block text-xs text-slate-500 uppercase">Monthly Deposit</Text>
+                          <Text className="block text-lg font-bold text-blue-600">
+                            ₹{recoveryData.depositRecoveries.monthlyDeposit.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          </Text>
+                        </div>
+                      </Col>
+                      <Col xs={24} sm={12} md={6}>
+                        <div className="text-center p-4 bg-purple-50 rounded-lg">
+                          <Text className="block text-xs text-slate-500 uppercase">Compulsory Deposit</Text>
+                          <Text className="block text-lg font-bold text-purple-600">
+                            ₹{recoveryData.depositRecoveries.compulsoryDeposit.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          </Text>
+                        </div>
+                      </Col>
+                      <Col xs={24} sm={12} md={6}>
+                        <div className="text-center p-4 bg-orange-50 rounded-lg">
+                          <Text className="block text-xs text-slate-500 uppercase">Share Amount</Text>
+                          <Text className="block text-lg font-bold text-orange-600">
+                            ₹{recoveryData.depositRecoveries.shareAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          </Text>
+                        </div>
+                      </Col>
+                    </Row>
+                  </Card>
+
+                  {/* Summary */}
+                  <Card className="shadow-sm">
+                    <Title level={5} className="text-slate-600 mb-4">Summary</Title>
+                    <Descriptions column={2} size="small">
+                      <Descriptions.Item label="Bank Charges">
+                        ₹{recoveryData.charges.bankCharges.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="Other Charges">
+                        ₹{recoveryData.charges.otherCharges.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="Balance for Month">
+                        <Text className="font-bold text-red-600">
+                          ₹{recoveryData.balanceForMonth.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        </Text>
+                      </Descriptions.Item>
+                      <Descriptions.Item label="Demand Generated">
+                        {recoveryData.demandGeneratedDate ? dayjs(recoveryData.demandGeneratedDate).format('DD-MMM-YYYY') : 'N/A'}
+                      </Descriptions.Item>
+                    </Descriptions>
+                  </Card>
+                </div>
+              </div>
+            </div>
+          ) : !loading && (
+            <div className="h-full flex flex-col items-center justify-center bg-slate-50/30">
+              <div className="text-center p-8">
+                <div className="bg-white p-6 rounded-full shadow-lg inline-block mb-4">
+                  <BankOutlined style={{ fontSize: 32 }} className="text-orange-200" />
+                </div>
+                <Title level={5} className="text-slate-400 uppercase tracking-widest" style={{ marginBottom: 4 }}>Details Ready</Title>
+                <Text type="secondary" className="block mb-6">Enter member number and period to view recovery details</Text>
+                <div className="flex justify-center space-x-4">
+                  <Tag icon={<SafetyOutlined />} color="processing" className="border-0 bg-orange-50 text-orange-600">Recovery Report</Tag>
+                  <Tag icon={<FileTextOutlined />} color="processing" className="border-0 bg-orange-50 text-orange-600">Period Analysis</Tag>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

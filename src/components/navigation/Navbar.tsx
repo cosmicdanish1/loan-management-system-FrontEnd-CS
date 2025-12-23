@@ -227,11 +227,9 @@ const navConfig: NavItem[] = [
           { title: '9.2 RD Statement', action: 'RD_STATEMENT' },
           { title: '9.3 FD Statement', action: 'FD_STATEMENT' },
           { title: '9.4 Member Statement', action: 'MEMBER_STATEMENT' },
-          { title: '9.5 RD Statement New', action: 'RD_STATEMENT_NEW' },
-          { title: '9.6 FD Statement New', action: 'FD_STATEMENT_NEW' },
-          { title: '9.7 New Share Certificate', action: 'NEW_SHARE_CERTIFICATE' },
-          { title: '9.8 Interest Certificate', action: 'INTEREST_CERTIFICATE' },
-          { title: '9.9 Loan Nil Certificate', action: 'LOAN_NIL_CERTIFICATE' },
+          { title: '9.5 New Share Certificate', action: 'NEW_SHARE_CERTIFICATE' },
+          { title: '9.6 Interest Certificate', action: 'INTEREST_CERTIFICATE' },
+          { title: '9.7 Loan Nil Certificate', action: 'LOAN_NIL_CERTIFICATE' },
         ]
       },
       { title: '10. Surety Register', action: 'SURETY_REGISTER' },
@@ -301,10 +299,25 @@ const Navbar: React.FC = () => {
   };
 
   const handleSubmenuClick = (e: React.MouseEvent, submenuId: string) => {
+    e.preventDefault();
     e.stopPropagation();
     setMenuState(prev => ({
       ...prev,
       activeSubmenus: { ...prev.activeSubmenus, [submenuId]: !prev.activeSubmenus[submenuId] }
+    }));
+  };
+
+  const handleSubmenuHover = (submenuId: string) => {
+    setMenuState(prev => ({
+      ...prev,
+      activeSubmenus: { ...prev.activeSubmenus, [submenuId]: true }
+    }));
+  };
+
+  const handleSubmenuLeave = (submenuId: string) => {
+    setMenuState(prev => ({
+      ...prev,
+      activeSubmenus: { ...prev.activeSubmenus, [submenuId]: false }
     }));
   };
 
@@ -440,8 +453,6 @@ const Navbar: React.FC = () => {
       'SAVING_STATEMENT': { route: '/reports/yearly/member-statement/saving-statement', electronMethod: 'openNewWindow' },
       'RD_STATEMENT': { route: '/reports/yearly/member-statement/rd-statement', electronMethod: 'openNewWindow' },
       'FD_STATEMENT': { route: '/reports/yearly/member-statement/fd-statement', electronMethod: 'openNewWindow' },
-      'RD_STATEMENT_NEW': { route: '/reports/yearly/member-statement/rd-statement-new', electronMethod: 'openNewWindow' },
-      'FD_STATEMENT_NEW': { route: '/reports/yearly/member-statement/fd-statement-new', electronMethod: 'openNewWindow' },
       'NEW_SHARE_CERTIFICATE': { route: '/reports/yearly/member-statement/new-share-certificate', electronMethod: 'openNewWindow' },
       'INTEREST_CERTIFICATE': { route: '/reports/yearly/member-statement/interest-certificate', electronMethod: 'openNewWindow' },
       'LOAN_NIL_CERTIFICATE': { route: '/reports/yearly/member-statement/loan-nil-certificate', electronMethod: 'openNewWindow' },
@@ -511,7 +522,12 @@ const Navbar: React.FC = () => {
       if (item.submenu) {
         const isSubmenuOpen = menuState.activeSubmenus[item.title];
         return (
-          <li key={item.title} className="relative">
+          <li
+            key={item.title}
+            className="relative"
+            onMouseEnter={() => handleSubmenuHover(item.title)}
+            onMouseLeave={() => handleSubmenuLeave(item.title)}
+          >
             <a
               href="#"
               onClick={(e) => handleSubmenuClick(e, item.title)}

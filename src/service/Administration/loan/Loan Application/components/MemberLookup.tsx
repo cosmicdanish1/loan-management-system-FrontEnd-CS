@@ -66,13 +66,18 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose }) => {
   }, [searchTerm, members]);
 
   const handleSelect = (member: Member) => {
-    console.log('Member selected:', member);
-    
+    console.log('✅ [MEMBER-LOOKUP] Member selected:', member);
+    console.log('🔍 [MEMBER-LOOKUP] Checking electronAPI availability...');
+
     // Send member data to parent window via IPC
     if (window.electronAPI) {
+      console.log('📤 [MEMBER-LOOKUP] Sending member-selected event via electronAPI.send...');
       window.electronAPI.send('member-selected', member);
+      console.log('✅ [MEMBER-LOOKUP] Event sent!');
+    } else {
+      console.error('❌ [MEMBER-LOOKUP] window.electronAPI is missing!');
     }
-    
+
     // Also call the callback if provided (for in-component usage)
     onSelect?.(member.memberNo);
     onClose?.();

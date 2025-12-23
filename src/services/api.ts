@@ -698,6 +698,23 @@ class ApiService {
     return this.request(`/member-ledger/report?${params.toString()}`);
   }
 
+  async getMemberDetailLedgerReport(data: {
+    memberNumber: string;
+    fromDate: string;
+    toDate: string;
+    outputType?: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams({
+      memberNumber: data.memberNumber,
+      fromDate: data.fromDate,
+      toDate: data.toDate
+    });
+    if (data.outputType) {
+      params.append('outputType', data.outputType);
+    }
+    return this.request(`/member-ledger/detail-report?${params.toString()}`);
+  }
+
   async validateMember(memberNumber: string): Promise<ApiResponse> {
     const params = new URLSearchParams({ memberNumber });
     return this.request(`/member-ledger/validate-member?${params.toString()}`);
@@ -731,8 +748,344 @@ class ApiService {
     });
   }
 
+  async getJottingReport(data: {
+    headCode: string;
+    asOnDate: string;
+    wingName?: string;
+    officeName?: string;
+    sortBy?: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams({
+      headCode: data.headCode,
+      asOnDate: data.asOnDate
+    });
+    if (data.wingName) params.append('wingName', data.wingName);
+    if (data.officeName) params.append('officeName', data.officeName);
+    if (data.sortBy) params.append('sortBy', data.sortBy);
+
+    return this.request(`/report/jotting?${params.toString()}`);
+  }
+
+  async getWingList(): Promise<ApiResponse> {
+    return this.request('/report/wing-list');
+  }
+
+  async getOfficeList(): Promise<ApiResponse> {
+    return this.request('/report/office-list');
+  }
+
+  async getMemberBalanceRangeReport(data: {
+    fromAccountNo: string;
+    toAccountNo: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams({
+      fromAccountNo: data.fromAccountNo,
+      toAccountNo: data.toAccountNo
+    });
+    return this.request(`/report/member-balance-range?${params.toString()}`);
+  }
+
   async getDayBookInterestRate(): Promise<ApiResponse> {
     return this.request('/daybook/interest-rate');
+  }
+
+  async getSavingStatement(data: {
+    memberNo: string;
+    fromDate: string;
+    toDate: string;
+    headCode?: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams({
+      memberNo: data.memberNo,
+      fromDate: data.fromDate,
+      toDate: data.toDate
+    });
+    if (data.headCode) params.append('headCode', data.headCode);
+    return this.request(`/report/saving-statement?${params.toString()}`);
+  }
+
+  async getRDStatement(data: {
+    memberNo: string;
+    fromDate: string;
+    toDate: string;
+    headCode?: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams({
+      memberNo: data.memberNo,
+      fromDate: data.fromDate,
+      toDate: data.toDate
+    });
+    if (data.headCode) params.append('headCode', data.headCode);
+    return this.request(`/report/rd-statement?${params.toString()}`);
+  }
+
+  async getFDStatement(data: {
+    memberNo: string;
+    fromDate: string;
+    toDate: string;
+    headCode?: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams({
+      memberNo: data.memberNo,
+      fromDate: data.fromDate,
+      toDate: data.toDate
+    });
+    if (data.headCode) params.append('headCode', data.headCode);
+    return this.request(`/report/fd-statement?${params.toString()}`);
+  }
+
+  async getMemberStatement(data: {
+    memberNo: string;
+    fromDate: string;
+    toDate: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams({
+      memberNo: data.memberNo,
+      fromDate: data.fromDate,
+      toDate: data.toDate
+    });
+    return this.request(`/report/member-statement?${params.toString()}`);
+  }
+
+  async getMemberProfile(memberNo: string): Promise<ApiResponse> {
+    return this.request(`/report/member-profile?memberNo=${memberNo}`);
+  }
+
+  async getInterestCertificate(data: {
+    memberNo: string;
+    fromDate: string;
+    toDate: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams(data);
+    return this.request(`/report/interest-certificate?${params.toString()}`);
+  }
+
+  async getLoanNilCertificate(memberNo: string): Promise<ApiResponse> {
+    return this.request(`/report/loan-nil-certificate?memberNo=${memberNo}`);
+  }
+
+  async getSuretyRegister(data: {
+    memberFrom: string;
+    memberTo: string;
+    loanType?: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    params.append('memberFrom', data.memberFrom);
+    params.append('memberTo', data.memberTo);
+    if (data.loanType) params.append('loanType', data.loanType);
+    return this.request(`/report/surety-register?${params.toString()}`);
+  }
+
+  async getDepositMaturity(data: {
+    fromDate: string;
+    toDate: string;
+    depositType?: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    params.append('fromDate', data.fromDate);
+    params.append('toDate', data.toDate);
+    if (data.depositType) params.append('depositType', data.depositType);
+    
+    const endpoint = `/report/deposit-maturity?${params.toString()}`;
+    console.log(`[API] Calling deposit maturity with params:`, data);
+    
+    const response = await this.request(endpoint);
+    console.log(`[API] Deposit maturity response:`, response);
+    
+    return response;
+  }
+
+  async getAccountClosingRegister(data: {
+    accountType?: string;
+    month: number;
+    year: number;
+    outputType?: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    params.append('month', data.month.toString());
+    params.append('year', data.year.toString());
+    if (data.accountType) params.append('accountType', data.accountType);
+    if (data.outputType) params.append('outputType', data.outputType);
+    
+    const endpoint = `/report/account-closing?${params.toString()}`;
+    console.log(`[API] Calling account closing register with params:`, data);
+    
+    const response = await this.request(endpoint);
+    console.log(`[API] Account closing register response:`, response);
+    
+    return response;
+  }
+
+  async getFixedDepositCertificate(data: {
+    memberNo: string;
+    certificateNo?: string;
+    outputType?: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    params.append('memberNo', data.memberNo);
+    if (data.certificateNo) params.append('certificateNo', data.certificateNo);
+    if (data.outputType) params.append('outputType', data.outputType);
+    
+    const endpoint = `/report/fd-certificate?${params.toString()}`;
+    console.log(`[API] Calling FD certificate with params:`, data);
+    
+    const response = await this.request(endpoint);
+    console.log(`[API] FD certificate response:`, response);
+    
+    return response;
+  }
+
+  async getShareCertificate(data: {
+    memberNo: string;
+    shareFrom?: string;
+    shareTo?: string;
+    certificateNo?: string;
+    outputType?: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    params.append('memberNo', data.memberNo);
+    if (data.shareFrom) params.append('shareFrom', data.shareFrom);
+    if (data.shareTo) params.append('shareTo', data.shareTo);
+    if (data.certificateNo) params.append('certificateNo', data.certificateNo);
+    if (data.outputType) params.append('outputType', data.outputType);
+    
+    const endpoint = `/report/share-certificate?${params.toString()}`;
+    console.log(`[API] Calling Share certificate with params:`, data);
+    
+    const response = await this.request(endpoint);
+    console.log(`[API] Share certificate response:`, response);
+    
+    return response;
+  }
+
+  async getRecurringDetails(data: {
+    memberNo: string;
+    outputType?: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    params.append('memberNo', data.memberNo);
+    if (data.outputType) params.append('outputType', data.outputType);
+    
+    const endpoint = `/report/recurring-details?${params.toString()}`;
+    console.log(`[API] Calling Recurring details with params:`, data);
+    
+    const response = await this.request(endpoint);
+    console.log(`[API] Recurring details response:`, response);
+    
+    return response;
+  }
+
+  async getRecoveryDetails(data: {
+    memberNo: string;
+    month: string;
+    year: string;
+    outputType?: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    params.append('memberNo', data.memberNo);
+    params.append('month', data.month);
+    params.append('year', data.year);
+    if (data.outputType) params.append('outputType', data.outputType);
+    
+    const endpoint = `/report/recovery-details?${params.toString()}`;
+    console.log(`[API] Calling Recovery details with params:`, data);
+    
+    const response = await this.request(endpoint);
+    console.log(`[API] Recovery details response:`, response);
+    
+    return response;
+  }
+
+  async getLoanContributionsRegister(data: {
+    memberNo: string;
+    fromDate: string;
+    toDate: string;
+    outputType?: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    params.append('memberNo', data.memberNo);
+    params.append('fromDate', data.fromDate);
+    params.append('toDate', data.toDate);
+    if (data.outputType) params.append('outputType', data.outputType);
+    
+    const endpoint = `/report/loan-contributions-register?${params.toString()}`;
+    console.log(`[API] Calling Loan contributions register with params:`, data);
+    
+    const response = await this.request(endpoint);
+    console.log(`[API] Loan contributions register response:`, response);
+    
+    return response;
+  }
+
+  async getLienAccountInformation(data: {
+    outputType?: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    if (data.outputType) params.append('outputType', data.outputType);
+    
+    const endpoint = `/report/lien-account-information?${params.toString()}`;
+    console.log(`[API] Calling Lien account information with params:`, data);
+    
+    const response = await this.request(endpoint);
+    console.log(`[API] Lien account information response:`, response);
+    
+    return response;
+  }
+
+  async getAdHocReports(data: {
+    reportType: string;
+    fromDate?: string;
+    toDate?: string;
+    memberNo?: string;
+    accountType?: string;
+    customQuery?: string;
+    outputType?: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    params.append('reportType', data.reportType);
+    if (data.fromDate) params.append('fromDate', data.fromDate);
+    if (data.toDate) params.append('toDate', data.toDate);
+    if (data.memberNo) params.append('memberNo', data.memberNo);
+    if (data.accountType) params.append('accountType', data.accountType);
+    if (data.customQuery) params.append('customQuery', data.customQuery);
+    if (data.outputType) params.append('outputType', data.outputType);
+    
+    const endpoint = `/report/adhoc-reports?${params.toString()}`;
+    console.log(`[API] Calling AdHoc reports with params:`, data);
+    
+    const response = await this.request(endpoint);
+    console.log(`[API] AdHoc reports response:`, response);
+    
+    return response;
+  }
+
+  async getPassBookPrinting(data: {
+    memberNo: string;
+    accountNo?: string;
+    accountType?: string;
+    fromDate?: string;
+    toDate?: string;
+    includeZeroBalance?: boolean;
+    printCopies?: string;
+    outputType?: string;
+  }): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    params.append('memberNo', data.memberNo);
+    if (data.accountNo) params.append('accountNo', data.accountNo);
+    if (data.accountType) params.append('accountType', data.accountType);
+    if (data.fromDate) params.append('fromDate', data.fromDate);
+    if (data.toDate) params.append('toDate', data.toDate);
+    if (data.includeZeroBalance !== undefined) params.append('includeZeroBalance', data.includeZeroBalance.toString());
+    if (data.printCopies) params.append('printCopies', data.printCopies);
+    if (data.outputType) params.append('outputType', data.outputType);
+    
+    const endpoint = `/report/passbook-printing?${params.toString()}`;
+    console.log(`[API] Calling PassBook printing with params:`, data);
+    
+    const response = await this.request(endpoint);
+    console.log(`[API] PassBook printing response:`, response);
+    
+    return response;
   }
 
   // General Ledger API methods

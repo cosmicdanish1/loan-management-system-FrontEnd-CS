@@ -30,12 +30,12 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose }) => {
         setLoading(true);
         setError(null);
         console.log('🔍 [MEMBER-LEDGER-LOOKUP] Fetching members...');
-        
+
         const response = await fetch('http://localhost:3000/api/v1/members/lookup');
         if (response.ok) {
           const result = await response.json();
           console.log('📋 [MEMBER-LEDGER-LOOKUP] Fetched members:', result);
-          
+
           // Extract the data array from the response wrapper
           const membersData = result.data || [];
           setMembers(membersData);
@@ -72,12 +72,16 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose }) => {
 
   const handleSelect = (member: Member) => {
     console.log('✅ [MEMBER-LEDGER-LOOKUP] Member selected:', member);
-    
+
     // Send member data to parent window via IPC
     if (window.electronAPI) {
+      console.log('📤 [MEMBER-LEDGER-LOOKUP] Sending member-selected event via electronAPI.send...');
       window.electronAPI.send('member-selected', member);
+      console.log('✅ [MEMBER-LEDGER-LOOKUP] Event sent!');
+    } else {
+      console.error('❌ [MEMBER-LEDGER-LOOKUP] window.electronAPI is missing!');
     }
-    
+
     // Also call the callback if provided (for in-component usage)
     onSelect?.(member.memberNo);
     onClose?.();
@@ -97,7 +101,7 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose }) => {
           <User className="w-5 h-5" />
           <h1 className="text-lg font-semibold">Member Lookup - Ledger Report</h1>
         </div>
-        <button 
+        <button
           onClick={onClose}
           className="p-1 hover:bg-blue-700 rounded transition-colors"
           title="Close (Esc)"
@@ -170,9 +174,8 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose }) => {
                 <tr
                   key={member.memberNo}
                   onClick={() => handleSelect(member)}
-                  className={`cursor-pointer hover:bg-blue-600 hover:text-white transition-colors ${
-                    index % 2 === 0 ? 'bg-white' : 'bg-slate-50'
-                  }`}
+                  className={`cursor-pointer hover:bg-blue-600 hover:text-white transition-colors ${index % 2 === 0 ? 'bg-white' : 'bg-slate-50'
+                    }`}
                 >
                   <td className="px-3 py-2 border-r border-slate-300 font-mono font-semibold">
                     {member.memberNo}

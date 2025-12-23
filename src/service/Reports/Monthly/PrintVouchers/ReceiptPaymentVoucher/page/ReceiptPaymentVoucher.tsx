@@ -24,7 +24,6 @@ const ReceiptPaymentVoucher: React.FC = () => {
   const [chequeNo, setChequeNo] = useState<string>('');
   const [bank, setBank] = useState<string>('');
   const [chequeDate, setChequeDate] = useState<Dayjs | null>(null);
-  const [totalAmount, setTotalAmount] = useState<string>('');
   const [voucherList, setVoucherList] = useState<string[]>([]);
 
   React.useEffect(() => {
@@ -56,8 +55,6 @@ const ReceiptPaymentVoucher: React.FC = () => {
       receipt: 0,
     }
   ]);
-
-  const banks = ['SBI', 'HDFC', 'ICICI', 'Axis Bank', 'PNB', 'BOI'];
 
   const columns = [
     {
@@ -308,7 +305,7 @@ const ReceiptPaymentVoucher: React.FC = () => {
               <Col span={6}>
                 <label className="text-xs">Amount *</label>
                 <div className="text-sm p-1 bg-gray-50 border rounded h-7 flex items-center">
-                  ₹ {totalAmount || '0.00'}
+                  ₹ {Math.max(totalPayment, totalReceipt).toFixed(2)}
                 </div>
               </Col>
             </Row>

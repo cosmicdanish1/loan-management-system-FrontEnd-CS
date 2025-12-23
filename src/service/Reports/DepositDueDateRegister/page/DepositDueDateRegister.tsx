@@ -1,207 +1,236 @@
 import React, { useState } from 'react';
-import { Card, Typography, Radio, DatePicker, Select } from 'antd';
-import { CalendarOutlined } from '@ant-design/icons';
+import { Card, Typography, Row, Col, DatePicker, Radio, Select, Space, Button, Table, message, Tag } from 'antd';
+import { CalendarOutlined, PrinterOutlined, DesktopOutlined, SearchOutlined, CheckCircleOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
+import type { ColumnsType } from 'antd/es/table';
+import { apiService } from '../../../../services/api';
 
 const { Title, Text } = Typography;
 const { Option } = Select;
 
+interface DepositDueItem {
+  key: string;
+  memberNo: string;
+  memberName: string;
+  accountNo: string;
+  depositType: string;
+  amount: number;
+  openDate: string;
+  dueDate: string;
+  interestRate: number;
+  maturityAmount: number;
+}
+
 const DepositDueDateRegister: React.FC = () => {
-  const [fromDate, setFromDate] = useState(dayjs('2015-04-01'));
-  const [toDate, setToDate] = useState(dayjs('2015-04-01'));
-  const [depositType, setDepositType] = useState<string>('');
+  const [fromDate, setFromDate] = useState<dayjs.Dayjs>(dayjs('2023-01-01'));
+  const [toDate, setToDate] = useState<dayjs.Dayjs>(dayjs());
+  const [depositType, setDepositType] = useState<string>('All');
   const [outputType, setOutputType] = useState<string>('screen');
-  const [totalPages, setTotalPages] = useState<string>('');
+  const [loading, setLoading] = useState(false);
+  const [reportData, setReportData] = useState<DepositDueItem[]>([]);
 
-  // Sample data - replace with actual data
-  const depositTypes = ['Fixed Deposit', 'Recurring Deposit', 'Monthly Income Scheme', 'All Types'];
+  const depositTypes = ['All', 'Fixed Deposit', 'Recurring Deposit', 'Monthly Income Scheme'];
 
-  const handleGenerate = () => {
-    console.log('Generating deposit due date register with:', { 
-      fromDate: fromDate?.format('DD-MMM-YYYY'),
-      toDate: toDate?.format('DD-MMM-YYYY'),
-      depositType,
-      outputType,
-      totalPages
-    });
+  const handleGenerate = async () => {
+    setLoading(true);
+    setReportData([]);
+    try {
+      const response = await apiService.getDepositMaturity({
+        fromDate: fromDate.toISOString(),
+        toDate: toDate.toISOString(),
+        ...(depositType !== 'All' && { depositType })
+      });
+
+      const data = (response as any).data || response;
+      setReportData(data || []);
+
+      if (data && data.length > 0) {
+        message.success(`Found ${data.length} upcoming maturities`);
+      } else {
+        message.info('No maturities found for the selected range');
+      }
+    } catch (error) {
+      console.error('Maturity Report Error:', error);
+      message.error('Failed to generate register');
+    } finally {
+      setLoading(false);
+    }
   };
 
+  const columns: ColumnsType<DepositDueItem> = [
+    { title: 'MB No', dataIndex: 'memberNo', key: 'memberNo', width: 80 },
+    { title: 'Member Name', dataIndex: 'memberName', key: 'memberName' },
+    { title: 'Account No', dataIndex: 'accountNo', key: 'accountNo', width: 120 },
+    { title: 'Type', dataIndex: 'depositType', key: 'depositType', width: 120 },
+    {
+      title: 'Amount',
+      dataIndex: 'amount',
+      key: 'amount',
+      align: 'right',
+      render: (val) => val?.toLocaleString('en-IN', { minimumFractionDigits: 2 })
+    },
+    {
+      title: 'Due Date',
+      dataIndex: 'dueDate',
+      key: 'dueDate',
+      width: 120,
+      render: (date) => dayjs(date).format('DD-MMM-YYYY')
+    },
+    {
+      title: 'Rate (%)',
+      dataIndex: 'interestRate',
+      key: 'interestRate',
+      width: 90,
+      align: 'center'
+    },
+    {
+      title: 'Maturity Amt',
+      dataIndex: 'maturityAmount',
+      key: 'maturityAmount',
+      align: 'right',
+      render: (val) => <Text strong className="text-emerald-700">₹ {val?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</Text>
+    },
+  ];
+
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50">
-      <div className="max-w-7xl mx-auto">
-        {/* Main Container Card */}
-        <Card
-          className="shadow-lg border-0 rounded-2xl"
-          styles={{ body: { padding: 0 } }}
-        >
-          {/* Header Section */}
-          <div className="bg-gradient-to-r from-teal-600 via-cyan-600 to-blue-600 px-4 py-4">
-            <div className="flex items-center space-x-3">
-              <CalendarOutlined className="text-white text-2xl" />
-              <Title level={3} className="text-white mb-0 font-semibold">
-                Deposit Due Date Register
-              </Title>
+    <div className="h-screen flex flex-col bg-white overflow-hidden p-2">
+      <div className="max-w-[1600px] mx-auto w-full flex flex-col h-full space-y-2">
+
+        {/* Compact Header */}
+        <div className="bg-white px-4 py-2 rounded-lg border border-slate-100 shadow-sm flex justify-between items-center">
+          <div className="flex items-center space-x-3">
+            <div className="bg-blue-50 p-2 rounded-lg">
+              <CalendarOutlined className="text-blue-600 text-xl" />
+            </div>
+            <div>
+              <Title level={5} style={{ margin: 0, fontWeight: 700 }}>11. DEPOSIT DUE DATE REGISTER</Title>
+              <Text type="secondary" style={{ fontSize: '11px' }}>Monitor upcoming deposit maturities</Text>
             </div>
           </div>
+          <Tag color="blue" className="rounded-full border-0 bg-blue-50 text-blue-600 font-bold px-4 py-0.5">FY 2024-25</Tag>
+        </div>
 
-          {/* Control Panel */}
-          <div className="bg-gradient-to-r from-gray-50 to-blue-50 px-4 py-3">
-            <div className="space-y-4">
-              {/* Single Row Layout matching screenshot exactly */}
-              <div className="grid grid-cols-12 gap-4 items-end">
-                {/* From Date - spans 3 columns */}
-                <div className="col-span-12 sm:col-span-3">
-                  <div className="space-y-1">
-                    <Text className="text-sm font-semibold text-purple-700">
-                      From Date
-                    </Text>
-                    <DatePicker
-                      value={fromDate}
-                      onChange={(date) => setFromDate(date)}
-                      format="DD-MMM-YYYY"
-                      className="w-full border-2 border-gray-200 rounded-xl hover:border-teal-500 focus:border-teal-500 transition-all duration-300"
-                      size="large"
-                      placeholder="01-Apr-2015"
-                    />
-                  </div>
-                </div>
-
-                {/* To Date - spans 2 columns */}
-                <div className="col-span-12 sm:col-span-2">
-                  <div className="space-y-1">
-                    <Text className="text-sm font-semibold text-purple-700">
-                      To Date
-                    </Text>
-                    <DatePicker
-                      value={toDate}
-                      onChange={(date) => setToDate(date)}
-                      format="DD-MMM-YYYY"
-                      className="w-full border-2 border-gray-200 rounded-xl hover:border-teal-500 focus:border-teal-500 transition-all duration-300"
-                      size="large"
-                      placeholder="01-Apr-2015"
-                    />
-                  </div>
-                </div>
-
-                {/* Deposit Type - spans 3 columns */}
-                <div className="col-span-12 sm:col-span-3">
-                  <div className="space-y-1">
-                    <Text className="text-sm font-semibold text-purple-700">
-                      Deposit Type
-                    </Text>
-                    <Select
-                      value={depositType}
-                      onChange={setDepositType}
-                      className="w-full"
-                      size="large"
-                      placeholder="Select Deposit Type"
-                      popupClassName="z-[9999]"
-                    >
-                      {depositTypes.map(type => (
-                        <Option key={type} value={type}>
-                          {type}
-                        </Option>
-                      ))}
-                    </Select>
-                  </div>
-                </div>
-
-                {/* Radio buttons and Total Pages - spans 4 columns */}
-                <div className="col-span-12 sm:col-span-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    {/* Radio buttons */}
-                    <div className="space-y-1">
-                      <div className="h-5"></div>
-                      <Radio.Group
-                        value={outputType}
-                        onChange={(e) => setOutputType(e.target.value)}
-                        className="flex flex-col space-y-1"
-                      >
-                        <Radio value="screen" className="text-sm font-medium text-gray-700">
-                          <span>Screen</span>
-                        </Radio>
-                        <Radio value="printer" className="text-sm font-medium text-gray-700">
-                          <span>Printer</span>
-                        </Radio>
-                      </Radio.Group>
-                    </div>
-
-                    {/* Total Pages */}
-                    <div className="space-y-1">
-                      <Text className="text-sm font-semibold text-purple-700">
-                        Total Pages
-                      </Text>
-                      <Text className="block text-xs text-red-500">*</Text>
-                      <input
-                        value={totalPages}
-                        onChange={(e) => setTotalPages(e.target.value)}
-                        className="w-full px-3 py-2 border-2 border-gray-200 rounded-xl hover:border-teal-500 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all duration-300"
-                        placeholder=""
-                        type="number"
-                      />
-                    </div>
-                  </div>
-                </div>
+        {/* Compact Control Panel */}
+        <Card className="border border-slate-100 shadow-md rounded-lg" styles={{ body: { padding: '12px' } }}>
+          <Row gutter={[16, 12]} align="bottom">
+            <Col xs={24} sm={12} md={5} lg={5}>
+              <div className="space-y-1">
+                <Text strong className="text-slate-500 text-[10px] uppercase">Maturity From</Text>
+                <DatePicker
+                  value={fromDate}
+                  onChange={(d) => d && setFromDate(d)}
+                  className="w-full h-9 rounded"
+                  format="DD-MMM-YYYY"
+                />
               </div>
-            </div>
-          </div>
+            </Col>
 
-          {/* Preview/Content Area */}
-          <div className="p-3 bg-white">
-            <div className="min-h-[400px] bg-gradient-to-br from-gray-50 via-slate-50 to-gray-100 border-2 border-dashed border-gray-300 rounded-2xl flex items-center justify-center">
-              <div className="text-center space-y-4">
-                <div className="w-20 h-20 bg-gradient-to-r from-teal-100 to-cyan-100 rounded-full flex items-center justify-center mx-auto">
-                  <CalendarOutlined className="text-3xl text-teal-600" />
-                </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-semibold text-gray-700">
-                    Deposit Due Date Register Preview Area
-                  </h3>
-                  <p className="text-gray-500 max-w-md mx-auto">
-                    Configure date range and deposit type above to generate the deposit due date register report.
-                  </p>
-                </div>
-                <div className="pt-2">
-                  <div className="inline-flex items-center space-x-2 text-sm text-gray-600 bg-teal-100 px-4 py-2 rounded-lg">
-                    <span className="w-2 h-2 bg-teal-500 rounded-full"></span>
-                    <span>Ready to generate deposit register</span>
-                  </div>
-                </div>
+            <Col xs={24} sm={12} md={5} lg={5}>
+              <div className="space-y-1">
+                <Text strong className="text-slate-500 text-[10px] uppercase">Maturity To</Text>
+                <DatePicker
+                  value={toDate}
+                  onChange={(d) => d && setToDate(d)}
+                  className="w-full h-9 rounded"
+                  format="DD-MMM-YYYY"
+                />
               </div>
-            </div>
-          </div>
+            </Col>
 
-          {/* Status Bar */}
-          <div className="bg-gradient-to-r from-gray-100 to-blue-100 px-4 py-3 border-t border-gray-200">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-sm">
-              <div className="flex flex-wrap items-center gap-4">
-                <span className="text-gray-600">
-                  Date Range: <span className="font-semibold text-gray-800">
-                    {fromDate && toDate ? `${fromDate.format('DD-MMM-YYYY')} - ${toDate.format('DD-MMM-YYYY')}` : 'Not Set'}
-                  </span>
-                </span>
-                <span className="text-gray-400 hidden sm:inline">|</span>
-                <span className="text-gray-600">
-                  Deposit Type: <span className="font-semibold text-gray-800">
-                    {depositType || 'Not Selected'}
-                  </span>
-                </span>
-                <span className="text-gray-400 hidden sm:inline">|</span>
-                <span className="text-gray-600">
-                  Output: <span className="font-semibold text-gray-800">
-                    {outputType === 'screen' ? 'Screen' : 'Printer'}
-                  </span>
-                </span>
+            <Col xs={24} sm={12} md={6} lg={6}>
+              <div className="space-y-1">
+                <Text strong className="text-slate-500 text-[10px] uppercase">Category</Text>
+                <Select
+                  value={depositType}
+                  onChange={setDepositType}
+                  className="w-full h-9"
+                  placeholder="Filter type"
+                >
+                  {depositTypes.map(type => (
+                    <Option key={type} value={type}>{type}</Option>
+                  ))}
+                </Select>
               </div>
-              <div className="text-gray-500">
-                Deposit Due Date Register
+            </Col>
+
+            <Col xs={24} sm={12} md={4} lg={4}>
+              <div className="space-y-1">
+                <Text strong className="text-slate-500 text-[10px] uppercase">Output</Text>
+                <Radio.Group value={outputType} onChange={(e) => setOutputType(e.target.value)} size="small" className="w-full flex">
+                  <Radio.Button value="screen" className="flex-1 text-center h-9 leading-[34px]">
+                    <DesktopOutlined className="mr-1" /> Screen
+                  </Radio.Button>
+                  <Radio.Button value="printer" className="flex-1 text-center h-9 leading-[34px]">
+                    <PrinterOutlined className="mr-1" /> Print
+                  </Radio.Button>
+                </Radio.Group>
               </div>
-            </div>
-          </div>
+            </Col>
+
+            <Col xs={24} sm={24} md={4} lg={4}>
+              <Button
+                type="primary"
+                block
+                icon={<SearchOutlined />}
+                onClick={handleGenerate}
+                loading={loading}
+                className="bg-blue-600 h-9 rounded font-bold shadow-sm"
+              >
+                GENERATE
+              </Button>
+            </Col>
+          </Row>
         </Card>
+
+        {/* Content Area */}
+        <div className="flex-1 overflow-auto bg-white rounded-lg border border-slate-100 shadow-sm">
+          {reportData.length > 0 ? (
+            <div className="h-full flex flex-col">
+              <div className="px-4 py-2 bg-slate-50 border-b flex justify-between items-center">
+                <Space>
+                  <InfoCircleOutlined className="text-blue-500" />
+                  <Text strong className="text-xs text-slate-600 uppercase">Analysis Results</Text>
+                </Space>
+                <div className="flex items-end space-x-4">
+                  <div className="text-right">
+                    <Text className="text-[10px] uppercase text-slate-400 block leading-none">Total Maturity Value</Text>
+                    <Text className="text-base font-bold text-blue-700 leading-none">
+                      ₹ {reportData.reduce((acc, curr) => acc + curr.maturityAmount, 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </Text>
+                  </div>
+                </div>
+              </div>
+
+              <Table
+                columns={columns}
+                dataSource={reportData}
+                pagination={false}
+                size="small"
+                bordered
+                scroll={{ x: 1000, y: 'calc(100vh - 280px)' }}
+                className="compact-table"
+              />
+            </div>
+          ) : !loading && (
+            <div className="h-full flex flex-col items-center justify-center bg-slate-50/30">
+              <div className="text-center p-8">
+                <div className="bg-white p-6 rounded-full shadow-lg inline-block mb-4">
+                  <CalendarOutlined style={{ fontSize: 32 }} className="text-blue-200" />
+                </div>
+                <Title level={5} className="text-slate-400 uppercase tracking-widest" style={{ marginBottom: 4 }}>Report Ready</Title>
+                <Text type="secondary" className="block mb-6">Enter maturity parameters above to view the register</Text>
+                <div className="flex justify-center space-x-4">
+                  <Tag icon={<CheckCircleOutlined />} color="success" className="border-0 bg-emerald-50 text-emerald-600">Maturity Values</Tag>
+                  <Tag icon={<CheckCircleOutlined />} color="success" className="border-0 bg-emerald-50 text-emerald-600">Due Interest</Tag>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
 };
 
 export default DepositDueDateRegister;
+

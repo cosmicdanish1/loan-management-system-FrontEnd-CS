@@ -861,47 +861,33 @@ ipcMain.on('open-settings-window', () => {
 ipcMain.on('member-selected', (_event, memberData) => {
   console.log('[DEBUG] Member selected:', memberData);
 
-  // Find the loan application window and send the data to it
-  const loanAppWindow = windowRegistry.get('/loan-application');
-  if (loanAppWindow && !loanAppWindow.isDestroyed()) {
-    loanAppWindow.webContents.send('member-selected', memberData);
-    console.log('[DEBUG] Sent member data to loan application window');
+  // Broadcast to EVERY registered window
+  windowRegistry.forEach((win, route) => {
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('member-selected', memberData);
+      console.log(`[DEBUG] Broadcasted member-selected to: ${route}`);
+    }
+  });
+
+  // Also send to main window, just in case it's not in the registry
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('member-selected', memberData);
   }
 
-  // Find the member balance window and send the data to it
-  const memberBalanceWindow = windowRegistry.get('/utility/member-balance');
-  if (memberBalanceWindow && !memberBalanceWindow.isDestroyed()) {
-    memberBalanceWindow.webContents.send('member-selected', memberData);
-    console.log('[DEBUG] Sent member data to member balance window');
-  }
+  // Close all known lookup window types
+  const lookupRoutes = [
+    '/loan-application/member-lookup',
+    '/utility/member-balance/member-lookup',
+    '/reports/member-ledger/member-lookup'
+  ];
 
-  // Close the loan application lookup window
-  const loanLookupWindow = windowRegistry.get('/loan-application/member-lookup');
-  if (loanLookupWindow && !loanLookupWindow.isDestroyed()) {
-    loanLookupWindow.close();
-    console.log('[DEBUG] Closed loan application member lookup window');
-  }
-
-  // Close the member balance lookup window
-  const memberBalanceLookupWindow = windowRegistry.get('/utility/member-balance/member-lookup');
-  if (memberBalanceLookupWindow && !memberBalanceLookupWindow.isDestroyed()) {
-    memberBalanceLookupWindow.close();
-    console.log('[DEBUG] Closed member balance lookup window');
-  }
-
-  // Find the member ledger report window and send the data to it
-  const memberLedgerWindow = windowRegistry.get('/reports/member-ledger');
-  if (memberLedgerWindow && !memberLedgerWindow.isDestroyed()) {
-    memberLedgerWindow.webContents.send('member-selected', memberData);
-    console.log('[DEBUG] Sent member data to member ledger report window');
-  }
-
-  // Close the member ledger report lookup window
-  const memberLedgerLookupWindow = windowRegistry.get('/reports/member-ledger/member-lookup');
-  if (memberLedgerLookupWindow && !memberLedgerLookupWindow.isDestroyed()) {
-    memberLedgerLookupWindow.close();
-    console.log('[DEBUG] Closed member ledger report lookup window');
-  }
+  lookupRoutes.forEach(route => {
+    const lookupWin = windowRegistry.get(route);
+    if (lookupWin && !lookupWin.isDestroyed()) {
+      lookupWin.close();
+      console.log(`[DEBUG] Closed lookup window: ${route}`);
+    }
+  });
 });
 
 // Handle graceful quit

@@ -1,236 +1,441 @@
-import React, { useState } from 'react';
-import { Card, Typography, Radio, Input } from 'antd';
-import { FileTextOutlined } from '@ant-design/icons';
+import React, { useState, useEffect } from 'react';
+import { Input, Select, Card, Row, Col, Typography, Space, Button, message, Tag, Divider } from 'antd';
+import { BankOutlined, PrinterOutlined, UserOutlined, EyeOutlined, LoadingOutlined, FileTextOutlined, SafetyOutlined, SearchOutlined } from '@ant-design/icons';
+import dayjs from 'dayjs';
+import { apiService } from '../../../../../services/api';
 
-const { Title, Text } = Typography;
+const { Text, Title } = Typography;
+const { Option } = Select;
+
+interface FDCertificateData {
+  memberNo: string;
+  memberName: string;
+  address: string;
+  accountNo: string;
+  certificateNo: string;
+  depositAmount: number;
+  interestRate: number;
+  tenure: number;
+  openDate: string;
+  maturityDate: string;
+  maturityAmount: number;
+  nominee: string;
+  nomineeRelation: string;
+  nomineeAddress: string;
+}
 
 const FixedDepositCertificate: React.FC = () => {
-  const [memberNumber, setMemberNumber] = useState<string>('');
+  const [memberNo, setMemberNo] = useState<string>('');
+  const [memberName, setMemberName] = useState<string>('');
   const [certificateNo, setCertificateNo] = useState<string>('');
-  const [outputType, setOutputType] = useState<string>('screen');
-  const [totalPages, setTotalPages] = useState<string>('');
+  const [certificateType, setCertificateType] = useState<string>('Original');
+  const [loading, setLoading] = useState(false);
+  const [certificateData, setCertificateData] = useState<FDCertificateData | null>(null);
+
+  const certificateTypes = ['Original', 'Duplicate', 'Triplicate'];
+
+  // Listen for member selection from lookup window
+  useEffect(() => {
+    const handleMemberSelected = (memberData: any) => {
+      console.log('✅ [FD-CERTIFICATE] Member auto-fill data received:', memberData);
+      if (memberData && memberData.memberNo) {
+        setMemberNo(memberData.memberNo);
+        if (memberData.name) setMemberName(memberData.name);
+      }
+    };
+
+    if (window.electronAPI && window.electronAPI.ipcRenderer) {
+      window.electronAPI.ipcRenderer.on('member-selected', handleMemberSelected);
+    }
+
+    return () => {
+      if (window.electronAPI && window.electronAPI.ipcRenderer) {
+        window.electronAPI.ipcRenderer.removeAllListeners('member-selected');
+      }
+    };
+  }, []);
+
+  const handleMemberLookup = () => {
+    if (window.electronAPI && window.electronAPI.openNewWindow) {
+      window.electronAPI.openNewWindow('/reports/member-ledger/member-lookup');
+    } else {
+      message.warning('Member Lookup is only available in Electron app');
+    }
+  };
+
+  const handleMemberNoChange = (value: string) => {
+    const numbersOnly = value.replace(/[^0-9]/g, '');
+    setMemberNo(numbersOnly);
+    setMemberName(''); // Clear member name when number changes
+  };
+
+  const handleGenerate = async () => {
+    if (!memberNo.trim()) {
+      message.error('Please enter member number');
+      return;
+    }
+
+    setLoading(true);
+    setCertificateData(null);
+    try {
+      const requestData: any = {
+        memberNo: memberNo.trim(),
+        outputType: 'screen'
+      };
+      
+      if (certificateNo.trim()) {
+        requestData.certificateNo = certificateNo.trim();
+      }
+
+      const response = await apiService.getFixedDepositCertificate(requestData);
+
+      if (response.success && response.data) {
+        setCertificateData(response.data);
+        setMemberName(response.data.memberName); // Update member name from response
+        message.success('FD Certificate generated successfully');
+      } else {
+        message.error(response.error || 'Failed to generate certificate');
+      }
+    } catch (error) {
+      console.error('FD Certificate Error:', error);
+      message.error('Failed to generate certificate');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePrint = () => {
+    if (!certificateData) {
+      message.warning('No certificate data to print');
+      return;
+    }
+
+    const printContent = `
+      <html>
+        <head>
+          <title>Fixed Deposit Certificate</title>
+          <style>
+            body { font-family: 'Times New Roman', serif; margin: 0; padding: 40px; background: white; }
+            .certificate { border: 3px solid #2c5aa0; padding: 30px; background: white; }
+            .header { text-align: center; margin-bottom: 30px; }
+            .org-name { font-size: 24px; font-weight: bold; color: #2c5aa0; margin-bottom: 10px; }
+            .cert-title { font-size: 20px; font-weight: bold; color: #d4af37; margin-bottom: 20px; text-decoration: underline; }
+            .cert-no { font-size: 14px; color: #666; margin-bottom: 20px; }
+            .content { line-height: 1.8; font-size: 16px; }
+            .highlight { font-weight: bold; color: #2c5aa0; }
+            .amount { font-size: 18px; font-weight: bold; color: #d4af37; }
+            .details-table { width: 100%; margin: 20px 0; border-collapse: collapse; }
+            .details-table td { padding: 8px; border-bottom: 1px solid #ddd; }
+            .details-table .label { font-weight: bold; width: 200px; }
+            .signature-section { margin-top: 50px; display: flex; justify-content: space-between; }
+            .signature { text-align: center; }
+            .signature-line { border-bottom: 1px solid #000; width: 200px; margin-bottom: 5px; }
+            .footer { margin-top: 30px; text-align: center; font-size: 12px; color: #666; }
+            @media print { body { margin: 0; padding: 20px; } }
+          </style>
+        </head>
+        <body>
+          <div class="certificate">
+            <div class="header">
+              <div class="org-name">EMPLOYEE COOPERATIVE CREDIT SOCIETY LTD.</div>
+              <div class="cert-title">FIXED DEPOSIT CERTIFICATE</div>
+              <div class="cert-no">Certificate No: ${certificateData.certificateNo} (${certificateType})</div>
+            </div>
+            
+            <div class="content">
+              <p>This is to certify that <span class="highlight">${certificateData.memberName}</span>, 
+              Member No. <span class="highlight">${certificateData.memberNo}</span> has deposited 
+              <span class="amount">₹${certificateData.depositAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span> 
+              (Rupees ${numberToWords(certificateData.depositAmount)} only) with this Society on 
+              <span class="highlight">${dayjs(certificateData.openDate).format('DD-MMM-YYYY')}</span> 
+              for a period of <span class="highlight">${certificateData.tenure} months</span> 
+              at an interest rate of <span class="highlight">${certificateData.interestRate}% per annum</span>.</p>
+
+              <table class="details-table">
+                <tr>
+                  <td class="label">Account Number:</td>
+                  <td>${certificateData.accountNo}</td>
+                </tr>
+                <tr>
+                  <td class="label">Date of Deposit:</td>
+                  <td>${dayjs(certificateData.openDate).format('DD-MMM-YYYY')}</td>
+                </tr>
+                <tr>
+                  <td class="label">Maturity Date:</td>
+                  <td>${dayjs(certificateData.maturityDate).format('DD-MMM-YYYY')}</td>
+                </tr>
+                <tr>
+                  <td class="label">Maturity Amount:</td>
+                  <td class="amount">₹${certificateData.maturityAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
+                </tr>
+                <tr>
+                  <td class="label">Nominee:</td>
+                  <td>${certificateData.nominee}</td>
+                </tr>
+              </table>
+
+              <p>This deposit will mature on <span class="highlight">${dayjs(certificateData.maturityDate).format('DD-MMM-YYYY')}</span> 
+              and the maturity amount of <span class="amount">₹${certificateData.maturityAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span> 
+              will be payable to the depositor or nominee as per the terms and conditions of the Society.</p>
+            </div>
+
+            <div class="signature-section">
+              <div class="signature">
+                <div class="signature-line"></div>
+                <div>Depositor's Signature</div>
+              </div>
+              <div class="signature">
+                <div class="signature-line"></div>
+                <div>Authorized Signatory</div>
+                <div style="margin-top: 10px; font-size: 12px;">Employee Cooperative Credit Society</div>
+              </div>
+            </div>
+
+            <div class="footer">
+              <p>This certificate is issued on ${dayjs().format('DD-MMM-YYYY')} and is valid subject to the rules and regulations of the Society.</p>
+              <p><strong>Note:</strong> This certificate should be surrendered at the time of maturity/premature withdrawal.</p>
+            </div>
+          </div>
+        </body>
+      </html>
+    `;
+
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(printContent);
+      printWindow.document.close();
+      printWindow.focus();
+      setTimeout(() => {
+        printWindow.print();
+        printWindow.close();
+      }, 250);
+    }
+  };
+
+  const numberToWords = (num: number): string => {
+    // Simple number to words conversion - implement as needed
+    return `${num.toLocaleString('en-IN')}`;
+  };
 
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50">
-      <div className="max-w-7xl mx-auto">
-        {/* Main Container Card */}
-        <Card
-          className="shadow-lg border-0 rounded-2xl"
-          styles={{ body: { padding: 0 } }}
-        >
-          {/* Header Section */}
-          <div className="bg-gradient-to-r from-teal-600 via-cyan-600 to-blue-600 px-4 py-4">
-            <div className="flex items-center space-x-3">
-              <FileTextOutlined className="text-white text-2xl" />
-              <Title level={3} className="text-white mb-0 font-semibold">
-                Fixed Deposit Certificate
-              </Title>
+    <div className="h-screen flex flex-col bg-white overflow-hidden p-2">
+      <div className="max-w-[1200px] mx-auto w-full flex flex-col h-full space-y-2">
+
+        {/* Header */}
+        <div className="bg-white px-4 py-2 rounded-lg border border-slate-100 shadow-sm flex justify-between items-center">
+          <div className="flex items-center space-x-3">
+            <div className="bg-blue-50 p-2 rounded-lg">
+              <BankOutlined className="text-blue-600 text-xl" />
+            </div>
+            <div>
+              <Title level={5} style={{ margin: 0, fontWeight: 700 }}>2. FIXED DEPOSIT CERTIFICATE</Title>
+              <Text type="secondary" style={{ fontSize: '11px' }}>Generate official FD certificates</Text>
             </div>
           </div>
+          <Tag color="blue" className="rounded-full border-0 bg-blue-50 text-blue-600 font-bold px-4 py-0.5">CERTIFICATE</Tag>
+        </div>
 
-          {/* Control Panel */}
-          <div className="bg-gradient-to-r from-gray-50 to-blue-50 px-4 py-3">
-            <div className="space-y-4">
-              {/* Desktop & Tablet Layout (matches screenshot exactly) */}
-              <div className="hidden md:block">
-                {/* Single Row Layout */}
-                <div className="grid grid-cols-12 gap-4 items-end">
-                  {/* Member Number - spans 3 columns */}
-                  <div className="col-span-3">
-                    <div className="space-y-1">
-                      <Text className="text-sm font-semibold text-purple-700">
-                        Member Number
-                        <span className="text-red-500 ml-1">*</span>
-                      </Text>
-                      <Input
-                        value={memberNumber}
-                        onChange={(e) => setMemberNumber(e.target.value)}
-                        className="border-2 border-gray-200 rounded-xl hover:border-teal-500 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all duration-300"
-                        size="large"
-                        placeholder=""
-                      />
-                    </div>
-                  </div>
-
-                  {/* Certificate No. - spans 3 columns */}
-                  <div className="col-span-3">
-                    <div className="space-y-1">
-                      <Text className="text-sm font-semibold text-purple-700">
-                        Certificate No.
-                      </Text>
-                      <Input
-                        value={certificateNo}
-                        onChange={(e) => setCertificateNo(e.target.value)}
-                        className="border-2 border-gray-200 rounded-xl hover:border-teal-500 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all duration-300"
-                        size="large"
-                        placeholder=""
-                      />
-                    </div>
-                  </div>
-
-                  {/* Radio buttons - spans 3 columns */}
-                  <div className="col-span-3">
-                    <div className="space-y-1">
-                      <div className="h-5"></div>
-                      <Radio.Group
-                        value={outputType}
-                        onChange={(e) => setOutputType(e.target.value)}
-                        className="flex space-x-4"
-                      >
-                        <Radio value="screen" className="text-sm font-medium text-gray-700">
-                          <span>Screen</span>
-                        </Radio>
-                        <Radio value="printer" className="text-sm font-medium text-gray-700">
-                          <span>Printer</span>
-                        </Radio>
-                      </Radio.Group>
-                    </div>
-                  </div>
-
-                  {/* Total Pages - spans 3 columns */}
-                  <div className="col-span-3">
-                    <div className="space-y-1">
-                      <Text className="text-sm font-semibold text-purple-700">
-                        Total Pages
-                        <span className="text-red-500 ml-1">*</span>
-                      </Text>
-                      <Input
-                        value={totalPages}
-                        onChange={(e) => setTotalPages(e.target.value)}
-                        className="border-2 border-gray-200 rounded-xl hover:border-teal-500 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all duration-300"
-                        size="large"
-                        placeholder=""
-                        type="number"
-                      />
-                    </div>
-                  </div>
+        {/* Control Panel */}
+        <Card className="border border-slate-100 shadow-md rounded-lg" styles={{ body: { padding: '12px' } }}>
+          <Row gutter={[16, 12]} align="bottom">
+            <Col xs={24} sm={12} md={6} lg={6}>
+              <div className="space-y-1">
+                <Text strong className="text-slate-500 text-[10px] uppercase">Member Number</Text>
+                <div className="flex">
+                  <Input
+                    value={memberNo}
+                    onChange={(e) => handleMemberNoChange(e.target.value)}
+                    className="h-9 rounded-r-none flex-1"
+                    placeholder="Enter member number"
+                    prefix={<UserOutlined className="text-slate-400" />}
+                  />
+                  <Button
+                    onClick={handleMemberLookup}
+                    className="h-9 rounded-l-none border-l-0"
+                    icon={<SearchOutlined />}
+                    title="Open Member Lookup"
+                  />
                 </div>
+                {memberName && (
+                  <div className="text-xs text-green-600 font-medium">
+                    Member: {memberName}
+                  </div>
+                )}
               </div>
+            </Col>
 
-              {/* Mobile Layout (stacked vertically for better usability) */}
-              <div className="md:hidden space-y-4">
-                {/* Member Number and Certificate No. */}
-                <div className="grid grid-cols-1 gap-3">
-                  <div className="space-y-2">
-                    <Text className="text-sm font-semibold text-purple-700">
-                      Member Number
-                      <span className="text-red-500 ml-1">*</span>
-                    </Text>
-                    <Input
-                      value={memberNumber}
-                      onChange={(e) => setMemberNumber(e.target.value)}
-                      className="border-2 border-gray-200 rounded-xl hover:border-teal-500 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all duration-300"
-                      size="large"
-                      placeholder=""
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Text className="text-sm font-semibold text-purple-700">
-                      Certificate No.
-                    </Text>
-                    <Input
-                      value={certificateNo}
-                      onChange={(e) => setCertificateNo(e.target.value)}
-                      className="border-2 border-gray-200 rounded-xl hover:border-teal-500 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all duration-300"
-                      size="large"
-                      placeholder=""
-                    />
-                  </div>
-                </div>
-
-                {/* Output Options */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <Text className="text-sm font-semibold text-purple-700">
-                      Output Type
-                    </Text>
-                    <Radio.Group
-                      value={outputType}
-                      onChange={(e) => setOutputType(e.target.value)}
-                      className="flex flex-col space-y-1"
-                    >
-                      <Radio value="screen" className="text-sm font-medium text-gray-700">
-                        <span>Screen</span>
-                      </Radio>
-                      <Radio value="printer" className="text-sm font-medium text-gray-700">
-                        <span>Printer</span>
-                      </Radio>
-                    </Radio.Group>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Text className="text-sm font-semibold text-purple-700">
-                      Total Pages
-                      <span className="text-red-500 ml-1">*</span>
-                    </Text>
-                    <Input
-                      value={totalPages}
-                      onChange={(e) => setTotalPages(e.target.value)}
-                      className="border-2 border-gray-200 rounded-xl hover:border-teal-500 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-all duration-300"
-                      size="large"
-                      placeholder=""
-                      type="number"
-                    />
-                  </div>
-                </div>
+            <Col xs={24} sm={12} md={6} lg={6}>
+              <div className="space-y-1">
+                <Text strong className="text-slate-500 text-[10px] uppercase">Certificate Number</Text>
+                <Input
+                  value={certificateNo}
+                  onChange={(e) => setCertificateNo(e.target.value)}
+                  className="h-9 rounded"
+                  placeholder="Enter certificate number (optional)"
+                  prefix={<BankOutlined className="text-slate-400" />}
+                />
               </div>
-            </div>
-          </div>
+            </Col>
 
-          {/* Preview/Content Area */}
-          <div className="p-3 bg-white">
-            <div className="min-h-[400px] bg-gradient-to-br from-gray-50 via-slate-50 to-gray-100 border-2 border-dashed border-gray-300 rounded-2xl flex items-center justify-center">
-              <div className="text-center space-y-4">
-                <div className="w-20 h-20 bg-gradient-to-r from-teal-100 to-cyan-100 rounded-full flex items-center justify-center mx-auto">
-                  <FileTextOutlined className="text-3xl text-teal-600" />
-                </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-semibold text-gray-700">
-                    Fixed Deposit Certificate Preview Area
-                  </h3>
-                  <p className="text-gray-500 max-w-md mx-auto">
-                    Enter member number and certificate details above to generate the fixed deposit certificate.
-                  </p>
-                </div>
-                <div className="pt-2">
-                  <div className="inline-flex items-center space-x-2 text-sm text-gray-600 bg-teal-100 px-4 py-2 rounded-lg">
-                    <span className="w-2 h-2 bg-teal-500 rounded-full"></span>
-                    <span>Ready to generate certificate</span>
-                  </div>
-                </div>
+            <Col xs={24} sm={12} md={6} lg={6}>
+              <div className="space-y-1">
+                <Text strong className="text-slate-500 text-[10px] uppercase">Certificate Type</Text>
+                <Select
+                  value={certificateType}
+                  onChange={setCertificateType}
+                  className="w-full h-9"
+                  placeholder="Select type"
+                >
+                  {certificateTypes.map(type => (
+                    <Option key={type} value={type}>{type}</Option>
+                  ))}
+                </Select>
               </div>
-            </div>
-          </div>
+            </Col>
 
-          {/* Status Bar */}
-          <div className="bg-gradient-to-r from-gray-100 to-blue-100 px-4 py-3 border-t border-gray-200">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-sm">
-              <div className="flex flex-wrap items-center gap-4">
-                <span className="text-gray-600">
-                  Member: <span className="font-semibold text-gray-800">
-                    {memberNumber || 'Not Entered'}
-                  </span>
-                </span>
-                <span className="text-gray-400 hidden sm:inline">|</span>
-                <span className="text-gray-600">
-                  Certificate: <span className="font-semibold text-gray-800">
-                    {certificateNo || 'Not Entered'}
-                  </span>
-                </span>
-                <span className="text-gray-400 hidden sm:inline">|</span>
-                <span className="text-gray-600">
-                  Output: <span className="font-semibold text-gray-800">
-                    {outputType === 'screen' ? 'Screen' : 'Printer'}
-                  </span>
-                </span>
-              </div>
-              <div className="text-gray-500">
-                Fixed Deposit Certificate
-              </div>
-            </div>
-          </div>
+            <Col xs={24} sm={24} md={6} lg={6}>
+              <Button
+                type="primary"
+                block
+                icon={loading ? <LoadingOutlined /> : <EyeOutlined />}
+                onClick={handleGenerate}
+                loading={loading}
+                className="bg-blue-600 h-9 rounded font-bold shadow-sm"
+              >
+                GENERATE
+              </Button>
+            </Col>
+          </Row>
         </Card>
+
+        {/* Content Area */}
+        <div className="flex-1 overflow-auto bg-white rounded-lg border border-slate-100 shadow-sm">
+          {certificateData ? (
+            <div className="h-full flex flex-col">
+              <div className="px-4 py-2 bg-slate-50 border-b flex justify-between items-center">
+                <Space>
+                  <SafetyOutlined className="text-blue-500" />
+                  <Text strong className="text-xs text-slate-600 uppercase">Certificate Preview</Text>
+                </Space>
+                <Button
+                  type="primary"
+                  icon={<PrinterOutlined />}
+                  onClick={handlePrint}
+                  size="small"
+                  className="bg-blue-600"
+                >
+                  Print Certificate
+                </Button>
+              </div>
+
+              <div className="flex-1 p-6 overflow-auto">
+                <div className="max-w-4xl mx-auto bg-white border-2 border-blue-200 rounded-lg p-8 shadow-lg">
+                  {/* Certificate Header */}
+                  <div className="text-center mb-8">
+                    <Title level={2} className="text-blue-700 mb-2">EMPLOYEE COOPERATIVE CREDIT SOCIETY LTD.</Title>
+                    <Title level={3} className="text-yellow-600 mb-4 underline">FIXED DEPOSIT CERTIFICATE</Title>
+                    <Text className="text-slate-600">Certificate No: {certificateData.certificateNo} ({certificateType})</Text>
+                  </div>
+
+                  {/* Certificate Content */}
+                  <div className="space-y-6 text-base leading-relaxed">
+                    <p>
+                      This is to certify that <span className="font-bold text-blue-700">{certificateData.memberName}</span>, 
+                      Member No. <span className="font-bold text-blue-700">{certificateData.memberNo}</span> has deposited{' '}
+                      <span className="font-bold text-yellow-600 text-lg">
+                        ₹{certificateData.depositAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      </span>{' '}
+                      with this Society on <span className="font-bold text-blue-700">{dayjs(certificateData.openDate).format('DD-MMM-YYYY')}</span>{' '}
+                      for a period of <span className="font-bold text-blue-700">{certificateData.tenure} months</span>{' '}
+                      at an interest rate of <span className="font-bold text-blue-700">{certificateData.interestRate}% per annum</span>.
+                    </p>
+
+                    <Divider />
+
+                    {/* Details Table */}
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-3">
+                        <div className="flex justify-between">
+                          <Text strong>Account Number:</Text>
+                          <Text>{certificateData.accountNo}</Text>
+                        </div>
+                        <div className="flex justify-between">
+                          <Text strong>Date of Deposit:</Text>
+                          <Text>{dayjs(certificateData.openDate).format('DD-MMM-YYYY')}</Text>
+                        </div>
+                        <div className="flex justify-between">
+                          <Text strong>Maturity Date:</Text>
+                          <Text>{dayjs(certificateData.maturityDate).format('DD-MMM-YYYY')}</Text>
+                        </div>
+                      </div>
+                      <div className="space-y-3">
+                        <div className="flex justify-between">
+                          <Text strong>Maturity Amount:</Text>
+                          <Text className="font-bold text-yellow-600 text-lg">
+                            ₹{certificateData.maturityAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          </Text>
+                        </div>
+                        <div className="flex justify-between">
+                          <Text strong>Nominee:</Text>
+                          <Text>{certificateData.nominee}</Text>
+                        </div>
+                        <div className="flex justify-between">
+                          <Text strong>Certificate Type:</Text>
+                          <Text>{certificateType}</Text>
+                        </div>
+                      </div>
+                    </div>
+
+                    <Divider />
+
+                    <p>
+                      This deposit will mature on <span className="font-bold text-blue-700">{dayjs(certificateData.maturityDate).format('DD-MMM-YYYY')}</span>{' '}
+                      and the maturity amount of{' '}
+                      <span className="font-bold text-yellow-600 text-lg">
+                        ₹{certificateData.maturityAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      </span>{' '}
+                      will be payable to the depositor or nominee as per the terms and conditions of the Society.
+                    </p>
+
+                    {/* Signature Section */}
+                    <div className="flex justify-between mt-16 pt-8">
+                      <div className="text-center">
+                        <div className="border-b border-black w-48 mb-2"></div>
+                        <Text>Depositor's Signature</Text>
+                      </div>
+                      <div className="text-center">
+                        <div className="border-b border-black w-48 mb-2"></div>
+                        <Text>Authorized Signatory</Text>
+                        <br />
+                        <Text className="text-xs">Employee Cooperative Credit Society</Text>
+                      </div>
+                    </div>
+
+                    {/* Footer */}
+                    <div className="text-center mt-8 pt-4 border-t text-sm text-slate-600">
+                      <p>This certificate is issued on {dayjs().format('DD-MMM-YYYY')} and is valid subject to the rules and regulations of the Society.</p>
+                      <p><strong>Note:</strong> This certificate should be surrendered at the time of maturity/premature withdrawal.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : !loading && (
+            <div className="h-full flex flex-col items-center justify-center bg-slate-50/30">
+              <div className="text-center p-8">
+                <div className="bg-white p-6 rounded-full shadow-lg inline-block mb-4">
+                  <BankOutlined style={{ fontSize: 32 }} className="text-blue-200" />
+                </div>
+                <Title level={5} className="text-slate-400 uppercase tracking-widest" style={{ marginBottom: 4 }}>Certificate Ready</Title>
+                <Text type="secondary" className="block mb-6">Enter member number above to generate certificate</Text>
+                <div className="flex justify-center space-x-4">
+                  <Tag icon={<SafetyOutlined />} color="processing" className="border-0 bg-blue-50 text-blue-600">Official Certificate</Tag>
+                  <Tag icon={<FileTextOutlined />} color="processing" className="border-0 bg-blue-50 text-blue-600">Legal Document</Tag>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
