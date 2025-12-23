@@ -98,6 +98,14 @@ const ConsolidationOfDailyAccount = lazy(() => import('../service/Reports/Daily/
 
 // Lazy load monthly report components
 const CashBookMonthly = lazy(() => import('../service/Reports/Monthly/CashBookMonthly/page/CashBookMonthly'));
+
+// Lazy load yearly report components
+const DefineTrialBalance = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/DefineTrialBalance/page/DefineTrialBalance'));
+const OpenTrialBalance = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/OpenTrialBalance/page/OpenTrialBalance'));
+const DefineBalanceSheet = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/DefineBalanceSheet/page/DefineBalanceSheet'));
+const OpenBalanceSheet = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/OpenBalanceSheet/page/OpenBalanceSheet'));
+const DefineProfitLoss = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/DefineProfitLoss/page/DefineProfitLoss'));
+const OpenProfitLoss = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/OpenProfitLoss/page/OpenProfitLoss'));
 const DetailLedger = lazy(() => import('../service/Reports/Monthly/DetailLedger/page/DetailLedger'));
 const BankDetailLedger = lazy(() => import('../service/Reports/Monthly/BankDetailLedger/page/BankDetailLedger'));
 const DefaulterList = lazy(() => import('../service/Reports/Monthly/DefaulterList/page/DefaulterList'));
@@ -117,14 +125,6 @@ const DividendReport = lazy(() => import('../service/Reports/Yearly/InterestList
 const DividendPaid = lazy(() => import('../service/Reports/Yearly/InterestList/DividendPaid/page/DividendPaid'));
 const InterestListCDMDSHRt = lazy(() => import('../service/Reports/Yearly/InterestList/InterestListCDMDSHRt/page/InterestListCDMDSHRt'));
 const DividendWarrant = lazy(() => import('../service/Reports/Yearly/InterestList/DividendWarrant/page/DividendWarrant'));
-
-// Lazy load trial balance components
-const DefineTrialBalance = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/DefineTrialBalance/page/DefineTrialBalance'));
-const OpenTrialBalance = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/OpenTrialBalance/page/OpenTrialBalance'));
-const DefineBalanceSheet = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/DefineBalanceSheet/page/DefineBalanceSheet'));
-const OpenBalanceSheet = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/OpenBalanceSheet/page/OpenBalanceSheet'));
-const DefinePL = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/DefinePL/page/DefinePL'));
-const OpenPL = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/OpenPL/page/OpenPL'));
 
 // Lazy load Member Statement components
 const MemberStatement = lazy(() => import('../service/Reports/MemberStatement/MemberStatement/page/MemberStatement'));
@@ -273,23 +273,83 @@ const App: React.FC = () => {
 
               {/* Reports - Print Vouchers */}
               <Route path="/reports/monthly/print-vouchers/receipt-payment" element={<ReceiptPaymentVoucher />} />
+              <Route path="/financial-year/pl-process" element={<PLYearEndProcess />} />
+              <Route path="/modify-business-rules" element={<ModifyBusinessRules />} />
+              <Route path="/demand-print-order" element={<DemandPrintOrder />} />
+              <Route path="/certificate/parameter-setting" element={<CertificateParameterSetting />} />
+              <Route path="/certificate/fd-printing" element={<FixedDepositCertificatePrinting />} />
+              <Route path="/certificate/share-printing" element={<ShareCertificatePrinting />} />
+              <Route path="/certificate/passbook-parameter" element={<PassbookParameterSetting />} />
+
+              {/* Reports - Member Statement */}
+              <Route path="/reports/member-statement/member-statement" element={<MemberStatement />} />
+              <Route path="/reports/member-statement/saving-statement" element={<SavingStatement />} />
+              <Route path="/reports/member-statement/rd-statement" element={<RDStatement />} />
+              <Route path="/reports/member-statement/fd-statement" element={<FDStatement />} />
+              <Route path="/reports/member-statement/rd-statement-new" element={<RDStatementNew />} />
+              <Route path="/reports/member-statement/fd-statement-new" element={<FDStatementNew />} />
+              <Route path="/reports/member-statement/new-share-certificate" element={<NewShareCertificate />} />
+              <Route path="/reports/member-statement/interest-certificate" element={<InterestCertificate />} />
+              <Route path="/reports/member-statement/loan-nil-certificate" element={<LoanNilCertificate />} />
+
+              {/* Reports - General */}
+              <Route path="/reports/member-ledger" element={<MemberLedgerReport />} />
+              <Route path="/reports/member-ledger/member-lookup" element={<MemberLedgerReportLookup />} />
+              <Route path="/reports/general-ledger" element={<GeneralLedger />} />
+              <Route path="/reports/member-detail-ledger" element={<MemberDetailLedger />} />
+              <Route path="/reports/jotting-report" element={<JottingReport />} />
+              <Route path="/reports/account-balance" element={<AccountBalance />} />
+              <Route path="/reports/surety-register" element={<SuretyRegister />} />
+              <Route path="/reports/deposit-due-date-register" element={<DepositDueDateRegister />} />
+              <Route path="/reports/adhoc-reports" element={<AdHocReports />} />
+
+              {/* Reports - Account Reports */}
+              <Route path="/reports/account-reports/account-closing-register" element={<AccountClosingRegister />} />
+              <Route path="/reports/account-reports/fixed-deposit-certificate" element={<FixedDepositCertificate />} />
+              <Route path="/reports/account-reports/share-certificate" element={<ShareCertificate />} />
+              <Route path="/reports/account-reports/recurring-details" element={<RecurringDetails />} />
+              <Route path="/reports/account-reports/recovery-details" element={<RecoveryDetails />} />
+              <Route path="/reports/account-reports/loan-contributions-register" element={<LoanContributionsRegister />} />
+              <Route path="/reports/account-reports/lien-account-information" element={<LienAccountInformation />} />
+
+              {/* Reports - Pass Book */}
+              <Route path="/reports/pass-book-printing" element={<PassBookPrinting />} />
+
+              {/* Reports - Daily */}
+              <Route path="/reports/daily/cash-book-receiptwise" element={<CashBookReceiptwiseRough />} />
+              <Route path="/reports/daily/cash-book" element={<CashBook />} />
+              <Route path="/reports/daily/day-book" element={<DayBook />} />
+              <Route path="/reports/daily/day-book-sb" element={<DayBookSB />} />
+              <Route path="/reports/daily/consolidation" element={<ConsolidationOfDailyAccount />} />
+
+              {/* Reports - Monthly */}
+              <Route path="/reports/monthly/cash-book-monthly" element={<CashBookMonthly />} />
+              <Route path="/reports/monthly/detail-ledger" element={<DetailLedger />} />
+              <Route path="/reports/monthly/bank-detail-ledger" element={<BankDetailLedger />} />
+              <Route path="/reports/monthly/defaulter-list" element={<DefaulterList />} />
+              <Route path="/reports/monthly/new-loan-disbursed" element={<NewLoanDisbursed />} />
+              <Route path="/reports/monthly/member-loan-ledger" element={<MemberLoanLedger />} />
+
+              {/* Reports - Print Vouchers */}
+              <Route path="/reports/monthly/print-vouchers/receipt-payment" element={<ReceiptPaymentVoucher />} />
               <Route path="/reports/monthly/print-vouchers/journal-transfer" element={<JournalTransferVoucher />} />
 
               {/* Reports - Yearly */}
               <Route path="/reports/yearly/pl-balance-sheet" element={<PLBalanceSheet />} />
-              <Route path="/reports/yearly/voters-withdrawal-list" element={<VotersWithdrawalList />} />
-              <Route path="/reports/yearly/dividend-report" element={<DividendReport />} />
-              <Route path="/reports/yearly/dividend-paid" element={<DividendPaid />} />
-              <Route path="/reports/yearly/interest-list" element={<InterestListCDMDSHRt />} />
-              <Route path="/reports/yearly/dividend-warrant" element={<DividendWarrant />} />
+              <Route path="/reports/yearly/members/voters-withdrawal-list" element={<VotersWithdrawalList />} />
+              <Route path="/reports/yearly/interest-list/dividend-report" element={<DividendReport />} />
+              <Route path="/reports/yearly/interest-list/dividend-paid" element={<DividendPaid />} />
+              <Route path="/reports/yearly/interest-list/cd-md-shrt" element={<InterestListCDMDSHRt />} />
+              <Route path="/reports/yearly/interest-list/dividend-warrant" element={<DividendWarrant />} />
+
 
               {/* Reports - Trial Balance */}
               <Route path="/reports/yearly/customized-trial-balance/define-trial-balance" element={<DefineTrialBalance />} />
               <Route path="/reports/yearly/customized-trial-balance/open-trial-balance" element={<OpenTrialBalance />} />
               <Route path="/reports/yearly/customized-trial-balance/define-balance-sheet" element={<DefineBalanceSheet />} />
               <Route path="/reports/yearly/customized-trial-balance/open-balance-sheet" element={<OpenBalanceSheet />} />
-              <Route path="/reports/yearly/customized-trial-balance/define-pl" element={<DefinePL />} />
-              <Route path="/reports/yearly/customized-trial-balance/open-pl" element={<OpenPL />} />
+              <Route path="/reports/yearly/customized-trial-balance/define-pl" element={<DefineProfitLoss />} />
+              <Route path="/reports/yearly/customized-trial-balance/open-pl" element={<OpenProfitLoss />} />
 
               {/* Utility Routes */}
               <Route path="/utility/premature-information/rd" element={<PrematureInformationRD />} />

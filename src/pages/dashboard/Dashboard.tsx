@@ -4,6 +4,11 @@ import ConnectionStatus from '../../components/ConnectionStatus';
 import { AppSettings } from '../../components/layout/MainLayout';
 
 const Dashboard: React.FC = () => {
+  console.log('📍 [DASHBOARD] Component rendering');
+  console.log('📍 [DASHBOARD] Current URL:', window.location.href);
+  console.log('📍 [DASHBOARD] Current hash:', window.location.hash);
+  console.log('📍 [DASHBOARD] Current pathname:', window.location.pathname);
+
   // Use useOutletContext to access settings passed from MainLayout
   const context = useOutletContext<{ settings: AppSettings }>();
 

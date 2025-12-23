@@ -333,7 +333,7 @@ const WINDOW_CONFIGS: Record<string, {
 
   // Yearly Reports
   '/reports/yearly/pl-balance-sheet': { title: 'P & L/ Balance Sheet', frameless: false, width: 1400, height: 950 },
-  '/reports/yearly/members/voters-withdrawal-list': { title: 'Voters/Withdrawl List', frameless: false, width: 1300, height: 900 },
+  '/reports/yearly/voters-withdrawal-list': { title: 'Voters/Withdrawal List', frameless: false, width: 1300, height: 900 },
 
   // Interest List Reports
   '/reports/yearly/interest-list/dividend-report': { title: 'Dividend Report', frameless: false, width: 1300, height: 900 },
@@ -555,10 +555,10 @@ const setupWindowEventHandlers = (window: BrowserWindow, route: string) => {
     console.log(`[DEBUG] Window ready to show for route: ${route}`);
     console.log(`[DEBUG] Window bounds before show:`, window.getBounds());
     console.log(`[DEBUG] Window visible before show:`, window.isVisible());
-    
+
     window.show();
     window.focus(); // Ensure window gets focus
-    
+
     // For modal windows, ensure they're properly focused
     const windowConfig = getWindowConfig(route);
     if (windowConfig.modal) {
@@ -571,7 +571,7 @@ const setupWindowEventHandlers = (window: BrowserWindow, route: string) => {
         }
       }, 100);
     }
-    
+
     console.log(`[DEBUG] Window shown for route: ${route}`);
     console.log(`[DEBUG] Window bounds after show:`, window.getBounds());
     console.log(`[DEBUG] Window visible after show:`, window.isVisible());
@@ -592,7 +592,7 @@ const setupWindowEventHandlers = (window: BrowserWindow, route: string) => {
 
 const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
   console.log(`[DEBUG] Creating window for route: ${route} with config:`, config);
-  
+
   // Load saved window states
   const savedStates = loadWindowStates();
   const savedState = savedStates[route];
@@ -600,7 +600,7 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
   // For modal windows, ensure they appear in the center of the screen
   let windowX: number | undefined = savedState?.x;
   let windowY: number | undefined = savedState?.y;
-  
+
   if (config.modal && (!windowX || !windowY)) {
     // Center modal windows on screen
     const { screen } = require('electron');
@@ -608,7 +608,7 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
     const { width: screenWidth, height: screenHeight } = primaryDisplay.workAreaSize;
     const windowWidth = config.width || 1000;
     const windowHeight = config.height || 800;
-    
+
     windowX = Math.round((screenWidth - windowWidth) / 2);
     windowY = Math.round((screenHeight - windowHeight) / 2);
     console.log(`[DEBUG] Centering modal window at: ${windowX}, ${windowY}`);
@@ -637,7 +637,7 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
       preload: PRELOAD_PATH
     }
   };
-  
+
   console.log(`[DEBUG] Window options:`, windowOptions);
 
   // FIXED: Set parent for modal windows
@@ -688,23 +688,23 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
   console.log(`[DEBUG] Loading URL: ${url} with saved state:`, savedState);
   console.log(`[DEBUG] Window bounds:`, newWindow.getBounds());
   console.log(`[DEBUG] Window visible:`, newWindow.isVisible());
-  
+
   newWindow.loadURL(url).then(() => {
     console.log(`[DEBUG] URL loaded successfully for route: ${route}`);
   }).catch(error => {
     console.error(`[ERROR] Failed to load URL for route ${route}:`, error);
   });
-  
+
   // Add additional debugging for page load events
   newWindow.webContents.on('did-start-loading', () => {
     console.log(`[DEBUG] Started loading page for route: ${route}`);
   });
-  
+
   newWindow.webContents.on('did-finish-load', () => {
     console.log(`[DEBUG] Finished loading page for route: ${route}`);
     newWindow.setTitle(config.title);
   });
-  
+
   newWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
     console.error(`[ERROR] Failed to load page for route ${route}:`, {
       errorCode,
@@ -762,7 +762,7 @@ ipcMain.on('open-new-window', (_event, route: string) => {
       const hasLoanApplicationParent = windowRegistry.has('/loan-application');
       const isMemberBalanceChild = route.startsWith('/utility/member-balance/');
       const hasMemberBalanceParent = windowRegistry.has('/utility/member-balance');
-      
+
       console.log(`[DEBUG] Route analysis:`, {
         isModal,
         isLoanApplicationChild,
@@ -773,9 +773,9 @@ ipcMain.on('open-new-window', (_event, route: string) => {
 
       // Child windows with proper parents should be allowed
       // Only block standalone non-modal windows
-      const isAllowedChildWindow = (isLoanApplicationChild && hasLoanApplicationParent) || 
-                                   (isMemberBalanceChild && hasMemberBalanceParent);
-      
+      const isAllowedChildWindow = (isLoanApplicationChild && hasLoanApplicationParent) ||
+        (isMemberBalanceChild && hasMemberBalanceParent);
+
       console.log(`[DEBUG] Child window check:`, {
         isAllowedChildWindow,
         isLoanApplicationChild,
@@ -783,7 +783,7 @@ ipcMain.on('open-new-window', (_event, route: string) => {
         isMemberBalanceChild,
         hasMemberBalanceParent
       });
-      
+
       if (!isAllowedChildWindow) {
         // Check if we already have an active standalone window
         const windows = BrowserWindow.getAllWindows();
@@ -860,28 +860,28 @@ ipcMain.on('open-settings-window', () => {
 // Handle member selection from lookup window
 ipcMain.on('member-selected', (_event, memberData) => {
   console.log('[DEBUG] Member selected:', memberData);
-  
+
   // Find the loan application window and send the data to it
   const loanAppWindow = windowRegistry.get('/loan-application');
   if (loanAppWindow && !loanAppWindow.isDestroyed()) {
     loanAppWindow.webContents.send('member-selected', memberData);
     console.log('[DEBUG] Sent member data to loan application window');
   }
-  
+
   // Find the member balance window and send the data to it
   const memberBalanceWindow = windowRegistry.get('/utility/member-balance');
   if (memberBalanceWindow && !memberBalanceWindow.isDestroyed()) {
     memberBalanceWindow.webContents.send('member-selected', memberData);
     console.log('[DEBUG] Sent member data to member balance window');
   }
-  
+
   // Close the loan application lookup window
   const loanLookupWindow = windowRegistry.get('/loan-application/member-lookup');
   if (loanLookupWindow && !loanLookupWindow.isDestroyed()) {
     loanLookupWindow.close();
     console.log('[DEBUG] Closed loan application member lookup window');
   }
-  
+
   // Close the member balance lookup window
   const memberBalanceLookupWindow = windowRegistry.get('/utility/member-balance/member-lookup');
   if (memberBalanceLookupWindow && !memberBalanceLookupWindow.isDestroyed()) {
@@ -895,7 +895,7 @@ ipcMain.on('member-selected', (_event, memberData) => {
     memberLedgerWindow.webContents.send('member-selected', memberData);
     console.log('[DEBUG] Sent member data to member ledger report window');
   }
-  
+
   // Close the member ledger report lookup window
   const memberLedgerLookupWindow = windowRegistry.get('/reports/member-ledger/member-lookup');
   if (memberLedgerLookupWindow && !memberLedgerLookupWindow.isDestroyed()) {

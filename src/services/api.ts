@@ -813,6 +813,130 @@ class ApiService {
   async getMemberLoanLedger(memberCode: string, asOnDate: string, loanCategory: string): Promise<ApiResponse> {
     return this.request(`/report/member-loan-ledger?memberCode=${memberCode}&asOnDate=${asOnDate}&loanCategory=${loanCategory}`);
   }
+
+  async getFinancialSummary(
+    fromDate: string,
+    toDate: string,
+    includeOpBal: boolean,
+    hideZeroClosing: boolean,
+    hideZeroTrans: boolean
+  ): Promise<ApiResponse> {
+    return this.request(`/report/financial-summary?fromDate=${fromDate}&toDate=${toDate}&includeOpBal=${includeOpBal}&hideZeroClosing=${hideZeroClosing}&hideZeroTrans=${hideZeroTrans}`);
+  }
+
+  async getVotersList(
+    division?: string,
+    branch?: string,
+    memberStatus?: string,
+    sortBy?: string
+  ): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    if (division) params.append('division', division);
+    if (branch) params.append('branch', branch);
+    if (memberStatus) params.append('memberStatus', memberStatus);
+    if (sortBy) params.append('sortBy', sortBy);
+
+    const queryString = params.toString();
+    return this.request(`/report/voters-list${queryString ? '?' + queryString : ''}`);
+  }
+
+  async getDividendReport(
+    wingName?: string,
+    officeName?: string,
+    financialYear?: string,
+    dividendRate?: number,
+    sortBy?: string
+  ): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    if (wingName) params.append('wingName', wingName);
+    if (officeName) params.append('officeName', officeName);
+    if (financialYear) params.append('financialYear', financialYear);
+    if (dividendRate) params.append('dividendRate', dividendRate.toString());
+    if (sortBy) params.append('sortBy', sortBy);
+
+    const queryString = params.toString();
+    return this.request(`/report/dividend-report${queryString ? '?' + queryString : ''}`);
+  }
+
+  async getDividendPaid(
+    wingName?: string,
+    fromDate?: string,
+    toDate?: string
+  ): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    if (wingName) params.append('wingName', wingName);
+    if (fromDate) params.append('fromDate', fromDate);
+    if (toDate) params.append('toDate', toDate);
+
+    const queryString = params.toString();
+    return this.request(`/report/dividend-paid${queryString ? '?' + queryString : ''}`);
+  }
+
+  async getInterestList(
+    wingName?: string,
+    financialYear?: string,
+    accountType?: string,
+    sortBy?: string
+  ): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    if (wingName) params.append('wingName', wingName);
+    if (financialYear) params.append('financialYear', financialYear);
+    if (accountType) params.append('accountType', accountType);
+    if (sortBy) params.append('sortBy', sortBy);
+
+    const queryString = params.toString();
+    return this.request(`/report/interest-list${queryString ? '?' + queryString : ''}`);
+  }
+
+  async getDividendWarrant(
+    wingName?: string,
+    officeName?: string,
+    fromDate?: string,
+    uptoDate?: string,
+    memberNo?: string,
+    sortBy?: string
+  ): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    if (wingName) params.append('wingName', wingName);
+    if (officeName) params.append('officeName', officeName);
+    if (fromDate) params.append('fromDate', fromDate);
+    if (uptoDate) params.append('uptoDate', uptoDate);
+    if (memberNo) params.append('memberNo', memberNo);
+    if (sortBy) params.append('sortBy', sortBy);
+
+    const queryString = params.toString();
+    return this.request(`/report/dividend-warrant${queryString ? '?' + queryString : ''}`);
+  }
+
+  // Report Schedule Builder APIs
+  async createReportSchedule(
+    schedule_name: string,
+    template_name: string,
+    details: Array<{ particulars: string; code_from: string; code_to: string }>,
+    report_type: string = 'TRIAL'
+  ): Promise<ApiResponse> {
+    return this.request('/report/schedule', {
+      method: 'POST',
+      body: JSON.stringify({ schedule_name, template_name, details, report_type })
+    });
+  }
+
+  async executeReportSchedule(
+    scheduleId: number,
+    fromDate: string,
+    toDate: string,
+    financialYearStart: string
+  ): Promise<ApiResponse> {
+    return this.request('/report/schedule/execute', {
+      method: 'POST',
+      body: JSON.stringify({ scheduleId, fromDate, toDate, financialYearStart })
+    });
+  }
+
+  async getAllReportSchedules(type?: string): Promise<ApiResponse> {
+    const queryString = type ? `?type=${type}` : '';
+    return this.request(`/report/schedule${queryString}`);
+  }
 }
 
 export const apiService = new ApiService();

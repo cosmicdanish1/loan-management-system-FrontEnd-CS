@@ -1,149 +1,296 @@
-import React, { useState } from 'react';
-import { Select, Radio, Card, Typography, Row, Col, Space, Input, DatePicker } from 'antd';
-import { DollarCircleOutlined, PrinterOutlined, DesktopOutlined, CalendarOutlined, HomeOutlined } from '@ant-design/icons';
+import React, { useState, useEffect } from 'react';
+import { Select, Card, Row, Col, DatePicker, Button, Table, message } from 'antd';
+import { DollarCircleOutlined, PrinterOutlined, SearchOutlined } from '@ant-design/icons';
 import dayjs, { Dayjs } from 'dayjs';
+import { apiService } from '../../../../../../services/api';
 
-const { Text } = Typography;
 const { Option } = Select;
+
+interface DividendPaidData {
+  transactionNo: string;
+  paymentDate: string;
+  memberNo: string;
+  memberName: string;
+  wing: string;
+  designation: string;
+  amount: number;
+  voucherNo: string;
+}
 
 const DividendPaid: React.FC = () => {
   const [selectedWing, setSelectedWing] = useState<string>('');
-  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs('2015-04-01'));
-  const [toDate, setToDate] = useState<Dayjs | null>(dayjs('2016-03-31'));
-  const [outputType, setOutputType] = useState<string>('screen');
-  const [totalPages, setTotalPages] = useState<string>('');
+  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs('2024-04-01'));
+  const [toDate, setToDate] = useState<Dayjs | null>(dayjs('2024-12-31'));
+  const [loading, setLoading] = useState<boolean>(false);
+  const [data, setData] = useState<DividendPaidData[]>([]);
+  const [summary, setSummary] = useState<any>(null);
+  const [wings, setWings] = useState<string[]>([]);
 
-  // Sample data - replace with actual data
-  const wings = ['Wing A', 'Wing B', 'Wing C', 'Wing D'];
+  useEffect(() => {
+    fetchWings();
+  }, []);
+
+  const fetchWings = async () => {
+    try {
+      const response = await apiService.getDividendPaid();
+      if (response.success && response.data?.data) {
+        const uniqueWings = [...new Set(response.data.data.map((m: any) => m.wing).filter(Boolean))] as string[];
+        setWings(uniqueWings.sort());
+      }
+    } catch (error) {
+      console.error('Error fetching wings:', error);
+    }
+  };
+
+  const handleSearch = async () => {
+    if (!fromDate || !toDate) {
+      message.warning('Please select both from and to dates');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await apiService.getDividendPaid(
+        selectedWing,
+        fromDate.format('YYYY-MM-DD'),
+        toDate.format('YYYY-MM-DD')
+      );
+
+      if (response.success && response.data) {
+        setData(response.data.data || []);
+        setSummary(response.data.summary || null);
+        message.success(`Loaded ${response.data.data?.length || 0} payments`);
+      } else {
+        setData([]);
+        setSummary(null);
+        message.error('Failed to load dividend paid report');
+      }
+    } catch (error) {
+      console.error('Error loading dividend paid:', error);
+      message.error('Failed to load dividend paid report');
+      setData([]);
+      setSummary(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const columns = [
+    {
+      title: 'S.No',
+      key: 'sno',
+      width: 60,
+      render: (_: any, __: any, index: number) => index + 1,
+    },
+    {
+      title: 'Date',
+      dataIndex: 'paymentDate',
+      key: 'paymentDate',
+      width: 100,
+      render: (val: string) => dayjs(val).format('DD-MMM-YYYY'),
+    },
+    {
+      title: 'Member No',
+      dataIndex: 'memberNo',
+      key: 'memberNo',
+      width: 100,
+    },
+    {
+      title: 'Member Name',
+      dataIndex: 'memberName',
+      key: 'memberName',
+      width: 250,
+    },
+    {
+      title: 'Designation',
+      dataIndex: 'designation',
+      key: 'designation',
+      width: 200,
+    },
+    {
+      title: 'Wing',
+      dataIndex: 'wing',
+      key: 'wing',
+      width: 80,
+    },
+    {
+      title: 'Voucher No',
+      dataIndex: 'voucherNo',
+      key: 'voucherNo',
+      width: 100,
+    },
+    {
+      title: 'Amount Paid',
+      dataIndex: 'amount',
+      key: 'amount',
+      width: 150,
+      align: 'right' as const,
+      render: (val: number) => (
+        <span className="font-semibold text-green-700">
+          ₹{(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+        </span>
+      ),
+    },
+  ];
 
   return (
     <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
-      <div className="max-w-6xl mx-auto w-full">
+      <style>{`
+        @media print {
+          .no-print { display: none !important; }
+          .print-title { display: block !important; }
+        }
+      `}</style>
+
+      <div className="max-w-7xl mx-auto w-full">
         {/* Control Panel */}
-        <Card className="mb-3 shadow-sm">
+        <Card className="mb-3 shadow-sm no-print">
           <div className="space-y-3">
-            {/* Top Row - Wing Name and Output Type */}
-            <Row gutter={[12, 12]} align="middle">
-              {/* Wing Name */}
-              <Col xs={24} lg={12}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    <HomeOutlined className="mr-2 text-purple-600" />
-                    Wing Name
-                  </label>
+            <Row gutter={12}>
+              <Col xs={24} sm={12} md={6}>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-700">Wing Name</label>
                   <Select
                     value={selectedWing}
                     onChange={setSelectedWing}
-                    placeholder="Select Wing Name"
+                    placeholder="All Wings"
                     className="w-full"
+                    size="small"
                     allowClear
                   >
                     {wings.map(wing => (
-                      <Option key={wing} value={wing}>
-                        {wing}
-                      </Option>
+                      <Option key={wing} value={wing}>{wing}</Option>
                     ))}
                   </Select>
                 </div>
               </Col>
 
-              {/* Output Type */}
-              <Col xs={24} lg={12}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Output Type
-                  </label>
-                  <Radio.Group
-                    value={outputType}
-                    onChange={(e) => setOutputType(e.target.value)}
-                    className="w-full"
-                  >
-                    <Space direction="horizontal" size="middle" className="w-full justify-center">
-                      <Radio value="screen">
-                        <DesktopOutlined className="mr-2 text-green-600" />
-                        <span className="font-medium text-slate-700">Screen</span>
-                      </Radio>
-                      <Radio value="printer">
-                        <PrinterOutlined className="mr-2 text-purple-600" />
-                        <span className="font-medium text-slate-700">Printer</span>
-                      </Radio>
-                    </Space>
-                  </Radio.Group>
-                </div>
-              </Col>
-            </Row>
-
-            {/* Bottom Row - Date Range and Total Pages */}
-            <Row gutter={[12, 12]} align="middle">
-              {/* From Date */}
-              <Col xs={24} sm={12} md={8}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    <CalendarOutlined className="mr-2 text-purple-600" />
-                    From Date
-                  </label>
+              <Col xs={24} sm={12} md={6}>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-700">From Date</label>
                   <DatePicker
                     value={fromDate}
                     onChange={setFromDate}
                     className="w-full"
+                    size="small"
                     format="DD-MMM-YYYY"
-                    placeholder="Select from date"
                   />
                 </div>
               </Col>
 
-              {/* To Date */}
-              <Col xs={24} sm={12} md={8}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    <CalendarOutlined className="mr-2 text-purple-600" />
-                    To Date
-                  </label>
+              <Col xs={24} sm={12} md={6}>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-700">To Date</label>
                   <DatePicker
                     value={toDate}
                     onChange={setToDate}
                     className="w-full"
+                    size="small"
                     format="DD-MMM-YYYY"
-                    placeholder="Select to date"
                   />
                 </div>
               </Col>
 
-              {/* Total Pages */}
-              <Col xs={24} sm={12} md={8}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Total Pages <span className="text-red-500">*</span>
-                  </label>
-                  <Input
-                    value={totalPages}
-                    onChange={(e) => setTotalPages(e.target.value)}
-                    placeholder="Enter pages"
-                  />
+              <Col xs={24} sm={12} md={6}>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-700">&nbsp;</label>
+                  <div className="flex space-x-2">
+                    <Button
+                      icon={<SearchOutlined />}
+                      onClick={handleSearch}
+                      loading={loading}
+                      type="primary"
+                      size="small"
+                      className="flex-1"
+                    >
+                      Load
+                    </Button>
+                    {data.length > 0 && (
+                      <Button
+                        icon={<PrinterOutlined />}
+                        onClick={handlePrint}
+                        size="small"
+                      >
+                        Print
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </Col>
             </Row>
           </div>
         </Card>
 
-        {/* Main Content Area */}
-        <Card className="shadow" styles={{ body: { padding: '16px', minHeight: '400px' } }}>
-          <div className="border-2 border-dashed border-slate-200 rounded p-4 h-full flex items-center justify-center">
-            <div className="text-center space-y-3">
-              <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mx-auto">
-                <DollarCircleOutlined className="text-xl text-purple-600" />
-              </div>
-              <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-slate-700">
-                  Dividend Paid Report Content
-                </h3>
-                <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  Select wing name and date range above to generate the dividend paid report.
-                </p>
+        {/* Data Table */}
+        {data.length > 0 ? (
+          <Card className="shadow-sm">
+            <div className="print-title text-center mb-4" style={{ display: 'none' }}>
+              <h2 className="text-xl font-bold">Dividend Paid Report</h2>
+              <div className="text-sm">
+                Period: {fromDate?.format('DD-MMM-YYYY')} to {toDate?.format('DD-MMM-YYYY')}
               </div>
             </div>
-          </div>
-        </Card>
+
+            <div className="mb-3 no-print">
+              <Row gutter={16}>
+                <Col span={12}>
+                  <div className="bg-blue-50 p-3 rounded">
+                    <div className="text-xs text-slate-600">Total Payments</div>
+                    <div className="text-lg font-bold text-blue-700">{summary?.totalPayments}</div>
+                  </div>
+                </Col>
+                <Col span={12}>
+                  <div className="bg-green-50 p-3 rounded">
+                    <div className="text-xs text-slate-600">Total Amount Paid</div>
+                    <div className="text-lg font-bold text-green-700">
+                      ₹{summary?.totalAmount?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </div>
+                  </div>
+                </Col>
+              </Row>
+            </div>
+
+            <Table
+              dataSource={data}
+              columns={columns}
+              rowKey="transactionNo"
+              pagination={{ pageSize: 50, showSizeChanger: true, showTotal: (total) => `Total ${total} payments` }}
+              size="small"
+              bordered
+              loading={loading}
+              summary={() => (
+                <Table.Summary.Row className="bg-slate-100 font-bold">
+                  <Table.Summary.Cell index={0} colSpan={7}>TOTAL</Table.Summary.Cell>
+                  <Table.Summary.Cell index={7} align="right" className="text-green-700">
+                    ₹{(summary?.totalAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  </Table.Summary.Cell>
+                </Table.Summary.Row>
+              )}
+            />
+          </Card>
+        ) : (
+          <Card className="shadow" styles={{ body: { padding: '16px', minHeight: '400px' } }}>
+            <div className="border-2 border-dashed border-slate-200 rounded p-4 h-full flex items-center justify-center">
+              <div className="text-center space-y-3">
+                <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mx-auto">
+                  <DollarCircleOutlined className="text-xl text-purple-600" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-sm font-semibold text-slate-700">
+                    No Data Found
+                  </h3>
+                  <p className="text-xs text-slate-500 max-w-md mx-auto">
+                    Click "Load" to fetch dividend payment records.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </Card>
+        )}
       </div>
     </div>
   );

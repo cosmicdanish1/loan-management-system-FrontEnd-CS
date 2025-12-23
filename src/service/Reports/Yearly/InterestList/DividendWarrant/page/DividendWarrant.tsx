@@ -1,216 +1,204 @@
-import React, { useState } from 'react';
-import { Select, Radio, Card, Typography, Row, Col, Space, Input, DatePicker } from 'antd';
-import { FileTextOutlined, PrinterOutlined, DesktopOutlined, CalendarOutlined, HomeOutlined, BankOutlined, SortAscendingOutlined, UserOutlined } from '@ant-design/icons';
+import React, { useState, useEffect } from 'react';
+import { Select, Card, Row, Col, DatePicker, Input, Button, Table, message } from 'antd';
+import { FileTextOutlined, PrinterOutlined, SearchOutlined } from '@ant-design/icons';
 import dayjs, { Dayjs } from 'dayjs';
+import { apiService } from '../../../../../../services/api';
 
-const { Text } = Typography;
 const { Option } = Select;
+
+interface WarrantData {
+  memberNo: string;
+  memberName: string;
+  wing: string;
+  office: string;
+  designation: string;
+  basicPay: number;
+  shareAmount: number;
+  dividendAmount: number;
+  chequeNo: string;
+  bankName: string;
+  issueDate: string;
+}
 
 const DividendWarrant: React.FC = () => {
   const [selectedWing, setSelectedWing] = useState<string>('');
   const [selectedOffice, setSelectedOffice] = useState<string>('');
-  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs('2001-12-15'));
-  const [uptoDate, setUptoDate] = useState<Dayjs | null>(dayjs('2001-12-15'));
+  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs().subtract(1, 'year'));
+  const [uptoDate, setUptoDate] = useState<Dayjs | null>(dayjs());
   const [sortBy, setSortBy] = useState<string>('MBNO');
-  const [outputType, setOutputType] = useState<string>('screen');
-  const [totalPages, setTotalPages] = useState<string>('');
   const [memberNo, setMemberNo] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(false);
+  const [data, setData] = useState<WarrantData[]>([]);
+  const [summary, setSummary] = useState<any>(null);
+  const [wings, setWings] = useState<string[]>([]);
+  const [offices, setOffices] = useState<string[]>([]);
 
-  // Sample data - replace with actual data
-  const wings = ['Wing A', 'Wing B', 'Wing C', 'Wing D'];
-  const offices = ['Office 1', 'Office 2', 'Office 3', 'Office 4'];
-  const sortOptions = ['MBNO', 'Name', 'Amount', 'Date'];
+  useEffect(() => {
+    fetchFilters();
+  }, []);
+
+  const fetchFilters = async () => {
+    try {
+      const response = await apiService.getDividendWarrant();
+      if (response.success && response.data?.data) {
+        const uniqueWings = [...new Set(response.data.data.map((m: any) => m.wing).filter(Boolean))] as string[];
+        const uniqueOffices = [...new Set(response.data.data.map((m: any) => m.office).filter(Boolean))] as string[];
+        setWings(uniqueWings.sort());
+        setOffices(uniqueOffices.sort());
+      }
+    } catch (error) {
+      console.error('Error fetching filters:', error);
+    }
+  };
+
+  const handleSearch = async () => {
+    setLoading(true);
+    try {
+      const response = await apiService.getDividendWarrant(
+        selectedWing,
+        selectedOffice,
+        fromDate?.format('YYYY-MM-DD'),
+        uptoDate?.format('YYYY-MM-DD'),
+        memberNo,
+        sortBy
+      );
+
+      if (response.success && response.data) {
+        setData(response.data.data || []);
+        setSummary(response.data.summary || null);
+        message.success(`Loaded ${response.data.data?.length || 0} warrants`);
+      } else {
+        setData([]);
+        setSummary(null);
+        message.error('Failed to load dividend warrants');
+      }
+    } catch (error) {
+      console.error('Error loading warrants:', error);
+      message.error('Failed to load dividend warrants');
+      setData([]);
+      setSummary(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const columns = [
+    { title: 'S.No', key: 'sno', width: 60, render: (_: any, __: any, index: number) => index + 1 },
+    { title: 'Cheque No', dataIndex: 'chequeNo', key: 'chequeNo', width: 120 },
+    { title: 'Member No', dataIndex: 'memberNo', key: 'memberNo', width: 100 },
+    { title: 'Member Name', dataIndex: 'memberName', key: 'memberName', width: 250 },
+    { title: 'Wing', dataIndex: 'wing', key: 'wing', width: 80 },
+    {
+      title: 'Share Amount', dataIndex: 'shareAmount', key: 'shareAmount', width: 120, align: 'right' as const,
+      render: (val: number) => `₹${(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
+    },
+    {
+      title: 'Dividend Amount', dataIndex: 'dividendAmount', key: 'dividendAmount', width: 150, align: 'right' as const,
+      render: (val: number) => <span className="font-semibold text-green-700">₹{(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+    },
+    { title: 'Bank', dataIndex: 'bankName', key: 'bankName', width: 180 },
+    { title: 'Issue Date', dataIndex: 'issueDate', key: 'issueDate', width: 120, render: (val: string) => dayjs(val).format('DD-MMM-YYYY') },
+  ];
 
   return (
     <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
-      <div className="max-w-6xl mx-auto w-full">
-        {/* Control Panel */}
-        <Card className="mb-3 shadow-sm">
+      <style>{`@media print { .no-print { display: none !important; } .print-title { display: block !important; } }`}</style>
+
+      <div className="max-w-full mx-auto w-full">
+        <Card className="mb-3 shadow-sm no-print">
           <div className="space-y-3">
-            {/* Top Row - Wing Name and From Date */}
-            <Row gutter={[12, 12]} align="middle">
-              {/* Wing Name */}
-              <Col xs={24} lg={12}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    <HomeOutlined className="mr-2 text-rose-600" />
-                    Wing Name
-                  </label>
-                  <Select
-                    value={selectedWing}
-                    onChange={setSelectedWing}
-                    placeholder="Select Wing Name"
-                    className="w-full"
-                    allowClear
-                  >
-                    {wings.map(wing => (
-                      <Option key={wing} value={wing}>
-                        {wing}
-                      </Option>
-                    ))}
-                  </Select>
-                </div>
-              </Col>
-
-              {/* From Date */}
-              <Col xs={24} lg={12}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    <CalendarOutlined className="mr-2 text-rose-600" />
-                    From Date
-                  </label>
-                  <DatePicker
-                    value={fromDate}
-                    onChange={setFromDate}
-                    className="w-full"
-                    format="DD-MMM-YYYY"
-                    placeholder="Select from date"
-                  />
-                </div>
-              </Col>
-            </Row>
-
-            {/* Middle Row - Office Name and Upto Date */}
-            <Row gutter={[12, 12]} align="middle">
-              {/* Office Name */}
-              <Col xs={24} lg={12}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    <BankOutlined className="mr-2 text-rose-600" />
-                    Office Name
-                  </label>
-                  <Select
-                    value={selectedOffice}
-                    onChange={setSelectedOffice}
-                    placeholder="Select Office Name"
-                    className="w-full"
-                    allowClear
-                  >
-                    {offices.map(office => (
-                      <Option key={office} value={office}>
-                        {office}
-                      </Option>
-                    ))}
-                  </Select>
-                </div>
-              </Col>
-
-              {/* Upto Date */}
-              <Col xs={24} lg={12}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    <CalendarOutlined className="mr-2 text-rose-600" />
-                    Upto Date
-                  </label>
-                  <DatePicker
-                    value={uptoDate}
-                    onChange={setUptoDate}
-                    className="w-full"
-                    format="DD-MMM-YYYY"
-                    placeholder="Select upto date"
-                  />
-                </div>
-              </Col>
-            </Row>
-
-            {/* Bottom Row - Sort By, Output Type, Total Pages, Member No */}
-            <Row gutter={[12, 12]} align="middle">
-              {/* Sort By */}
-              <Col xs={24} sm={12} md={6}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    <SortAscendingOutlined className="mr-2 text-rose-600" />
-                    Sort By
-                  </label>
-                  <Select
-                    value={sortBy}
-                    onChange={setSortBy}
-                    className="w-full"
-                  >
-                    {sortOptions.map(option => (
-                      <Option key={option} value={option}>
-                        {option}
-                      </Option>
-                    ))}
-                  </Select>
-                </div>
-              </Col>
-
-              {/* Output Type */}
-              <Col xs={24} sm={12} md={6}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Output Type
-                  </label>
-                  <Radio.Group
-                    value={outputType}
-                    onChange={(e) => setOutputType(e.target.value)}
-                    className="w-full"
-                  >
-                    <Space direction="vertical" size="small" className="w-full">
-                      <Radio value="screen">
-                        <DesktopOutlined className="mr-2 text-green-600" />
-                        <span className="font-medium text-slate-700">Screen</span>
-                      </Radio>
-                      <Radio value="printer">
-                        <PrinterOutlined className="mr-2 text-purple-600" />
-                        <span className="font-medium text-slate-700">Printer</span>
-                      </Radio>
-                    </Space>
-                  </Radio.Group>
-                </div>
-              </Col>
-
-              {/* Total Pages */}
-              <Col xs={24} sm={12} md={6}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Total Pages <span className="text-red-500">*</span>
-                  </label>
-                  <Input
-                    value={totalPages}
-                    onChange={(e) => setTotalPages(e.target.value)}
-                    placeholder="Enter pages"
-                  />
-                </div>
-              </Col>
-
-              {/* Member No */}
-              <Col xs={24} sm={12} md={6}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    <UserOutlined className="mr-2 text-rose-600" />
-                    Member No
-                  </label>
-                  <Input
-                    value={memberNo}
-                    onChange={(e) => setMemberNo(e.target.value)}
-                    placeholder="Enter member no"
-                  />
-                </div>
-              </Col>
+            <Row gutter={12}>
+              <Col xs={24} sm={12} md={4}><div className="space-y-1">
+                <label className="text-xs font-medium text-slate-700">Wing Name</label>
+                <Select value={selectedWing} onChange={setSelectedWing} placeholder="All" className="w-full" size="small" allowClear>
+                  {wings.map(w => <Option key={w} value={w}>{w}</Option>)}
+                </Select></div></Col>
+              <Col xs={24} sm={12} md={4}><div className="space-y-1">
+                <label className="text-xs font-medium text-slate-700">Office Name</label>
+                <Select value={selectedOffice} onChange={setSelectedOffice} placeholder="All" className="w-full" size="small" allowClear>
+                  {offices.map(o => <Option key={o} value={o}>{o}</Option>)}
+                </Select></div></Col>
+              <Col xs={24} sm={12} md={4}><div className="space-y-1">
+                <label className="text-xs font-medium text-slate-700">From Date</label>
+                <DatePicker value={fromDate} onChange={setFromDate} className="w-full" size="small" format="DD-MMM-YYYY" /></div></Col>
+              <Col xs={24} sm={12} md={4}><div className="space-y-1">
+                <label className="text-xs font-medium text-slate-700">Upto Date</label>
+                <DatePicker value={uptoDate} onChange={setUptoDate} className="w-full" size="small" format="DD-MMM-YYYY" /></div></Col>
+              <Col xs={24} sm={12} md={3}><div className="space-y-1">
+                <label className="text-xs font-medium text-slate-700">Member No</label>
+                <Input value={memberNo} onChange={(e) => setMemberNo(e.target.value)} placeholder="Optional" size="small" /></div></Col>
+              <Col xs={24} sm={12} md={3}><div className="space-y-1">
+                <label className="text-xs font-medium text-slate-700">Sort By</label>
+                <Select value={sortBy} onChange={setSortBy} className="w-full" size="small">
+                  <Option value="MBNO">Member No</Option>
+                  <Option value="NAME">Name</Option>
+                  <Option value="AMOUNT">Amount</Option>
+                </Select></div></Col>
+              <Col xs={24} sm={12} md={2}><div className="space-y-1">
+                <label className="text-xs font-medium text-slate-700">&nbsp;</label>
+                <div className="flex space-x-1">
+                  <Button icon={<SearchOutlined />} onClick={handleSearch} loading={loading} type="primary" size="small" className="flex-1">Load</Button>
+                  {data.length > 0 && <Button icon={<PrinterOutlined />} onClick={handlePrint} size="small">Print</Button>}
+                </div></div></Col>
             </Row>
           </div>
         </Card>
 
-        {/* Main Content Area */}
-        <Card className="shadow" styles={{ body: { padding: '16px', minHeight: '400px' } }}>
-          <div className="border-2 border-dashed border-slate-200 rounded p-4 h-full flex items-center justify-center">
-            <div className="text-center space-y-3">
-              <div className="w-12 h-12 bg-rose-100 rounded-full flex items-center justify-center mx-auto">
-                <FileTextOutlined className="text-xl text-rose-600" />
-              </div>
-              <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-slate-700">
-                  Dividend Warrant Content
-                </h3>
-                <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  Select wing name, office name, and date range above to generate the dividend warrant report.
-                </p>
+        {data.length > 0 ? (
+          <Card className="shadow-sm">
+            <div className="print-title text-center mb-4" style={{ display: 'none' }}>
+              <h2 className="text-xl font-bold">Dividend Warrant</h2>
+              <div className="text-sm">Period: {fromDate?.format('DD-MMM-YYYY')} to {uptoDate?.format('DD-MMM-YYYY')}</div>
+            </div>
+
+            <div className="mb-3 no-print">
+              <Row gutter={16}>
+                <Col span={8}><div className="bg-blue-50 p-3 rounded text-center">
+                  <div className="text-xs text-slate-600">Total Warrants</div>
+                  <div className="text-lg font-bold text-blue-700">{summary?.totalWarrants}</div>
+                </div></Col>
+                <Col span={8}><div className="bg-purple-50 p-3 rounded text-center">
+                  <div className="text-xs text-slate-600">Dividend Rate</div>
+                  <div className="text-lg font-bold text-purple-700">{summary?.dividendRate}%</div>
+                </div></Col>
+                <Col span={8}><div className="bg-green-50 p-3 rounded text-center">
+                  <div className="text-xs text-slate-600">Total Amount</div>
+                  <div className="text-lg font-bold text-green-700">₹{(summary?.totalAmount || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</div>
+                </div></Col>
+              </Row>
+            </div>
+
+            <Table dataSource={data} columns={columns} rowKey="memberNo" pagination={{ pageSize: 50, showSizeChanger: true }} size="small" bordered loading={loading}
+              summary={() => (
+                <Table.Summary.Row className="bg-slate-100 font-bold">
+                  <Table.Summary.Cell index={0} colSpan={6}>TOTAL</Table.Summary.Cell>
+                  <Table.Summary.Cell index={6} align="right" className="text-green-700">
+                    ₹{(summary?.totalAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  </Table.Summary.Cell>
+                  <Table.Summary.Cell index={7} colSpan={2}></Table.Summary.Cell>
+                </Table.Summary.Row>
+              )}
+            />
+          </Card>
+        ) : (
+          <Card className="shadow" styles={{ body: { padding: '16px', minHeight: '400px' } }}>
+            <div className="border-2 border-dashed border-slate-200 rounded p-4 h-full flex items-center justify-center">
+              <div className="text-center space-y-3">
+                <div className="w-12 h-12 bg-rose-100 rounded-full flex items-center justify-center mx-auto">
+                  <FileTextOutlined className="text-xl text-rose-600" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-sm font-semibold text-slate-700">No Data Found</h3>
+                  <p className="text-xs text-slate-500 max-w-md mx-auto">Click "Load" to fetch dividend warrant data.</p>
+                </div>
               </div>
             </div>
-          </div>
-        </Card>
+          </Card>
+        )}
       </div>
     </div>
   );

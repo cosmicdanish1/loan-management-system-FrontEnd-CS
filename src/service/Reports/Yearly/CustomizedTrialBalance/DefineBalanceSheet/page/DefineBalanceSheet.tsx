@@ -1,20 +1,25 @@
 import React, { useState } from 'react';
-import { Input, Button, Card, Typography, Table, Checkbox } from 'antd';
-import { SettingOutlined, PlusOutlined } from '@ant-design/icons';
+import { Input, Button, Card, Typography, Table, Checkbox, message } from 'antd';
+import { SettingOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
+import { apiService } from '../../../../../../services/api';
 
 const { Text } = Typography;
 
-interface BalanceSheetItem {
+interface TrialBalanceItem {
   key: string;
   srNo: number;
-  opBal: string;
   particulars: string;
-  bCod: string;
-  level: string;
+  code: string;
   rangeFrom: string;
   rangeTo: string;
-  le: string;
+  opening: string;
+  dr: string;
+  currentReceipt: string;
+  progressivePayment: string;
+  balanceCredit: string;
+  balanceDebit: string;
+  titleForTotal: string;
   selected: boolean;
 }
 
@@ -22,18 +27,24 @@ const DefineBalanceSheet: React.FC = () => {
   const [scheduleName, setScheduleName] = useState<string>('');
   const [templateName, setTemplateName] = useState<string>('');
   const [branchName, setBranchName] = useState<string>('');
-  const [tableData, setTableData] = useState<BalanceSheetItem[]>(() => {
+  const [saving, setSaving] = useState<boolean>(false);
+
+  const [tableData, setTableData] = useState<TrialBalanceItem[]>(() => {
     // Generate initial 35 rows
     return Array.from({ length: 35 }, (_, index) => ({
       key: `${index + 1}`,
       srNo: index + 1,
-      opBal: '',
       particulars: '',
-      bCod: '',
-      level: '',
+      code: '',
       rangeFrom: '',
       rangeTo: '',
-      le: '',
+      opening: '',
+      dr: '',
+      currentReceipt: '',
+      progressivePayment: '',
+      balanceCredit: '',
+      balanceDebit: '',
+      titleForTotal: '',
       selected: false
     }));
   });
@@ -47,22 +58,26 @@ const DefineBalanceSheet: React.FC = () => {
   };
 
   const addNewRow = () => {
-    const newRow: BalanceSheetItem = {
+    const newRow: TrialBalanceItem = {
       key: `${tableData.length + 1}`,
       srNo: tableData.length + 1,
-      opBal: '',
       particulars: '',
-      bCod: '',
-      level: '',
+      code: '',
       rangeFrom: '',
       rangeTo: '',
-      le: '',
+      opening: '',
+      dr: '',
+      currentReceipt: '',
+      progressivePayment: '',
+      balanceCredit: '',
+      balanceDebit: '',
+      titleForTotal: '',
       selected: false
     };
     setTableData(prev => [...prev, newRow]);
   };
 
-  const updateTableData = (key: string, field: keyof BalanceSheetItem, value: string) => {
+  const updateTableData = (key: string, field: keyof TrialBalanceItem, value: string) => {
     setTableData(prev =>
       prev.map(item =>
         item.key === key ? { ...item, [field]: value } : item
@@ -70,7 +85,51 @@ const DefineBalanceSheet: React.FC = () => {
     );
   };
 
-  const columns: ColumnsType<BalanceSheetItem> = [
+  const handleSave = async () => {
+    if (!scheduleName || !templateName) {
+      message.error('Please enter Schedule Name and Template Name');
+      return;
+    }
+
+    // Filter rows that have at least particulars and range values
+    const validRows = tableData.filter(row =>
+      row.particulars.trim() && row.rangeFrom.trim() && row.rangeTo.trim()
+    );
+
+    if (validRows.length === 0) {
+      message.error('Please add at least one valid row with Particulars and Range');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const details = validRows.map(row => ({
+        particulars: row.particulars,
+        code_from: row.rangeFrom,
+        code_to: row.rangeTo
+      }));
+
+      const response = await apiService.createReportSchedule(
+        scheduleName,
+        templateName,
+        details,
+        'BS' // Balance Sheet Type
+      );
+
+      if (response.success) {
+        message.success(`Balance Sheet Schedule saved successfully! ID: ${response.data?.scheduleId}`);
+      } else {
+        message.error('Failed to save schedule');
+      }
+    } catch (error) {
+      console.error('Error saving schedule:', error);
+      message.error('Failed to save schedule');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const columns: ColumnsType<TrialBalanceItem> = [
     {
       title: '',
       dataIndex: 'selected',
@@ -91,25 +150,10 @@ const DefineBalanceSheet: React.FC = () => {
       align: 'center',
     },
     {
-      title: 'OpBal',
-      dataIndex: 'opBal',
-      key: 'opBal',
-      width: 80,
-      render: (text, record) => (
-        <Input
-          value={text}
-          onChange={(e) => updateTableData(record.key, 'opBal', e.target.value)}
-          className="border-0 bg-transparent p-1"
-          placeholder="OpBal"
-          size="small"
-        />
-      ),
-    },
-    {
       title: 'Particulars',
       dataIndex: 'particulars',
       key: 'particulars',
-      width: 250,
+      width: 200,
       render: (text, record) => (
         <Input
           value={text}
@@ -121,31 +165,16 @@ const DefineBalanceSheet: React.FC = () => {
       ),
     },
     {
-      title: 'BCod',
-      dataIndex: 'bCod',
-      key: 'bCod',
+      title: 'Code',
+      dataIndex: 'code',
+      key: 'code',
       width: 80,
       render: (text, record) => (
         <Input
           value={text}
-          onChange={(e) => updateTableData(record.key, 'bCod', e.target.value)}
+          onChange={(e) => updateTableData(record.key, 'code', e.target.value)}
           className="border-0 bg-transparent p-1"
-          placeholder="BCod"
-          size="small"
-        />
-      ),
-    },
-    {
-      title: 'Level',
-      dataIndex: 'level',
-      key: 'level',
-      width: 80,
-      render: (text, record) => (
-        <Input
-          value={text}
-          onChange={(e) => updateTableData(record.key, 'level', e.target.value)}
-          className="border-0 bg-transparent p-1"
-          placeholder="Level"
+          placeholder="Code"
           size="small"
         />
       ),
@@ -186,16 +215,106 @@ const DefineBalanceSheet: React.FC = () => {
       ],
     },
     {
-      title: 'Le',
-      dataIndex: 'le',
-      key: 'le',
+      title: 'Opening',
+      dataIndex: 'opening',
+      key: 'opening',
       width: 80,
       render: (text, record) => (
         <Input
           value={text}
-          onChange={(e) => updateTableData(record.key, 'le', e.target.value)}
+          onChange={(e) => updateTableData(record.key, 'opening', e.target.value)}
           className="border-0 bg-transparent p-1"
-          placeholder="Le"
+          placeholder="Opening"
+          size="small"
+        />
+      ),
+    },
+    {
+      title: 'Dr',
+      dataIndex: 'dr',
+      key: 'dr',
+      width: 80,
+      render: (text, record) => (
+        <Input
+          value={text}
+          onChange={(e) => updateTableData(record.key, 'dr', e.target.value)}
+          className="border-0 bg-transparent p-1"
+          placeholder="Dr"
+          size="small"
+        />
+      ),
+    },
+    {
+      title: 'Current Receipt',
+      dataIndex: 'currentReceipt',
+      key: 'currentReceipt',
+      width: 100,
+      render: (text, record) => (
+        <Input
+          value={text}
+          onChange={(e) => updateTableData(record.key, 'currentReceipt', e.target.value)}
+          className="border-0 bg-transparent p-1"
+          placeholder="Receipt"
+          size="small"
+        />
+      ),
+    },
+    {
+      title: 'Progressive Payment',
+      dataIndex: 'progressivePayment',
+      key: 'progressivePayment',
+      width: 120,
+      render: (text, record) => (
+        <Input
+          value={text}
+          onChange={(e) => updateTableData(record.key, 'progressivePayment', e.target.value)}
+          className="border-0 bg-transparent p-1"
+          placeholder="Payment"
+          size="small"
+        />
+      ),
+    },
+    {
+      title: 'Balance Credit',
+      dataIndex: 'balanceCredit',
+      key: 'balanceCredit',
+      width: 100,
+      render: (text, record) => (
+        <Input
+          value={text}
+          onChange={(e) => updateTableData(record.key, 'balanceCredit', e.target.value)}
+          className="border-0 bg-transparent p-1"
+          placeholder="Credit"
+          size="small"
+        />
+      ),
+    },
+    {
+      title: 'Balance Debit',
+      dataIndex: 'balanceDebit',
+      key: 'balanceDebit',
+      width: 100,
+      render: (text, record) => (
+        <Input
+          value={text}
+          onChange={(e) => updateTableData(record.key, 'balanceDebit', e.target.value)}
+          className="border-0 bg-transparent p-1"
+          placeholder="Debit"
+          size="small"
+        />
+      ),
+    },
+    {
+      title: 'Title For Total',
+      dataIndex: 'titleForTotal',
+      key: 'titleForTotal',
+      width: 120,
+      render: (text, record) => (
+        <Input
+          value={text}
+          onChange={(e) => updateTableData(record.key, 'titleForTotal', e.target.value)}
+          className="border-0 bg-transparent p-1"
+          placeholder="Title"
           size="small"
         />
       ),
@@ -256,14 +375,25 @@ const DefineBalanceSheet: React.FC = () => {
             <Text className="text-sm font-semibold text-slate-700">
               Balance Sheet Configuration
             </Text>
-            <Button
-              type="dashed"
-              icon={<PlusOutlined />}
-              onClick={addNewRow}
-              size="small"
-            >
-              Add Row
-            </Button>
+            <div className="flex space-x-2">
+              <Button
+                type="primary"
+                icon={<SaveOutlined />}
+                onClick={handleSave}
+                loading={saving}
+                size="small"
+              >
+                Save Schedule
+              </Button>
+              <Button
+                type="dashed"
+                icon={<PlusOutlined />}
+                onClick={addNewRow}
+                size="small"
+              >
+                Add Row
+              </Button>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
@@ -276,7 +406,7 @@ const DefineBalanceSheet: React.FC = () => {
                 showQuickJumper: true,
                 showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} items`,
               }}
-              scroll={{ x: 1200 }}
+              scroll={{ x: 1600 }}
               bordered
               size="small"
             />

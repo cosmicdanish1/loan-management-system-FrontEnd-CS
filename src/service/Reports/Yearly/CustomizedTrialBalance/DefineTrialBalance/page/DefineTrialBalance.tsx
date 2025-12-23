@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Input, Button, Card, Typography, Table, Checkbox } from 'antd';
-import { SettingOutlined, PlusOutlined } from '@ant-design/icons';
+import { Input, Button, Card, Typography, Table, Checkbox, message } from 'antd';
+import { SettingOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
+import { apiService } from '../../../../../../services/api';
 
 const { Text } = Typography;
 
@@ -26,6 +27,8 @@ const DefineTrialBalance: React.FC = () => {
   const [scheduleName, setScheduleName] = useState<string>('');
   const [templateName, setTemplateName] = useState<string>('');
   const [branchName, setBranchName] = useState<string>('');
+  const [saving, setSaving] = useState<boolean>(false);
+
   const [tableData, setTableData] = useState<TrialBalanceItem[]>(() => {
     // Generate initial 35 rows
     return Array.from({ length: 35 }, (_, index) => ({
@@ -80,6 +83,50 @@ const DefineTrialBalance: React.FC = () => {
         item.key === key ? { ...item, [field]: value } : item
       )
     );
+  };
+
+  const handleSave = async () => {
+    if (!scheduleName || !templateName) {
+      message.error('Please enter Schedule Name and Template Name');
+      return;
+    }
+
+    // Filter rows that have at least particulars and range values
+    const validRows = tableData.filter(row =>
+      row.particulars.trim() && row.rangeFrom.trim() && row.rangeTo.trim()
+    );
+
+    if (validRows.length === 0) {
+      message.error('Please add at least one valid row with Particulars and Range');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const details = validRows.map(row => ({
+        particulars: row.particulars,
+        code_from: row.rangeFrom,
+        code_to: row.rangeTo
+      }));
+
+      const response = await apiService.createReportSchedule(
+        scheduleName,
+        templateName,
+        details,
+        'TRIAL'
+      );
+
+      if (response.success) {
+        message.success(`Schedule saved successfully! ID: ${response.data?.scheduleId}`);
+      } else {
+        message.error('Failed to save schedule');
+      }
+    } catch (error) {
+      console.error('Error saving schedule:', error);
+      message.error('Failed to save schedule');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const columns: ColumnsType<TrialBalanceItem> = [
@@ -328,14 +375,25 @@ const DefineTrialBalance: React.FC = () => {
             <Text className="text-sm font-semibold text-slate-700">
               Trial Balance Configuration
             </Text>
-            <Button
-              type="dashed"
-              icon={<PlusOutlined />}
-              onClick={addNewRow}
-              size="small"
-            >
-              Add Row
-            </Button>
+            <div className="flex space-x-2">
+              <Button
+                type="primary"
+                icon={<SaveOutlined />}
+                onClick={handleSave}
+                loading={saving}
+                size="small"
+              >
+                Save Schedule
+              </Button>
+              <Button
+                type="dashed"
+                icon={<PlusOutlined />}
+                onClick={addNewRow}
+                size="small"
+              >
+                Add Row
+              </Button>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
