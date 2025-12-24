@@ -66,6 +66,44 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
     onLoanDetailsChange('loanCaseNo', value);
   };
 
+  // Handle loan type change with auto-population of loan amount
+  const handleLoanTypeChange = (value: string) => {
+    onLoanDetailsChange('loanType', value);
+    
+    // Auto-populate loan amount based on loan type
+    let defaultAmount = '';
+    let shouldAutoPopulate = false;
+    
+    switch (value.toUpperCase()) {
+      case 'EMERGENCY':
+        defaultAmount = '300000'; // 3 lakh for Emergency Loan
+        shouldAutoPopulate = true;
+        break;
+      case 'REGULAR':
+        defaultAmount = '1000000'; // 10 lakh for Regular Loan
+        shouldAutoPopulate = true;
+        break;
+      case 'AGAINST':
+        // For loan against deposit, keep current amount or set to empty
+        // User will need to specify based on their deposit
+        shouldAutoPopulate = false;
+        break;
+      default:
+        // For any other loan type, don't auto-populate
+        shouldAutoPopulate = false;
+        break;
+    }
+    
+    // Auto-populate the amount if we should and either no amount exists or user wants to use default
+    if (shouldAutoPopulate && defaultAmount) {
+      // Always set the default amount when loan type changes
+      onLoanDetailsChange('loanAmount', defaultAmount);
+      
+      // Show a brief notification (optional - you can remove this if not needed)
+      console.log(`Auto-populated loan amount: ₹${parseInt(defaultAmount).toLocaleString('en-IN')} for ${value} loan`);
+    }
+  };
+
   return (
     <div className="flex h-full gap-3">
       {/* Left Panel - Form Fields */}
@@ -97,7 +135,7 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
             name="loanType"
             type="select"
             value={loanDetails.loanType}
-            onChange={(value: string) => onLoanDetailsChange('loanType', value)}
+            onChange={handleLoanTypeChange}
             options={getLoanTypeOptions()}
             required
           />
@@ -159,14 +197,39 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
             )}
           </div>
 
-          <FormField
-            label="Loan Amount"
-            name="loanAmount"
-            type="text"
-            value={loanDetails.loanAmount}
-            onChange={(value: string) => onLoanDetailsChange('loanAmount', value)}
-            required
-          />
+          {/* Loan Amount with formatting and helper text */}
+          <div className="space-y-1">
+            <FormField
+              label="Loan Amount"
+              name="loanAmount"
+              type="text"
+              value={loanDetails.loanAmount}
+              onChange={(value: string) => {
+                // Only allow numbers
+                const numbersOnly = value.replace(/[^0-9]/g, '');
+                onLoanDetailsChange('loanAmount', numbersOnly);
+              }}
+              required
+            />
+            {/* Show formatted amount and helper text */}
+            {loanDetails.loanAmount && (
+              <div className="text-xs space-y-1">
+                <p className="text-blue-600 font-medium">
+                  ₹{parseInt(loanDetails.loanAmount || '0').toLocaleString('en-IN')}
+                </p>
+                {loanDetails.loanType && (
+                  <p className="text-slate-500">
+                    {loanDetails.loanType.toUpperCase() === 'EMERGENCY' && 
+                      'Default: ₹3,00,000 (Emergency Loan) - Editable'}
+                    {loanDetails.loanType.toUpperCase() === 'REGULAR' && 
+                      'Default: ₹10,00,000 (Regular Loan) - Editable'}
+                    {loanDetails.loanType.toUpperCase() === 'AGAINST' && 
+                      'Amount based on deposit value - Enter manually'}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
 
           <FormField
             label="Form Number"

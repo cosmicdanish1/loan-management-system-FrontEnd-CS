@@ -71,9 +71,9 @@ export const formatDate = (date: string): string => {
   ];
   
   export const getLoanTypeOptions = () => [
-    { value: 'emergency', label: 'EMERGENCY LOAN' },
-    { value: 'against', label: 'LOAN AGAINST' },
-    { value: 'regular', label: 'REGULAR LOAN' }
+    { value: 'EMERGENCY', label: 'EMERGENCY LOAN (₹3,00,000)' },
+    { value: 'REGULAR', label: 'REGULAR LOAN (₹10,00,000)' },
+    { value: 'AGAINST', label: 'LOAN AGAINST DEPOSIT' }
   ];
   
   export const getUnitOptions = () => [
