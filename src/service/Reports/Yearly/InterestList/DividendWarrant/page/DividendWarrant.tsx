@@ -64,22 +64,43 @@ const DividendWarrant: React.FC = () => {
       );
 
       if (response.success && response.data) {
-        setData(response.data.data || []);
-        setSummary(response.data.summary || null);
-        message.success(`Loaded ${response.data.data?.length || 0} warrants`);
+        const warrants = response.data.data || [];
+        const summaryData = response.data.summary || {};
+        
+        setData(warrants);
+        setSummary(summaryData);
+        
+        if (warrants.length > 0) {
+          const warrantsWithDividend = warrants.filter((w: WarrantData) => w.dividendAmount > 0);
+          message.success(`Loaded ${warrants.length} warrants (${warrantsWithDividend.length} with dividend)`);
+        } else {
+          message.info('No dividend warrants found for the selected criteria');
+        }
       } else {
         setData([]);
         setSummary(null);
-        message.error('Failed to load dividend warrants');
+        message.error('Failed to load dividend warrants. Please check your filters and try again.');
       }
     } catch (error) {
       console.error('Error loading warrants:', error);
-      message.error('Failed to load dividend warrants');
+      message.error('Failed to load dividend warrants. Please check your connection and try again.');
       setData([]);
       setSummary(null);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleReset = () => {
+    setSelectedWing('');
+    setSelectedOffice('');
+    setFromDate(dayjs().subtract(1, 'year'));
+    setUptoDate(dayjs());
+    setSortBy('MBNO');
+    setMemberNo('');
+    setData([]);
+    setSummary(null);
+    message.info('Filters reset to default values');
   };
 
   const handlePrint = () => {
@@ -88,20 +109,78 @@ const DividendWarrant: React.FC = () => {
 
   const columns = [
     { title: 'S.No', key: 'sno', width: 60, render: (_: any, __: any, index: number) => index + 1 },
-    { title: 'Cheque No', dataIndex: 'chequeNo', key: 'chequeNo', width: 120 },
-    { title: 'Member No', dataIndex: 'memberNo', key: 'memberNo', width: 100 },
-    { title: 'Member Name', dataIndex: 'memberName', key: 'memberName', width: 250 },
-    { title: 'Wing', dataIndex: 'wing', key: 'wing', width: 80 },
-    {
-      title: 'Share Amount', dataIndex: 'shareAmount', key: 'shareAmount', width: 120, align: 'right' as const,
-      render: (val: number) => `₹${(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
+    { 
+      title: 'Cheque No', 
+      dataIndex: 'chequeNo', 
+      key: 'chequeNo', 
+      width: 120,
+      render: (val: string) => val || 'N/A'
+    },
+    { 
+      title: 'Member No', 
+      dataIndex: 'memberNo', 
+      key: 'memberNo', 
+      width: 100,
+      render: (val: string) => val || 'N/A'
+    },
+    { 
+      title: 'Member Name', 
+      dataIndex: 'memberName', 
+      key: 'memberName', 
+      width: 250,
+      render: (val: string) => {
+        if (!val || val.trim() === '') return 'Name Not Available';
+        // Clean up extra spaces in the name
+        return val.replace(/\s+/g, ' ').trim();
+      }
+    },
+    { 
+      title: 'Wing', 
+      dataIndex: 'wing', 
+      key: 'wing', 
+      width: 80,
+      render: (val: string) => val || 'N/A'
     },
     {
-      title: 'Dividend Amount', dataIndex: 'dividendAmount', key: 'dividendAmount', width: 150, align: 'right' as const,
-      render: (val: number) => <span className="font-semibold text-green-700">₹{(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+      title: 'Share Amount', 
+      dataIndex: 'shareAmount', 
+      key: 'shareAmount', 
+      width: 120, 
+      align: 'right' as const,
+      render: (val: number) => {
+        if (!val || val === 0) return 'No Shares';
+        return `₹${val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+      }
     },
-    { title: 'Bank', dataIndex: 'bankName', key: 'bankName', width: 180 },
-    { title: 'Issue Date', dataIndex: 'issueDate', key: 'issueDate', width: 120, render: (val: string) => dayjs(val).format('DD-MMM-YYYY') },
+    {
+      title: 'Dividend Amount', 
+      dataIndex: 'dividendAmount', 
+      key: 'dividendAmount', 
+      width: 150, 
+      align: 'right' as const,
+      render: (val: number) => {
+        if (!val || val === 0) return 'No Dividend';
+        return (
+          <span className="font-semibold text-green-700">
+            ₹{val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+          </span>
+        );
+      }
+    },
+    { 
+      title: 'Bank', 
+      dataIndex: 'bankName', 
+      key: 'bankName', 
+      width: 180,
+      render: (val: string) => val || 'Bank Not Specified'
+    },
+    { 
+      title: 'Issue Date', 
+      dataIndex: 'issueDate', 
+      key: 'issueDate', 
+      width: 120, 
+      render: (val: string) => val ? dayjs(val).format('DD-MMM-YYYY') : 'Date Not Set'
+    },
   ];
 
   return (
@@ -141,6 +220,7 @@ const DividendWarrant: React.FC = () => {
               <Col xs={24} sm={12} md={2}><div className="space-y-1">
                 <label className="text-xs font-medium text-slate-700">&nbsp;</label>
                 <div className="flex space-x-1">
+                  <Button onClick={handleReset} size="small">Reset</Button>
                   <Button icon={<SearchOutlined />} onClick={handleSearch} loading={loading} type="primary" size="small" className="flex-1">Load</Button>
                   {data.length > 0 && <Button icon={<PrinterOutlined />} onClick={handlePrint} size="small">Print</Button>}
                 </div></div></Col>

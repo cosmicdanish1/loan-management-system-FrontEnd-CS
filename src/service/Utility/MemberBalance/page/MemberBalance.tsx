@@ -112,8 +112,49 @@ const MemberBalance: React.FC = () => {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
 
-      const balanceData: MemberBalanceData = await response.json();
-      console.log('🎯 [FRONTEND] Balance data received:', balanceData);
+      const result = await response.json();
+      console.log('🎯 [FRONTEND] Raw API response:', result);
+
+      // Handle wrapped response format: {success: true, data: {...}}
+      let balanceData: MemberBalanceData;
+      if (result.success && result.data) {
+        balanceData = result.data;
+      } else if (result.memberInfo) {
+        // Handle the actual API response format from member.service.ts
+        balanceData = {
+          memberNo: result.memberInfo.memberNo,
+          memberName: result.memberInfo.memberName,
+          officeName: result.memberInfo.officeName,
+          divisionRo: '',
+          branch: '',
+          basicPay: result.memberInfo.basicPay?.toString() || '0',
+          isActive: result.memberInfo.isActive,
+          membershipDeposit: '0',
+          compulsoryDeposit: '0',
+          shareAmount: '0',
+          mdOpeningBalance: '0',
+          cdOpeningBalance: '0',
+          shareOpeningBalance: '0',
+          regularLoanBalance: result.loans?.balances?.Regular?.toString() || '0',
+          emergencyLoanBalance: result.loans?.balances?.Emergency?.toString() || '0',
+          totalLoanBalance: result.loans?.totalBalance?.toString() || '0',
+          fixedDepositBalance: '0',
+          recurringDepositBalance: '0',
+          savingsBankBalance: '0',
+          loanExecRec: '0',
+          suspenseBalance: '0',
+          totalAssets: '0',
+          totalLiabilities: result.loans?.totalBalance?.toString() || '0',
+          netBalance: (-(result.loans?.totalBalance || 0)).toString(),
+          lastUpdated: new Date().toISOString(),
+          balanceDate: new Date().toISOString().split('T')[0]
+        };
+      } else {
+        // Fallback to direct response
+        balanceData = result;
+      }
+      
+      console.log('🎯 [FRONTEND] Processed balance data:', balanceData);
 
       setMemberData(balanceData);
 

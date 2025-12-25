@@ -5,7 +5,7 @@ import LoanDetailsTab from '../components/tabs/LoanDetailsTab';
 import NomineeDetailsTab from '../components/tabs/NomineeDetailsTab';
 import LoanAgainstDepositTab from '../components/tabs/LoanAgainstDepositTab';
 import { useLoanApplication } from '../hooks';
-import type { LoanDetails, EmployeeDetail, NomineeDetail, FDRDetail } from '../types';
+import type { LoanDetails, NomineeDetail, FDRDetail } from '../types';
 
 const LoanApplication: React.FC = () => {
   const {
@@ -13,7 +13,6 @@ const LoanApplication: React.FC = () => {
     setActiveTab,
     updateLoanDetails,
     updateNomineeDetails,
-    updateEmployeeDetails,
     updateLoanAgainstDeposit,
     updateFDRDetails
   } = useLoanApplication();
@@ -62,14 +61,111 @@ const LoanApplication: React.FC = () => {
   // Listen for member selection from lookup window
   React.useEffect(() => {
     if (window.electronAPI) {
-      const handleMemberSelected = (memberData: any) => {
+      const handleMemberSelected = async (memberData: any) => {
         console.log('Received member data:', memberData);
-        // Store the full member data
-        setSelectedMember(memberData);
-        // Update the member number in loan details
-        updateLoanDetails('memberNo', memberData.memberNo);
-        // Fetch loan cases for this member
-        fetchMemberLoanCases(memberData.memberNo);
+        
+        try {
+          // Fetch detailed member information
+          console.log(`🔍 Fetching detailed member info for: ${memberData.memberNo}`);
+          const response = await fetch(`http://localhost:3000/api/v1/members/details/${memberData.memberNo}`);
+          
+          if (response.ok) {
+            const result = await response.json();
+            console.log('✅ Member details response:', result);
+            
+            // Extract member details from wrapped response
+            const memberDetails = result.data || result;
+            
+            if (memberDetails && memberDetails.mbno) {
+              // Map the detailed member data to the expected format
+              const enrichedMemberData = {
+                memberNo: memberDetails.mbno,
+                name: memberDetails.fullname || `${memberDetails.f_name || ''} ${memberDetails.m_name || ''} ${memberDetails.l_name || ''}`.trim(),
+                officeNo: memberDetails.officeno,
+                wingNo: memberDetails.wingno,
+                officeName: memberDetails.office_name,
+                basicPay: memberDetails.basic_pay || '0',
+                dateOfRetire: memberDetails.dor ? new Date(memberDetails.dor).toLocaleDateString() : 'N/A',
+                shareBalance: '0', // Will be fetched separately if needed
+                regularLoanBal: '0', // Will be fetched separately if needed
+                emergencyLoanBal: '0', // Will be fetched separately if needed
+                designation: memberDetails.desig,
+                pfNo: memberDetails.pfno,
+                presentAddress: memberDetails.present_address,
+                permanentAddress: memberDetails.permanent_address,
+                age: memberDetails.age,
+                dob: memberDetails.dob,
+                nomineeName: memberDetails.nominee_name,
+                nomineeAddress: memberDetails.nominee_address,
+                nomineeRelation: memberDetails.nominee_relation,
+                isActive: memberDetails.isactive === 'Y',
+                isRetired: memberDetails.flg_retire === 'Y'
+              };
+              
+              console.log('✅ Enriched member data:', enrichedMemberData);
+              
+              // Store the enriched member data
+              setSelectedMember(enrichedMemberData);
+              
+              // Update the member number in loan details
+              updateLoanDetails('memberNo', enrichedMemberData.memberNo);
+              
+              // Fetch loan cases for this member
+              fetchMemberLoanCases(enrichedMemberData.memberNo);
+            } else {
+              console.warn('⚠️ Member details not found, using basic lookup data');
+              // Fallback to basic lookup data
+              setSelectedMember({
+                memberNo: memberData.memberNo,
+                name: memberData.memberName,
+                officeNo: memberData.officeNo,
+                wingNo: memberData.wingNo,
+                officeName: memberData.officeName,
+                basicPay: '0',
+                dateOfRetire: 'N/A',
+                shareBalance: '0',
+                regularLoanBal: '0',
+                emergencyLoanBal: '0'
+              });
+              updateLoanDetails('memberNo', memberData.memberNo);
+              fetchMemberLoanCases(memberData.memberNo);
+            }
+          } else {
+            console.error('❌ Failed to fetch member details:', response.status);
+            // Fallback to basic lookup data
+            setSelectedMember({
+              memberNo: memberData.memberNo,
+              name: memberData.memberName,
+              officeNo: memberData.officeNo,
+              wingNo: memberData.wingNo,
+              officeName: memberData.officeName,
+              basicPay: '0',
+              dateOfRetire: 'N/A',
+              shareBalance: '0',
+              regularLoanBal: '0',
+              emergencyLoanBal: '0'
+            });
+            updateLoanDetails('memberNo', memberData.memberNo);
+            fetchMemberLoanCases(memberData.memberNo);
+          }
+        } catch (error) {
+          console.error('❌ Error fetching member details:', error);
+          // Fallback to basic lookup data
+          setSelectedMember({
+            memberNo: memberData.memberNo,
+            name: memberData.memberName,
+            officeNo: memberData.officeNo,
+            wingNo: memberData.wingNo,
+            officeName: memberData.officeName,
+            basicPay: '0',
+            dateOfRetire: 'N/A',
+            shareBalance: '0',
+            regularLoanBal: '0',
+            emergencyLoanBal: '0'
+          });
+          updateLoanDetails('memberNo', memberData.memberNo);
+          fetchMemberLoanCases(memberData.memberNo);
+        }
       };
 
       // Subscribe to member-selected events
@@ -85,17 +181,6 @@ const LoanApplication: React.FC = () => {
   // Type assertions for the update functions to match expected prop types
   const handleLoanDetailsChange = (field: string | number | symbol, value: string) => {
     updateLoanDetails(field as keyof LoanDetails, value);
-  };
-
-  const handleEmployeeDetailsChange = (details: EmployeeDetail[]) => {
-    // Update employee details through the hook
-    details.forEach((detail, index) => {
-      (Object.keys(detail) as Array<keyof EmployeeDetail>).forEach((key) => {
-        if (key !== 'id' && detail[key] !== undefined) {
-          updateEmployeeDetails(index, key, String(detail[key]));
-        }
-      });
-    });
   };
 
   const handleNomineeDetailsChange = (details: NomineeDetail[]) => {
@@ -122,24 +207,6 @@ const LoanApplication: React.FC = () => {
         }
       });
     });
-  };
-
-  // Generate next sequential loan case number from backend
-  const generateNextLoanCaseNo = async (): Promise<string> => {
-    try {
-      const response = await fetch('http://localhost:3000/api/v1/members/generate/loan-case-number');
-      if (response.ok) {
-        const data = await response.json();
-        return data.loanCaseNo;
-      } else {
-        throw new Error('Failed to generate loan case number');
-      }
-    } catch (error) {
-      console.error('Error generating loan case number:', error);
-      // Fallback to timestamp-based generation
-      const timestamp = Date.now().toString();
-      return timestamp.slice(-5);
-    }
   };
 
   const handleSave = async () => {
@@ -260,12 +327,10 @@ const LoanApplication: React.FC = () => {
         return (
           <LoanDetailsTab
             loanDetails={state.loanDetails}
-            employeeDetails={state.employeeDetails}
             selectedMember={selectedMember}
             memberLoanCases={memberLoanCases}
             isLoadingLoanCases={isLoadingLoanCases}
             onLoanDetailsChange={handleLoanDetailsChange}
-            onEmployeeDetailsChange={handleEmployeeDetailsChange}
           />
         );
 

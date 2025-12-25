@@ -81,6 +81,7 @@ export const ROUTES = {
     SAVING: '/transaction/saving',
     JOURNAL_TRANSFER: '/transaction/journal-transfer',
     LOAN_PAYMENT: '/transaction/loan-payment',
+    LOAN_SANCTION: '/loan-sanction',
     COMPULSORY_DEPOSIT: '/transaction/compulsory-deposit',
     MEMBER_BALANCE_TRANSFER: '/transaction/member-balance-transfer',
     PASS_TRANSACTIONS: '/transaction/pass-transactions',

@@ -61,17 +61,23 @@ const CashBook: React.FC = () => {
       console.log('Cash Book API Response:', response);
       
       if (response.success && response.data) {
-        // Handle nested data structure - response.data.data contains the actual cash book data
-        const cashBookInfo = response.data.data || response.data;
-        console.log('Processed data:', cashBookInfo);
+        // Handle response structure: response.data contains the actual cash book data
+        let cashBookInfo = response.data;
         
-        // Extract the actual cash book data from the nested structure
-        const actualData = cashBookInfo.data || cashBookInfo;
-        console.log('Actual cash book data:', actualData);
+        // The API returns nested structure: response.data.data contains the actual data
+        if (cashBookInfo.data && typeof cashBookInfo.data === 'object') {
+          cashBookInfo = cashBookInfo.data;
+        }
+        console.log('Processed cash book data:', cashBookInfo);
         
         setCashBookData({
-          ...actualData,
-          entries: actualData.entries || []
+          date: cashBookInfo.date,
+          totalReceipts: cashBookInfo.totalReceipts || 0,
+          totalPayments: cashBookInfo.totalPayments || 0,
+          netBalance: cashBookInfo.netBalance || 0,
+          openingBalance: cashBookInfo.openingBalance || 0,
+          closingBalance: cashBookInfo.closingBalance || 0,
+          entries: cashBookInfo.entries || []
         });
       } else {
         setError(response.error || 'Failed to load cash book data');

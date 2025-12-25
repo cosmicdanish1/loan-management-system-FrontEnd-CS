@@ -66,23 +66,15 @@ const GeneralLedger: React.FC = () => {
       console.log('📋 [GENERAL-LEDGER] Raw API response:', response);
       
       if (response.success && response.data) {
-        // Handle double nested response structure due to TransformInterceptor
-        // Structure: response.data.data (where response.data is the controller response)
-        let actualData = response.data;
-        console.log('📋 [GENERAL-LEDGER] Initial data:', actualData);
+        // Handle nested response structure: response.data.data.data
+        const backendResponse = response.data.data;
+        const headMastersArray = backendResponse.data || backendResponse;
         
-        // The controller returns { success: true, data: [...], message: "..." }
-        // The interceptor wraps it as { success: true, data: <controller_response>, ... }
-        if (actualData && actualData.data && actualData.data.data && Array.isArray(actualData.data.data)) {
-          const headMastersArray = actualData.data.data;
-          console.log('📋 [GENERAL-LEDGER] Extracted head masters array:', headMastersArray);
+        if (Array.isArray(headMastersArray)) {
           setHeadMasters(headMastersArray);
-          console.log(`✅ [GENERAL-LEDGER] Loaded ${headMastersArray.length} head masters:`, headMastersArray.slice(0, 3));
+          console.log(`✅ [GENERAL-LEDGER] Loaded ${headMastersArray.length} head masters`);
         } else {
-          console.error('❌ [GENERAL-LEDGER] Expected structure not found. Data structure:', actualData);
-          console.error('❌ [GENERAL-LEDGER] actualData.data:', actualData?.data);
-          console.error('❌ [GENERAL-LEDGER] actualData.data.data:', actualData?.data?.data);
-          console.error('❌ [GENERAL-LEDGER] Is actualData.data.data array?', Array.isArray(actualData?.data?.data));
+          console.error('❌ [GENERAL-LEDGER] Head masters data is not an array:', headMastersArray);
           message.error('Invalid head masters data format');
           setHeadMasters([]);
         }
@@ -121,10 +113,8 @@ const GeneralLedger: React.FC = () => {
 
       if (response.success && response.data) {
         // Handle nested response structure
-        let actualData = response.data;
-        if (actualData.data) {
-          actualData = actualData.data;
-        }
+        const backendResponse = response.data.data;
+        const actualData = backendResponse.data || backendResponse;
         
         setLedgerData(actualData);
         message.success('General ledger report generated successfully');

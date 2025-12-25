@@ -36,11 +36,35 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose }) => {
           const result = await response.json();
           console.log('📋 [MEMBER-LEDGER-LOOKUP] Fetched members:', result);
 
-          // Extract the data array from the response wrapper
-          const membersData = result.data || [];
-          setMembers(membersData);
-          setFilteredMembers(membersData);
-          console.log(`✅ [MEMBER-LEDGER-LOOKUP] Loaded ${membersData.length} members`);
+          // Handle wrapped response format: {success: true, data: [...]}
+          let membersData = [];
+          if (Array.isArray(result)) {
+            // Direct array response
+            membersData = result;
+          } else if (result.data && Array.isArray(result.data)) {
+            // Wrapped response with data property
+            membersData = result.data;
+          } else if (result.success && result.data && Array.isArray(result.data)) {
+            // Success wrapper with data property
+            membersData = result.data;
+          } else {
+            console.warn('⚠️ [MEMBER-LEDGER-LOOKUP] Unexpected API response format:', result);
+            membersData = [];
+          }
+
+          // Map the response to the expected Member interface
+          const mappedMembers = membersData.map((member: any) => ({
+            memberNo: member.memberNo,
+            name: member.memberName,
+            basicPay: '0', // Will be fetched from member details if needed
+            dateOfRetire: 'N/A',
+            officeNo: member.officeNo?.toString() || '',
+            address: 'N/A'
+          }));
+
+          setMembers(mappedMembers);
+          setFilteredMembers(mappedMembers);
+          console.log(`✅ [MEMBER-LEDGER-LOOKUP] Loaded ${mappedMembers.length} members`);
         } else {
           setError(`Server error: ${response.status} ${response.statusText}`);
         }

@@ -43,8 +43,8 @@ const DividendReport: React.FC = () => {
     try {
       const response = await apiService.getDividendReport();
       if (response.success && response.data?.data) {
-        const uniqueWings = [...new Set(response.data.data.map((m: any) => m.wing).filter(Boolean))];
-        const uniqueOffices = [...new Set(response.data.data.map((m: any) => m.office).filter(Boolean))];
+        const uniqueWings = [...new Set(response.data.data.map((m: any) => m.wing).filter(Boolean))] as string[];
+        const uniqueOffices = [...new Set(response.data.data.map((m: any) => m.office).filter(Boolean))] as string[];
         setWings(uniqueWings.sort());
         setOffices(uniqueOffices.sort());
       }
@@ -54,6 +54,11 @@ const DividendReport: React.FC = () => {
   };
 
   const handleSearch = async () => {
+    if (dividendRate <= 0 || dividendRate > 100) {
+      message.warning('Please enter a valid dividend rate between 0.1% and 100%');
+      return;
+    }
+
     setLoading(true);
     try {
       const response = await apiService.getDividendReport(
@@ -67,15 +72,15 @@ const DividendReport: React.FC = () => {
       if (response.success && response.data) {
         setData(response.data.data || []);
         setSummary(response.data.summary || null);
-        message.success(`Loaded ${response.data.data?.length || 0} members`);
+        message.success(`Generated dividend report for ${response.data.data?.length || 0} members`);
       } else {
         setData([]);
         setSummary(null);
-        message.error('Failed to load dividend report');
+        message.error('Failed to load dividend report. Please check your filters and try again.');
       }
     } catch (error) {
       console.error('Error loading dividend report:', error);
-      message.error('Failed to load dividend report');
+      message.error('Failed to load dividend report. Please check your connection and try again.');
       setData([]);
       setSummary(null);
     } finally {
@@ -105,24 +110,32 @@ const DividendReport: React.FC = () => {
       dataIndex: 'memberName',
       key: 'memberName',
       width: 250,
+      render: (val: string) => {
+        if (!val || val.trim() === '') return 'Name Not Available';
+        // Clean up extra spaces in the name
+        return val.replace(/\s+/g, ' ').trim();
+      },
     },
     {
       title: 'Designation',
       dataIndex: 'designation',
       key: 'designation',
       width: 200,
+      render: (val: string) => val || 'Not Specified',
     },
     {
       title: 'Wing',
       dataIndex: 'wing',
       key: 'wing',
       width: 80,
+      render: (val: string) => val || 'N/A',
     },
     {
       title: 'Office',
       dataIndex: 'office',
       key: 'office',
       width: 80,
+      render: (val: string) => val || 'N/A',
     },
     {
       title: 'Share Amount',
@@ -130,7 +143,10 @@ const DividendReport: React.FC = () => {
       key: 'shareAmount',
       width: 120,
       align: 'right' as const,
-      render: (val: number) => `₹${val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+      render: (val: number) => {
+        if (!val || val === 0) return 'No Shares';
+        return `₹${val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+      },
     },
     {
       title: 'Dividend Amount',
@@ -138,11 +154,14 @@ const DividendReport: React.FC = () => {
       key: 'dividendAmount',
       width: 150,
       align: 'right' as const,
-      render: (val: number) => (
-        <span className="font-semibold text-green-700">
-          ₹{val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-        </span>
-      ),
+      render: (val: number) => {
+        if (!val || val === 0) return 'No Dividend';
+        return (
+          <span className="font-semibold text-green-700">
+            ₹{val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+          </span>
+        );
+      },
     },
   ];
 
@@ -249,6 +268,18 @@ const DividendReport: React.FC = () => {
 
             <div className="flex justify-end space-x-2 pt-2 border-t">
               <Button
+                onClick={() => {
+                  setSelectedWing('');
+                  setSelectedOffice('');
+                  setFinancialYear('2024-2025');
+                  setDividendRate(10);
+                  setSortBy('MBNO');
+                }}
+                size="small"
+              >
+                Reset
+              </Button>
+              <Button
                 icon={<SearchOutlined />}
                 onClick={handleSearch}
                 loading={loading}
@@ -291,21 +322,21 @@ const DividendReport: React.FC = () => {
                   <div className="bg-green-50 p-3 rounded">
                     <div className="text-xs text-slate-600">Total Shares</div>
                     <div className="text-lg font-bold text-green-700">
-                      ₹{summary?.totalShareAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      ₹{(summary?.totalShareAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </div>
                   </div>
                 </Col>
                 <Col span={6}>
                   <div className="bg-purple-50 p-3 rounded">
                     <div className="text-xs text-slate-600">Dividend Rate</div>
-                    <div className="text-lg font-bold text-purple-700">{summary?.dividendRate}%</div>
+                    <div className="text-lg font-bold text-purple-700">{summary?.dividendRate || dividendRate}%</div>
                   </div>
                 </Col>
                 <Col span={6}>
                   <div className="bg-orange-50 p-3 rounded">
                     <div className="text-xs text-slate-600">Total Dividend</div>
                     <div className="text-lg font-bold text-orange-700">
-                      ₹{summary?.totalDividendAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      ₹{(summary?.totalDividendAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </div>
                   </div>
                 </Col>
@@ -324,10 +355,10 @@ const DividendReport: React.FC = () => {
                 <Table.Summary.Row className="bg-slate-100 font-bold">
                   <Table.Summary.Cell index={0} colSpan={6}>TOTAL</Table.Summary.Cell>
                   <Table.Summary.Cell index={6} align="right">
-                    ₹{summary?.totalShareAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    ₹{(summary?.totalShareAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                   </Table.Summary.Cell>
                   <Table.Summary.Cell index={7} align="right" className="text-green-700">
-                    ₹{summary?.totalDividendAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    ₹{(summary?.totalDividendAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                   </Table.Summary.Cell>
                 </Table.Summary.Row>
               )}

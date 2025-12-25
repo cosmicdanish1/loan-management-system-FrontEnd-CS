@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { DatePicker, Checkbox, Card, Row, Col, Steps, Button, message, Tabs, Table } from 'antd';
+import { DatePicker, Checkbox, Card, Row, Col, Button, message, Tabs, Table } from 'antd';
 import { CalendarOutlined, FileTextOutlined, BarChartOutlined, DollarOutlined, PrinterOutlined } from '@ant-design/icons';
 import dayjs, { Dayjs } from 'dayjs';
 import { apiService } from '../../../../../services/api';
@@ -25,9 +25,26 @@ const PLBalanceSheet: React.FC = () => {
   const [data, setData] = useState<FinancialData[]>([]);
   const [activeTab, setActiveTab] = useState<string>('1');
 
+  // Utility function to format large numbers
+  const formatAmount = (amount: number): string => {
+    const absAmount = Math.abs(amount);
+    if (absAmount >= 10000000) { // 1 crore
+      return `₹${(absAmount / 10000000).toFixed(2)}Cr`;
+    } else if (absAmount >= 100000) { // 1 lakh
+      return `₹${(absAmount / 100000).toFixed(2)}L`;
+    } else {
+      return `₹${absAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+    }
+  };
+
   const handleShow = async () => {
     if (!fromDate || !toDate) {
       message.warning('Please select both from and to dates');
+      return;
+    }
+
+    if (fromDate.isAfter(toDate)) {
+      message.warning('From date cannot be after to date');
       return;
     }
 
@@ -47,11 +64,11 @@ const PLBalanceSheet: React.FC = () => {
         setActiveTab('2'); // Auto-switch to Trial Balance tab
       } else {
         setData([]);
-        message.error('Failed to load financial summary');
+        message.error('Failed to load financial summary. Please check your date range and try again.');
       }
     } catch (error) {
       console.error('Error loading financial summary:', error);
-      message.error('Failed to load financial summary');
+      message.error('Failed to load financial summary. Please check your connection and try again.');
       setData([]);
     } finally {
       setLoading(false);
@@ -105,7 +122,7 @@ const PLBalanceSheet: React.FC = () => {
       key: 'openingBalance',
       align: 'right' as const,
       width: 150,
-      render: (val: number) => `₹${val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+      render: (val: number) => formatAmount(val),
     },
     {
       title: 'Debit',
@@ -113,7 +130,7 @@ const PLBalanceSheet: React.FC = () => {
       key: 'periodDebit',
       align: 'right' as const,
       width: 150,
-      render: (val: number) => `₹${val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+      render: (val: number) => formatAmount(val),
     },
     {
       title: 'Credit',
@@ -121,7 +138,7 @@ const PLBalanceSheet: React.FC = () => {
       key: 'periodCredit',
       align: 'right' as const,
       width: 150,
-      render: (val: number) => `₹${val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+      render: (val: number) => formatAmount(val),
     },
     {
       title: 'Closing Balance',
@@ -131,7 +148,7 @@ const PLBalanceSheet: React.FC = () => {
       width: 150,
       render: (val: number) => (
         <span className={val >= 0 ? 'text-green-600 font-semibold' : 'text-red-600 font-semibold'}>
-          ₹{Math.abs(val).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+          {formatAmount(val)}
           {val < 0 ? ' Dr' : ''}
         </span>
       ),
@@ -157,7 +174,7 @@ const PLBalanceSheet: React.FC = () => {
       key: 'closingBalance',
       align: 'right' as const,
       width: 200,
-      render: (val: number) => `₹${Math.abs(val).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+      render: (val: number) => formatAmount(Math.abs(val)),
     },
   ];
 
@@ -180,7 +197,7 @@ const PLBalanceSheet: React.FC = () => {
       key: 'closingBalance',
       align: 'right' as const,
       width: 200,
-      render: (val: number) => `₹${Math.abs(val).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+      render: (val: number) => formatAmount(Math.abs(val)),
     },
   ];
 
@@ -326,13 +343,13 @@ const PLBalanceSheet: React.FC = () => {
               <Table.Summary.Row className="bg-slate-100 font-bold">
                 <Table.Summary.Cell index={0} colSpan={3}>TOTAL</Table.Summary.Cell>
                 <Table.Summary.Cell index={3} align="right">
-                  ₹{trialBalanceTotals.totalDebit.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  {formatAmount(trialBalanceTotals.totalDebit)}
                 </Table.Summary.Cell>
                 <Table.Summary.Cell index={4} align="right">
-                  ₹{trialBalanceTotals.totalCredit.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  {formatAmount(trialBalanceTotals.totalCredit)}
                 </Table.Summary.Cell>
                 <Table.Summary.Cell index={5} align="right">
-                  ₹{Math.abs(trialBalanceTotals.totalClosing).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  {formatAmount(Math.abs(trialBalanceTotals.totalClosing))}
                 </Table.Summary.Cell>
               </Table.Summary.Row>
             )}
@@ -374,7 +391,7 @@ const PLBalanceSheet: React.FC = () => {
                   <Table.Summary.Row className="bg-red-50 font-bold">
                     <Table.Summary.Cell index={0} colSpan={2}>Total Expenses</Table.Summary.Cell>
                     <Table.Summary.Cell index={2} align="right">
-                      ₹{expense.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      {formatAmount(expense)}
                     </Table.Summary.Cell>
                   </Table.Summary.Row>
                 )}
@@ -393,7 +410,7 @@ const PLBalanceSheet: React.FC = () => {
                   <Table.Summary.Row className="bg-green-50 font-bold">
                     <Table.Summary.Cell index={0} colSpan={2}>Total Income</Table.Summary.Cell>
                     <Table.Summary.Cell index={2} align="right">
-                      ₹{income.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      {formatAmount(income)}
                     </Table.Summary.Cell>
                   </Table.Summary.Row>
                 )}
@@ -405,7 +422,7 @@ const PLBalanceSheet: React.FC = () => {
             <div className="flex justify-between items-center">
               <span className="font-bold text-lg">{profitLoss >= 0 ? 'NET PROFIT' : 'NET LOSS'}</span>
               <span className={`font-bold text-xl ${profitLoss >= 0 ? 'text-green-700' : 'text-red-700'}`}>
-                ₹{Math.abs(profitLoss).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                {formatAmount(Math.abs(profitLoss))}
               </span>
             </div>
           </div>
@@ -446,7 +463,7 @@ const PLBalanceSheet: React.FC = () => {
                   <Table.Summary.Row className="bg-red-50 font-bold">
                     <Table.Summary.Cell index={0} colSpan={2}>Total Liabilities</Table.Summary.Cell>
                     <Table.Summary.Cell index={2} align="right">
-                      ₹{liabilities.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      {formatAmount(liabilities)}
                     </Table.Summary.Cell>
                   </Table.Summary.Row>
                 )}
@@ -465,7 +482,7 @@ const PLBalanceSheet: React.FC = () => {
                   <Table.Summary.Row className="bg-green-50 font-bold">
                     <Table.Summary.Cell index={0} colSpan={2}>Total Assets</Table.Summary.Cell>
                     <Table.Summary.Cell index={2} align="right">
-                      ₹{assets.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      {formatAmount(assets)}
                     </Table.Summary.Cell>
                   </Table.Summary.Row>
                 )}
@@ -477,7 +494,7 @@ const PLBalanceSheet: React.FC = () => {
             <div className="flex justify-between items-center">
               <span className="font-bold text-lg">Difference</span>
               <span className="font-bold text-xl text-blue-700">
-                ₹{Math.abs(assets - liabilities).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                {formatAmount(Math.abs(assets - liabilities))}
               </span>
             </div>
           </div>

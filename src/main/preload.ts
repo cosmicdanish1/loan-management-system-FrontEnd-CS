@@ -5,6 +5,7 @@ import type { IpcRendererEvent } from 'electron';
 const validSendChannels = [
   'open-loan-app-window',
   'open-new-window',
+  'open-window',
   'app-quit',
   'app-quit-force',
   'message',
@@ -15,13 +16,15 @@ const validSendChannels = [
   'window-close',
   'reset-window-states',
   'update-settings',
-  'member-selected'
+  'member-selected',
+  'loan-sanctioned'
 ];
 
 const validReceiveChannels = [
   'message',
   'settings-updated',
-  'member-selected'
+  'member-selected',
+  'loan-sanctioned'
 ];
 
 const validInvokeChannels = [
@@ -153,6 +156,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
       secureIpcRenderer.send(channel, ...args);
     } else {
       console.warn(`Blocked attempt to send on channel: ${channel}`);
+    }
+  },
+  
+  // Generic on method for listening to events
+  on: (channel: string, callback: (...args: unknown[]) => void) => {
+    if (isValidChannel(channel, validReceiveChannels)) {
+      return secureIpcRenderer.on(channel, callback);
+    } else {
+      console.warn(`Blocked attempt to listen on channel: ${channel}`);
+      return () => {}; // Return empty cleanup function for invalid channels
     }
   },
   

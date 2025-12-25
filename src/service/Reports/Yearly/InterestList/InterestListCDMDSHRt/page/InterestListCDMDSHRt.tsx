@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Select, Card, Row, Col, Button, Table, message } from 'antd';
-import { DollarOutlined, PrinterOutlined, SearchOutlined } from '@ant-design/icons';
+import { DollarOutlined, PrinterOutlined, SearchOutlined, ReloadOutlined } from '@ant-design/icons';
 import { apiService } from '../../../../../../services/api';
 
 const { Option } = Select;
@@ -20,6 +20,18 @@ interface InterestData {
   totalInterest: number;
 }
 
+interface InterestSummary {
+  totalMembers: number;
+  totalCDBalance: number;
+  totalMDBalance: number;
+  totalShareBalance: number;
+  totalCDInterest: number;
+  totalMDInterest: number;
+  totalShareInterest: number;
+  totalInterest: number;
+  financialYear: string;
+}
+
 const InterestListCDMDSHRt: React.FC = () => {
   const [selectedWing, setSelectedWing] = useState<string>('');
   const [accountType, setAccountType] = useState<string>('ALL');
@@ -27,7 +39,7 @@ const InterestListCDMDSHRt: React.FC = () => {
   const [sortBy, setSortBy] = useState<string>('MBNO');
   const [loading, setLoading] = useState<boolean>(false);
   const [data, setData] = useState<InterestData[]>([]);
-  const [summary, setSummary] = useState<any>(null);
+  const [summary, setSummary] = useState<InterestSummary | null>(null);
   const [wings, setWings] = useState<string[]>([]);
 
   useEffect(() => {
@@ -57,22 +69,41 @@ const InterestListCDMDSHRt: React.FC = () => {
       );
 
       if (response.success && response.data) {
-        setData(response.data.data || []);
-        setSummary(response.data.summary || null);
-        message.success(`Loaded ${response.data.data?.length || 0} members`);
+        const members = response.data.data || [];
+        const summaryData = response.data.summary || {};
+        
+        setData(members);
+        setSummary(summaryData);
+        
+        if (members.length > 0) {
+          const membersWithInterest = members.filter((m: InterestData) => m.totalInterest > 0);
+          message.success(`Loaded ${members.length} members (${membersWithInterest.length} with interest)`);
+        } else {
+          message.info('No members found for the selected criteria');
+        }
       } else {
         setData([]);
         setSummary(null);
-        message.error('Failed to load interest list');
+        message.error('Failed to load interest list. Please check your filters and try again.');
       }
     } catch (error) {
       console.error('Error loading interest list:', error);
-      message.error('Failed to load interest list');
+      message.error('Failed to load interest list. Please check your connection and try again.');
       setData([]);
       setSummary(null);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleReset = () => {
+    setSelectedWing('');
+    setAccountType('ALL');
+    setFinancialYear('2024-2025');
+    setSortBy('MBNO');
+    setData([]);
+    setSummary(null);
+    message.info('Filters reset to default values');
   };
 
   const handlePrint = () => {
@@ -91,18 +122,25 @@ const InterestListCDMDSHRt: React.FC = () => {
       dataIndex: 'memberNo',
       key: 'memberNo',
       width: 100,
+      render: (val: string) => val || 'N/A',
     },
     {
       title: 'Member Name',
       dataIndex: 'memberName',
       key: 'memberName',
       width: 250,
+      render: (val: string) => {
+        if (!val || val.trim() === '') return 'Name Not Available';
+        // Clean up extra spaces in the name
+        return val.replace(/\s+/g, ' ').trim();
+      },
     },
     {
       title: 'Wing',
       dataIndex: 'wing',
       key: 'wing',
       width: 80,
+      render: (val: string) => val || 'N/A',
     },
     {
       title: 'CD Balance',
@@ -110,7 +148,10 @@ const InterestListCDMDSHRt: React.FC = () => {
       key: 'cdBalance',
       width: 120,
       align: 'right' as const,
-      render: (val: number) => `₹${(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+      render: (val: number) => {
+        if (!val || val === 0) return 'No CD';
+        return `₹${val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+      },
     },
     {
       title: 'CD Interest (8%)',
@@ -118,7 +159,10 @@ const InterestListCDMDSHRt: React.FC = () => {
       key: 'cdInterest',
       width: 120,
       align: 'right' as const,
-      render: (val: number) => `₹${(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+      render: (val: number) => {
+        if (!val || val === 0) return 'No Interest';
+        return `₹${val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+      },
     },
     {
       title: 'MD Balance',
@@ -126,7 +170,10 @@ const InterestListCDMDSHRt: React.FC = () => {
       key: 'mdBalance',
       width: 120,
       align: 'right' as const,
-      render: (val: number) => `₹${(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+      render: (val: number) => {
+        if (!val || val === 0) return 'No MD';
+        return `₹${val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+      },
     },
     {
       title: 'MD Interest (6%)',
@@ -134,7 +181,10 @@ const InterestListCDMDSHRt: React.FC = () => {
       key: 'mdInterest',
       width: 120,
       align: 'right' as const,
-      render: (val: number) => `₹${(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+      render: (val: number) => {
+        if (!val || val === 0) return 'No Interest';
+        return `₹${val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+      },
     },
     {
       title: 'Share Balance',
@@ -142,7 +192,10 @@ const InterestListCDMDSHRt: React.FC = () => {
       key: 'shareBalance',
       width: 120,
       align: 'right' as const,
-      render: (val: number) => `₹${(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+      render: (val: number) => {
+        if (!val || val === 0) return 'No Shares';
+        return `₹${val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+      },
     },
     {
       title: 'Share Interest (10%)',
@@ -150,7 +203,10 @@ const InterestListCDMDSHRt: React.FC = () => {
       key: 'shareInterest',
       width: 120,
       align: 'right' as const,
-      render: (val: number) => `₹${(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+      render: (val: number) => {
+        if (!val || val === 0) return 'No Interest';
+        return `₹${val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+      },
     },
     {
       title: 'Total Interest',
@@ -158,11 +214,14 @@ const InterestListCDMDSHRt: React.FC = () => {
       key: 'totalInterest',
       width: 150,
       align: 'right' as const,
-      render: (val: number) => (
-        <span className="font-semibold text-green-700">
-          ₹{(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-        </span>
-      ),
+      render: (val: number) => {
+        if (!val || val === 0) return 'No Interest';
+        return (
+          <span className="font-semibold text-green-700">
+            ₹{val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+          </span>
+        );
+      },
     },
   ];
 
@@ -252,6 +311,12 @@ const InterestListCDMDSHRt: React.FC = () => {
                   <label className="text-xs font-medium text-slate-700">&nbsp;</label>
                   <div className="flex space-x-2">
                     <Button
+                      onClick={handleReset}
+                      size="small"
+                    >
+                      Reset
+                    </Button>
+                    <Button
                       icon={<SearchOutlined />}
                       onClick={handleSearch}
                       loading={loading}
@@ -290,7 +355,7 @@ const InterestListCDMDSHRt: React.FC = () => {
                 <Col span={4}>
                   <div className="bg-blue-50 p-2 rounded text-center">
                     <div className="text-xs text-slate-600">Total Members</div>
-                    <div className="text-base font-bold text-blue-700">{summary?.totalMembers}</div>
+                    <div className="text-base font-bold text-blue-700">{summary?.totalMembers || data.length}</div>
                   </div>
                 </Col>
                 <Col span={5}>

@@ -169,6 +169,7 @@ const ExitOption1 = lazy(() => import('../service/Exit/ExitOption1/page/ExitOpti
 const Saving = lazy(() => import('../service/Transaction/Saving/page/Saving'));
 const JournalTransferEntry = lazy(() => import('../service/Transaction/JournalTransferEntry/page/JournalTransferEntry'));
 const LoanPayment = lazy(() => import('../service/Transaction/LoanPayment/page/LoanPayment'));
+const LoanSanction = lazy(() => import('../service/Transaction/LoanSanction/page/LoanSanction'));
 const CompulsoryDepositTransaction = lazy(() => import('../service/Transaction/CompulsoryDepositTransaction/page/CompulsoryDepositTransaction'));
 const MemberBalanceTransfer = lazy(() => import('../service/Transaction/MemberBalanceTransfer/page/MemberBalanceTransfer'));
 const PassTransactions = lazy(() => import('../service/Transaction/PassTransactions/page/PassTransactions'));
@@ -351,6 +352,7 @@ const App: React.FC = () => {
               <Route path="/transaction/saving" element={<Saving />} />
               <Route path="/transaction/journal-transfer" element={<JournalTransferEntry />} />
               <Route path="/transaction/loan-payment" element={<LoanPayment />} />
+              <Route path="/loan-sanction" element={<LoanSanction />} />
               <Route path="/transaction/compulsory-deposit" element={<CompulsoryDepositTransaction />} />
               <Route path="/transaction/member-balance-transfer" element={<MemberBalanceTransfer />} />
               <Route path="/transaction/pass-transactions" element={<PassTransactions />} />

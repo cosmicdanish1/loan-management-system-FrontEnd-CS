@@ -9,8 +9,9 @@ import {
   Typography,
   Modal,
   Button,
+  message,
 } from "antd";
-import { UserOutlined, DollarOutlined } from "@ant-design/icons";
+import { UserOutlined, DollarOutlined, CheckCircleOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 
 const { Text } = Typography;
@@ -173,8 +174,35 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
   const [modalInstallAmount, setModalInstallAmount] = useState("");
   const [modalIntAmount, setModalIntAmount] = useState("");
 
-  const openModal = () => {
-    setIsModalOpen(true);
+  const openSanctionWindow = () => {
+    console.log('🪟 Opening Loan Sanction window...');
+    
+    if (window.electronAPI) {
+      // Open the loan sanction window using the correct method
+      window.electronAPI.send('open-window', {
+        route: '/loan-sanction'
+      });
+      
+      // Listen for sanction completion
+      if (window.electronAPI.on) {
+        window.electronAPI.on('loan-sanctioned', (data: any) => {
+          console.log('✅ Loan sanctioned:', data);
+          
+          // Update the main form with sanctioned details
+          if (data.loanCaseNo === loanCaseNo) {
+            setSanctionLoanAmount(data.sanctionedAmount);
+            message.success(`✅ Loan Case ${data.loanCaseNo} sanctioned successfully!`);
+            
+            // Refresh loan cases
+            fetchPendingLoans();
+          }
+        });
+      }
+    } else {
+      console.error('❌ electronAPI not available');
+      alert('Window management not available. Please use the modal instead.');
+      setIsModalOpen(true); // Fallback to modal
+    }
   };
 
   const closeModal = () => {
@@ -227,6 +255,75 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
     }
   };
 
+  const handleSave = async () => {
+    try {
+      // Validate required fields
+      if (!loanCaseNo) {
+        alert('❌ Please select a loan case');
+        return;
+      }
+      
+      if (!sanctionLoanAmount || parseFloat(sanctionLoanAmount) <= 0) {
+        alert('❌ Please sanction the loan first');
+        return;
+      }
+
+      // Prepare voucher data
+      const voucherData = {
+        loanCaseNo: loanCaseNo,
+        amount: parseFloat(sanctionLoanAmount),
+        paymentMode: paymentMode.toUpperCase(),
+        chequeNo: paymentMode === 'bank' ? chequeNo : null,
+        bankName: paymentMode === 'bank' ? bankName : null,
+        chequeDate: paymentMode === 'bank' ? chequeDate?.format('YYYY-MM-DD') : null,
+        narration: narration || `Loan disbursement for case ${loanCaseNo}`,
+        createdBy: 'admin' // You can get this from auth context
+      };
+
+      console.log('💾 Saving voucher data:', voucherData);
+
+      // Generate voucher
+      const response = await fetch('http://localhost:3000/api/v1/members/vouchers/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(voucherData)
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Failed to generate voucher: ${response.status} - ${errorText}`);
+      }
+
+      const result = await response.json();
+      console.log('✅ Voucher generated:', result);
+
+      // Show success dialog with print option
+      const shouldPrint = window.confirm(
+        `✅ Voucher Generated Successfully!\n\n` +
+        `🧾 Voucher Number: ${result.voucherNo}\n` +
+        `💰 Amount: ₹${parseFloat(sanctionLoanAmount).toLocaleString('en-IN')}\n` +
+        `💳 Payment Mode: ${paymentMode.toUpperCase()}\n` +
+        `${paymentMode === 'bank' ? `🏦 Bank: ${bankName}\n📄 Cheque No: ${chequeNo}\n` : ''}` +
+        `\n❓ Do you want to print the voucher?`
+      );
+
+      if (shouldPrint) {
+        // TODO: Implement print functionality
+        console.log('🖨️ Print voucher:', result.voucherNo);
+        alert('🖨️ Print functionality will be implemented next');
+      }
+
+      // Refresh the loan cases to update status
+      fetchPendingLoans();
+
+    } catch (error: any) {
+      console.error('❌ Error saving voucher:', error);
+      alert(`❌ Failed to generate voucher.\n\nError: ${error.message}`);
+    }
+  };
+
   const columns = [
     {
       title: "SrNo",
@@ -262,7 +359,7 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
       key: "amount",
       width: "25%",
       className: "bg-purple-50 font-medium text-purple-800",
-      render: (amount: number) => `â‚¹${amount.toFixed(2)}`,
+      render: (amount: number) => `₹${amount.toFixed(2)}`,
     },
   ];
 
@@ -313,10 +410,11 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
           <div className="bg-slate-50 p-3 rounded border border-slate-200 shadow-sm flex items-center justify-center">
             <Button
               type="primary"
-              onClick={openModal}
+              onClick={openSanctionWindow}
               className="w-full bg-green-600 hover:bg-green-700 border-green-600"
+              icon={<CheckCircleOutlined />}
             >
-              Sanction Loan Amount
+              Open Loan Sanction Window
             </Button>
           </div>
         </div>
@@ -593,8 +691,18 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
               </span>
             </span>
           </div>
-          <div className="text-gray-500 text-xs">
-            Loan Payment Processing System
+          <div className="flex items-center gap-2">
+            <div className="text-gray-500 text-xs">
+              Loan Payment Processing System
+            </div>
+            <Button
+              type="primary"
+              onClick={handleSave}
+              disabled={!loanCaseNo || !sanctionLoanAmount}
+              className="bg-blue-600 hover:bg-blue-700 border-blue-600"
+            >
+              💾 Save & Generate Voucher
+            </Button>
           </div>
         </div>
       </div>
@@ -608,11 +716,7 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
         width={1000}
         centered
         maskClosable={false}
-        className="sanction-loan-modal"
-        styles={{
-          body: { padding: "12px", maxHeight: "85vh", overflowY: "auto" },
-          mask: { backgroundColor: "rgba(0, 0, 0, 0.4)" },
-        }}
+        className="overflow-hidden"
       >
         <div className="grid grid-cols-3 gap-2">
           {/* Left Column */}
@@ -878,28 +982,6 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
           </Button>
         </div>
       </Modal>
-
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-        .loan-table .ant-table-thead > tr > th {
-          background: #f0fdf4 !important;
-          color: #166534 !important;
-          font-weight: 600 !important;
-          border-bottom: 2px solid #bbf7d0 !important;
-        }
-        
-        .loan-table .ant-table-tbody > tr:hover > td {
-          background: #f0fdf4 !important;
-        }
-        
-        .loan-table .ant-table-tbody > tr > td {
-          border-bottom: 1px solid #e5e7eb !important;
-          padding: 8px 12px !important;
-        }
-        `,
-        }}
-      />
     </div>
   );
 };

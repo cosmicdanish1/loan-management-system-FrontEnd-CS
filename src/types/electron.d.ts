@@ -30,6 +30,7 @@ declare global {
       // Settings
       onSettingsUpdate?: (callback: (settings: any) => void) => void;
       send?: (channel: string, ...args: any[]) => void;
+      on?: (channel: string, callback: (...args: any[]) => void) => () => void;
       
       // Window state management
       resetWindowStates?: () => void;

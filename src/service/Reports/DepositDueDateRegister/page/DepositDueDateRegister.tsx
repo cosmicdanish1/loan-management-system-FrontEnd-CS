@@ -41,13 +41,32 @@ const DepositDueDateRegister: React.FC = () => {
         ...(depositType !== 'All' && { depositType })
       });
 
-      const data = (response as any).data || response;
-      setReportData(data || []);
-
-      if (data && data.length > 0) {
-        message.success(`Found ${data.length} upcoming maturities`);
+      if (response.success && response.data) {
+        // Handle wrapped response properly
+        let actualData = response.data;
+        
+        // Check for double wrapping
+        if (actualData.data && Array.isArray(actualData.data)) {
+          actualData = actualData.data;
+        }
+        
+        setReportData(actualData || []);
+        
+        if (actualData && actualData.length > 0) {
+          message.success(`Found ${actualData.length} upcoming maturities`);
+        } else {
+          message.info('No maturities found for the selected range');
+        }
       } else {
-        message.info('No maturities found for the selected range');
+        // Fallback for direct response
+        const data = (response as any).data || response;
+        setReportData(data || []);
+        
+        if (data && data.length > 0) {
+          message.success(`Found ${data.length} upcoming maturities`);
+        } else {
+          message.info('No maturities found for the selected range');
+        }
       }
     } catch (error) {
       console.error('Maturity Report Error:', error);

@@ -1,27 +1,23 @@
 // LoanDetailsTab.tsx
 import React from 'react';
 import FormField from './FormField';
-import { type LoanDetails, type EmployeeDetail } from '../../types';
+import { type LoanDetails } from '../../types';
 import { getLoanTypeOptions } from '../../utils/utilsloanApplication';
 
 interface LoanDetailsTabProps {
   loanDetails: LoanDetails;
-  employeeDetails: EmployeeDetail[];
   selectedMember?: any;
   memberLoanCases?: any[];
   isLoadingLoanCases?: boolean;
   onLoanDetailsChange: (field: keyof LoanDetails, value: string) => void;
-  onEmployeeDetailsChange: (details: EmployeeDetail[]) => void;
 }
 
 const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
   loanDetails,
-  employeeDetails,
   selectedMember,
   memberLoanCases = [],
   isLoadingLoanCases = false,
-  onLoanDetailsChange,
-  onEmployeeDetailsChange
+  onLoanDetailsChange
 }) => {
   const [lastSpaceTime, setLastSpaceTime] = React.useState<number>(0);
 
@@ -105,10 +101,10 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
   };
 
   return (
-    <div className="flex h-full gap-3">
+    <div className="flex h-full gap-2">
       {/* Left Panel - Form Fields */}
-      <div className="w-96 bg-slate-50 p-4 rounded border border-slate-200">
-        <div className="space-y-3">
+      <div className="w-80 bg-slate-50 p-3 rounded border border-slate-200">
+        <div className="space-y-2">
           <FormField
             label="Appl Date"
             name="applDate"
@@ -148,7 +144,7 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
             <select
               value={loanDetails.loanCaseNo}
               onChange={(e) => handleLoanCaseChange(e.target.value)}
-              className={`w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm ${
+              className={`w-full px-2 py-1.5 border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm ${
                 !selectedMember || isLoadingLoanCases 
                   ? 'bg-slate-50 text-slate-400 cursor-not-allowed' 
                   : loanDetails.loanCaseNo 
@@ -175,24 +171,24 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
               ))}
             </select>
             
-            {/* Helper text */}
+            {/* Helper text - more compact */}
             {isLoadingLoanCases && (
-              <p className="text-xs text-blue-600 mt-1 flex items-center gap-1">
+              <p className="text-xs text-blue-600 flex items-center gap-1">
                 <svg className="animate-spin h-3 w-3" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
                 </svg>
-                Loading existing loan cases...
+                Loading...
               </p>
             )}
             {selectedMember && !isLoadingLoanCases && memberLoanCases.length === 0 && (
-              <p className="text-xs text-green-600 mt-1">
-                ✓ New loan case number will be auto-generated when you click Save
+              <p className="text-xs text-green-600">
+                ✓ Auto-generated on save
               </p>
             )}
             {selectedMember && !isLoadingLoanCases && memberLoanCases.length > 0 && !loanDetails.loanCaseNo && (
-              <p className="text-xs text-amber-600 mt-1">
-                ⚠ Select existing case or leave empty to auto-generate new number
+              <p className="text-xs text-amber-600">
+                ⚠ Select existing or auto-generate new
               </p>
             )}
           </div>
@@ -211,20 +207,20 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
               }}
               required
             />
-            {/* Show formatted amount and helper text */}
+            {/* Show formatted amount and helper text - more compact */}
             {loanDetails.loanAmount && (
-              <div className="text-xs space-y-1">
+              <div className="text-xs">
                 <p className="text-blue-600 font-medium">
                   ₹{parseInt(loanDetails.loanAmount || '0').toLocaleString('en-IN')}
                 </p>
                 {loanDetails.loanType && (
-                  <p className="text-slate-500">
+                  <p className="text-slate-500 text-[10px]">
                     {loanDetails.loanType.toUpperCase() === 'EMERGENCY' && 
-                      'Default: ₹3,00,000 (Emergency Loan) - Editable'}
+                      'Default: ₹3,00,000 - Editable'}
                     {loanDetails.loanType.toUpperCase() === 'REGULAR' && 
-                      'Default: ₹10,00,000 (Regular Loan) - Editable'}
+                      'Default: ₹10,00,000 - Editable'}
                     {loanDetails.loanType.toUpperCase() === 'AGAINST' && 
-                      'Amount based on deposit value - Enter manually'}
+                      'Manual entry required'}
                   </p>
                 )}
               </div>
@@ -251,11 +247,11 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
       </div>
 
       {/* Right Panel - Member Information Display - Compact Grid */}
-      <div className="flex-1 bg-gradient-to-br from-blue-50 to-slate-50 rounded border border-slate-200 p-3 shadow-sm">
+      <div className="flex-1 bg-gradient-to-br from-blue-50 to-slate-50 rounded border border-slate-200 p-2 shadow-sm">
         {selectedMember ? (
           <div className="h-full flex flex-col">
             {/* Header */}
-            <div className="mb-2 pb-2 border-b border-slate-300">
+            <div className="mb-2 pb-1 border-b border-slate-300">
               <h3 className="text-sm font-semibold text-slate-800 flex items-center gap-2">
                 <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -264,60 +260,60 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
               </h3>
             </div>
 
-            {/* Compact Grid Layout - 2 columns */}
-            <div className="grid grid-cols-2 gap-2 text-xs">
+            {/* Compact Grid Layout - 2 columns with reduced spacing */}
+            <div className="grid grid-cols-2 gap-1.5 text-xs">
               {/* Member Number */}
-              <div className="col-span-2 bg-white rounded p-2 shadow-sm border border-slate-200">
+              <div className="col-span-2 bg-white rounded p-1.5 shadow-sm border border-slate-200">
                 <label className="text-[10px] font-medium text-slate-500 uppercase">Member No.</label>
-                <p className="text-base font-bold text-blue-600">{selectedMember.memberNo}</p>
+                <p className="text-sm font-bold text-blue-600">{selectedMember.memberNo}</p>
               </div>
 
               {/* Name */}
-              <div className="col-span-2 bg-white rounded p-2 shadow-sm border border-slate-200">
+              <div className="col-span-2 bg-white rounded p-1.5 shadow-sm border border-slate-200">
                 <label className="text-[10px] font-medium text-slate-500 uppercase">Name</label>
                 <p className="text-sm font-semibold text-slate-800">{selectedMember.name}</p>
               </div>
 
               {/* Office */}
-              <div className="col-span-2 bg-white rounded p-2 shadow-sm border border-slate-200">
+              <div className="col-span-2 bg-white rounded p-1.5 shadow-sm border border-slate-200">
                 <label className="text-[10px] font-medium text-slate-500 uppercase">Office</label>
                 <p className="text-xs text-slate-700">{selectedMember.officeNo}</p>
               </div>
 
               {/* Basic Pay */}
-              <div className="bg-white rounded p-2 shadow-sm border border-slate-200">
+              <div className="bg-white rounded p-1.5 shadow-sm border border-slate-200">
                 <label className="text-[10px] font-medium text-slate-500 uppercase">Basic Pay</label>
                 <p className="text-xs font-medium text-green-600">₹{selectedMember.basicPay || '0'}</p>
               </div>
 
               {/* Date of Retire */}
-              <div className="bg-white rounded p-2 shadow-sm border border-slate-200">
+              <div className="bg-white rounded p-1.5 shadow-sm border border-slate-200">
                 <label className="text-[10px] font-medium text-slate-500 uppercase">Retire Date</label>
                 <p className="text-xs text-slate-700">{selectedMember.dateOfRetire || 'N/A'}</p>
               </div>
 
               {/* Share Balance */}
-              <div className="bg-white rounded p-2 shadow-sm border border-slate-200">
+              <div className="bg-white rounded p-1.5 shadow-sm border border-slate-200">
                 <label className="text-[10px] font-medium text-slate-500 uppercase">Share Balance</label>
                 <p className="text-xs font-medium text-blue-600">₹{selectedMember.shareBalance || '0'}</p>
               </div>
 
               {/* Regular Loan Balance */}
-              <div className="bg-white rounded p-2 shadow-sm border border-slate-200">
+              <div className="bg-white rounded p-1.5 shadow-sm border border-slate-200">
                 <label className="text-[10px] font-medium text-slate-500 uppercase">Regular Loan</label>
                 <p className="text-xs font-medium text-orange-600">₹{selectedMember.regularLoanBal || '0'}</p>
               </div>
 
               {/* Emergency Loan Balance */}
-              <div className="col-span-2 bg-white rounded p-2 shadow-sm border border-slate-200">
+              <div className="col-span-2 bg-white rounded p-1.5 shadow-sm border border-slate-200">
                 <label className="text-[10px] font-medium text-slate-500 uppercase">Emergency Loan Balance</label>
                 <p className="text-xs font-medium text-red-600">₹{selectedMember.emergencyLoanBal || '0'}</p>
               </div>
             </div>
           </div>
         ) : (
-          <div className="h-full flex flex-col items-center justify-center text-center p-4">
-            <svg className="w-16 h-16 text-slate-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="h-full flex flex-col items-center justify-center text-center p-3">
+            <svg className="w-12 h-12 text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
             </svg>
             <h4 className="text-slate-600 font-medium text-sm mb-1">No Member Selected</h4>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Select, Card, Row, Col, DatePicker, Button, Table, message } from 'antd';
-import { DollarCircleOutlined, PrinterOutlined, SearchOutlined } from '@ant-design/icons';
+import { DollarCircleOutlined, PrinterOutlined, SearchOutlined, ReloadOutlined } from '@ant-design/icons';
 import dayjs, { Dayjs } from 'dayjs';
 import { apiService } from '../../../../../../services/api';
 
@@ -17,13 +17,20 @@ interface DividendPaidData {
   voucherNo: string;
 }
 
+interface DividendPaidSummary {
+  totalPayments: number;
+  totalAmount: number;
+  fromDate: string;
+  toDate: string;
+}
+
 const DividendPaid: React.FC = () => {
   const [selectedWing, setSelectedWing] = useState<string>('');
   const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs('2024-04-01'));
   const [toDate, setToDate] = useState<Dayjs | null>(dayjs('2024-12-31'));
   const [loading, setLoading] = useState<boolean>(false);
   const [data, setData] = useState<DividendPaidData[]>([]);
-  const [summary, setSummary] = useState<any>(null);
+  const [summary, setSummary] = useState<DividendPaidSummary | null>(null);
   const [wings, setWings] = useState<string[]>([]);
 
   useEffect(() => {
@@ -48,6 +55,11 @@ const DividendPaid: React.FC = () => {
       return;
     }
 
+    if (fromDate.isAfter(toDate)) {
+      message.warning('From date cannot be after to date');
+      return;
+    }
+
     setLoading(true);
     try {
       const response = await apiService.getDividendPaid(
@@ -57,22 +69,40 @@ const DividendPaid: React.FC = () => {
       );
 
       if (response.success && response.data) {
-        setData(response.data.data || []);
-        setSummary(response.data.summary || null);
-        message.success(`Loaded ${response.data.data?.length || 0} payments`);
+        const payments = response.data.data || [];
+        const summaryData = response.data.summary || {};
+        
+        setData(payments);
+        setSummary(summaryData);
+        
+        if (payments.length > 0) {
+          const paymentsWithAmount = payments.filter((p: DividendPaidData) => p.amount > 0);
+          message.success(`Loaded ${payments.length} payments (${paymentsWithAmount.length} with amounts)`);
+        } else {
+          message.info('No dividend payments found for the selected criteria');
+        }
       } else {
         setData([]);
         setSummary(null);
-        message.error('Failed to load dividend paid report');
+        message.error('Failed to load dividend paid report. Please check your filters and try again.');
       }
     } catch (error) {
       console.error('Error loading dividend paid:', error);
-      message.error('Failed to load dividend paid report');
+      message.error('Failed to load dividend paid report. Please check your connection and try again.');
       setData([]);
       setSummary(null);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleReset = () => {
+    setSelectedWing('');
+    setFromDate(dayjs('2024-04-01'));
+    setToDate(dayjs('2024-12-31'));
+    setData([]);
+    setSummary(null);
+    message.info('Filters reset to default values');
   };
 
   const handlePrint = () => {
@@ -91,37 +121,49 @@ const DividendPaid: React.FC = () => {
       dataIndex: 'paymentDate',
       key: 'paymentDate',
       width: 100,
-      render: (val: string) => dayjs(val).format('DD-MMM-YYYY'),
+      render: (val: string) => {
+        if (!val) return 'N/A';
+        return dayjs(val).format('DD-MMM-YYYY');
+      },
     },
     {
       title: 'Member No',
       dataIndex: 'memberNo',
       key: 'memberNo',
       width: 100,
+      render: (val: string) => val || 'N/A',
     },
     {
       title: 'Member Name',
       dataIndex: 'memberName',
       key: 'memberName',
       width: 250,
+      render: (val: string) => {
+        if (!val || val.trim() === '') return 'Name Not Available';
+        // Clean up extra spaces in the name
+        return val.replace(/\s+/g, ' ').trim();
+      },
     },
     {
       title: 'Designation',
       dataIndex: 'designation',
       key: 'designation',
       width: 200,
+      render: (val: string) => val || 'Not Specified',
     },
     {
       title: 'Wing',
       dataIndex: 'wing',
       key: 'wing',
       width: 80,
+      render: (val: string) => val || 'N/A',
     },
     {
       title: 'Voucher No',
       dataIndex: 'voucherNo',
       key: 'voucherNo',
       width: 100,
+      render: (val: string) => val || 'N/A',
     },
     {
       title: 'Amount Paid',
@@ -129,11 +171,14 @@ const DividendPaid: React.FC = () => {
       key: 'amount',
       width: 150,
       align: 'right' as const,
-      render: (val: number) => (
-        <span className="font-semibold text-green-700">
-          ₹{(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-        </span>
-      ),
+      render: (val: number) => {
+        if (!val || val === 0) return 'No Amount';
+        return (
+          <span className="font-semibold text-green-700">
+            ₹{val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+          </span>
+        );
+      },
     },
   ];
 
@@ -200,6 +245,12 @@ const DividendPaid: React.FC = () => {
                   <label className="text-xs font-medium text-slate-700">&nbsp;</label>
                   <div className="flex space-x-2">
                     <Button
+                      onClick={handleReset}
+                      size="small"
+                    >
+                      Reset
+                    </Button>
+                    <Button
                       icon={<SearchOutlined />}
                       onClick={handleSearch}
                       loading={loading}
@@ -240,14 +291,14 @@ const DividendPaid: React.FC = () => {
                 <Col span={12}>
                   <div className="bg-blue-50 p-3 rounded">
                     <div className="text-xs text-slate-600">Total Payments</div>
-                    <div className="text-lg font-bold text-blue-700">{summary?.totalPayments}</div>
+                    <div className="text-lg font-bold text-blue-700">{summary?.totalPayments || data.length}</div>
                   </div>
                 </Col>
                 <Col span={12}>
                   <div className="bg-green-50 p-3 rounded">
                     <div className="text-xs text-slate-600">Total Amount Paid</div>
                     <div className="text-lg font-bold text-green-700">
-                      ₹{summary?.totalAmount?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      ₹{(summary?.totalAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </div>
                   </div>
                 </Col>

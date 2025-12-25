@@ -3,10 +3,10 @@ import { Search, User, ChevronDown } from 'lucide-react';
 
 export interface MemberLookupData {
   memberNo: string;
-  name: string;
-  basicPay: string;
-  officeNo: string;
-  address: string;
+  memberName: string;
+  officeNo: number;
+  wingNo: string;
+  officeName: string;
 }
 
 interface MemberLookupInputProps {
@@ -75,15 +75,16 @@ const MemberLookupInput: React.FC<MemberLookupInputProps> = ({
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
 
-      const members: any[] = await response.json();
+      const result = await response.json();
+      const members: any[] = result.data || []; // Extract data array from response wrapper
       console.log(`📋 [MEMBER-LOOKUP] Found ${members.length} members`);
 
       const formattedMembers: MemberLookupData[] = members.map(member => ({
         memberNo: member.memberNo || '',
-        name: member.name || '',
-        basicPay: member.basicPay || '0',
-        officeNo: member.officeNo || '',
-        address: member.address || ''
+        memberName: member.memberName || '',
+        officeNo: member.officeNo || 0,
+        wingNo: member.wingNo || '',
+        officeName: member.officeName || ''
       }));
 
       setSearchResults(formattedMembers);
@@ -209,12 +210,12 @@ const MemberLookupInput: React.FC<MemberLookupInputProps> = ({
                       {member.memberNo}
                     </span>
                     <span className="text-gray-700 text-xs truncate font-medium">
-                      {member.name}
+                      {member.memberName}
                     </span>
                   </div>
                   <div className="flex items-center gap-3 mt-0.5 text-xs text-gray-500">
-                    <span className="truncate">{member.officeNo}</span>
-                    <span>₹{parseFloat(member.basicPay || '0').toLocaleString('en-IN')}</span>
+                    <span className="truncate">{member.officeName}</span>
+                    <span>Office: {member.officeNo}</span>
                   </div>
                 </div>
               </div>

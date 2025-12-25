@@ -10,12 +10,11 @@ const FormField: React.FC<FormFieldProps> = ({
   onChange,
   onKeyDown,
   required = false,
-  options = [],
-  className = ''
+  options = []
 }) => {
   const baseInputClasses = `
-    w-full px-3 py-2 text-sm border border-slate-300 bg-white rounded-md
-    focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
+    w-full px-2 py-1.5 text-sm border border-slate-300 bg-white rounded
+    focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500
     transition-all duration-200 ease-in-out
   `;
 
@@ -55,9 +54,9 @@ const FormField: React.FC<FormFieldProps> = ({
             name={name}
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            className={`${baseInputClasses} h-20 resize-none`}
+            className={`${baseInputClasses} h-16 resize-none`}
             required={required}
-            rows={3}
+            rows={2}
           />
         );
 
@@ -91,8 +90,8 @@ const FormField: React.FC<FormFieldProps> = ({
   };
 
   return (
-    <div className="mb-4 flex items-center">
-      <label htmlFor={name} className="text-sm text-slate-700 font-medium w-28 text-right pr-4">
+    <div className="mb-2 flex items-center">
+      <label htmlFor={name} className="text-xs text-slate-700 font-medium w-24 text-right pr-3">
         {label}
         {required && <span className="text-red-500 ml-1">*</span>}
       </label>

@@ -85,6 +85,33 @@ const DefineTrialBalance: React.FC = () => {
     );
   };
 
+  const handleReset = () => {
+    setScheduleName('');
+    setTemplateName('');
+    setBranchName('');
+    
+    // Reset table data to initial state
+    const resetData = Array.from({ length: 35 }, (_, index) => ({
+      key: `${index + 1}`,
+      srNo: index + 1,
+      particulars: '',
+      code: '',
+      rangeFrom: '',
+      rangeTo: '',
+      opening: '',
+      dr: '',
+      currentReceipt: '',
+      progressivePayment: '',
+      balanceCredit: '',
+      balanceDebit: '',
+      titleForTotal: '',
+      selected: false
+    }));
+    
+    setTableData(resetData);
+    message.info('Form reset to default values');
+  };
+
   const handleSave = async () => {
     if (!scheduleName || !templateName) {
       message.error('Please enter Schedule Name and Template Name');
@@ -117,13 +144,15 @@ const DefineTrialBalance: React.FC = () => {
       );
 
       if (response.success) {
-        message.success(`Schedule saved successfully! ID: ${response.data?.scheduleId}`);
+        message.success(`Schedule saved successfully! ${validRows.length} line items added.`);
+        // Optionally reset form after successful save
+        // handleReset();
       } else {
-        message.error('Failed to save schedule');
+        message.error('Failed to save schedule. Please check your data and try again.');
       }
     } catch (error) {
       console.error('Error saving schedule:', error);
-      message.error('Failed to save schedule');
+      message.error('Failed to save schedule. Please check your connection and try again.');
     } finally {
       setSaving(false);
     }
@@ -376,6 +405,12 @@ const DefineTrialBalance: React.FC = () => {
               Trial Balance Configuration
             </Text>
             <div className="flex space-x-2">
+              <Button
+                onClick={handleReset}
+                size="small"
+              >
+                Reset
+              </Button>
               <Button
                 type="primary"
                 icon={<SaveOutlined />}

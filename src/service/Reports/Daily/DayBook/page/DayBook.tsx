@@ -64,12 +64,24 @@ const DayBook: React.FC = () => {
       console.log('Day Book API Response:', response);
       
       if (response.success && response.data) {
-        const dayBookInfo = response.data.data || response.data;
-        const actualData = dayBookInfo.data || dayBookInfo;
+        // Handle response structure: response.data contains the actual day book data
+        let dayBookInfo = response.data;
+        
+        // The API returns nested structure: response.data.data contains the actual data
+        if (dayBookInfo.data && typeof dayBookInfo.data === 'object') {
+          dayBookInfo = dayBookInfo.data;
+        }
+        console.log('Processed day book data:', dayBookInfo);
         
         setDayBookData({
-          ...actualData,
-          entries: actualData.entries || []
+          date: dayBookInfo.date,
+          totalReceipts: dayBookInfo.totalReceipts || 0,
+          totalPayments: dayBookInfo.totalPayments || 0,
+          netBalance: dayBookInfo.netBalance || 0,
+          openingBalance: dayBookInfo.openingBalance || 0,
+          closingBalance: dayBookInfo.closingBalance || 0,
+          totalTransactions: dayBookInfo.totalTransactions || 0,
+          entries: dayBookInfo.entries || []
         });
       } else {
         setError(response.error || 'Failed to load day book data');

@@ -82,18 +82,28 @@ const AccountBalance: React.FC = () => {
         toAccountNo: accountNoTo
       });
 
-      // Handle response wrapper if present
-      const data = (response as any).data || response;
-
-      if (Array.isArray(data)) {
-        const dataWithKeys = data.map((item: any, index: number) => ({
-          ...item,
-          key: index.toString()
-        }));
-        setReportData(dataWithKeys);
-        message.success(`Report generated with ${data.length} members`);
+      if (response.success && response.data) {
+        // Handle wrapped response properly
+        let actualData = response.data;
+        
+        // Check for double wrapping
+        if (actualData.data && Array.isArray(actualData.data)) {
+          actualData = actualData.data;
+        }
+        
+        if (Array.isArray(actualData)) {
+          const dataWithKeys = actualData.map((item: any, index: number) => ({
+            ...item,
+            key: index.toString()
+          }));
+          setReportData(dataWithKeys);
+          message.success(`Report generated with ${actualData.length} members`);
+        } else {
+          message.info('No records found');
+          setReportData([]);
+        }
       } else {
-        message.info('No records found');
+        message.error(response.error || 'Failed to generate report');
         setReportData([]);
       }
     } catch (error) {

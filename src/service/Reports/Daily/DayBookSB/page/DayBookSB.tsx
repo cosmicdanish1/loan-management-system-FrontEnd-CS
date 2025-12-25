@@ -73,18 +73,14 @@ const DayBookSB: React.FC = () => {
       });
       
       if (response.success && response.data) {
-        // Handle nested response structure: response.data.data.data
+        // Handle response structure: response.data contains the actual day book SB data
         const backendResponse = response.data;
         console.log('🔧 Backend response:', backendResponse);
         
-        // Extract data from nested structure: response.data.data.data
-        let actualData;
-        if (backendResponse.data && backendResponse.data.data) {
-          actualData = backendResponse.data.data; // This is the actual transaction data
-        } else if (backendResponse.data) {
+        // The API returns nested structure: response.data.data contains the actual data
+        let actualData = backendResponse;
+        if (backendResponse.data && typeof backendResponse.data === 'object') {
           actualData = backendResponse.data;
-        } else {
-          actualData = backendResponse;
         }
         console.log('✅ Processed SB data:', actualData);
         console.log('📈 Entries found:', actualData.entries?.length || 0);

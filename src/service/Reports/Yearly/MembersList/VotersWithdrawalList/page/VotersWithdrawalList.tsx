@@ -64,6 +64,11 @@ const VotersWithdrawalList: React.FC = () => {
   };
 
   const handleSearch = async () => {
+    if (!selectedDivision && !selectedBranch && selectedMemberList === 'ALL') {
+      message.warning('Please select at least one filter to narrow down the results');
+      return;
+    }
+
     setLoading(true);
     try {
       const response = await apiService.getVotersList(
@@ -78,11 +83,11 @@ const VotersWithdrawalList: React.FC = () => {
         message.success(`Loaded ${response.data.length} members`);
       } else {
         setData([]);
-        message.error('Failed to load members list');
+        message.error('Failed to load members list. Please check your filters and try again.');
       }
     } catch (error) {
       console.error('Error loading members:', error);
-      message.error('Failed to load members list');
+      message.error('Failed to load members list. Please check your connection and try again.');
       setData([]);
     } finally {
       setLoading(false);
@@ -111,24 +116,32 @@ const VotersWithdrawalList: React.FC = () => {
       dataIndex: 'memberName',
       key: 'memberName',
       width: 250,
+      render: (val: string) => {
+        if (!val || val.trim() === '') return 'Name Not Available';
+        // Clean up extra spaces in the name
+        return val.replace(/\s+/g, ' ').trim();
+      },
     },
     {
       title: 'Designation',
       dataIndex: 'designation',
       key: 'designation',
       width: 200,
+      render: (val: string) => val || 'Not Specified',
     },
     {
       title: 'Division',
       dataIndex: 'division',
       key: 'division',
       width: 100,
+      render: (val: string) => val || 'N/A',
     },
     {
       title: 'Office No',
       dataIndex: 'officeNo',
       key: 'officeNo',
       width: 100,
+      render: (val: string | number) => val || 'N/A',
     },
     {
       title: 'Basic Pay',
@@ -136,7 +149,10 @@ const VotersWithdrawalList: React.FC = () => {
       key: 'basicPay',
       width: 120,
       align: 'right' as const,
-      render: (val: number) => `₹${val.toLocaleString('en-IN')}`,
+      render: (val: number) => {
+        if (!val || val === 0) return 'Not Available';
+        return `₹${val.toLocaleString('en-IN')}`;
+      },
     },
     {
       title: 'Status',
@@ -240,6 +256,17 @@ const VotersWithdrawalList: React.FC = () => {
             </Row>
 
             <div className="flex justify-end space-x-2 pt-2 border-t">
+              <Button
+                onClick={() => {
+                  setSelectedDivision('');
+                  setSelectedBranch('');
+                  setSelectedMemberList('ACTIVE');
+                  setSortBy('MBNO');
+                }}
+                size="small"
+              >
+                Reset
+              </Button>
               <Button
                 icon={<SearchOutlined />}
                 onClick={handleSearch}

@@ -286,6 +286,8 @@ const WINDOW_CONFIGS: Record<string, {
   '/transaction/saving': { title: 'Saving [Receipt -- Payment]', frameless: false, width: 1000, height: 750 },
   '/transaction/journal-transfer': { title: 'Journal / Transfer Entry', frameless: false, width: 1000, height: 750 },
   '/transaction/loan-payment': { title: 'Loan Payment', frameless: false, width: 900, height: 700 },
+  '/transaction/loan-sanction': { title: 'Loan Sanction', frameless: false, width: 1200, height: 800 },
+  '/loan-sanction': { title: 'Loan Sanction', frameless: false, width: 1200, height: 800 },
   '/transaction/compulsory-deposit': { title: 'Compulsory Deposit Transaction', frameless: false, width: 1000, height: 750 },
   '/transaction/member-balance-transfer': { title: 'Member Balance Transfer', frameless: false, width: 900, height: 700 },
   '/transaction/pass-transactions': { title: 'Pass Transactions', frameless: false, width: 1000, height: 750 },
@@ -836,6 +838,19 @@ ipcMain.on('open-new-window', (_event, route: string) => {
   }
 });
 
+// Generic window opener handler (for backward compatibility and new usage)
+ipcMain.on('open-window', (_event, options: { route: string; title?: string; width?: number; height?: number; modal?: boolean; resizable?: boolean }) => {
+  console.log(`[DEBUG] Opening window with options:`, options);
+  
+  if (!options || !options.route) {
+    console.error('Invalid options provided to open-window');
+    return;
+  }
+  
+  // Use the unified window system
+  ipcMain.emit('open-new-window', null as any, options.route);
+});
+
 // Specific handlers that use the unified system
 ipcMain.on('open-loan-app-window', () => {
   ipcMain.emit('open-new-window', null as any, '/loan-application');
@@ -888,6 +903,24 @@ ipcMain.on('member-selected', (_event, memberData) => {
       console.log(`[DEBUG] Closed lookup window: ${route}`);
     }
   });
+});
+
+// Handle loan sanctioned event
+ipcMain.on('loan-sanctioned', (_event, loanData) => {
+  console.log('[DEBUG] Loan sanctioned:', loanData);
+
+  // Broadcast to ALL registered windows
+  windowRegistry.forEach((win, route) => {
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('loan-sanctioned', loanData);
+      console.log(`[DEBUG] Broadcasted loan-sanctioned to: ${route}`);
+    }
+  });
+
+  // Also send to main window
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('loan-sanctioned', loanData);
+  }
 });
 
 // Handle graceful quit

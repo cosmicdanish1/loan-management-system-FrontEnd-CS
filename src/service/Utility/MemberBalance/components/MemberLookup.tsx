@@ -28,16 +28,50 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose }) => {
       try {
         setLoading(true);
         setError(null);
-        const response = await fetch('http://localhost:3000/api/v1/members/lookup');
+        
+        // Use improved API with increased limit
+        const url = new URL('http://localhost:3000/api/v1/members/lookup');
+        url.searchParams.append('limit', '500'); // Increased limit
+        
+        console.log('🔍 [MEMBER-LOOKUP] Fetching members from:', url.toString());
+        
+        const response = await fetch(url.toString());
         if (response.ok) {
           const result = await response.json();
-          console.log('🔍 [MEMBER-LOOKUP] Fetched members:', result);
-          // Extract the data array from the response wrapper
-          const membersData = result.data || [];
-          setMembers(membersData);
-          setFilteredMembers(membersData);
+          console.log('✅ [MEMBER-LOOKUP] API Response:', result);
+          
+          // Handle both wrapped and direct array responses
+          let membersData: any[] = [];
+          if (Array.isArray(result)) {
+            // Direct array response
+            membersData = result;
+          } else if (result.data && Array.isArray(result.data)) {
+            // Wrapped response with data property
+            membersData = result.data;
+          } else if (result.success && result.data && Array.isArray(result.data)) {
+            // Success wrapper with data property
+            membersData = result.data;
+          } else {
+            console.warn('⚠️ Unexpected API response format:', result);
+            membersData = [];
+          }
+          
+          console.log('✅ [MEMBER-LOOKUP] Processed members:', membersData.length, 'results');
+          
+          // Map to expected interface for member balance
+          const mappedMembers = membersData.map((member: any) => ({
+            memberNo: member.memberNo,
+            name: member.memberName,
+            basicPay: '0', // Will be fetched separately when needed
+            dateOfRetire: '', // Will be fetched separately when needed
+            officeNo: member.officeNo?.toString() || '',
+            address: member.officeName || ''
+          }));
+          
+          setMembers(mappedMembers);
+          setFilteredMembers(mappedMembers);
         } else {
-          setError(`Server error: ${response.status} ${response.statusText}`);
+          throw new Error(`Server error: ${response.status} ${response.statusText}`);
         }
       } catch (error) {
         console.error('❌ [MEMBER-LOOKUP] Error fetching members:', error);
