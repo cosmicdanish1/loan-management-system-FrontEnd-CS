@@ -91,7 +91,7 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({
     setIsLoading(true);
     try {
       // Call API to change password
-      const response = await fetch('http://localhost:3000/api/v1/auth/change-password', {
+      const response = await fetch('http://localhost:3001/api/v1/auth/change-password', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

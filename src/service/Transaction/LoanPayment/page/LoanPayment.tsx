@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import type { FC } from "react";
 import {
   Input,
@@ -65,13 +65,13 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
     setIsLoadingCases(true);
     try {
       console.log('Fetching pending loans...');
-      const response = await fetch('http://localhost:3000/api/v1/members/loans/pending');
+      const response = await fetch('http://localhost:3001/api/v1/members/loans/pending');
       if (response.ok) {
         const result = await response.json();
         // Extract data array from wrapped response
         const loans = Array.isArray(result) ? result : (result.data || []);
         setLoanCases(loans);
-        console.log('✅ Fetched pending loans:', loans.length, 'cases');
+        console.log('? Fetched pending loans:', loans.length, 'cases');
       } else {
         console.error('Failed to fetch pending loans');
         setLoanCases([]);
@@ -91,10 +91,10 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
     
     try {
       console.log('Loading loan details for case:', caseNo);
-      const response = await fetch(`http://localhost:3000/api/v1/members/loans/case/${caseNo}`);
+      const response = await fetch(`http://localhost:3001/api/v1/members/loans/case/${caseNo}`);
       if (response.ok) {
         const loanData = await response.json();
-        console.log('✅ Loaded loan details:', loanData);
+        console.log('? Loaded loan details:', loanData);
         
         // Populate main form fields
         setMemberNo(loanData.memberNo);
@@ -175,7 +175,7 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
   const [modalIntAmount, setModalIntAmount] = useState("");
 
   const openSanctionWindow = () => {
-    console.log('🪟 Opening Loan Sanction window...');
+    console.log('?? Opening Loan Sanction window...');
     
     if (window.electronAPI) {
       // Open the loan sanction window using the correct method
@@ -186,12 +186,12 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
       // Listen for sanction completion
       if (window.electronAPI.on) {
         window.electronAPI.on('loan-sanctioned', (data: any) => {
-          console.log('✅ Loan sanctioned:', data);
+          console.log('? Loan sanctioned:', data);
           
           // Update the main form with sanctioned details
           if (data.loanCaseNo === loanCaseNo) {
             setSanctionLoanAmount(data.sanctionedAmount);
-            message.success(`✅ Loan Case ${data.loanCaseNo} sanctioned successfully!`);
+            message.success(`? Loan Case ${data.loanCaseNo} sanctioned successfully!`);
             
             // Refresh loan cases
             fetchPendingLoans();
@@ -199,7 +199,7 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
         });
       }
     } else {
-      console.error('❌ electronAPI not available');
+      console.error('? electronAPI not available');
       alert('Window management not available. Please use the modal instead.');
       setIsModalOpen(true); // Fallback to modal
     }
@@ -223,7 +223,7 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
       console.log('Saving sanction data:', sanctionData);
       
       const response = await fetch(
-        `http://localhost:3000/api/v1/members/loans/sanction/${modalLoanCaseNo}`,
+        `http://localhost:3001/api/v1/members/loans/sanction/${modalLoanCaseNo}`,
         {
           method: 'PATCH',
           headers: {
@@ -235,13 +235,13 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
       
       if (response.ok) {
         const result = await response.json();
-        console.log('✅ Sanction saved:', result);
+        console.log('? Sanction saved:', result);
         
         // Update main form
         setSanctionLoanAmount(modalSanctionedAmount);
         setNoOfInstallments(modalNoOfInstallments);
         
-        alert('✅ Loan sanctioned successfully!');
+        alert('? Loan sanctioned successfully!');
         closeModal();
         
         // Refresh loan cases
@@ -250,8 +250,8 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
         throw new Error('Failed to save sanction');
       }
     } catch (error) {
-      console.error('❌ Error saving sanction:', error);
-      alert('❌ Failed to save sanction. Please try again.');
+      console.error('? Error saving sanction:', error);
+      alert('? Failed to save sanction. Please try again.');
     }
   };
 
@@ -259,12 +259,12 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
     try {
       // Validate required fields
       if (!loanCaseNo) {
-        alert('❌ Please select a loan case');
+        alert('? Please select a loan case');
         return;
       }
       
       if (!sanctionLoanAmount || parseFloat(sanctionLoanAmount) <= 0) {
-        alert('❌ Please sanction the loan first');
+        alert('? Please sanction the loan first');
         return;
       }
 
@@ -280,10 +280,10 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
         createdBy: 'admin' // You can get this from auth context
       };
 
-      console.log('💾 Saving voucher data:', voucherData);
+      console.log('?? Saving voucher data:', voucherData);
 
       // Generate voucher
-      const response = await fetch('http://localhost:3000/api/v1/members/vouchers/generate', {
+      const response = await fetch('http://localhost:3001/api/v1/members/vouchers/generate', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -297,30 +297,30 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
       }
 
       const result = await response.json();
-      console.log('✅ Voucher generated:', result);
+      console.log('? Voucher generated:', result);
 
       // Show success dialog with print option
       const shouldPrint = window.confirm(
-        `✅ Voucher Generated Successfully!\n\n` +
-        `🧾 Voucher Number: ${result.voucherNo}\n` +
-        `💰 Amount: ₹${parseFloat(sanctionLoanAmount).toLocaleString('en-IN')}\n` +
-        `💳 Payment Mode: ${paymentMode.toUpperCase()}\n` +
-        `${paymentMode === 'bank' ? `🏦 Bank: ${bankName}\n📄 Cheque No: ${chequeNo}\n` : ''}` +
-        `\n❓ Do you want to print the voucher?`
+        `? Voucher Generated Successfully!\n\n` +
+        `?? Voucher Number: ${result.voucherNo}\n` +
+        `?? Amount: ?${parseFloat(sanctionLoanAmount).toLocaleString('en-IN')}\n` +
+        `?? Payment Mode: ${paymentMode.toUpperCase()}\n` +
+        `${paymentMode === 'bank' ? `?? Bank: ${bankName}\n?? Cheque No: ${chequeNo}\n` : ''}` +
+        `\n? Do you want to print the voucher?`
       );
 
       if (shouldPrint) {
         // TODO: Implement print functionality
-        console.log('🖨️ Print voucher:', result.voucherNo);
-        alert('🖨️ Print functionality will be implemented next');
+        console.log('??? Print voucher:', result.voucherNo);
+        alert('??? Print functionality will be implemented next');
       }
 
       // Refresh the loan cases to update status
       fetchPendingLoans();
 
     } catch (error: any) {
-      console.error('❌ Error saving voucher:', error);
-      alert(`❌ Failed to generate voucher.\n\nError: ${error.message}`);
+      console.error('? Error saving voucher:', error);
+      alert(`? Failed to generate voucher.\n\nError: ${error.message}`);
     }
   };
 
@@ -359,7 +359,7 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
       key: "amount",
       width: "25%",
       className: "bg-purple-50 font-medium text-purple-800",
-      render: (amount: number) => `₹${amount.toFixed(2)}`,
+      render: (amount: number) => `?${amount.toFixed(2)}`,
     },
   ];
 
@@ -701,7 +701,7 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
               disabled={!loanCaseNo || !sanctionLoanAmount}
               className="bg-blue-600 hover:bg-blue-700 border-blue-600"
             >
-              💾 Save & Generate Voucher
+              ?? Save & Generate Voucher
             </Button>
           </div>
         </div>
@@ -873,7 +873,7 @@ const LoanPayment: FC<LoanPaymentProps> = () => {
 
             {/* Bottom Section - Sanction Details - EDITABLE */}
             <div className="bg-green-50 p-2 rounded border border-green-300">
-              <h3 className="text-[10px] font-bold text-green-800 mb-1">✏️ Sanction Details (Editable Fields)</h3>
+              <h3 className="text-[10px] font-bold text-green-800 mb-1">?? Sanction Details (Editable Fields)</h3>
               <div className="grid grid-cols-4 gap-2">
                 <div>
                   <Text className="text-[10px] font-semibold text-green-700">Sanctioned Amount *</Text>

@@ -1,13 +1,12 @@
 // useDefaultRights.ts
 import { useState, useEffect } from 'react';
 import type {
-    DefaultRightsFormData,
-    MenuRight,
-    UseDefaultRightsReturn
+  DefaultRightsFormData,
+  MenuRight,
+  UseDefaultRightsReturn
 } from '../interface/types';
 
 const defaultMenuRights: Omit<MenuRight, 'id' | 'isSelected' | 'isEnabled'>[] = [
-  { code: '1.1', description: 'Cash Book (Receipt-wise Rough)' },
   { code: '1.2', description: 'Cash Book' },
   { code: '1.3', description: 'Day Book' },
   { code: '1.4', description: 'Day Book [SB]' },
@@ -112,7 +111,7 @@ export const useDefaultRights = (): UseDefaultRightsReturn => {
     if (selectedUserLevel) {
       const updatedRights = formData.menuRights.map(right => {
         let isSelected = false;
-        
+
         switch (selectedUserLevel.toLowerCase()) {
           case 'admin':
             isSelected = true; // Admin gets all rights
@@ -127,13 +126,13 @@ export const useDefaultRights = (): UseDefaultRightsReturn => {
             break;
           case 'guest':
             // Guest gets view-only rights
-            isSelected = right.description.includes('Report') || 
-                        right.description.includes('Ledger');
+            isSelected = right.description.includes('Report') ||
+              right.description.includes('Ledger');
             break;
           default:
             isSelected = false;
         }
-        
+
         return { ...right, isSelected };
       });
 
@@ -153,7 +152,7 @@ export const useDefaultRights = (): UseDefaultRightsReturn => {
     setFormData(prev => ({
       ...prev,
       menuRights: prev.menuRights.map(right =>
-        right.id === rightId 
+        right.id === rightId
           ? { ...right, isSelected: !right.isSelected }
           : right
       )
@@ -174,7 +173,7 @@ export const useDefaultRights = (): UseDefaultRightsReturn => {
     const selectedRights = formData.menuRights.filter(right => right.isSelected);
     console.log('Saving Default Rights for User Level:', formData.userLevel);
     console.log('Selected Rights:', selectedRights);
-    
+
     // Here you would typically call an API to save the rights
     alert(`Default rights saved for ${formData.userLevel} user level!\nSelected ${selectedRights.length} rights.`);
   };

@@ -1,18 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  BookOpen, 
-  Calendar, 
-  DollarSign, 
-  TrendingUp, 
-  TrendingDown, 
-  RefreshCw, 
-  AlertCircle, 
+import { DatePicker } from 'antd';
+import {
+  BookOpen,
+  Calendar,
+  DollarSign,
+  TrendingUp,
+  TrendingDown,
+  RefreshCw,
+  AlertCircle,
   Printer,
   Monitor,
   Eye,
   FileText,
   Calculator
 } from 'lucide-react';
+import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
 
 interface CashBookEntry {
@@ -36,9 +38,7 @@ interface CashBookSummary {
 
 
 const CashBook: React.FC = () => {
-  const [selectedDate, setSelectedDate] = useState<string>(
-    new Date().toISOString().split('T')[0] || ''
-  );
+  const [selectedDate, setSelectedDate] = useState<dayjs.Dayjs>(dayjs());
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,19 +57,20 @@ const CashBook: React.FC = () => {
     setError(null);
 
     try {
-      const response = await apiService.getCashBookReport(selectedDate, outputType);
+      const formattedDate = selectedDate.format('YYYY-MM-DD');
+      const response = await apiService.getCashBookReport(formattedDate, outputType);
       console.log('Cash Book API Response:', response);
-      
+
       if (response.success && response.data) {
         // Handle response structure: response.data contains the actual cash book data
         let cashBookInfo = response.data;
-        
+
         // The API returns nested structure: response.data.data contains the actual data
         if (cashBookInfo.data && typeof cashBookInfo.data === 'object') {
           cashBookInfo = cashBookInfo.data;
         }
         console.log('Processed cash book data:', cashBookInfo);
-        
+
         setCashBookData({
           date: cashBookInfo.date,
           totalReceipts: cashBookInfo.totalReceipts || 0,
@@ -99,106 +100,58 @@ const CashBook: React.FC = () => {
     }).format(amount);
   };
 
-  const formatDate = (dateString: string): string => {
-    return new Date(dateString).toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric'
-    });
-  };
-
   const handlePrint = () => {
     try {
-      // Create a temporary print container
-      const printContainer = document.createElement('div');
-      printContainer.innerHTML = generatePrintHTML();
-      printContainer.style.display = 'none';
-      document.body.appendChild(printContainer);
+      // Create a hidden iframe for printing
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      document.body.appendChild(iframe);
 
-      // Add print styles to the document
-      const printStyles = document.createElement('style');
-      printStyles.innerHTML = `
-        @media print {
-          body * { visibility: hidden; }
-          .print-content, .print-content * { visibility: visible; }
-          .print-content { 
-            position: absolute; 
-            left: 0; 
-            top: 0; 
-            width: 100%; 
-            background: white;
-            padding: 0;
-            margin: 0;
+      const content = generatePrintHTML();
+
+      const doc = iframe.contentWindow?.document || iframe.contentDocument;
+      if (!doc) throw new Error('Could not access iframe document');
+
+      const styles = `
+        <style>
+          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; padding: 20px; color: #333; }
+          .print-header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 10px; }
+          .print-header h2 { margin: 5px 0; font-size: 20px; font-weight: bold; }
+          .print-summary { display: flex; justify-content: space-between; margin: 15px 0; padding: 10px; border: 1px solid #000; background-color: #f9f9f9; }
+          .print-table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+          .print-table th, .print-table td { border: 1px solid #000; padding: 6px; font-size: 11px; text-align: left; }
+          .print-table th { background-color: #f0f0f0 !important; font-weight: bold; }
+          .print-footer { margin-top: 30px; text-align: center; font-size: 9px; border-top: 1px solid #ccc; padding-top: 10px; color: #666; }
+          @page { size: auto; margin: 10mm; }
+          @media print {
+            .print-table th { background-color: #f0f0f0 !important; -webkit-print-color-adjust: exact; }
           }
-          .no-print { display: none !important; }
-          
-          /* Print-specific styles */
-          .print-header {
-            text-align: center;
-            margin-bottom: 20px;
-            border-bottom: 2px solid #000;
-            padding-bottom: 15px;
-          }
-          .print-header h1 {
-            margin: 0;
-            font-size: 24px;
-            font-weight: bold;
-          }
-          .print-header h2 {
-            margin: 5px 0;
-            font-size: 18px;
-            font-weight: normal;
-          }
-          .print-summary {
-            display: flex;
-            justify-content: space-between;
-            margin: 20px 0;
-            padding: 15px;
-            border: 1px solid #000;
-            background-color: #f9f9f9;
-          }
-          .print-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 20px 0;
-          }
-          .print-table th, .print-table td {
-            border: 1px solid #000;
-            padding: 8px;
-            text-align: left;
-          }
-          .print-table th {
-            background-color: #f0f0f0;
-            font-weight: bold;
-            text-align: center;
-          }
-          .print-table tfoot td {
-            font-weight: bold;
-            background-color: #f9f9f9;
-          }
-          .print-footer {
-            margin-top: 40px;
-            text-align: center;
-            font-size: 12px;
-            border-top: 1px solid #ccc;
-            padding-top: 15px;
-          }
-        }
+        </style>
       `;
-      document.head.appendChild(printStyles);
 
-      // Add print-content class to the container
-      printContainer.className = 'print-content';
+      // Write content to iframe
+      const iframeDoc = iframe.contentWindow?.document;
+      if (iframeDoc) {
+        iframeDoc.open();
+        iframeDoc.write('<html><head><title>Cash Book Report</title>' + styles + '</head><body>' + content + '</body></html>');
+        iframeDoc.close();
 
-      // Trigger print
-      window.print();
+        // Give it a moment to load and then print
+        setTimeout(() => {
+          iframe.contentWindow?.focus();
+          iframe.contentWindow?.print();
 
-      // Clean up
-      setTimeout(() => {
-        document.body.removeChild(printContainer);
-        document.head.removeChild(printStyles);
-      }, 1000);
-
+          // Clean up after small delay
+          setTimeout(() => {
+            document.body.removeChild(iframe);
+          }, 1000);
+        }, 300);
+      }
     } catch (error) {
       console.error('Print error:', error);
       setError('Failed to print report. Please try again.');
@@ -207,8 +160,8 @@ const CashBook: React.FC = () => {
 
   const generatePrintHTML = (): string => {
     const currentDate = new Date().toLocaleString();
-    const reportDate = selectedDate ? formatDate(selectedDate) : 'N/A';
-    
+    const reportDate = selectedDate ? selectedDate.format('DD-MMM-YYYY') : 'N/A';
+
     let tableRows = '';
     if (cashBookData?.entries) {
       tableRows = cashBookData.entries.map(entry => `
@@ -224,7 +177,6 @@ const CashBook: React.FC = () => {
 
     return `
       <div class="print-header">
-        <h1>Trust Nagpur</h1>
         <h2>Cash Book (Receiptwise Rough)</h2>
         <p>Date: ${reportDate}</p>
       </div>
@@ -285,7 +237,7 @@ const CashBook: React.FC = () => {
 
       <div class="print-footer">
         <p>Generated on: ${currentDate}</p>
-        <p>Trust Nagpur - Cash Book Report</p>
+        <p>Cash Book Report</p>
       </div>
     `;
   };
@@ -327,11 +279,12 @@ const CashBook: React.FC = () => {
                 <Calendar className="w-3 h-3 inline mr-1" />
                 Date
               </label>
-              <input
-                type="date"
+              <DatePicker
                 value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+                onChange={(date) => date && setSelectedDate(date)}
+                className="w-full"
+                format="DD-MMM-YYYY"
+                size="large"
               />
             </div>
 
@@ -457,7 +410,7 @@ const CashBook: React.FC = () => {
         <div className="bg-white rounded shadow-sm border border-gray-200 overflow-hidden">
           <div className="p-3">
             <h3 className="text-sm font-semibold text-gray-900 mb-2">Transaction Details</h3>
-            
+
             {isLoading ? (
               <div className="flex items-center justify-center py-8">
                 <RefreshCw className="w-5 h-5 animate-spin text-blue-600" />
@@ -547,7 +500,7 @@ const CashBook: React.FC = () => {
                 </div>
                 <h3 className="text-sm font-medium text-gray-900 mb-2">No Cash Book Entries</h3>
                 <p className="text-xs text-gray-600 mb-3">
-                  No transactions found for {selectedDate ? formatDate(selectedDate) : 'the selected date'}.
+                  No transactions found for {selectedDate ? selectedDate.format('DD-MMM-YYYY') : 'the selected date'}.
                 </p>
 
               </div>

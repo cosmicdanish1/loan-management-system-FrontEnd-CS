@@ -1,8 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { Select, Card, Row, Col, DatePicker, Button, Table, message, Typography } from 'antd';
-import { FileTextOutlined, SearchOutlined, PrinterOutlined } from '@ant-design/icons';
+import { Select, Card, Row, Col, DatePicker, Button, Table, message, Typography, Space, Tag, Divider, Empty } from 'antd';
+import {
+  FileTextOutlined,
+  SearchOutlined,
+  PrinterOutlined,
+  ArrowUpOutlined,
+  ArrowDownOutlined,
+  ReloadOutlined,
+  CalendarOutlined,
+  LayoutOutlined
+} from '@ant-design/icons';
 import dayjs, { Dayjs } from 'dayjs';
-import { apiService } from '../../../../../../services/api';
+import { apiService, ApiResponse } from '../../../../../../services/api';
 
 const { Option } = Select;
 const { Text, Title } = Typography;
@@ -35,7 +44,7 @@ const OpenBalanceSheet: React.FC = () => {
   const [selectedSchedule, setSelectedSchedule] = useState<number | null>(null);
   const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs().startOf('month'));
   const [toDate, setToDate] = useState<Dayjs | null>(dayjs());
-  const [financialYearStart, setFinancialYearStart] = useState<Dayjs | null>(dayjs().startOf('year').month(3)); // April 1st
+  const [financialYearStart, setFinancialYearStart] = useState<Dayjs | null>(dayjs().startOf('year').month(3).date(1)); // April 1st
 
   const [loading, setLoading] = useState<boolean>(false);
   const [data, setData] = useState<LineItem[]>([]);
@@ -48,8 +57,8 @@ const OpenBalanceSheet: React.FC = () => {
   const fetchSchedules = async () => {
     try {
       const response = await apiService.getAllReportSchedules('BS');
-      if (Array.isArray(response)) {
-        setSchedules(response);
+      if (response.success && Array.isArray(response.data)) {
+        setSchedules(response.data);
       }
     } catch (error) {
       console.error('Error fetching schedules:', error);
@@ -72,14 +81,14 @@ const OpenBalanceSheet: React.FC = () => {
         financialYearStart.format('YYYY-MM-DD')
       );
 
-      if (response && (response as any).lineItems) {
-        setData((response as any).lineItems);
-        setGrandTotals((response as any).grandTotals);
+      if (response.success && response.data && response.data.lineItems) {
+        setData(response.data.lineItems);
+        setGrandTotals(response.data.grandTotals);
         message.success('Report loaded successfully');
       } else {
         setData([]);
         setGrandTotals(null);
-        message.warning('No data found for this report');
+        message.warning(response.error || 'No data found for this report');
       }
     } catch (error) {
       console.error('Error executing report:', error);
@@ -93,84 +102,99 @@ const OpenBalanceSheet: React.FC = () => {
     window.print();
   };
 
+  const formatCurrency = (val: number) => {
+    return val?.toLocaleString('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  };
+
   const columns = [
     {
       title: 'Particulars',
       dataIndex: 'particulars',
       key: 'particulars',
-      width: 250,
+      width: 280,
       fixed: 'left' as const,
-    },
-    {
-      title: 'Code Range',
-      key: 'codeRange',
-      width: 120,
-      render: (_: any, record: LineItem) => (
-        <span className="text-xs text-slate-500">{record.codeFrom} - {record.codeTo}</span>
+      render: (text: string) => (
+        <Text strong className="text-slate-700">{text}</Text>
       )
     },
     {
-      title: 'Current Period',
+      title: 'Range',
+      key: 'codeRange',
+      width: 130,
+      align: 'center' as const,
+      render: (_: any, record: LineItem) => (
+        <Tag color="blue" className="rounded-full border-none px-2 text-[10px]">
+          {record.codeFrom} - {record.codeTo}
+        </Tag>
+      )
+    },
+    {
+      title: <span className="text-blue-600">Current Period</span>,
       children: [
         {
           title: 'Receipts',
           dataIndex: ['current', 'receipts'],
           key: 'currReceipts',
-          width: 120,
+          width: 130,
           align: 'right' as const,
-          render: (val: number) => val?.toLocaleString('en-IN', { minimumFractionDigits: 2 })
+          render: (val: number) => formatCurrency(val)
         },
         {
           title: 'Payments',
           dataIndex: ['current', 'payments'],
           key: 'currPayments',
-          width: 120,
+          width: 130,
           align: 'right' as const,
-          render: (val: number) => val?.toLocaleString('en-IN', { minimumFractionDigits: 2 })
+          render: (val: number) => formatCurrency(val)
         },
         {
           title: 'Balance',
           dataIndex: ['current', 'balance'],
           key: 'currBalance',
-          width: 120,
+          width: 140,
           align: 'right' as const,
           render: (val: number) => (
-            <span className={val < 0 ? 'text-red-600 font-medium' : 'text-green-600 font-medium'}>
-              {val?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-            </span>
+            <div className={`flex items-center justify-end font-bold ${val < 0 ? 'text-rose-500' : 'text-emerald-500'}`}>
+              {val < 0 ? <ArrowDownOutlined className="mr-1 text-xs" /> : <ArrowUpOutlined className="mr-1 text-xs" />}
+              {formatCurrency(Math.abs(val))}
+            </div>
           )
         },
       ]
     },
     {
-      title: 'Progressive (YTD)',
+      title: <span className="text-indigo-600">Progressive (YTD)</span>,
       children: [
         {
           title: 'Receipts',
           dataIndex: ['progressive', 'receipts'],
           key: 'progReceipts',
-          width: 120,
+          width: 130,
           align: 'right' as const,
-          render: (val: number) => val?.toLocaleString('en-IN', { minimumFractionDigits: 2 })
+          render: (val: number) => formatCurrency(val)
         },
         {
           title: 'Payments',
           dataIndex: ['progressive', 'payments'],
           key: 'progPayments',
-          width: 120,
+          width: 130,
           align: 'right' as const,
-          render: (val: number) => val?.toLocaleString('en-IN', { minimumFractionDigits: 2 })
+          render: (val: number) => formatCurrency(val)
         },
         {
-          title: 'Balance',
+          title: 'Year To Date Balance',
           dataIndex: ['progressive', 'balance'],
           key: 'progBalance',
-          width: 120,
+          width: 160,
           align: 'right' as const,
           render: (val: number) => (
-            <span className={val < 0 ? 'text-red-600 font-medium' : 'text-green-600 font-medium'}>
-              {val?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-            </span>
+            <div className={`flex items-center justify-end font-bold ${val < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+              {val < 0 ? <ArrowDownOutlined className="mr-1 text-xs" /> : <ArrowUpOutlined className="mr-1 text-xs" />}
+              {formatCurrency(Math.abs(val))}
+            </div>
           )
         },
       ]
@@ -178,69 +202,135 @@ const OpenBalanceSheet: React.FC = () => {
   ];
 
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
-      <style>{`@media print { .no-print { display: none !important; } .print-title { display: block !important; } }`}</style>
+    <div className="h-screen flex flex-col overflow-auto bg-[#f8fafc] p-6">
+      <style>{`
+        @media print { 
+          .no-print { display: none !important; } 
+          .print-title { display: block !important; }
+          .ant-table { font-size: 10px !important; }
+          .ant-card { border: none !important; shadow: none !important; }
+          .p-6 { padding: 0 !important; }
+        }
+        .ant-table-thead > tr > th {
+          background-color: #f1f5f9 !important;
+          font-weight: 600 !important;
+        }
+        .ant-table-summary {
+          background-color: #f8fafc !important;
+        }
+      `}</style>
 
-      <div className="max-w-full mx-auto w-full">
-        <Card className="mb-3 shadow-sm no-print">
-          <div className="space-y-3">
-            <Row gutter={16} align="bottom">
-              <Col xs={24} md={6}>
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-slate-700">Select Schedule</label>
-                  <Select
-                    value={selectedSchedule}
-                    onChange={setSelectedSchedule}
-                    placeholder="Select a balance sheet schedule"
-                    className="w-full"
-                    showSearch
-                    optionFilterProp="children"
-                  >
-                    {schedules.map(s => (
-                      <Option key={s.id} value={s.id}>{s.schedule_name} ({s.template_name})</Option>
-                    ))}
-                  </Select>
-                </div>
-              </Col>
-              <Col xs={24} md={4}>
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-slate-700">From Date</label>
-                  <DatePicker value={fromDate} onChange={setFromDate} className="w-full" format="DD-MMM-YYYY" />
-                </div>
-              </Col>
-              <Col xs={24} md={4}>
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-slate-700">To Date</label>
-                  <DatePicker value={toDate} onChange={setToDate} className="w-full" format="DD-MMM-YYYY" />
-                </div>
-              </Col>
-              <Col xs={24} md={4}>
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-slate-700">FY Start Date</label>
-                  <DatePicker value={financialYearStart} onChange={setFinancialYearStart} className="w-full" format="DD-MMM-YYYY" />
-                </div>
-              </Col>
-              <Col xs={24} md={6}>
-                <div className="flex space-x-2">
-                  <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch} loading={loading} className="flex-1">
-                    Load Balance Sheet
-                  </Button>
-                  {data.length > 0 && (
-                    <Button icon={<PrinterOutlined />} onClick={handlePrint}>
-                      Print
-                    </Button>
-                  )}
-                </div>
-              </Col>
-            </Row>
+      <div className="max-w-7xl mx-auto w-full">
+        {/* Header Section */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 no-print">
+          <div className="flex items-center space-x-3 mb-4 md:mb-0">
+            <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-indigo-200 shadow-lg">
+              <LayoutOutlined className="text-white text-xl" />
+            </div>
+            <div>
+              <Title level={3} style={{ margin: 0 }}>Customized Balance Sheet</Title>
+              <Text type="secondary">Generate and analyze financial health based on defined schedules</Text>
+            </div>
           </div>
+          <Space>
+            <Button icon={<ReloadOutlined />} onClick={fetchSchedules}>Refresh Schedules</Button>
+            {data.length > 0 && (
+              <Button type="primary" icon={<PrinterOutlined />} onClick={handlePrint} className="bg-emerald-600 hover:bg-emerald-700 border-none shadow-emerald-200 shadow-md">
+                Print Report
+              </Button>
+            )}
+          </Space>
+        </div>
+
+        {/* Filters Card */}
+        <Card className="mb-6 shadow-sm border-none rounded-2xl no-print">
+          <Row gutter={[24, 24]} align="bottom">
+            <Col xs={24} md={8}>
+              <div className="space-y-1">
+                <Text strong className="text-slate-600 text-xs">REPORT SCHEDULE</Text>
+                <Select
+                  value={selectedSchedule}
+                  onChange={setSelectedSchedule}
+                  placeholder="Choose a balance sheet schedule..."
+                  className="w-full h-10"
+                  showSearch
+                  optionFilterProp="children"
+                >
+                  {schedules.map(s => (
+                    <Option key={s.id} value={s.id}>
+                      <div className="flex flex-col">
+                        <span className="font-medium">{s.schedule_name}</span>
+                        <span className="text-[10px] text-slate-400">{s.template_name}</span>
+                      </div>
+                    </Option>
+                  ))}
+                </Select>
+              </div>
+            </Col>
+            <Col xs={24} sm={8} md={4}>
+              <div className="space-y-1">
+                <Text strong className="text-slate-600 text-xs">FROM DATE</Text>
+                <DatePicker
+                  value={fromDate}
+                  onChange={setFromDate}
+                  className="w-full h-10 rounded-lg"
+                  format="DD-MMM-YYYY"
+                  suffixIcon={<CalendarOutlined className="text-indigo-400" />}
+                />
+              </div>
+            </Col>
+            <Col xs={24} sm={8} md={4}>
+              <div className="space-y-1">
+                <Text strong className="text-slate-600 text-xs">TO DATE</Text>
+                <DatePicker
+                  value={toDate}
+                  onChange={setToDate}
+                  className="w-full h-10 rounded-lg"
+                  format="DD-MMM-YYYY"
+                  suffixIcon={<CalendarOutlined className="text-indigo-400" />}
+                />
+              </div>
+            </Col>
+            <Col xs={24} sm={8} md={4}>
+              <div className="space-y-1">
+                <Text strong className="text-slate-600 text-xs">FY STARTING</Text>
+                <DatePicker
+                  value={financialYearStart}
+                  onChange={setFinancialYearStart}
+                  className="w-full h-10 rounded-lg"
+                  format="DD-MMM-YYYY"
+                />
+              </div>
+            </Col>
+            <Col xs={24} md={4}>
+              <Button
+                type="primary"
+                icon={<SearchOutlined />}
+                onClick={handleSearch}
+                loading={loading}
+                block
+                className="h-10 text-base font-semibold bg-indigo-600 hover:bg-indigo-700 border-none rounded-lg shadow-indigo-100 shadow-lg"
+              >
+                Execute
+              </Button>
+            </Col>
+          </Row>
         </Card>
 
+        {/* Report Section */}
         {data.length > 0 ? (
-          <Card className="shadow-sm">
-            <div className="print-title text-center mb-4" style={{ display: 'none' }}>
-              <Title level={3}>Balance Sheet Report</Title>
-              <Text>Period: {fromDate?.format('DD-MMM-YYYY')} to {toDate?.format('DD-MMM-YYYY')}</Text>
+          <Card
+            className="shadow-xl border-none rounded-2xl overflow-hidden mb-10"
+            styles={{ body: { padding: 0 } }}
+          >
+            {/* Print Only Header */}
+            <div className="print-title text-center p-8 bg-white border-b hidden">
+              <Title level={2} className="text-indigo-900 mb-2">ESPAT EMPLOYEE CO-OPERATIVE SOCIETY</Title>
+              <Title level={3} className="text-slate-700 mb-1">BALANCE SHEET REPORT</Title>
+              <Tag className="text-sm px-4 py-1 rounded-full border-indigo-100 text-indigo-700 bg-indigo-50">
+                Period: {fromDate?.format('DD-MMM-YYYY')} to {toDate?.format('DD-MMM-YYYY')}
+              </Tag>
+              <div className="mt-2 text-slate-500 text-xs">Financial Year Starting: {financialYearStart?.format('DD-MMM-YYYY')}</div>
             </div>
 
             <Table
@@ -248,44 +338,75 @@ const OpenBalanceSheet: React.FC = () => {
               columns={columns}
               rowKey="particulars"
               pagination={false}
-              size="small"
-              bordered
+              size="middle"
+              bordered={false}
               loading={loading}
               scroll={{ x: 1200 }}
+              className="custom-table"
               summary={() => (
                 grandTotals && (
-                  <Table.Summary.Row className="bg-slate-100 font-bold">
-                    <Table.Summary.Cell index={0}>TOTAL</Table.Summary.Cell>
-                    <Table.Summary.Cell index={1}></Table.Summary.Cell>
-                    <Table.Summary.Cell index={2} align="right">{grandTotals.currentReceipts?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</Table.Summary.Cell>
-                    <Table.Summary.Cell index={3} align="right">{grandTotals.currentPayments?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</Table.Summary.Cell>
-                    <Table.Summary.Cell index={4} align="right" className={grandTotals.currentBalance < 0 ? 'text-red-600' : 'text-green-600'}>
-                      {grandTotals.currentBalance?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                    </Table.Summary.Cell>
-                    <Table.Summary.Cell index={5} align="right">{grandTotals.progressiveReceipts?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</Table.Summary.Cell>
-                    <Table.Summary.Cell index={6} align="right">{grandTotals.progressivePayments?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</Table.Summary.Cell>
-                    <Table.Summary.Cell index={7} align="right" className={grandTotals.progressiveBalance < 0 ? 'text-red-600' : 'text-green-600'}>
-                      {grandTotals.progressiveBalance?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                    </Table.Summary.Cell>
-                  </Table.Summary.Row>
+                  <Table.Summary fixed="bottom">
+                    <Table.Summary.Row className="bg-slate-50">
+                      <Table.Summary.Cell index={0} className="font-black text-indigo-900 text-lg">
+                        GRAND TOTAL
+                      </Table.Summary.Cell>
+                      <Table.Summary.Cell index={1}></Table.Summary.Cell>
+                      <Table.Summary.Cell index={2} align="right" className="font-bold text-slate-600">
+                        {formatCurrency(grandTotals.currentReceipts)}
+                      </Table.Summary.Cell>
+                      <Table.Summary.Cell index={3} align="right" className="font-bold text-slate-600">
+                        {formatCurrency(grandTotals.currentPayments)}
+                      </Table.Summary.Cell>
+                      <Table.Summary.Cell index={4} align="right" className={`font-black text-base ${grandTotals.currentBalance < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                        {formatCurrency(grandTotals.currentBalance)}
+                      </Table.Summary.Cell>
+                      <Table.Summary.Cell index={5} align="right" className="font-bold text-slate-600">
+                        {formatCurrency(grandTotals.progressiveReceipts)}
+                      </Table.Summary.Cell>
+                      <Table.Summary.Cell index={6} align="right" className="font-bold text-slate-600">
+                        {formatCurrency(grandTotals.progressivePayments)}
+                      </Table.Summary.Cell>
+                      <Table.Summary.Cell index={7} align="right" className={`font-black text-base ${grandTotals.progressiveBalance < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                        {formatCurrency(grandTotals.progressiveBalance)}
+                      </Table.Summary.Cell>
+                    </Table.Summary.Row>
+                  </Table.Summary>
                 )
               )}
             />
-          </Card>
-        ) : (
-          <Card className="shadow" styles={{ body: { padding: '16px', minHeight: '400px' } }}>
-            <div className="border-2 border-dashed border-slate-200 rounded p-4 h-full flex items-center justify-center">
-              <div className="text-center space-y-3">
-                <div className="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center mx-auto">
-                  <FileTextOutlined className="text-xl text-blue-600" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-sm font-semibold text-slate-700">No Report Loaded</h3>
-                  <p className="text-xs text-slate-500 max-w-md mx-auto">Select a schedule and date range to generate the report.</p>
-                </div>
-              </div>
+
+            {/* Print Footer */}
+            <div className="print-title hidden p-10 mt-10">
+              <Row justify="space-between">
+                <Col span={6} className="text-center">
+                  <Divider className="border-slate-800" />
+                  <Text strong>Prepared By</Text>
+                </Col>
+                <Col span={6} className="text-center">
+                  <Divider className="border-slate-800" />
+                  <Text strong>Checked By</Text>
+                </Col>
+                <Col span={6} className="text-center">
+                  <Divider className="border-slate-800" />
+                  <Text strong>Manager / Secretary</Text>
+                </Col>
+              </Row>
             </div>
           </Card>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-24 bg-white rounded-3xl shadow-sm border border-slate-100">
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              description={
+                <div className="space-y-2">
+                  <p className="text-slate-500 font-medium">No Report Data Available</p>
+                  <p className="text-slate-400 text-xs">Select a schedule and filter criteria to visualize your balance sheet</p>
+                </div>
+              }
+            >
+              {!selectedSchedule && <Tag color="warning" className="rounded-full">Schedule Required</Tag>}
+            </Empty>
+          </div>
         )}
       </div>
     </div>

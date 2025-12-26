@@ -49,7 +49,7 @@ const AdHocReports: React.FC = () => {
 
   // Listen for member selection from lookup window
   useEffect(() => {
-    const handleMemberSelected = (memberData: any) => {
+    const handleMemberSelected = (_event: any, memberData: any) => {
       console.log('✅ [ADHOC-REPORTS] Member auto-fill data received:', memberData);
       if (memberData && memberData.memberNo) {
         setMemberNo(memberData.memberNo);
@@ -70,7 +70,7 @@ const AdHocReports: React.FC = () => {
 
   const handleMemberLookup = () => {
     if (window.electronAPI && window.electronAPI.openNewWindow) {
-      window.electronAPI.openNewWindow('/reports/member-ledger/member-lookup');
+      window.electronAPI.openNewWindow('/common/member-lookup');
     } else {
       message.warning('Member Lookup is only available in Electron app');
     }

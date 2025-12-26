@@ -25,7 +25,7 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
     // Open member lookup window
     console.log('Opening member lookup window...');
     if (window.electronAPI && window.electronAPI.openNewWindow) {
-      window.electronAPI.openNewWindow('/loan-application/member-lookup');
+      window.electronAPI.openNewWindow('/common/member-lookup');
       console.log('Member lookup window opened');
     } else {
       console.error('window.electronAPI.openNewWindow is not available');
@@ -65,11 +65,11 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
   // Handle loan type change with auto-population of loan amount
   const handleLoanTypeChange = (value: string) => {
     onLoanDetailsChange('loanType', value);
-    
+
     // Auto-populate loan amount based on loan type
     let defaultAmount = '';
     let shouldAutoPopulate = false;
-    
+
     switch (value.toUpperCase()) {
       case 'EMERGENCY':
         defaultAmount = '300000'; // 3 lakh for Emergency Loan
@@ -89,12 +89,12 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
         shouldAutoPopulate = false;
         break;
     }
-    
+
     // Auto-populate the amount if we should and either no amount exists or user wants to use default
     if (shouldAutoPopulate && defaultAmount) {
       // Always set the default amount when loan type changes
       onLoanDetailsChange('loanAmount', defaultAmount);
-      
+
       // Show a brief notification (optional - you can remove this if not needed)
       console.log(`Auto-populated loan amount: ₹${parseInt(defaultAmount).toLocaleString('en-IN')} for ${value} loan`);
     }
@@ -114,17 +114,17 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
             required
           />
 
-          <div onClick={handleMemberNoClick} className="cursor-pointer">
-            <FormField
-              label="Member No."
-              name="memberNo"
-              type="text"
-              value={loanDetails.memberNo}
-              onChange={handleMemberNoChange}
-              onKeyDown={handleMemberNoKeyDown}
-              required
-            />
-          </div>
+          <FormField
+            label="Member No."
+            name="memberNo"
+            type="text"
+            value={loanDetails.memberNo}
+            onChange={handleMemberNoChange}
+            onKeyDown={handleMemberNoKeyDown}
+            onClick={handleMemberNoClick}
+            placeholder="Search MBNo (Click or F2)"
+            required
+          />
 
           <FormField
             label="Loan Type"
@@ -144,25 +144,24 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
             <select
               value={loanDetails.loanCaseNo}
               onChange={(e) => handleLoanCaseChange(e.target.value)}
-              className={`w-full px-2 py-1.5 border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm ${
-                !selectedMember || isLoadingLoanCases 
-                  ? 'bg-slate-50 text-slate-400 cursor-not-allowed' 
-                  : loanDetails.loanCaseNo 
-                    ? 'bg-white text-slate-900'
-                    : 'bg-white text-slate-600'
-              }`}
+              className={`w-full px-2 py-1.5 border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm ${!selectedMember || isLoadingLoanCases
+                ? 'bg-slate-50 text-slate-400 cursor-not-allowed'
+                : loanDetails.loanCaseNo
+                  ? 'bg-white text-slate-900'
+                  : 'bg-white text-slate-600'
+                }`}
               disabled={!selectedMember || isLoadingLoanCases}
             >
               <option value="" className="text-slate-600">
-                {!selectedMember 
-                  ? "Select member first" 
-                  : isLoadingLoanCases 
-                    ? "Loading loan cases..." 
+                {!selectedMember
+                  ? "Select member first"
+                  : isLoadingLoanCases
+                    ? "Loading loan cases..."
                     : memberLoanCases.length > 0
                       ? "Select existing loan case"
                       : "Auto-generated on save"}
               </option>
-              
+
               {/* Show existing loan cases if any */}
               {memberLoanCases.map((loanCase, index) => (
                 <option key={index} value={loanCase.loanCaseNo} className="text-slate-900">
@@ -170,13 +169,13 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
                 </option>
               ))}
             </select>
-            
+
             {/* Helper text - more compact */}
             {isLoadingLoanCases && (
               <p className="text-xs text-blue-600 flex items-center gap-1">
                 <svg className="animate-spin h-3 w-3" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                 </svg>
                 Loading...
               </p>
@@ -215,11 +214,11 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
                 </p>
                 {loanDetails.loanType && (
                   <p className="text-slate-500 text-[10px]">
-                    {loanDetails.loanType.toUpperCase() === 'EMERGENCY' && 
+                    {loanDetails.loanType.toUpperCase() === 'EMERGENCY' &&
                       'Default: ₹3,00,000 - Editable'}
-                    {loanDetails.loanType.toUpperCase() === 'REGULAR' && 
+                    {loanDetails.loanType.toUpperCase() === 'REGULAR' &&
                       'Default: ₹10,00,000 - Editable'}
-                    {loanDetails.loanType.toUpperCase() === 'AGAINST' && 
+                    {loanDetails.loanType.toUpperCase() === 'AGAINST' &&
                       'Manual entry required'}
                   </p>
                 )}

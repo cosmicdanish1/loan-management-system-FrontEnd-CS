@@ -1,21 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  BarChart3, 
-  Calendar, 
-  DollarSign, 
-  TrendingUp, 
-  TrendingDown, 
-  RefreshCw, 
-  AlertCircle, 
+import { DatePicker } from 'antd';
+import {
+  Calendar,
+  DollarSign,
+  TrendingUp,
+  TrendingDown,
+  RefreshCw,
+  AlertCircle,
   Printer,
   Monitor,
   Eye,
   FileText,
-  Calculator,
   PieChart,
   Layers
 } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
+import dayjs from 'dayjs';
 
 interface ConsolidationEntry {
   headCode: string;
@@ -35,9 +35,7 @@ interface ConsolidationSummary {
 }
 
 const ConsolidationOfDailyAccount: React.FC = () => {
-  const [selectedDate, setSelectedDate] = useState<string>(
-    new Date().toISOString().split('T')[0] || ''
-  );
+  const [selectedDate, setSelectedDate] = useState<dayjs.Dayjs>(dayjs());
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,15 +52,16 @@ const ConsolidationOfDailyAccount: React.FC = () => {
     setError(null);
 
     try {
-      const response = await apiService.getConsolidationReport(selectedDate, outputType);
+      const formattedDate = selectedDate.format('YYYY-MM-DD');
+      const response = await apiService.getConsolidationReport(formattedDate, outputType);
       console.log('Consolidation API Response:', response);
-      
+
       if (response.success && response.data) {
         // Handle nested response structure: response.data.data.data
         const backendResponse = response.data;
         const actualData = backendResponse.data?.data || backendResponse.data || backendResponse;
         console.log('Processed consolidation data:', actualData);
-        
+
         setConsolidationData({
           ...actualData,
           entries: actualData.entries || []
@@ -85,99 +84,50 @@ const ConsolidationOfDailyAccount: React.FC = () => {
     }).format(amount);
   };
 
-  const formatDate = (dateString: string): string => {
-    return new Date(dateString).toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric'
-    });
-  };
-
   const handlePrint = () => {
     try {
-      const printContainer = document.createElement('div');
-      printContainer.innerHTML = generatePrintHTML();
-      printContainer.style.display = 'none';
-      document.body.appendChild(printContainer);
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      document.body.appendChild(iframe);
 
-      const printStyles = document.createElement('style');
-      printStyles.innerHTML = `
-        @media print {
-          body * { visibility: hidden; }
-          .print-content, .print-content * { visibility: visible; }
-          .print-content { 
-            position: absolute; 
-            left: 0; 
-            top: 0; 
-            width: 100%; 
-            background: white;
-            padding: 0;
-            margin: 0;
+      const content = generatePrintHTML();
+
+      const styles = `
+        <style>
+          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; padding: 20px; color: #333; }
+          .print-header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 10px; }
+          .print-header h2 { margin: 5px 0; font-size: 20px; font-weight: bold; }
+          .print-summary { display: flex; justify-content: space-between; margin: 15px 0; padding: 10px; border: 1px solid #000; background-color: #f9f9f9; }
+          .print-table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+          .print-table th, .print-table td { border: 1px solid #000; padding: 6px; font-size: 10px; text-align: left; }
+          .print-table th { background-color: #f0f0f0 !important; font-weight: bold; }
+          .print-footer { margin-top: 30px; text-align: center; font-size: 9px; border-top: 1px solid #ccc; padding-top: 10px; color: #666; }
+          @page { size: auto; margin: 10mm; }
+          @media print {
+            .print-table th { background-color: #f0f0f0 !important; -webkit-print-color-adjust: exact; }
           }
-          .no-print { display: none !important; }
-          
-          .print-header {
-            text-align: center;
-            margin-bottom: 20px;
-            border-bottom: 2px solid #000;
-            padding-bottom: 15px;
-          }
-          .print-header h1 {
-            margin: 0;
-            font-size: 24px;
-            font-weight: bold;
-          }
-          .print-header h2 {
-            margin: 5px 0;
-            font-size: 18px;
-            font-weight: normal;
-          }
-          .print-summary {
-            display: flex;
-            justify-content: space-between;
-            margin: 20px 0;
-            padding: 15px;
-            border: 1px solid #000;
-            background-color: #f9f9f9;
-          }
-          .print-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 20px 0;
-          }
-          .print-table th, .print-table td {
-            border: 1px solid #000;
-            padding: 8px;
-            text-align: left;
-          }
-          .print-table th {
-            background-color: #f0f0f0;
-            font-weight: bold;
-            text-align: center;
-          }
-          .print-table tfoot td {
-            font-weight: bold;
-            background-color: #f9f9f9;
-          }
-          .print-footer {
-            margin-top: 40px;
-            text-align: center;
-            font-size: 12px;
-            border-top: 1px solid #ccc;
-            padding-top: 15px;
-          }
-        }
+        </style>
       `;
-      document.head.appendChild(printStyles);
 
-      printContainer.className = 'print-content';
-      window.print();
+      const iframeDoc = iframe.contentWindow?.document;
+      if (iframeDoc) {
+        iframeDoc.open();
+        iframeDoc.write('<html><head><title>Consolidation Report</title>' + styles + '</head><body>' + content + '</body></html>');
+        iframeDoc.close();
 
-      setTimeout(() => {
-        document.body.removeChild(printContainer);
-        document.head.removeChild(printStyles);
-      }, 1000);
-
+        setTimeout(() => {
+          iframe.contentWindow?.focus();
+          iframe.contentWindow?.print();
+          setTimeout(() => {
+            document.body.removeChild(iframe);
+          }, 1000);
+        }, 300);
+      }
     } catch (error) {
       console.error('Print error:', error);
       setError('Failed to print report. Please try again.');
@@ -185,9 +135,9 @@ const ConsolidationOfDailyAccount: React.FC = () => {
   };
 
   const generatePrintHTML = (): string => {
-    const currentDate = new Date().toLocaleString();
-    const reportDate = selectedDate ? formatDate(selectedDate) : 'N/A';
-    
+    const currentDate = dayjs().format('DD-MMM-YYYY HH:mm:ss');
+    const reportDate = selectedDate ? selectedDate.format('DD-MMM-YYYY') : 'N/A';
+
     let tableRows = '';
     if (consolidationData?.entries) {
       tableRows = consolidationData.entries.map(entry => `
@@ -203,7 +153,6 @@ const ConsolidationOfDailyAccount: React.FC = () => {
 
     return `
       <div class="print-header">
-        <h1>Trust Nagpur</h1>
         <h2>Consolidation Of Daily Accounts</h2>
         <p>Date: ${reportDate}</p>
       </div>
@@ -264,7 +213,7 @@ const ConsolidationOfDailyAccount: React.FC = () => {
 
       <div class="print-footer">
         <p>Generated on: ${currentDate}</p>
-        <p>Trust Nagpur - Consolidation Of Daily Accounts</p>
+        <p>Consolidation Of Daily Accounts Report</p>
       </div>
     `;
   };
@@ -304,11 +253,12 @@ const ConsolidationOfDailyAccount: React.FC = () => {
                 <Calendar className="w-3 h-3 inline mr-1" />
                 Date
               </label>
-              <input
-                type="date"
+              <DatePicker
                 value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+                onChange={(date) => date && setSelectedDate(date)}
+                className="w-full"
+                format="DD-MMM-YYYY"
+                size="large"
               />
             </div>
 
@@ -426,7 +376,7 @@ const ConsolidationOfDailyAccount: React.FC = () => {
         <div className="bg-white rounded shadow-sm border border-gray-200 overflow-hidden">
           <div className="p-3">
             <h3 className="text-sm font-semibold text-gray-900 mb-2">Account Head Consolidation</h3>
-            
+
             {isLoading ? (
               <div className="flex items-center justify-center py-8">
                 <RefreshCw className="w-5 h-5 animate-spin text-blue-600" />
@@ -476,9 +426,8 @@ const ConsolidationOfDailyAccount: React.FC = () => {
                           </span>
                         </td>
                         <td className="px-3 py-2 whitespace-nowrap text-xs text-right">
-                          <span className={`font-semibold ${
-                            entry.netAmount >= 0 ? 'text-green-600' : 'text-red-600'
-                          }`}>
+                          <span className={`font-semibold ${entry.netAmount >= 0 ? 'text-green-600' : 'text-red-600'
+                            }`}>
                             ₹{formatCurrency(Math.abs(entry.netAmount || 0))}
                           </span>
                         </td>
@@ -510,7 +459,7 @@ const ConsolidationOfDailyAccount: React.FC = () => {
                 </div>
                 <h3 className="text-sm font-medium text-gray-900 mb-2">No Consolidation Data</h3>
                 <p className="text-xs text-gray-600 mb-3">
-                  No account consolidation found for {selectedDate ? formatDate(selectedDate) : 'the selected date'}.
+                  No account consolidation found for {selectedDate ? selectedDate.format('DD-MMM-YYYY') : 'the selected date'}.
                 </p>
               </div>
             )}

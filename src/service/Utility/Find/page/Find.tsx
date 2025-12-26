@@ -56,7 +56,7 @@ const Find: React.FC = () => {
         console.log(`🔍 [FRONTEND] Query: "${query}"`);
         console.log(`🔍 [FRONTEND] Type: ${type}`);
         
-        const searchUrl = `http://localhost:3000/api/v1/search/global?q=${encodeURIComponent(query)}&type=${type}&limit=50`;
+        const searchUrl = `http://localhost:3001/api/v1/search/global?q=${encodeURIComponent(query)}&type=${type}&limit=50`;
         console.log(`🔍 [FRONTEND] Search URL: ${searchUrl}`);
         
         const response = await fetch(searchUrl);
@@ -159,7 +159,7 @@ const Find: React.FC = () => {
     try {
       console.log(`🔍 [SUGGESTIONS] Getting suggestions for: "${query}"`);
       
-      const suggestionsUrl = `http://localhost:3000/api/v1/search/suggestions?q=${encodeURIComponent(query)}&limit=5`;
+      const suggestionsUrl = `http://localhost:3001/api/v1/search/suggestions?q=${encodeURIComponent(query)}&limit=5`;
       console.log(`🔍 [SUGGESTIONS] URL: ${suggestionsUrl}`);
       
       const response = await fetch(suggestionsUrl);
@@ -395,7 +395,7 @@ const Find: React.FC = () => {
           <button 
             onClick={() => {
               console.log('🧪 [TEST] Manual API test starting...');
-              fetch('http://localhost:3000/api/v1/search/global?q=61007893&type=all&limit=50')
+              fetch('http://localhost:3001/api/v1/search/global?q=61007893&type=all&limit=50')
                 .then(r => {
                   console.log('🧪 [TEST] Response:', r);
                   return r.json();

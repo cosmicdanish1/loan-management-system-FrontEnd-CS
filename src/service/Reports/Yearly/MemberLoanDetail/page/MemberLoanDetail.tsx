@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Select, Card, Typography, Row, Col, Input, Table } from 'antd';
+import { Select, Card, Row, Col, Input, Table, Button, message } from 'antd';
 import { BankOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
+import { apiService } from '../../../../../services/api';
 
 const { Option } = Select;
 
@@ -14,16 +15,57 @@ interface LoanDetailItem {
   sanctionAmount: string;
   surety1: string;
   surety2: string;
+  flgSanctioned?: string;
+  flgPaid?: string;
 }
 
 const MemberLoanDetail: React.FC = () => {
   const [memberFrom, setMemberFrom] = useState<string>('');
   const [memberTo, setMemberTo] = useState<string>('');
-  const [selectedLoanType, setSelectedLoanType] = useState<string>('LONG TERM LOAN');
+  const [selectedLoanType, setSelectedLoanType] = useState<string>('ALL');
+  const [tableData, setTableData] = useState<LoanDetailItem[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
 
-  // Sample data - replace with actual data
-  const loanTypes = ['LONG TERM LOAN', 'SHORT TERM LOAN', 'EMERGENCY LOAN', 'PERSONAL LOAN'];
-  const [tableData] = useState<LoanDetailItem[]>([]);
+  const loanTypes = ['ALL', 'ALN', 'RLN', 'ELN', 'EMG', 'EME'];
+
+  const handleSearch = async () => {
+    if (!memberFrom || !memberTo) {
+      message.error('Please enter both Member From and Member To');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await apiService.getMemberLoanDetail(memberFrom, memberTo, selectedLoanType);
+
+      if (response.success && Array.isArray(response.data)) {
+        setTableData(response.data);
+        message.success(`Found ${response.data.length} loan records`);
+      } else if (Array.isArray(response)) {
+        setTableData(response);
+        message.success(`Found ${response.length} loan records`);
+      } else {
+        setTableData([]);
+        message.info('No loan details found for this range');
+      }
+    } catch (error) {
+      console.error('Error fetching loan details:', error);
+      message.error('Failed to fetch loan details');
+      setTableData([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getRowClassName = (record: LoanDetailItem) => {
+    if (record.flgSanctioned === 'Y' && record.flgPaid === 'N') {
+      return 'bg-orange-50';
+    }
+    if (record.flgSanctioned === 'N' && record.flgPaid === 'N') {
+      return 'bg-blue-50';
+    }
+    return '';
+  };
 
   const columns: ColumnsType<LoanDetailItem> = [
     {
@@ -132,6 +174,23 @@ const MemberLoanDetail: React.FC = () => {
                       </Select>
                     </div>
                   </Col>
+                  <Col xs={24} sm={12} md={8}>
+                    <div className="space-y-2">
+                      <label className="block text-sm font-medium text-slate-700">
+                        &nbsp;
+                      </label>
+                      <Button
+                        type="primary"
+                        size="large"
+                        onClick={handleSearch}
+                        loading={loading}
+                        className="w-full bg-blue-600 hover:bg-blue-700"
+                        icon={<BankOutlined />}
+                      >
+                        Search Loans
+                      </Button>
+                    </div>
+                  </Col>
                 </Row>
               </div>
             </Col>
@@ -163,9 +222,11 @@ const MemberLoanDetail: React.FC = () => {
           <Table
             columns={columns}
             dataSource={tableData}
-            pagination={false}
+            pagination={{ pageSize: 20 }}
             scroll={{ x: 800 }}
             size="small"
+            loading={loading}
+            rowClassName={getRowClassName}
             locale={{
               emptyText: (
                 <div className="py-12 text-center">

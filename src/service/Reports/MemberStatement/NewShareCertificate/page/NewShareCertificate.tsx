@@ -37,7 +37,7 @@ const NewShareCertificate: React.FC = () => {
   const [profile, setProfile] = useState<MemberProfileData | null>(null);
 
   useEffect(() => {
-    const handleMemberSelected = (memberData: any) => {
+    const handleMemberSelected = (_event: any, memberData: any) => {
       if (memberData && memberData.memberNo) {
         setMemberNumber(memberData.memberNo);
         fetchProfile(memberData.memberNo);
@@ -55,7 +55,7 @@ const NewShareCertificate: React.FC = () => {
 
   const handleMemberLookup = () => {
     if (window.electronAPI && window.electronAPI.openNewWindow) {
-      window.electronAPI.openNewWindow('/loan-application/member-lookup');
+      window.electronAPI.openNewWindow('/common/member-lookup');
     } else {
       message.warning('Member Lookup is only available in Electron app');
     }

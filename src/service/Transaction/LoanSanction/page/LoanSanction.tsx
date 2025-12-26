@@ -108,7 +108,7 @@ const LoanSanction: FC<LoanSanctionProps> = () => {
     setIsLoadingCases(true);
     try {
       console.log('🔍 Fetching pending loan cases for sanction...');
-      const response = await fetch('http://localhost:3000/api/v1/members/loans/pending');
+      const response = await fetch('http://localhost:3001/api/v1/members/loans/pending');
       
       if (response.ok) {
         const result = await response.json();
@@ -171,7 +171,7 @@ const LoanSanction: FC<LoanSanctionProps> = () => {
     setIsLoadingDetails(true);
     try {
       console.log(`📋 Loading details for loan case: ${caseNo}`);
-      const response = await fetch(`http://localhost:3000/api/v1/members/loans/case/${caseNo}`);
+      const response = await fetch(`http://localhost:3001/api/v1/members/loans/case/${caseNo}`);
       
       if (response.ok) {
         const data = await response.json();
@@ -250,7 +250,7 @@ const LoanSanction: FC<LoanSanctionProps> = () => {
       console.log('💾 Saving sanction data:', sanctionData);
       
       const response = await fetch(
-        `http://localhost:3000/api/v1/members/loans/sanction/${selectedLoanCase}`,
+        `http://localhost:3001/api/v1/members/loans/sanction/${selectedLoanCase}`,
         {
           method: 'PATCH',
           headers: {

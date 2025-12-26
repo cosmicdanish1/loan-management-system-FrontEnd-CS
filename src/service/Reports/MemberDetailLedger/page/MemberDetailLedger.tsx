@@ -37,7 +37,7 @@ const MemberDetailLedger: React.FC = () => {
     console.log('🔍 [MEMBER-DETAIL-LEDGER] Component mounted. wrapper setup...');
     if (window.electronAPI) {
       console.log('🔍 [MEMBER-DETAIL-LEDGER] Adding IPC listener for member-selected...');
-      const handleMemberSelected = (memberData: any) => {
+      const handleMemberSelected = (_event: any, memberData: any) => {
         console.log('✅ [MEMBER-DETAIL-LEDGER] Receive member-selected event:', memberData);
         if (memberData && memberData.memberNo) {
           setMemberNo(memberData.memberNo);
@@ -64,7 +64,7 @@ const MemberDetailLedger: React.FC = () => {
     // Open member lookup window matching the pattern
     if (window.electronAPI && window.electronAPI.openNewWindow) {
       // Using the loan application route which is known to work
-      window.electronAPI.openNewWindow('/loan-application/member-lookup');
+      window.electronAPI.openNewWindow('/common/member-lookup');
     } else {
       message.error('Member lookup not available');
     }

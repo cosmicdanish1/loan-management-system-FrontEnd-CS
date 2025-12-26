@@ -14,10 +14,11 @@ export const ROUTES = {
     // Auth
     LOGIN: '/login',
     DASHBOARD: '/dashboard',
+    MEMBER_LOOKUP: '/common/member-lookup',
 
     // Administration - Loan Management
     LOAN_APPLICATION: '/loan-application',
-    LOAN_MEMBER_LOOKUP: '/loan-application/member-lookup',
+    LOAN_MEMBER_LOOKUP: '/common/member-lookup',
     CHANGE_LOAN_SURETY: '/change-loan-surety',
     INTEREST_CALCULATION_POSTING: '/interest-calculation-posting',
 
@@ -96,7 +97,7 @@ export const ROUTES = {
 
     // Reports - General
     MEMBER_LEDGER_REPORT: '/reports/member-ledger',
-    MEMBER_LEDGER_REPORT_LOOKUP: '/reports/member-ledger/member-lookup',
+    MEMBER_LEDGER_REPORT_LOOKUP: '/common/member-lookup',
     GENERAL_LEDGER: '/reports/general-ledger',
     MEMBER_DETAIL_LEDGER: '/reports/member-detail-ledger',
     JOTTING_REPORT: '/reports/jotting-report',
@@ -174,7 +175,7 @@ export const ROUTES = {
     CALCULATOR: '/utility/calculator',
     FIND: '/utility/find',
     MEMBER_BALANCE: '/utility/member-balance',
-    MEMBER_BALANCE_LOOKUP: '/utility/member-balance/member-lookup',
+    MEMBER_BALANCE_LOOKUP: '/common/member-lookup',
     EMI_CHART: '/utility/emi-chart',
     DATABASE_BACKUP: '/utility/database-backup',
     UPDATE_SAVING_INTEREST: '/utility/update-saving-interest',

@@ -32,7 +32,7 @@ const LoanApplication: React.FC = () => {
     console.log(`📤 FRONTEND: Fetching loan cases for member ${memberNo}...`);
     setIsLoadingLoanCases(true);
     try {
-      const url = `http://localhost:3000/api/v1/members/${memberNo}/loan-cases`;
+      const url = `http://localhost:3001/api/v1/members/${memberNo}/loan-cases`;
       console.log('Fetch URL:', url);
       
       const response = await fetch(url);
@@ -61,13 +61,13 @@ const LoanApplication: React.FC = () => {
   // Listen for member selection from lookup window
   React.useEffect(() => {
     if (window.electronAPI) {
-      const handleMemberSelected = async (memberData: any) => {
+      const handleMemberSelected = async (_event: any, memberData: any) => {
         console.log('Received member data:', memberData);
         
         try {
           // Fetch detailed member information
           console.log(`🔍 Fetching detailed member info for: ${memberData.memberNo}`);
-          const response = await fetch(`http://localhost:3000/api/v1/members/details/${memberData.memberNo}`);
+          const response = await fetch(`http://localhost:3001/api/v1/members/details/${memberData.memberNo}`);
           
           if (response.ok) {
             const result = await response.json();
@@ -254,12 +254,12 @@ const LoanApplication: React.FC = () => {
       };
 
       console.log('📤 FRONTEND: Sending loan application to backend...');
-      console.log('URL: http://localhost:3000/api/v1/members/loan-application');
+      console.log('URL: http://localhost:3001/api/v1/members/loan-application');
       console.log('Method: POST');
       console.log('Data:', JSON.stringify(loanApplicationData, null, 2));
 
       // Save to backend
-      const response = await fetch('http://localhost:3000/api/v1/members/loan-application', {
+      const response = await fetch('http://localhost:3001/api/v1/members/loan-application', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

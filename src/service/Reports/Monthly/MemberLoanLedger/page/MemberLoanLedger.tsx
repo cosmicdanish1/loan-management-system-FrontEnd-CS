@@ -33,7 +33,7 @@ const MemberLoanLedger: React.FC = () => {
   const handleMemberLookup = () => {
     console.log('Opening member lookup window...');
     if (window.electronAPI && window.electronAPI.openNewWindow) {
-      window.electronAPI.openNewWindow('/utility/member-balance/member-lookup');
+      window.electronAPI.openNewWindow('/common/member-lookup');
       console.log('Member lookup window opened');
     } else {
       console.error('window.electronAPI.openNewWindow is not available');
@@ -78,7 +78,7 @@ const MemberLoanLedger: React.FC = () => {
     console.log('🔧 [LOAN LEDGER] Setting up member-selected listener');
 
     if (window.electronAPI) {
-      const handleMemberSelected = (memberData: any) => {
+      const handleMemberSelected = (_event: any, memberData: any) => {
         console.log('🎯 [LOAN LEDGER] Received member data from lookup:', memberData);
         // Update the member code
         const memberNo = memberData.memberNo || memberData.mbno || memberData;

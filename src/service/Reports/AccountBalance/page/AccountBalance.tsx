@@ -56,7 +56,7 @@ const AccountBalance: React.FC = () => {
     setActiveLookupField(field);
     // Send IPC to open lookup window using the route that works
     if (window.electronAPI && window.electronAPI.openNewWindow) {
-      window.electronAPI.openNewWindow('/loan-application/member-lookup');
+      window.electronAPI.openNewWindow('/common/member-lookup');
     } else {
       message.warning('Member Lookup is only available in Electron app');
     }

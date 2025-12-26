@@ -14,7 +14,7 @@ const LoanNilCertificate: React.FC = () => {
   const [data, setData] = useState<any>(null);
 
   useEffect(() => {
-    const handleMemberSelected = (memberData: any) => {
+    const handleMemberSelected = (_event: any, memberData: any) => {
       if (memberData && memberData.memberNo) {
         setMemberNumber(memberData.memberNo);
         if (memberData.name) setMemberName(memberData.name);
@@ -29,7 +29,7 @@ const LoanNilCertificate: React.FC = () => {
   }, []);
 
   const handleMemberLookup = () => {
-    window.electronAPI?.openNewWindow?.('/loan-application/member-lookup');
+    window.electronAPI?.openNewWindow?.('/common/member-lookup');
   };
 
   const fetchCertificate = async () => {

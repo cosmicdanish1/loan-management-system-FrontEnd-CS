@@ -1,5 +1,5 @@
 // API service for communicating with the backend
-const API_BASE_URL = 'http://localhost:3000/api/v1';
+const API_BASE_URL = 'http://localhost:3001/api/v1';
 
 export interface ApiResponse<T = any> {
   success: boolean;
@@ -885,13 +885,13 @@ class ApiService {
     params.append('fromDate', data.fromDate);
     params.append('toDate', data.toDate);
     if (data.depositType) params.append('depositType', data.depositType);
-    
+
     const endpoint = `/report/deposit-maturity?${params.toString()}`;
     console.log(`[API] Calling deposit maturity with params:`, data);
-    
+
     const response = await this.request(endpoint);
     console.log(`[API] Deposit maturity response:`, response);
-    
+
     return response;
   }
 
@@ -906,13 +906,13 @@ class ApiService {
     params.append('year', data.year.toString());
     if (data.accountType) params.append('accountType', data.accountType);
     if (data.outputType) params.append('outputType', data.outputType);
-    
+
     const endpoint = `/report/account-closing?${params.toString()}`;
     console.log(`[API] Calling account closing register with params:`, data);
-    
+
     const response = await this.request(endpoint);
     console.log(`[API] Account closing register response:`, response);
-    
+
     return response;
   }
 
@@ -925,13 +925,13 @@ class ApiService {
     params.append('memberNo', data.memberNo);
     if (data.certificateNo) params.append('certificateNo', data.certificateNo);
     if (data.outputType) params.append('outputType', data.outputType);
-    
+
     const endpoint = `/report/fd-certificate?${params.toString()}`;
     console.log(`[API] Calling FD certificate with params:`, data);
-    
+
     const response = await this.request(endpoint);
     console.log(`[API] FD certificate response:`, response);
-    
+
     return response;
   }
 
@@ -948,13 +948,13 @@ class ApiService {
     if (data.shareTo) params.append('shareTo', data.shareTo);
     if (data.certificateNo) params.append('certificateNo', data.certificateNo);
     if (data.outputType) params.append('outputType', data.outputType);
-    
+
     const endpoint = `/report/share-certificate?${params.toString()}`;
     console.log(`[API] Calling Share certificate with params:`, data);
-    
+
     const response = await this.request(endpoint);
     console.log(`[API] Share certificate response:`, response);
-    
+
     return response;
   }
 
@@ -965,13 +965,13 @@ class ApiService {
     const params = new URLSearchParams();
     params.append('memberNo', data.memberNo);
     if (data.outputType) params.append('outputType', data.outputType);
-    
+
     const endpoint = `/report/recurring-details?${params.toString()}`;
     console.log(`[API] Calling Recurring details with params:`, data);
-    
+
     const response = await this.request(endpoint);
     console.log(`[API] Recurring details response:`, response);
-    
+
     return response;
   }
 
@@ -986,13 +986,13 @@ class ApiService {
     params.append('month', data.month);
     params.append('year', data.year);
     if (data.outputType) params.append('outputType', data.outputType);
-    
+
     const endpoint = `/report/recovery-details?${params.toString()}`;
     console.log(`[API] Calling Recovery details with params:`, data);
-    
+
     const response = await this.request(endpoint);
     console.log(`[API] Recovery details response:`, response);
-    
+
     return response;
   }
 
@@ -1007,13 +1007,13 @@ class ApiService {
     params.append('fromDate', data.fromDate);
     params.append('toDate', data.toDate);
     if (data.outputType) params.append('outputType', data.outputType);
-    
+
     const endpoint = `/report/loan-contributions-register?${params.toString()}`;
     console.log(`[API] Calling Loan contributions register with params:`, data);
-    
+
     const response = await this.request(endpoint);
     console.log(`[API] Loan contributions register response:`, response);
-    
+
     return response;
   }
 
@@ -1022,13 +1022,13 @@ class ApiService {
   }): Promise<ApiResponse> {
     const params = new URLSearchParams();
     if (data.outputType) params.append('outputType', data.outputType);
-    
+
     const endpoint = `/report/lien-account-information?${params.toString()}`;
     console.log(`[API] Calling Lien account information with params:`, data);
-    
+
     const response = await this.request(endpoint);
     console.log(`[API] Lien account information response:`, response);
-    
+
     return response;
   }
 
@@ -1049,13 +1049,13 @@ class ApiService {
     if (data.accountType) params.append('accountType', data.accountType);
     if (data.customQuery) params.append('customQuery', data.customQuery);
     if (data.outputType) params.append('outputType', data.outputType);
-    
+
     const endpoint = `/report/adhoc-reports?${params.toString()}`;
     console.log(`[API] Calling AdHoc reports with params:`, data);
-    
+
     const response = await this.request(endpoint);
     console.log(`[API] AdHoc reports response:`, response);
-    
+
     return response;
   }
 
@@ -1078,13 +1078,13 @@ class ApiService {
     if (data.includeZeroBalance !== undefined) params.append('includeZeroBalance', data.includeZeroBalance.toString());
     if (data.printCopies) params.append('printCopies', data.printCopies);
     if (data.outputType) params.append('outputType', data.outputType);
-    
+
     const endpoint = `/report/passbook-printing?${params.toString()}`;
     console.log(`[API] Calling PassBook printing with params:`, data);
-    
+
     const response = await this.request(endpoint);
     console.log(`[API] PassBook printing response:`, response);
-    
+
     return response;
   }
 
@@ -1175,6 +1175,60 @@ class ApiService {
     hideZeroTrans: boolean
   ): Promise<ApiResponse> {
     return this.request(`/report/financial-summary?fromDate=${fromDate}&toDate=${toDate}&includeOpBal=${includeOpBal}&hideZeroClosing=${hideZeroClosing}&hideZeroTrans=${hideZeroTrans}`);
+  }
+
+  async getMemberLoanDetail(memberFrom: string, memberTo: string, loanType?: string): Promise<ApiResponse> {
+    const params = loanType ? `?memberFrom=${memberFrom}&memberTo=${memberTo}&loanType=${loanType}` : `?memberFrom=${memberFrom}&memberTo=${memberTo}`;
+    return this.request(`/report/member-loan-detail${params}`);
+  }
+
+  async getShareWarrant(memberFrom: string, memberTo: string, warrantDate?: string): Promise<ApiResponse> {
+    const params = warrantDate
+      ? `?memberFrom=${memberFrom}&memberTo=${memberTo}&warrantDate=${warrantDate}`
+      : `?memberFrom=${memberFrom}&memberTo=${memberTo}`;
+    return this.request(`/report/share-warrant${params}`);
+  }
+
+  async getDivisionList(wingNo?: string): Promise<ApiResponse> {
+    const params = wingNo ? `?wingNo=${wingNo}` : '';
+    return this.request(`/report/division-list${params}`);
+  }
+
+  async getAnnualMemberStatement(wingNo?: string, officeNo?: string, asOnDate?: string): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    if (wingNo) params.append('wingNo', wingNo);
+    if (officeNo) params.append('officeNo', officeNo);
+    if (asOnDate) params.append('asOnDate', asOnDate);
+    const queryString = params.toString();
+    return this.request(`/report/annual-member-statement${queryString ? '?' + queryString : ''}`);
+  }
+
+  async getYearlyMemberStatement(
+    fromDate: string,
+    toDate: string,
+    fromMemberNo: string,
+    toMemberNo: string,
+    wingNo?: string,
+    officeNo?: string,
+    sortBy?: string
+  ): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    params.append('fromDate', fromDate);
+    params.append('toDate', toDate);
+    params.append('fromMemberNo', fromMemberNo);
+    params.append('toMemberNo', toMemberNo);
+    if (wingNo) params.append('wingNo', wingNo);
+    if (officeNo) params.append('officeNo', officeNo);
+    if (sortBy) params.append('sortBy', sortBy);
+    return this.request(`/report/yearly-member-statement?${params.toString()}`);
+  }
+
+  async getMemberLedger(memberNo: string, fromDate: string, toDate: string): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    params.append('memberNo', memberNo);
+    params.append('fromDate', fromDate);
+    params.append('toDate', toDate);
+    return this.request(`/report/member-ledger?${params.toString()}`);
   }
 
   async getVotersList(
@@ -1289,6 +1343,88 @@ class ApiService {
   async getAllReportSchedules(type?: string): Promise<ApiResponse> {
     const queryString = type ? `?type=${type}` : '';
     return this.request(`/report/schedule${queryString}`);
+  }
+  // Analytics methods
+  async getAnalyticsConfig(): Promise<ApiResponse> {
+    return this.request('/analytics/config');
+  }
+
+  async updateAnalyticsConfig(configKey: string, configValue: string): Promise<ApiResponse> {
+    return this.request('/analytics/config', {
+      method: 'PUT',
+      body: JSON.stringify({
+        config_key: configKey,
+        config_value: configValue,
+      }),
+    });
+  }
+
+  async updateAnalyticsSettings(settings: any): Promise<ApiResponse> {
+    return this.request('/analytics/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    });
+  }
+
+  async getAnalyticsStatus(): Promise<ApiResponse> {
+    return this.request('/analytics/status');
+  }
+
+  async trackSession(sessionData: any): Promise<ApiResponse> {
+    return this.request('/analytics/session/start', {
+      method: 'POST',
+      body: JSON.stringify(sessionData),
+    });
+  }
+
+  async endSession(sessionId: string): Promise<ApiResponse> {
+    return this.request('/analytics/session/end', {
+      method: 'POST',
+      body: JSON.stringify({ session_id: sessionId }),
+    });
+  }
+
+  async trackPageVisit(visitData: any): Promise<ApiResponse> {
+    return this.request('/analytics/page/visit', {
+      method: 'POST',
+      body: JSON.stringify(visitData),
+    });
+  }
+
+  async endPageVisit(visitData: any): Promise<ApiResponse> {
+    return this.request('/analytics/page/end', {
+      method: 'POST',
+      body: JSON.stringify(visitData),
+    });
+  }
+
+  async trackFeatureUsage(usageData: any): Promise<ApiResponse> {
+    return this.request('/analytics/feature/usage', {
+      method: 'POST',
+      body: JSON.stringify(usageData),
+    });
+  }
+
+  async trackError(errorData: any): Promise<ApiResponse> {
+    return this.request('/analytics/error/track', {
+      method: 'POST',
+      body: JSON.stringify(errorData),
+    });
+  }
+
+  async resolveError(errorId: string, resolvedBy: string, notes?: string): Promise<ApiResponse> {
+    return this.request('/analytics/error/resolve', {
+      method: 'POST',
+      body: JSON.stringify({
+        error_id: errorId,
+        resolved_by: resolvedBy,
+        resolution_notes: notes,
+      }),
+    });
+  }
+
+  async getAnalyticsHealth(): Promise<ApiResponse> {
+    return this.request('/analytics/health');
   }
 }
 

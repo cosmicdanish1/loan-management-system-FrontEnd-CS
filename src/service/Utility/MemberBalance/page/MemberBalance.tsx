@@ -51,7 +51,7 @@ const MemberBalance: React.FC = () => {
     // Open member lookup window
     console.log('Opening member lookup window...');
     if (window.electronAPI && window.electronAPI.openNewWindow) {
-      window.electronAPI.openNewWindow('/utility/member-balance/member-lookup');
+      window.electronAPI.openNewWindow('/common/member-lookup');
       console.log('Member lookup window opened');
     } else {
       console.error('window.electronAPI.openNewWindow is not available');
@@ -83,7 +83,7 @@ const MemberBalance: React.FC = () => {
     // Only allow numbers (no decimals, no letters)
     const numbersOnly = value.replace(/[^0-9]/g, '');
     setMemberNumber(numbersOnly);
-    
+
     // Clear previous data when member number changes
     setMemberData(null);
     setBalances([]);
@@ -93,7 +93,7 @@ const MemberBalance: React.FC = () => {
 
   const handleSearch = async (searchMemberNo?: string) => {
     const memberNoToSearch = searchMemberNo || memberNumber;
-    
+
     if (!memberNoToSearch.trim()) {
       setError('Please enter a member number');
       return;
@@ -105,9 +105,9 @@ const MemberBalance: React.FC = () => {
 
     try {
       console.log(`🔍 [FRONTEND] Searching for member: ${memberNoToSearch}`);
-      
-      const response = await fetch(`http://localhost:3000/api/v1/members/balance/${memberNoToSearch}`);
-      
+
+      const response = await fetch(`http://localhost:3001/api/v1/members/balance/${memberNoToSearch}`);
+
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
@@ -147,20 +147,20 @@ const MemberBalance: React.FC = () => {
           totalLiabilities: result.loans?.totalBalance?.toString() || '0',
           netBalance: (-(result.loans?.totalBalance || 0)).toString(),
           lastUpdated: new Date().toISOString(),
-          balanceDate: new Date().toISOString().split('T')[0]
+          balanceDate: new Date().toISOString().split('T')[0] || ''
         };
       } else {
         // Fallback to direct response
         balanceData = result;
       }
-      
+
       console.log('🎯 [FRONTEND] Processed balance data:', balanceData);
 
       setMemberData(balanceData);
 
       // Use balanceItems from backend if available, otherwise convert legacy format
       let balanceItems: BalanceItem[] = [];
-      
+
       if (balanceData.balanceItems && balanceData.balanceItems.length > 0) {
         // Use the detailed balance items from backend
         balanceItems = balanceData.balanceItems.filter(item => item.balance !== 0);
@@ -180,7 +180,7 @@ const MemberBalance: React.FC = () => {
       }
 
       setBalances(balanceItems);
-      
+
     } catch (error) {
       console.error('❌ [FRONTEND] Error fetching balance:', error);
       setError(error instanceof Error ? error.message : 'Failed to fetch member balance');
@@ -208,7 +208,7 @@ const MemberBalance: React.FC = () => {
   // Listen for member selection from lookup window
   useEffect(() => {
     if (window.electronAPI) {
-      const handleMemberSelected = (memberData: any) => {
+      const handleMemberSelected = (_event: any, memberData: any) => {
         console.log('🎯 [BALANCE] Received member data from lookup:', memberData);
         // Update the member number
         setMemberNumber(memberData.memberNo);
@@ -234,7 +234,7 @@ const MemberBalance: React.FC = () => {
           <User className="w-4 h-4 text-blue-600" />
           <h1 className="text-sm font-semibold text-gray-900">Member Balance</h1>
         </div>
-        <button 
+        <button
           onClick={() => window.close()}
           className="p-1 hover:bg-gray-100 rounded transition-colors"
         >
@@ -291,15 +291,14 @@ const MemberBalance: React.FC = () => {
                   <span className="font-semibold text-gray-900 text-sm">{memberData.memberName}</span>
                   <span className="text-gray-600 ml-2 font-medium">({memberData.memberNo})</span>
                 </div>
-                <span className={`px-2 py-1 rounded text-xs font-medium ${
-                  memberData.isActive 
-                    ? 'bg-green-100 text-green-800' 
-                    : 'bg-red-100 text-red-800'
-                }`}>
+                <span className={`px-2 py-1 rounded text-xs font-medium ${memberData.isActive
+                  ? 'bg-green-100 text-green-800'
+                  : 'bg-red-100 text-red-800'
+                  }`}>
                   {memberData.isActive ? 'Active' : 'Inactive'}
                 </span>
               </div>
-              
+
               {/* Organization Details */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-gray-700">
                 <div>
@@ -370,9 +369,8 @@ const MemberBalance: React.FC = () => {
                     <span className="text-gray-700">{item.headName}</span>
                   </div>
                   <div className="col-span-3 px-2 py-2 text-right">
-                    <span className={`font-semibold ${
-                      item.balance >= 0 ? 'text-green-600' : 'text-red-600'
-                    }`}>
+                    <span className={`font-semibold ${item.balance >= 0 ? 'text-green-600' : 'text-red-600'
+                      }`}>
                       ₹{Math.abs(item.balance).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                       {item.balance < 0 ? ' Dr' : ''}
                     </span>
@@ -404,14 +402,13 @@ const MemberBalance: React.FC = () => {
                   </div>
                 </div>
               </div>
-              
+
               {/* Net Balance */}
               <div className="border-t border-gray-200 px-2 py-2 bg-blue-50">
                 <div className="flex justify-between items-center">
                   <span className="font-semibold text-blue-800 text-sm">Net Balance:</span>
-                  <span className={`font-bold text-sm ${
-                    getTotalBalance() >= 0 ? 'text-green-700' : 'text-red-700'
-                  }`}>
+                  <span className={`font-bold text-sm ${getTotalBalance() >= 0 ? 'text-green-700' : 'text-red-700'
+                    }`}>
                     ₹{Math.abs(getTotalBalance()).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     {getTotalBalance() < 0 ? ' (Deficit)' : ' (Surplus)'}
                   </span>

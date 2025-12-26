@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Save, RotateCcw } from 'lucide-react';
 import { useMemberForm } from '../Hook/useMemberForm';
-import MemberLookupModal from '../components/MemberLookupModal';
+import { Modal } from 'antd';
+import MemberLookup from '../../../../components/shared/MemberLookup/MemberLookup';
 
 const MemberMaster: React.FC = () => {
   const { formData, handleInputChange, resetForm, setFormValues } = useMemberForm();
@@ -106,7 +107,7 @@ const MemberMaster: React.FC = () => {
 
     console.log('� HuANDLE SAVE CALLED - Starting save process...');
     console.log('📋 Current formData:', formData);
-    
+
     try {
       setIsSaving(true);
 
@@ -117,7 +118,7 @@ const MemberMaster: React.FC = () => {
         showNotification('error', 'Please fix the following errors:\n' + validationErrors.join('\n'));
         return;
       }
-      
+
 
 
       let memberDataToSave = { ...formData };
@@ -126,21 +127,21 @@ const MemberMaster: React.FC = () => {
       if (!formData.memberNumber) {
 
         console.log('🆕 Creating new member - generating member number...');
-        
+
         try {
-          const generateResponse = await fetch('http://localhost:3000/api/v1/members/generate/member-number');
+          const generateResponse = await fetch('http://localhost:3001/api/v1/members/generate/member-number');
           if (generateResponse.ok) {
             const responseData = await generateResponse.json();
             console.log('🔍 Full API response:', responseData);
-            
+
             // Extract member number from the nested response structure
             const memberNumber = responseData.data?.memberNumber || responseData.memberNumber;
-            
+
             if (!memberNumber) {
               console.error('❌ No member number in response:', responseData);
               throw new Error('Member number not found in API response');
             }
-            
+
             memberDataToSave.memberNumber = memberNumber;
 
             console.log('✅ Generated member number:', memberNumber);
@@ -158,7 +159,7 @@ const MemberMaster: React.FC = () => {
 
       console.log('💾 Saving member data:', memberDataToSave);
 
-      const response = await fetch('http://localhost:3000/api/v1/members/save-member', {
+      const response = await fetch('http://localhost:3001/api/v1/members/save-member', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -170,21 +171,21 @@ const MemberMaster: React.FC = () => {
         const result = await response.json();
 
         console.log('✅ Save result:', result);
-        
+
         const isNewMember = !formData.memberNumber;
-        
+
         console.log('🔍 DEBUG: Checking dialog conditions:');
         console.log('  - isNewMember:', isNewMember);
         console.log('  - formData.memberNumber:', formData.memberNumber);
         console.log('  - memberDataToSave.memberNumber:', memberDataToSave.memberNumber);
         console.log('  - Condition met:', isNewMember && memberDataToSave.memberNumber);
-        
+
         // Update form with the saved member number (for new members)
         if (isNewMember && memberDataToSave.memberNumber) {
           console.log('🎉 NEW MEMBER CREATED - Showing native dialog');
-          
+
           handleInputChange('memberNumber', memberDataToSave.memberNumber);
-          
+
           // Show native success dialog (same as loan application)
           const dialogMessage = `✅ Member Registration Saved Successfully!\n\n` +
             `🆕 New Member Number: ${memberDataToSave.memberNumber}\n` +
@@ -229,7 +230,7 @@ const MemberMaster: React.FC = () => {
       showNotification('info', `Loading member details for ${memberNo}...`);
 
       // Fetch full member details
-      const response = await fetch(`http://localhost:3000/api/v1/members/details/${memberNo}`);
+      const response = await fetch(`http://localhost:3001/api/v1/members/details/${memberNo}`);
 
       console.log('📡 Response status:', response.status);
 
@@ -296,21 +297,19 @@ const MemberMaster: React.FC = () => {
     <div className="h-screen flex flex-col overflow-auto bg-white">
       {/* Notification */}
       {notification && (
-        <div className={`fixed top-4 right-4 z-50 max-w-md p-4 rounded-lg shadow-lg border-l-4 ${
-          notification.type === 'success' 
-            ? 'bg-green-50 border-green-500 text-green-800' 
-            : notification.type === 'error'
+        <div className={`fixed top-4 right-4 z-50 max-w-md p-4 rounded-lg shadow-lg border-l-4 ${notification.type === 'success'
+          ? 'bg-green-50 border-green-500 text-green-800'
+          : notification.type === 'error'
             ? 'bg-red-50 border-red-500 text-red-800'
             : 'bg-blue-50 border-blue-500 text-blue-800'
-        }`}>
+          }`}>
           <div className="flex items-start">
             <div className="flex-1">
-              <div className={`font-semibold text-sm ${
-                notification.type === 'success' ? 'text-green-800' : 
+              <div className={`font-semibold text-sm ${notification.type === 'success' ? 'text-green-800' :
                 notification.type === 'error' ? 'text-red-800' : 'text-blue-800'
-              }`}>
-                {notification.type === 'success' ? '✅ Success' : 
-                 notification.type === 'error' ? '❌ Error' : 'ℹ️ Info'}
+                }`}>
+                {notification.type === 'success' ? '✅ Success' :
+                  notification.type === 'error' ? '❌ Error' : 'ℹ️ Info'}
               </div>
               <div className="text-xs mt-1 whitespace-pre-line">
                 {notification.message}
@@ -360,11 +359,10 @@ const MemberMaster: React.FC = () => {
                 </button>
               </div>
 
-              <span className={`text-xs font-semibold px-2 py-1 rounded ${
-                formData.memberNumber 
-                  ? 'bg-green-100 text-green-700 border border-green-300' 
-                  : 'bg-blue-100 text-blue-700 border border-blue-300'
-              }`}>
+              <span className={`text-xs font-semibold px-2 py-1 rounded ${formData.memberNumber
+                ? 'bg-green-100 text-green-700 border border-green-300'
+                : 'bg-blue-100 text-blue-700 border border-blue-300'
+                }`}>
                 {formData.memberNumber ? '📝 Editing Member' : '🆕 New Member'}
               </span>
 
@@ -471,18 +469,18 @@ const MemberMaster: React.FC = () => {
                   onChange={(e) => {
                     const dob = e.target.value;
                     handleInputChange('dateOfBirth', dob);
-                    
+
                     // Auto-calculate age when DOB changes
                     if (dob) {
                       const today = new Date();
                       const birthDate = new Date(dob);
                       let age = today.getFullYear() - birthDate.getFullYear();
                       const monthDiff = today.getMonth() - birthDate.getMonth();
-                      
+
                       if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
                         age--;
                       }
-                      
+
                       handleInputChange('age', age);
                       console.log(`🎂 Auto-calculated age: ${age} from DOB: ${dob}`);
                     }
@@ -849,11 +847,10 @@ const MemberMaster: React.FC = () => {
                 />
               </div>
               <div className="lg:col-span-2">
-                <div className={`flex items-center gap-2 mt-5 px-2 py-1.5 rounded border-2 shadow-sm transition-all ${
-                  formData.isInsured 
-                    ? 'bg-orange-50 border-orange-400' 
-                    : 'bg-white border-orange-300'
-                }`}>
+                <div className={`flex items-center gap-2 mt-5 px-2 py-1.5 rounded border-2 shadow-sm transition-all ${formData.isInsured
+                  ? 'bg-orange-50 border-orange-400'
+                  : 'bg-white border-orange-300'
+                  }`}>
                   <input
                     type="checkbox"
                     checked={formData.isInsured}
@@ -874,9 +871,8 @@ const MemberMaster: React.FC = () => {
                 </div>
               </div>
               <div className="lg:col-span-2">
-                <label className={`font-semibold text-xs block mb-1 ${
-                  formData.isInsured ? 'text-purple-700' : 'text-gray-400'
-                }`}>
+                <label className={`font-semibold text-xs block mb-1 ${formData.isInsured ? 'text-purple-700' : 'text-gray-400'
+                  }`}>
                   Amount Of Insurance {formData.isInsured && <span className="text-red-500">*</span>}
                 </label>
                 <input
@@ -886,11 +882,10 @@ const MemberMaster: React.FC = () => {
                   value={formData.amountOfInsurance}
                   onChange={(e) => handleInputChange('amountOfInsurance', e.target.value)}
                   disabled={!formData.isInsured}
-                  className={`w-full px-2 py-1.5 border-2 rounded shadow-sm focus:outline-none text-xs transition-all ${
-                    formData.isInsured
-                      ? 'border-purple-200 bg-white focus:ring-2 focus:ring-purple-500 focus:border-purple-500'
-                      : 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed'
-                  }`}
+                  className={`w-full px-2 py-1.5 border-2 rounded shadow-sm focus:outline-none text-xs transition-all ${formData.isInsured
+                    ? 'border-purple-200 bg-white focus:ring-2 focus:ring-purple-500 focus:border-purple-500'
+                    : 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed'
+                    }`}
                   placeholder={formData.isInsured ? "Enter insurance amount" : "Check 'Insured' to enable"}
                   title={formData.isInsured ? "Enter the insurance amount" : "Please check 'Insured' checkbox first"}
                 />
@@ -1143,29 +1138,41 @@ const MemberMaster: React.FC = () => {
               >
                 <Save className="w-4 h-4" />
                 <span>
-                  {isSaving 
-                    ? 'Saving...' 
-                    : formData.memberNumber 
-                      ? 'Update Member' 
+                  {isSaving
+                    ? 'Saving...'
+                    : formData.memberNumber
+                      ? 'Update Member'
                       : 'Create Member'
                   }
                 </span>
               </button>
-              
 
-              
+
+
 
             </div>
           </div>
         </div>
       </div>
       {/* Member Lookup Modal */}
-      {showLookupModal && (
-        <MemberLookupModal
-          onSelect={handleMemberSelect}
+      <Modal
+        open={showLookupModal}
+        onCancel={() => setShowLookupModal(false)}
+        footer={null}
+        width={800}
+        bodyStyle={{ padding: 0 }}
+        closable={false}
+        destroyOnClose
+      >
+        <MemberLookup
+          isModal={true}
+          onSelect={(member) => {
+            handleMemberSelect(member.memberNo);
+            setShowLookupModal(false);
+          }}
           onClose={() => setShowLookupModal(false)}
         />
-      )}
+      </Modal>
 
 
     </div>

@@ -26,7 +26,7 @@ const SuretyRegisterReport: React.FC = () => {
   const [reportData, setReportData] = useState<SuretyItem[]>([]);
 
   useEffect(() => {
-    const handleMemberSelected = (memberData: any) => {
+    const handleMemberSelected = (_event: any, memberData: any) => {
       // For Surety Register, we might want to fill From or To. 
       // Defaulting to From if empty, else To.
       if (memberData && memberData.memberNo) {
@@ -43,7 +43,7 @@ const SuretyRegisterReport: React.FC = () => {
   }, [memberFrom]);
 
   const handleMemberLookup = () => {
-    window.electronAPI?.openNewWindow?.('/loan-application/member-lookup');
+    window.electronAPI?.openNewWindow?.('/common/member-lookup');
   };
 
   const handleGenerate = async () => {

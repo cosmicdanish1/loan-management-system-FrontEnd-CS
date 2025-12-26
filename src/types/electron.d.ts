@@ -6,6 +6,17 @@ declare global {
       openLoanAppWindow: () => void;
       openNewWindow: (route: string) => void;
       openSettingsWindow: () => void;
+      openWindow?: (options: {
+        url: string;
+        title: string;
+        width: number;
+        height: number;
+        minWidth?: number;
+        minHeight?: number;
+        maximizable?: boolean;
+        resizable?: boolean;
+        webPreferences?: any;
+      }) => void;
       
       // Application control
       quitApp: () => void;

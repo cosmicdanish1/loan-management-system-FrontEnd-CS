@@ -69,7 +69,7 @@ const MemberLookupInput: React.FC<MemberLookupInputProps> = ({
     try {
       console.log(`🔍 [MEMBER-LOOKUP] Searching for: ${search}`);
       
-      const response = await fetch(`http://localhost:3000/api/v1/members/lookup?search=${encodeURIComponent(search)}`);
+      const response = await fetch(`http://localhost:3001/api/v1/members/lookup?search=${encodeURIComponent(search)}`);
       
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);

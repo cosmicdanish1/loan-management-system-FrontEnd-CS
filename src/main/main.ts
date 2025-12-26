@@ -78,7 +78,7 @@ function createWindow(): void {
     // Connect sources - allow all localhost connections in dev, restrict in prod
     isDev
       ? "connect-src 'self' http://localhost:* ws://localhost:* wss://localhost:*"
-      : "connect-src 'self' http://localhost:3000 ws://localhost:5177",
+      : "connect-src 'self' http://localhost:3001 ws://localhost:5177",
     // Media sources
     "media-src 'self'",
     // Object sources
@@ -206,11 +206,13 @@ const WINDOW_CONFIGS: Record<string, {
   singleton?: boolean; // Only one instance allowed
 }> = {
 
+  // Common Components
+  '/common/member-lookup': { title: 'Tabular Listing', frameless: false, width: 900, height: 600, modal: true, alwaysOnTop: true },
+
   // ===== ADMINISTRATION SECTION =====
 
   // Loan Management
   '/loan-application': { title: 'Loan Application', frameless: false, width: 1100, height: 800 },
-  '/loan-application/member-lookup': { title: 'Tabular Listing', frameless: false, width: 900, height: 600, modal: true, alwaysOnTop: true },
   '/change-loan-surety': { title: 'Change Loan Surety', frameless: false, width: 900, height: 700 },
   '/interest-calculation-posting': { title: 'Interest Calculation / Posting', frameless: false, width: 1000, height: 750 },
 
@@ -303,7 +305,6 @@ const WINDOW_CONFIGS: Record<string, {
   // ===== REPORTS SECTION =====
 
   // Daily Reports
-  '/reports/daily/cash-book-receiptwise': { title: 'Cash Book (Receiptwise Rough)', frameless: false, width: 1300, height: 900 },
   '/reports/daily/cash-book': { title: 'Cash-Book', frameless: false, width: 1300, height: 900 },
   '/reports/daily/day-book': { title: 'Day-Book', frameless: false, width: 1300, height: 900 },
   '/reports/daily/day-book-sb': { title: 'Day-Book [SB]', frameless: false, width: 1300, height: 900 },
@@ -311,7 +312,6 @@ const WINDOW_CONFIGS: Record<string, {
 
   // General Reports
   '/reports/member-ledger': { title: 'Member Ledger Report', frameless: false, width: 1400, height: 950 },
-  '/reports/member-ledger/member-lookup': { title: 'Member Lookup - Ledger Report', frameless: false, width: 900, height: 600, modal: true, alwaysOnTop: true },
   '/reports/general-ledger': { title: 'General Ledger', frameless: false, width: 1400, height: 950 },
   '/reports/member-detail-ledger': { title: 'Member Detail Ledger', frameless: false, width: 1300, height: 900 },
   '/reports/jotting-report': { title: 'Jotting Report', frameless: false, width: 1200, height: 850 },
@@ -388,7 +388,6 @@ const WINDOW_CONFIGS: Record<string, {
   '/utility/calculator': { title: 'Loan Calculator', frameless: false, width: 1200, height: 800, resizable: true, alwaysOnTop: false, singleton: true },
   '/utility/find': { title: 'Find & Search', frameless: false, width: 1000, height: 700, resizable: true, alwaysOnTop: false, singleton: true },
   '/utility/member-balance': { title: 'Member Balance', frameless: false, width: 900, height: 700 },
-  '/utility/member-balance/member-lookup': { title: 'Member Lookup', frameless: false, width: 900, height: 600, modal: true, alwaysOnTop: true },
   '/utility/emi-chart': { title: 'EMI Chart', frameless: false, width: 800, height: 600 },
   '/utility/database-backup': { title: 'Database BackUp', frameless: true, width: 1200, height: 900 },
   '/utility/update-saving-interest': { title: 'Update Saving Intt.', frameless: false, width: 800, height: 600 },
@@ -406,6 +405,11 @@ const WINDOW_CONFIGS: Record<string, {
   // ===== SPECIAL WINDOWS =====
 
   '/settings': { title: 'Settings', frameless: false, width: 900, height: 700, modal: true, singleton: true },
+
+  // ===== ANALYTICS WINDOWS =====
+
+  '/analytics-dashboard': { title: 'Analytics Dashboard', frameless: false, width: 1200, height: 850, resizable: true, singleton: true },
+  '/analytics-realtime': { title: 'Real-time Analytics Dashboard', frameless: false, width: 1600, height: 1000, resizable: true, singleton: true },
 };
 
 // Constants
@@ -517,7 +521,10 @@ const constructURL = (route: string): string => {
 };
 
 const getWindowConfig = (route: string) => {
-  const config = WINDOW_CONFIGS[route];
+  // Normalize route for lookup (trim spaces and trailing slashes)
+  const normalizedKey = route.trim().replace(/\/$/, '');
+
+  const config = WINDOW_CONFIGS[normalizedKey];
   if (config) {
     return config;
   }
@@ -764,19 +771,21 @@ ipcMain.on('open-new-window', (_event, route: string) => {
       const hasLoanApplicationParent = windowRegistry.has('/loan-application');
       const isMemberBalanceChild = route.startsWith('/utility/member-balance/');
       const hasMemberBalanceParent = windowRegistry.has('/utility/member-balance');
+      const isCommonLookup = route.includes('member-lookup');
 
       console.log(`[DEBUG] Route analysis:`, {
         isModal,
         isLoanApplicationChild,
         hasLoanApplicationParent,
         isMemberBalanceChild,
-        hasMemberBalanceParent
+        hasMemberBalanceParent,
+        isCommonLookup
       });
 
       // Child windows with proper parents should be allowed
       // Only block standalone non-modal windows
       const isAllowedChildWindow = (isLoanApplicationChild && hasLoanApplicationParent) ||
-        (isMemberBalanceChild && hasMemberBalanceParent);
+        (isMemberBalanceChild && hasMemberBalanceParent) || isCommonLookup;
 
       console.log(`[DEBUG] Child window check:`, {
         isAllowedChildWindow,
@@ -841,14 +850,71 @@ ipcMain.on('open-new-window', (_event, route: string) => {
 // Generic window opener handler (for backward compatibility and new usage)
 ipcMain.on('open-window', (_event, options: { route: string; title?: string; width?: number; height?: number; modal?: boolean; resizable?: boolean }) => {
   console.log(`[DEBUG] Opening window with options:`, options);
-  
+
   if (!options || !options.route) {
     console.error('Invalid options provided to open-window');
     return;
   }
-  
+
   // Use the unified window system
   ipcMain.emit('open-new-window', null as any, options.route);
+});
+
+// Advanced window opener handler for analytics and other special windows
+ipcMain.on('open-advanced-window', (_event, options: {
+  url: string;
+  title: string;
+  width: number;
+  height: number;
+  minWidth?: number;
+  minHeight?: number;
+  maximizable?: boolean;
+  resizable?: boolean;
+  webPreferences?: any;
+}) => {
+  console.log(`[DEBUG] Opening advanced window with options:`, options);
+
+  if (!options || !options.url) {
+    console.error('Invalid options provided to open-advanced-window');
+    return;
+  }
+
+  // Extract route from URL
+  const route = options.url.replace(/^\/+/, '/');
+
+  // Check if window already exists
+  const existingWindow = windowRegistry.get(route);
+  if (existingWindow && !existingWindow.isDestroyed()) {
+    console.log(`[DEBUG] Advanced window already exists for route: ${route}, focusing existing window`);
+    existingWindow.focus();
+    existingWindow.show();
+    return;
+  }
+
+  // Create custom window configuration
+  const customConfig = {
+    title: options.title,
+    frameless: false,
+    width: options.width,
+    height: options.height,
+    resizable: options.resizable !== false,
+    maximizable: options.maximizable !== false,
+    singleton: true, // Analytics windows should be singleton
+  };
+
+  try {
+    const newWindow = createWindowWithConfig(route, customConfig);
+    windowRegistry.set(route, newWindow);
+
+    // Set minimum size if provided
+    if (options.minWidth && options.minHeight) {
+      newWindow.setMinimumSize(options.minWidth, options.minHeight);
+    }
+
+    console.log(`[DEBUG] Advanced window created for route: ${route}`);
+  } catch (error) {
+    console.error(`[ERROR] Failed to create advanced window for route ${route}:`, error);
+  }
 });
 
 // Specific handlers that use the unified system
@@ -891,9 +957,9 @@ ipcMain.on('member-selected', (_event, memberData) => {
 
   // Close all known lookup window types
   const lookupRoutes = [
-    '/loan-application/member-lookup',
-    '/utility/member-balance/member-lookup',
-    '/reports/member-ledger/member-lookup'
+    '/common/member-lookup',
+    '/common/member-lookup',
+    '/common/member-lookup'
   ];
 
   lookupRoutes.forEach(route => {

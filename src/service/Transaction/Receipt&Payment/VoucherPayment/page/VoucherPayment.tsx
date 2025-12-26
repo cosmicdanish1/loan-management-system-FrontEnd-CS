@@ -56,7 +56,7 @@ const VoucherPayment: React.FC = () => {
     setIsLoadingVouchers(true);
     try {
       console.log('📋 Fetching pending vouchers for Pass Transaction...');
-      const response = await fetch('http://localhost:3000/api/v1/members/vouchers/pending');
+      const response = await fetch('http://localhost:3001/api/v1/members/vouchers/pending');
       if (response.ok) {
         const vouchers = await response.json();
         setPendingVouchers(vouchers);
@@ -84,7 +84,7 @@ const VoucherPayment: React.FC = () => {
     try {
       console.log(`🔒 Posting transaction for voucher: ${selectedVoucher.voucherNo}`);
       
-      const response = await fetch(`http://localhost:3000/api/v1/members/vouchers/pass/${selectedVoucher.voucherNo}`, {
+      const response = await fetch(`http://localhost:3001/api/v1/members/vouchers/pass/${selectedVoucher.voucherNo}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

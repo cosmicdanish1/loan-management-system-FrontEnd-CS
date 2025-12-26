@@ -36,9 +36,12 @@ export interface FormFieldProps {
   value: string;
   onChange: (value: string) => void;
   onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+  onClick?: (e: React.MouseEvent<HTMLInputElement>) => void;
   required?: boolean;
   options?: { value: string; label: string }[];
   className?: string;
+  placeholder?: string;
+  readOnly?: boolean;
 }
 
 export interface DataTableProps<T> {

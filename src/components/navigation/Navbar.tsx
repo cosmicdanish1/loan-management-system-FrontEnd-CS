@@ -152,7 +152,6 @@ const navConfig: NavItem[] = [
       {
         title: '1. Daily',
         submenu: [
-          { title: '1.1 Cash Book (Receiptwise Rough)', action: 'CASH_BOOK_RECEIPTWISE' },
           { title: '1.2 Cash-Book', action: 'CASH_BOOK' },
           { title: '1.3 Day-Book', action: 'DAY_BOOK' },
           { title: '1.4 Day-Book [SB]', action: 'DAY_BOOK_SB' },
@@ -417,7 +416,6 @@ const Navbar: React.FC = () => {
       'PASS_BOOK_PRINTING': { route: '/reports/pass-book-printing', electronMethod: 'openNewWindow' },
 
       // Daily Reports
-      'CASH_BOOK_RECEIPTWISE': { route: '/reports/daily/cash-book-receiptwise', electronMethod: 'openNewWindow' },
       'CASH_BOOK': { route: '/reports/daily/cash-book', electronMethod: 'openNewWindow' },
       'DAY_BOOK': { route: '/reports/daily/day-book', electronMethod: 'openNewWindow' },
       'DAY_BOOK_SB': { route: '/reports/daily/day-book-sb', electronMethod: 'openNewWindow' },
