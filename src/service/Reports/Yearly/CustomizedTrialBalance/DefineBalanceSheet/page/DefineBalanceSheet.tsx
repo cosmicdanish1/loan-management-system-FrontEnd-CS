@@ -1,74 +1,87 @@
-import React, { useState } from 'react';
-import {
-  Input,
-  Button,
-  Card,
-  Typography,
-  Table,
-  Checkbox,
-  message,
-  Row,
-  Col,
-  Space,
-  Tag,
-  Tooltip,
-  Modal
-} from 'antd';
-import {
-  SettingOutlined,
-  PlusOutlined,
-  SaveOutlined,
-  DeleteOutlined,
-  InfoCircleOutlined,
-  BlockOutlined,
-  SolutionOutlined
-} from '@ant-design/icons';
+import React, { useState, useEffect } from 'react';
+import { Input, Button, Card, Typography, Table, Checkbox, message, Select, Row, Col, Space } from 'antd';
+import { SettingOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { apiService } from '../../../../../../services/api';
 
 const { Text, Title } = Typography;
+const { Option } = Select;
 
-interface TrialBalanceItem {
+interface BalanceSheetItem {
   key: string;
   srNo: number;
   particulars: string;
-  code: string;
   rangeFrom: string;
   rangeTo: string;
-  opening: string;
-  dr: string;
-  currentReceipt: string;
-  progressivePayment: string;
-  balanceCredit: string;
-  balanceDebit: string;
-  titleForTotal: string;
   selected: boolean;
 }
 
 const DefineBalanceSheet: React.FC = () => {
   const [scheduleName, setScheduleName] = useState<string>('');
   const [templateName, setTemplateName] = useState<string>('');
-  const [branchName, setBranchName] = useState<string>('');
   const [saving, setSaving] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [schedules, setSchedules] = useState<any[]>([]);
+  const [selectedScheduleId, setSelectedScheduleId] = useState<number | null>(null);
 
-  const [tableData, setTableData] = useState<TrialBalanceItem[]>(() => {
+  const [tableData, setTableData] = useState<BalanceSheetItem[]>(() => {
     return Array.from({ length: 20 }, (_, index) => ({
       key: `${index + 1}`,
       srNo: index + 1,
       particulars: '',
-      code: '',
       rangeFrom: '',
       rangeTo: '',
-      opening: '',
-      dr: '',
-      currentReceipt: '',
-      progressivePayment: '',
-      balanceCredit: '',
-      balanceDebit: '',
-      titleForTotal: '',
       selected: false
     }));
   });
+
+  useEffect(() => {
+    fetchSchedules();
+  }, []);
+
+  const fetchSchedules = async () => {
+    try {
+      const response = await apiService.getAllReportSchedules('BS');
+      if (response.success) {
+        setSchedules(response.data);
+      }
+    } catch (error) {
+      console.error('Error fetching schedules:', error);
+    }
+  };
+
+  const loadScheduleDetails = async (id: number) => {
+    setLoading(true);
+    try {
+      const response = await apiService.getReportScheduleDetails(id);
+      if (response.success && response.data) {
+        const schedule = response.data;
+        setScheduleName(schedule.schedule_name);
+        setTemplateName(schedule.template_name);
+
+        const details = schedule.details || [];
+        const newTableData = Array.from({ length: Math.max(20, details.length + 5) }, (_, index) => {
+          const detail = details[index];
+          return {
+            key: `${index + 1}`,
+            srNo: index + 1,
+            particulars: detail ? detail.particulars : '',
+            rangeFrom: detail ? detail.code_from : '',
+            rangeTo: detail ? detail.code_to : '',
+            selected: false
+          };
+        });
+        setTableData(newTableData);
+        setSelectedScheduleId(id);
+        message.success(`Loaded schedule: ${schedule.schedule_name}`);
+      }
+    } catch (error) {
+      console.error('Error loading schedule details:', error);
+      message.error('Failed to load schedule details');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleRowSelect = (key: string, checked: boolean) => {
     setTableData(prev =>
@@ -79,46 +92,48 @@ const DefineBalanceSheet: React.FC = () => {
   };
 
   const addNewRow = () => {
-    const newRow: TrialBalanceItem = {
-      key: `${tableData.length + 1}`,
+    const newRow: BalanceSheetItem = {
+      key: Date.now().toString(),
       srNo: tableData.length + 1,
       particulars: '',
-      code: '',
       rangeFrom: '',
       rangeTo: '',
-      opening: '',
-      dr: '',
-      currentReceipt: '',
-      progressivePayment: '',
-      balanceCredit: '',
-      balanceDebit: '',
-      titleForTotal: '',
       selected: false
     };
     setTableData(prev => [...prev, newRow]);
   };
 
-  const deleteSelectedRows = () => {
-    const selectedCount = tableData.filter(r => r.selected).length;
-    if (selectedCount === 0) return;
-
-    Modal.confirm({
-      title: 'Delete Rows',
-      content: `Are you sure you want to delete ${selectedCount} selected rows?`,
-      okText: 'Yes, Delete',
-      okType: 'danger',
-      onOk: () => {
-        setTableData(prev => prev.filter(item => !item.selected).map((item, idx) => ({ ...item, srNo: idx + 1 })));
-      }
+  const removeRow = (key: string) => {
+    setTableData(prev => {
+      const filtered = prev.filter(item => item.key !== key);
+      return filtered.map((item, index) => ({ ...item, srNo: index + 1 }));
     });
   };
 
-  const updateTableData = (key: string, field: keyof TrialBalanceItem, value: any) => {
+  const updateTableData = (key: string, field: keyof BalanceSheetItem, value: any) => {
     setTableData(prev =>
       prev.map(item =>
         item.key === key ? { ...item, [field]: value } : item
       )
     );
+  };
+
+  const handleReset = () => {
+    setScheduleName('');
+    setTemplateName('');
+    setSelectedScheduleId(null);
+
+    const resetData = Array.from({ length: 20 }, (_, index) => ({
+      key: `${index + 1}`,
+      srNo: index + 1,
+      particulars: '',
+      rangeFrom: '',
+      rangeTo: '',
+      selected: false
+    }));
+
+    setTableData(resetData);
+    message.info('Form reset');
   };
 
   const handleSave = async () => {
@@ -148,30 +163,30 @@ const DefineBalanceSheet: React.FC = () => {
         scheduleName,
         templateName,
         details,
-        'BS'
+        'BS',
+        selectedScheduleId || undefined
       );
 
       if (response.success) {
-        message.success(`Balance Sheet Schedule saved successfully! ID: ${response.data?.scheduleId}`);
+        message.success(`Balance Sheet Schedule saved successfully! ${validRows.length} line items added.`);
+        fetchSchedules();
       } else {
-        message.error(response.error || 'Failed to save schedule');
+        message.error('Failed to save schedule.');
       }
     } catch (error) {
       console.error('Error saving schedule:', error);
-      message.error('Failed to save schedule');
+      message.error('Failed to save schedule.');
     } finally {
       setSaving(false);
     }
   };
 
-  const columns: ColumnsType<TrialBalanceItem> = [
+  const columns: ColumnsType<BalanceSheetItem> = [
     {
       title: '',
       dataIndex: 'selected',
       key: 'selected',
-      width: 50,
-      fixed: 'left',
-      align: 'center',
+      width: 40,
       render: (_, record) => (
         <Checkbox
           checked={record.selected}
@@ -180,30 +195,28 @@ const DefineBalanceSheet: React.FC = () => {
       ),
     },
     {
-      title: 'Sr.',
+      title: 'Sr.No',
       dataIndex: 'srNo',
       key: 'srNo',
       width: 60,
       align: 'center',
-      render: (val) => <Text type="secondary" className="font-mono text-xs">{val}</Text>
     },
     {
-      title: 'Particulars / Schedule Head',
+      title: 'Particulars (Schedule Head Name)',
       dataIndex: 'particulars',
       key: 'particulars',
-      width: 250,
       render: (text, record) => (
         <Input
           value={text}
           onChange={(e) => updateTableData(record.key, 'particulars', e.target.value)}
-          variant="borderless"
-          placeholder="Head name..."
-          className="hover:bg-teal-50/30 transition-colors focus:bg-white"
+          className="hover:bg-slate-50 transition-colors"
+          placeholder="e.g. Loans and Advances"
+          size="small"
         />
       ),
     },
     {
-      title: 'Asset/Liab Range',
+      title: 'Range (GL Codes)',
       children: [
         {
           title: 'From Code',
@@ -214,9 +227,9 @@ const DefineBalanceSheet: React.FC = () => {
             <Input
               value={text}
               onChange={(e) => updateTableData(record.key, 'rangeFrom', e.target.value)}
-              variant="borderless"
-              placeholder="e.g. L1000"
-              className="text-center bg-teal-50/20 font-medium"
+              className="hover:bg-slate-50 transition-colors"
+              placeholder="L1001"
+              size="small"
             />
           ),
         },
@@ -229,163 +242,121 @@ const DefineBalanceSheet: React.FC = () => {
             <Input
               value={text}
               onChange={(e) => updateTableData(record.key, 'rangeTo', e.target.value)}
-              variant="borderless"
-              placeholder="e.g. L1999"
-              className="text-center bg-teal-50/20 font-medium"
+              className="hover:bg-slate-50 transition-colors"
+              placeholder="L1999"
+              size="small"
             />
           ),
         },
       ],
     },
     {
-      title: 'Opening Bal',
-      dataIndex: 'opening',
-      key: 'opening',
-      width: 120,
-      align: 'right',
-      render: (text, record) => (
-        <Input
-          value={text}
-          onChange={(e) => updateTableData(record.key, 'opening', e.target.value)}
-          variant="borderless"
-          placeholder="0.00"
-          className="text-right"
-        />
-      )
-    },
-    {
-      title: 'Summary Title',
-      dataIndex: 'titleForTotal',
-      key: 'titleForTotal',
-      width: 150,
-      render: (text, record) => (
-        <Input
-          value={text}
-          onChange={(e) => updateTableData(record.key, 'titleForTotal', e.target.value)}
-          variant="borderless"
-          placeholder="Group Total"
-          className="text-xs italic"
+      title: 'Actions',
+      key: 'actions',
+      width: 80,
+      align: 'center',
+      render: (_, record) => (
+        <Button
+          type="text"
+          danger
+          size="small"
+          onClick={() => removeRow(record.key)}
+          icon={<PlusOutlined rotate={45} />}
         />
       ),
     },
   ];
 
   return (
-    <div className="min-h-screen bg-[#f1f5f9] p-4 lg:p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row md:items-center justify-between mb-8">
-          <div className="flex items-center space-x-4">
-            <div className="w-12 h-12 bg-indigo-700 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-100">
-              <SolutionOutlined className="text-white text-2xl" />
+    <div className="min-h-screen flex flex-col bg-slate-50 p-6">
+      <div className="max-w-5xl mx-auto w-full">
+        {/* Professional Header */}
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center space-x-3">
+            <div className="p-2 bg-indigo-600 rounded-lg shadow-lg">
+              <SettingOutlined className="text-white text-xl" />
             </div>
             <div>
-              <Title level={2} style={{ margin: 0, color: '#1e293b' }}>Balance Sheet Definition</Title>
-              <Text type="secondary" className="text-base text-slate-500">Define your structural schedules for financial statements</Text>
+              <Title level={3} style={{ margin: 0 }}>Balance Sheet Definition</Title>
+              <Text type="secondary">Define structural schedules for Balance Sheet items</Text>
             </div>
           </div>
-          <Space className="mt-4 md:mt-0">
+          <Space>
+            <Button onClick={handleReset}>Clear All</Button>
             <Button
               type="primary"
               icon={<SaveOutlined />}
               onClick={handleSave}
               loading={saving}
-              className="h-11 px-6 bg-indigo-700 hover:bg-indigo-800 border-none shadow-md shadow-indigo-100 font-bold"
+              className="bg-indigo-600 border-none shadow-md hover:bg-indigo-700 font-bold"
             >
-              Save Schedule
+              Save Definition
             </Button>
           </Space>
         </div>
 
-        <Row gutter={[24, 24]}>
-          <Col xs={24} lg={8}>
-            <div className="space-y-6">
-              <Card
-                title={<span className="flex items-center gap-2"><SettingOutlined className="text-indigo-600" /> Structure Configuration</span>}
-                className="shadow-sm border-none rounded-2xl"
+        {/* Control Panel */}
+        <Card className="mb-6 shadow-sm border-t-4 border-indigo-600 rounded-xl">
+          <Row gutter={[24, 16]}>
+            <Col xs={24} md={12}>
+              <Text strong className="block mb-1 text-slate-500 text-[10px] uppercase tracking-wider">LOAD EXISTING SCHEDULE</Text>
+              <Select
+                showSearch
+                className="w-full"
+                placeholder="Search to edit existing schedule..."
+                optionFilterProp="children"
+                onChange={loadScheduleDetails}
+                value={selectedScheduleId as any}
+                loading={loading}
               >
-                <div className="space-y-5">
-                  <div>
-                    <Text strong className="text-[10px] text-slate-400 uppercase tracking-widest block mb-2">Schedule Name</Text>
-                    <Input
-                      prefix={<BlockOutlined className="text-slate-300" />}
-                      value={scheduleName}
-                      onChange={(e) => setScheduleName(e.target.value)}
-                      placeholder="e.g. Liabilities Schedule"
-                      className="h-11 rounded-xl"
-                    />
-                  </div>
-                  <div>
-                    <Text strong className="text-[10px] text-slate-400 uppercase tracking-widest block mb-2">Template Version</Text>
-                    <Input
-                      value={templateName}
-                      onChange={(e) => setTemplateName(e.target.value)}
-                      placeholder="e.g. Format 2024"
-                      className="h-11 rounded-xl"
-                    />
-                  </div>
-                </div>
-              </Card>
-
-              <Card className="bg-gradient-to-br from-indigo-700 to-blue-800 border-none text-white shadow-xl rounded-2xl p-2">
-                <div className="flex items-start gap-4 p-4">
-                  <div className="bg-white/20 p-3 rounded-xl">
-                    <InfoCircleOutlined className="text-white text-xl" />
-                  </div>
-                  <div>
-                    <Title level={5} className="text-white m-0">Definition Guide</Title>
-                    <Text className="text-indigo-100 text-xs mt-2 block opacity-80 leading-relaxed">
-                      Rows added here define the structure of the Balance Sheet.
-                      You can group accounts by specifying range from starting code to ending code.
-                    </Text>
-                  </div>
-                </div>
-              </Card>
-            </div>
-          </Col>
-
-          <Col xs={24} lg={16}>
-            <Card
-              className="shadow-sm border-none rounded-2xl overflow-hidden"
-              styles={{ body: { padding: 0 } }}
-            >
-              <div className="p-4 flex items-center justify-between border-b bg-white">
-                <Tag color="indigo" className="px-4 py-1 rounded-full border-none font-bold text-xs uppercase tracking-wider">
-                  Structure Items: {tableData.filter(r => r.particulars).length}
-                </Tag>
-                <Space>
-                  <Button
-                    danger
-                    icon={<DeleteOutlined />}
-                    onClick={deleteSelectedRows}
-                    disabled={!tableData.some(r => r.selected)}
-                    size="small"
-                  />
-                  <Button
-                    type="dashed"
-                    icon={<PlusOutlined />}
-                    onClick={addNewRow}
-                    size="small"
-                    className="border-indigo-200 text-indigo-600"
-                  >
-                    Add Row
-                  </Button>
-                </Space>
-              </div>
-
-              <Table
-                columns={columns}
-                dataSource={tableData}
-                pagination={{
-                  pageSize: 10,
-                  className: "px-4 pb-4"
-                }}
-                scroll={{ x: 800, y: 500 }}
-                bordered={false}
-                size="middle"
+                {schedules.map(s => (
+                  <Option key={s.id} value={s.id}>{s.schedule_name}</Option>
+                ))}
+              </Select>
+            </Col>
+            <Col xs={24} md={6}>
+              <Text strong className="block mb-1 text-slate-500 text-[10px] uppercase tracking-wider text-indigo-700">NEW SCHEDULE NAME</Text>
+              <Input
+                value={scheduleName}
+                onChange={(e) => setScheduleName(e.target.value)}
+                placeholder="e.g. Liabilities 2024"
               />
-            </Card>
-          </Col>
-        </Row>
+            </Col>
+            <Col xs={24} md={6}>
+              <Text strong className="block mb-1 text-slate-500 text-[10px] uppercase tracking-wider">TEMPLATE NAME</Text>
+              <Input
+                value={templateName}
+                onChange={(e) => setTemplateName(e.target.value)}
+                placeholder="e.g. Standard Version"
+              />
+            </Col>
+          </Row>
+        </Card>
+
+        {/* Configuration Table */}
+        <Card className="shadow-lg border-none rounded-xl overflow-hidden p-0">
+          <div className="p-4 bg-white border-b border-slate-100 flex justify-between items-center">
+            <Text strong className="text-slate-700">Line Items Configuration</Text>
+            <Button
+              type="dashed"
+              icon={<PlusOutlined />}
+              onClick={addNewRow}
+              size="small"
+              className="border-indigo-400 text-indigo-600 hover:text-indigo-700"
+            >
+              Add New Line
+            </Button>
+          </div>
+          <Table
+            dataSource={tableData}
+            columns={columns}
+            pagination={false}
+            size="small"
+            scroll={{ y: 500 }}
+            className="border-none"
+            rowClassName={() => 'hover:bg-indigo-50/30 transition-colors'}
+          />
+        </Card>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Select, Card, Row, Col, DatePicker, Button, Table, message } from 'antd';
-import { DollarCircleOutlined, PrinterOutlined, SearchOutlined, ReloadOutlined } from '@ant-design/icons';
+import { DollarCircleOutlined, PrinterOutlined, SearchOutlined } from '@ant-design/icons';
 import dayjs, { Dayjs } from 'dayjs';
 import { apiService } from '../../../../../../services/api';
 
@@ -25,9 +25,14 @@ interface DividendPaidSummary {
 }
 
 const DividendPaid: React.FC = () => {
+  const currentYear = dayjs().year();
+  const currentMonth = dayjs().month(); // 0-11
+  // Financial Year Start (April of current year if >= April, else prev year)
+  const fyStartYear = currentMonth >= 3 ? currentYear : currentYear - 1;
+
   const [selectedWing, setSelectedWing] = useState<string>('');
-  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs('2024-04-01'));
-  const [toDate, setToDate] = useState<Dayjs | null>(dayjs('2024-12-31'));
+  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs(`${fyStartYear}-04-01`));
+  const [toDate, setToDate] = useState<Dayjs | null>(dayjs()); // Default to today for 'To' date
   const [loading, setLoading] = useState<boolean>(false);
   const [data, setData] = useState<DividendPaidData[]>([]);
   const [summary, setSummary] = useState<DividendPaidSummary | null>(null);
@@ -71,10 +76,10 @@ const DividendPaid: React.FC = () => {
       if (response.success && response.data) {
         const payments = response.data.data || [];
         const summaryData = response.data.summary || {};
-        
+
         setData(payments);
         setSummary(summaryData);
-        
+
         if (payments.length > 0) {
           const paymentsWithAmount = payments.filter((p: DividendPaidData) => p.amount > 0);
           message.success(`Loaded ${payments.length} payments (${paymentsWithAmount.length} with amounts)`);
@@ -98,15 +103,28 @@ const DividendPaid: React.FC = () => {
 
   const handleReset = () => {
     setSelectedWing('');
-    setFromDate(dayjs('2024-04-01'));
-    setToDate(dayjs('2024-12-31'));
+    setFromDate(dayjs(`${fyStartYear}-04-01`));
+    setToDate(dayjs());
     setData([]);
     setSummary(null);
     message.info('Filters reset to default values');
   };
 
+  const [isPrinting, setIsPrinting] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (isPrinting) {
+      // Small delay to ensure DOM is updated before printing
+      const timer = setTimeout(() => {
+        window.print();
+        setIsPrinting(false);
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [isPrinting]);
+
   const handlePrint = () => {
-    window.print();
+    setIsPrinting(true);
   };
 
   const columns = [
@@ -186,8 +204,38 @@ const DividendPaid: React.FC = () => {
     <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
       <style>{`
         @media print {
-          .no-print { display: none !important; }
-          .print-title { display: block !important; }
+          @page { size: portrait; margin: 10mm; }
+          body { -webkit-print-color-adjust: exact; }
+          
+          /* Hide non-print elements */
+          .no-print, 
+          .ant-layout-sider, 
+          .ant-layout-header,
+          .ant-pagination,
+          .ant-table-pagination { 
+            display: none !important; 
+          }
+
+          /* Reset layout for print */
+          .h-screen { height: auto !important; }
+          .overflow-auto { overflow: visible !important; }
+          .bg-slate-50 { background-color: white !important; }
+          
+          /* Main content Adjustment */
+          .max-w-7xl { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+          
+          /* Show print header */
+          .print-title { display: block !important; margin-bottom: 20px; }
+          
+          /* Table Adjustments */
+          .ant-card { box-shadow: none !important; border: none !important; }
+          .ant-card-body { padding: 0 !important; }
+          th { background-color: #f3f4f6 !important; color: black !important; font-weight: bold !important; }
+          td { color: black !important; }
+          
+          /* Ensure table fits */
+          .ant-table { font-size: 10px !important; }
+          .ant-table-thead > tr > th, .ant-table-tbody > tr > td { padding: 2px 4px !important; }
         }
       `}</style>
 
@@ -309,8 +357,8 @@ const DividendPaid: React.FC = () => {
               dataSource={data}
               columns={columns}
               rowKey="transactionNo"
-              pagination={{ pageSize: 50, showSizeChanger: true, showTotal: (total) => `Total ${total} payments` }}
-              size="small"
+              pagination={isPrinting ? false : { pageSize: 50, showSizeChanger: true, showTotal: (total) => `Total ${total} payments` }}
+              size={isPrinting ? "small" : "small"}
               bordered
               loading={loading}
               summary={() => (

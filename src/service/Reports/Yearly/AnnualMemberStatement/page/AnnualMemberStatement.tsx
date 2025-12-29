@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Card, Typography, Row, Col, Select, DatePicker, Radio, Space, Button, message, Table } from 'antd';
-import { FileTextOutlined, PrinterOutlined, DesktopOutlined, SearchOutlined } from '@ant-design/icons';
+import { FileTextOutlined, PrinterOutlined, SearchOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
 
-const { Text } = Typography;
+const { Title, Text } = Typography;
 const { Option } = Select;
 
 interface WingData {
@@ -21,6 +21,7 @@ interface DivisionData {
 }
 
 interface AnnualStatementData {
+  key: string;
   accountNo: string;
   memberNo: string;
   memberName: string;
@@ -41,6 +42,10 @@ const AnnualMemberStatement: React.FC = () => {
   const [outputType, setOutputType] = useState<string>('screen');
   const [loading, setLoading] = useState<boolean>(false);
   const [statementData, setStatementData] = useState<AnnualStatementData[]>([]);
+  const [societyInfo, setSocietyInfo] = useState({
+    name: 'EMP ESPAT EMPLOYEES CO-OP CREDIT SOCIETY LTD.',
+    address: 'Sector 27A, Nigdi, Pradhikaran, Pune - 411044'
+  });
 
   // Load wings on component mount
   useEffect(() => {
@@ -62,8 +67,6 @@ const AnnualMemberStatement: React.FC = () => {
       const response = await apiService.getWingList();
       if (response.success && Array.isArray(response.data)) {
         setWings(response.data);
-      } else if (Array.isArray(response)) {
-        setWings(response);
       }
     } catch (error) {
       console.error('Error loading wings:', error);
@@ -76,8 +79,6 @@ const AnnualMemberStatement: React.FC = () => {
       const response = await apiService.getDivisionList(wingNo);
       if (response.success && Array.isArray(response.data)) {
         setDivisions(response.data);
-      } else if (Array.isArray(response)) {
-        setDivisions(response);
       }
     } catch (error) {
       console.error('Error loading divisions:', error);
@@ -100,12 +101,25 @@ const AnnualMemberStatement: React.FC = () => {
         formattedDate
       );
 
-      if (response.success && Array.isArray(response.data)) {
-        setStatementData(response.data);
-        message.success(`Generated ${response.data.length} statements`);
-      } else if (Array.isArray(response)) {
-        setStatementData(response);
-        message.success(`Generated ${response.length} statements`);
+      if (response.success && response.data) {
+        const data = response.data.reportData || (Array.isArray(response.data) ? response.data : []);
+        setStatementData(data);
+
+        if (response.data.societyName) {
+          setSocietyInfo({
+            name: response.data.societyName,
+            address: response.data.societyAddress || societyInfo.address
+          });
+        }
+
+        if (data.length > 0) {
+          message.success(`Generated ${data.length} statements`);
+          if (outputType === 'printer') {
+            setTimeout(() => window.print(), 500);
+          }
+        } else {
+          message.info('No data found for selected criteria');
+        }
       } else {
         setStatementData([]);
         message.info('No data found for selected criteria');
@@ -119,211 +133,277 @@ const AnnualMemberStatement: React.FC = () => {
     }
   };
 
+  const formatCurrency = (amount: string | number) => {
+    const val = typeof amount === 'string' ? parseFloat(amount) : amount;
+    return new Intl.NumberFormat('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(val || 0);
+  };
+
   const columns: ColumnsType<AnnualStatementData> = [
     {
-      title: 'Account No',
+      title: 'Acc No',
       dataIndex: 'accountNo',
       key: 'accountNo',
-      width: 120
+      width: 100,
+      className: 'font-medium'
     },
     {
       title: 'Member No',
       dataIndex: 'memberNo',
       key: 'memberNo',
-      width: 120
+      width: 100
     },
     {
       title: 'Member Name',
       dataIndex: 'memberName',
       key: 'memberName',
-      width: 200
+      width: 220,
+      ellipsis: true
     },
     {
-      title: 'Opening Thrift',
+      title: 'Op. Thrift',
       dataIndex: 'opThriftAmount',
       key: 'opThriftAmount',
       width: 120,
-      align: 'right'
+      align: 'right',
+      render: (val) => formatCurrency(val)
     },
     {
-      title: 'Current Thrift',
+      title: 'Cur. Thrift',
       dataIndex: 'curThriftAmount',
       key: 'curThriftAmount',
       width: 120,
-      align: 'right'
+      align: 'right',
+      render: (val) => formatCurrency(val)
     },
     {
-      title: 'Opening Share',
+      title: 'Op. Share',
       dataIndex: 'opShareAmount',
       key: 'opShareAmount',
       width: 120,
-      align: 'right'
+      align: 'right',
+      render: (val) => formatCurrency(val)
     },
     {
-      title: 'Current Share',
+      title: 'Cur. Share',
       dataIndex: 'curShareAmount',
       key: 'curShareAmount',
       width: 120,
-      align: 'right'
+      align: 'right',
+      render: (val) => formatCurrency(val)
     },
     {
-      title: 'Regular Loan',
+      title: 'Reg Loan',
       dataIndex: 'regularLoanBalance',
       key: 'regularLoanBalance',
       width: 120,
-      align: 'right'
+      align: 'right',
+      render: (val) => formatCurrency(val)
     },
     {
       title: 'Term Loan',
       dataIndex: 'termLoanBalance',
       key: 'termLoanBalance',
       width: 120,
-      align: 'right'
+      align: 'right',
+      render: (val) => formatCurrency(val)
     }
   ];
 
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
-      <div className="max-w-7xl mx-auto w-full">
+    <div className="report-container min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
+      <style>{`
+        @media print {
+          @page { size: portrait; margin: 10mm; }
+          body { background: white !important; }
+          .no-print { display: none !important; }
+          .report-header { display: block !important; margin-bottom: 20px; text-align: center; }
+          .report-footer { display: block !important; margin-top: 40px; }
+          .ant-table-thead > tr > th { 
+            background: #f8fafc !important; 
+            color: black !important; 
+            font-weight: bold !important;
+            border-bottom: 2px solid #e2e8f0 !important;
+          }
+          .ant-table { font-size: 10pt !important; }
+          .ant-card { border: none !important; box-shadow: none !important; }
+          .ant-card-body { padding: 0 !important; }
+        }
+        .report-header { display: none; }
+        .report-footer { display: none; }
+        .premium-card {
+          border-radius: 12px;
+          border: 1px solid rgba(226, 232, 240, 0.8);
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+      `}</style>
+
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header Section */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-200">
+              <FileTextOutlined className="text-2xl text-white" />
+            </div>
+            <div>
+              <Title level={3} className="!m-0 text-slate-800">Annual Member Statement</Title>
+              <Text className="text-slate-500">Yearly financial summary of member accounts</Text>
+            </div>
+          </div>
+          <Space>
+            <Button
+              icon={<PrinterOutlined />}
+              onClick={() => window.print()}
+              disabled={statementData.length === 0}
+              className="flex items-center gap-2"
+            >
+              Print Report
+            </Button>
+          </Space>
+        </div>
+
         {/* Control Panel */}
-        <Card className="mb-3 shadow-sm">
-          <div className="space-y-3">
-            {/* First Row - Division, Branch, Date */}
-            <Row gutter={[12, 12]} align="middle">
-              <Col xs={24} sm={12} lg={5}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Wing/RO <span className="text-red-500">*</span>
-                  </label>
-                  <Select
-                    value={selectedWing}
-                    onChange={setSelectedWing}
-                    className="w-full"
-                    placeholder="Select Wing/RO"
-                    loading={wings.length === 0}
-                  >
-                    {wings.map(wing => (
-                      <Option key={wing.wingno} value={wing.wingno}>
-                        {wing.wname}
-                      </Option>
-                    ))}
-                  </Select>
+        <Card className="premium-card no-print">
+          <Row gutter={[24, 24]} align="bottom">
+            <Col xs={24} sm={12} lg={5}>
+              <div className="space-y-2">
+                <Text strong className="text-slate-600 block">Wing/RO</Text>
+                <Select
+                  value={selectedWing}
+                  onChange={setSelectedWing}
+                  className="w-full h-10"
+                  placeholder="Select Wing/RO"
+                  loading={wings.length === 0}
+                >
+                  {wings.map(wing => (
+                    <Option key={wing.wingno} value={wing.wingno}>{wing.wname}</Option>
+                  ))}
+                </Select>
+              </div>
+            </Col>
+
+            <Col xs={24} sm={12} lg={5}>
+              <div className="space-y-2">
+                <Text strong className="text-slate-600 block">Branch</Text>
+                <Select
+                  value={selectedDivision}
+                  onChange={setSelectedDivision}
+                  className="w-full h-10"
+                  placeholder="Select Branch"
+                  disabled={!selectedWing}
+                  loading={!!selectedWing && divisions.length === 0}
+                >
+                  {divisions.map(div => (
+                    <Option key={div.officeNo} value={div.officeNo.toString()}>{div.divName}</Option>
+                  ))}
+                </Select>
+              </div>
+            </Col>
+
+            <Col xs={24} sm={12} lg={5}>
+              <div className="space-y-2">
+                <Text strong className="text-slate-600 block">As On Date</Text>
+                <DatePicker
+                  value={asOnDate}
+                  onChange={(date) => date && setAsOnDate(date)}
+                  className="w-full h-10"
+                  format="DD-MMM-YYYY"
+                />
+              </div>
+            </Col>
+
+            <Col xs={24} sm={12} lg={5}>
+              <div className="space-y-2">
+                <Text strong className="text-slate-600 block">Output Type</Text>
+                <Radio.Group
+                  value={outputType}
+                  onChange={(e) => setOutputType(e.target.value)}
+                  className="mt-2"
+                >
+                  <Space direction="horizontal">
+                    <Radio value="screen">Screen</Radio>
+                    <Radio value="printer">Printer</Radio>
+                  </Space>
+                </Radio.Group>
+              </div>
+            </Col>
+
+            <Col xs={24} sm={12} lg={4}>
+              <Button
+                type="primary"
+                onClick={handleGenerate}
+                loading={loading}
+                className="w-full h-10 bg-blue-600 hover:bg-blue-700 flex items-center justify-center gap-2"
+                icon={<SearchOutlined />}
+              >
+                Generate
+              </Button>
+            </Col>
+          </Row>
+        </Card>
+
+        {/* Report Content */}
+        <div className="printing-mode">
+          {/* Print Header */}
+          <div className="report-header text-center space-y-1 mb-8">
+            <Title level={2} className="!m-0 text-blue-800">{societyInfo.name}</Title>
+            <Text className="text-slate-600 block">{societyInfo.address}</Text>
+            <div className="h-px bg-slate-300 w-full my-4" />
+            <Title level={3} className="!m-0 uppercase" style={{ fontSize: '16pt' }}>Annual Member Statement</Title>
+            <Text className="block font-semibold">As On Date: {asOnDate.format('DD-MMM-YYYY')}</Text>
+          </div>
+
+          <Card className="premium-card overflow-hidden">
+            {statementData.length > 0 ? (
+              <Table
+                columns={columns}
+                dataSource={statementData}
+                pagination={outputType === 'screen' ? { pageSize: 20, showSizeChanger: true } : false}
+                scroll={{ x: 1100 }}
+                size="middle"
+                loading={loading}
+                className="custom-table"
+                rowClassName={(_record, index) => index % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}
+              />
+            ) : (
+              <div className="py-24 text-center space-y-4 no-print">
+                <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto">
+                  <FileTextOutlined className="text-3xl text-blue-400" />
+                </div>
+                <div className="space-y-1">
+                  <Title level={4} className="text-slate-700">No Data to Display</Title>
+                  <Text className="text-slate-500">Select filters and click Generate to see the statement</Text>
+                </div>
+              </div>
+            )}
+          </Card>
+
+          {/* Print Footer */}
+          <div className="report-footer mt-12">
+            <Row justify="space-between" align="bottom" gutter={48}>
+              <Col span={8} className="text-center">
+                <div className="border-t border-slate-400 pt-2">
+                  <Text strong>Prepared By</Text>
                 </div>
               </Col>
-
-              <Col xs={24} sm={12} lg={5}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Branch <span className="text-red-500">*</span>
-                  </label>
-                  <Select
-                    value={selectedDivision}
-                    onChange={setSelectedDivision}
-                    className="w-full"
-                    placeholder="Select Branch"
-                    disabled={!selectedWing}
-                    loading={selectedWing && divisions.length === 0}
-                  >
-                    {divisions.map(div => (
-                      <Option key={div.officeNo} value={div.officeNo.toString()}>
-                        {div.divName}
-                      </Option>
-                    ))}
-                  </Select>
+              <Col span={8} className="text-center">
+                <div className="border-t border-slate-400 pt-2">
+                  <Text strong>Checked By</Text>
                 </div>
               </Col>
-
-              <Col xs={24} sm={12} lg={5}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    As On Date
-                  </label>
-                  <DatePicker
-                    value={asOnDate}
-                    onChange={(date) => date && setAsOnDate(date)}
-                    className="w-full"
-                    format="DD-MMM-YYYY"
-                  />
-                </div>
-              </Col>
-
-              {/* Output Type */}
-              <Col xs={24} sm={12} lg={5}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Output Type
-                  </label>
-                  <Radio.Group
-                    value={outputType}
-                    onChange={(e) => setOutputType(e.target.value)}
-                    className="flex flex-col space-y-1"
-                  >
-                    <Radio value="screen">
-                      <Space size="small">
-                        <DesktopOutlined className="text-blue-600" />
-                        <span className="text-slate-700">Screen</span>
-                      </Space>
-                    </Radio>
-                    <Radio value="printer">
-                      <Space size="small">
-                        <PrinterOutlined className="text-green-600" />
-                        <span className="text-slate-700">Printer</span>
-                      </Space>
-                    </Radio>
-                  </Radio.Group>
-                </div>
-              </Col>
-
-              <Col xs={24} sm={12} lg={4}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    &nbsp;
-                  </label>
-                  <Button
-                    type="primary"
-                    size="large"
-                    onClick={handleGenerate}
-                    loading={loading}
-                    className="w-full bg-blue-600 hover:bg-blue-700"
-                    icon={<SearchOutlined />}
-                  >
-                    Generate
-                  </Button>
+              <Col span={8} className="text-center">
+                <div className="border-t border-slate-400 pt-2">
+                  <Text strong>Authorized Signatory</Text>
                 </div>
               </Col>
             </Row>
-          </div>
-        </Card>
-
-        {/* Results Table */}
-        <Card className="shadow" styles={{ body: { padding: '16px' } }}>
-          {statementData.length > 0 ? (
-            <Table
-              columns={columns}
-              dataSource={statementData.map((item, idx) => ({ ...item, key: idx.toString() }))}
-              pagination={{ pageSize: 20 }}
-              scroll={{ x: 1200 }}
-              size="small"
-              loading={loading}
-            />
-          ) : (
-            <div className="border-2 border-dashed border-slate-200 rounded p-4 h-96 flex items-center justify-center">
-              <div className="text-center space-y-3">
-                <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto">
-                  <FileTextOutlined className="text-xl text-blue-600" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-sm font-semibold text-slate-700">
-                    Statement Preview Area
-                  </h3>
-                  <p className="text-xs text-slate-500 max-w-md mx-auto">
-                    Select wing, branch, and date then click Generate to view the annual member statement.
-                  </p>
-                </div>
-              </div>
+            <div className="mt-8 text-center text-xs text-slate-400">
+              Printed on {dayjs().format('DD-MMM-YYYY HH:mm:ss')}
             </div>
-          )}
-        </Card>
+          </div>
+        </div>
       </div>
     </div>
   );

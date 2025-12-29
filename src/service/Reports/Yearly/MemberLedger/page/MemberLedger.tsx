@@ -1,9 +1,32 @@
-import React, { useState, useEffect } from 'react';
-import { Card, Row, Col, DatePicker, Radio, Input, Space, Button, message, Table } from 'antd';
-import { UserOutlined, PrinterOutlined, DesktopOutlined, SearchOutlined } from '@ant-design/icons';
+import React, { useState } from 'react';
+import {
+  Card,
+  Row,
+  Col,
+  DatePicker,
+  Radio,
+  Input,
+  Space,
+  Button,
+  message,
+  Table,
+  Typography,
+  Divider,
+  Modal
+} from 'antd';
+import {
+  FileTextOutlined,
+  PrinterOutlined,
+  SearchOutlined,
+  ClearOutlined,
+  UserOutlined
+} from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
+import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
+
+const { Title, Text } = Typography;
 
 interface LedgerEntry {
   key: string;
@@ -13,6 +36,7 @@ interface LedgerEntry {
   transAmt: string;
   narration: string;
   voucherNo: string;
+  runningBalance: string;
 }
 
 const MemberLedger: React.FC = () => {
@@ -23,61 +47,16 @@ const MemberLedger: React.FC = () => {
   const [outputType, setOutputType] = useState<string>('screen');
   const [loading, setLoading] = useState<boolean>(false);
   const [ledgerData, setLedgerData] = useState<LedgerEntry[]>([]);
+  const [showLookup, setShowLookup] = useState<boolean>(false);
 
-  // Listen for member selection fromlookup window
-  useEffect(() => {
-    const handleMemberSelected = (_event: any, member: any) => {
-      console.log('✅ [MEMBER-LEDGER] Received member selection:', member);
-      // Update member number in the form
-      setMemberNumber(member.memberNo);
-      setMemberName(member.memberName);
-      message.success(`Member ${member.memberNo} - ${member.memberName} selected`);
-    };
-
-    if (window.electronAPI && window.electronAPI.on) {
-      console.log('🔗 [MEMBER-LEDGER] Setting up member-selected listener...');
-      window.electronAPI.on('member-selected', handleMemberSelected);
-    } else {
-      console.warn('⚠️ [MEMBER-LEDGER] electronAPI not available');
-    }
-
-    // Cleanup
-    return () => {
-      if (window.electronAPI && window.electronAPI.removeListener) {
-        console.log('🔌 [MEMBER-LEDGER] Removing member-selected listener');
-        window.electronAPI.removeListener('member-selected', handleMemberSelected);
-      }
-    };
-  }, []); // Empty dependency array - only run once on mount
-
-  const handleMemberLookup = () => {
-    console.log('🔍 Opening member lookup window...');
-    if (window.electronAPI && window.electronAPI.openNewWindow) {
-      window.electronAPI.openNewWindow('/common/member-lookup');
-      console.log('✅ Member lookup window opened');
-    } else {
-      console.error('❌ window.electronAPI.openNewWindow is not available');
-      message.error('Member lookup is only available in desktop app');
-    }
-  };
-
-  const handleMemberNoClick = () => {
-    handleMemberLookup();
-  };
-
-  const handleMemberNoChange = (value: string) => {
-    // Only allow numbers
-    const numbersOnly = value.replace(/[^0-9]/g, '');
-    setMemberNumber(numbersOnly);
-    // Clear member name when manually editing
-    if (value !== memberNumber) {
-      setMemberName('');
-    }
-  };
+  const [societyInfo] = useState({
+    name: 'EMP ESPAT EMPLOYEES CO-OP CREDIT SOCIETY LTD.',
+    address: 'Sector 27A, Nigdi, Pradhikaran, Pune - 411044'
+  });
 
   const handleGenerate = async () => {
     if (!memberNumber) {
-      message.error('Please enter or select a member number');
+      message.error('Please select a member first');
       return;
     }
 
@@ -88,15 +67,21 @@ const MemberLedger: React.FC = () => {
 
       const response = await apiService.getMemberLedger(memberNumber, formattedFromDate, formattedToDate);
 
+      // Handle both wrapped and direct array responses
+      let data = [];
       if (response.success && Array.isArray(response.data)) {
-        setLedgerData(response.data);
-        message.success(`Found ${response.data.length} ledger entries`);
+        data = response.data;
       } else if (Array.isArray(response)) {
-        setLedgerData(response);
-        message.success(`Found ${response.length} ledger entries`);
+        data = response;
+      } else if (response.data && Array.isArray(response.data)) {
+        data = response.data;
+      }
+
+      setLedgerData(data);
+      if (data.length > 0) {
+        message.success(`Found ${data.length} ledger entries`);
       } else {
-        setLedgerData([]);
-        message.info('No ledger entries found for this member in the selected date range');
+        message.info('No ledger entries found for this member');
       }
     } catch (error) {
       console.error('Error generating member ledger:', error);
@@ -107,20 +92,43 @@ const MemberLedger: React.FC = () => {
     }
   };
 
+  const handleReset = () => {
+    setMemberNumber('');
+    setMemberName('');
+    setFromDate(dayjs().startOf('year'));
+    setToDate(dayjs());
+    setLedgerData([]);
+    setOutputType('screen');
+  };
+
+  const handleMemberSelect = (member: any) => {
+    setMemberNumber(member.memberNo);
+    setMemberName(member.memberName || member.name);
+    setShowLookup(false);
+  };
+
+  const formatCurrency = (val: string | number) => {
+    const num = typeof val === 'string' ? parseFloat(val) : val;
+    return (num || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+
   const columns: ColumnsType<LedgerEntry> = [
     {
       title: 'Date',
       dataIndex: 'transDate',
       key: 'transDate',
-      width: 120
+      width: 80,
+      className: 'font-medium'
     },
     {
       title: 'Type',
       dataIndex: 'transType',
       key: 'transType',
-      width: 80,
+      width: 50,
+      align: 'center',
       render: (type: string) => (
-        <span className={type === 'CR' ? 'text-green-600 font-semibold' : 'text-red-600 font-semibold'}>
+        <span className={`px-1 py-0.5 rounded text-xs font-bold ${type === 'CR' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+          }`}>
           {type}
         </span>
       )
@@ -129,17 +137,32 @@ const MemberLedger: React.FC = () => {
       title: 'Code',
       dataIndex: 'code',
       key: 'code',
-      width: 100
+      width: 60,
+      className: 'text-slate-500 font-mono text-xs'
     },
     {
       title: 'Amount',
       dataIndex: 'transAmt',
       key: 'transAmt',
-      width: 120,
+      width: 85,
       align: 'right',
       render: (amt: string, record: LedgerEntry) => (
-        <span className={record.transType === 'CR' ? 'text-green-600' : 'text-red-600'}>
-          {amt}
+        <span className={`font-semibold ${record.transType === 'CR' ? 'text-green-600' : 'text-red-600'
+          }`}>
+          {formatCurrency(amt)}
+        </span>
+      )
+    },
+    {
+      title: 'Balance',
+      dataIndex: 'runningBalance',
+      key: 'runningBalance',
+      width: 85,
+      align: 'right',
+      render: (balance: string) => (
+        <span className={`font-bold ${parseFloat(balance) >= 0 ? 'text-blue-600' : 'text-red-600'
+          }`}>
+          {formatCurrency(balance)}
         </span>
       )
     },
@@ -147,183 +170,282 @@ const MemberLedger: React.FC = () => {
       title: 'Narration',
       dataIndex: 'narration',
       key: 'narration',
-      ellipsis: true
+      ellipsis: true,
+      className: 'text-slate-600'
     },
     {
-      title: 'Voucher No',
+      title: 'Voucher',
       dataIndex: 'voucherNo',
       key: 'voucherNo',
-      width: 120
+      width: 70,
+      className: 'text-slate-400 text-xs'
     }
   ];
 
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
-      <div className="max-w-7xl mx-auto w-full">
-        {/* Control Panel */}
-        <Card className="mb-3 shadow-sm">
-          <div className="space-y-3">
-            {/* First Row - Member Number and Dates */}
-            <Row gutter={[12, 12]} align="middle">
-              <Col xs={24} sm={12} md={6}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Member Number <span className="text-red-500">*</span>
-                  </label>
-                  <div onClick={handleMemberNoClick} className="cursor-pointer">
-                    <Input
-                      value={memberNumber}
-                      onChange={(e) => handleMemberNoChange(e.target.value)}
-                      placeholder="Click to search or type member number"
-                      size="large"
-                      suffix={
-                        <span className="text-xs text-slate-400">
-                          🔍 Click
-                        </span>
-                      }
-                    />
-                  </div>
-                  {memberName && (
-                    <div className="text-xs text-green-600 font-medium">
-                      ✓ {memberName}
-                    </div>
-                  )}
+    <div className="report-container min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
+      <style>{`
+                @media print {
+                    @page { size: portrait; margin: 8mm; }
+                    body { background: white !important; }
+                    .no-print { display: none !important; }
+                    .report-header { display: block !important; margin-bottom: 15px; text-align: center; }
+                    .report-footer { display: block !important; margin-top: 30px; }
+                    .ant-table-thead > tr > th { 
+                        background: #f8fafc !important; 
+                        color: black !important; 
+                        font-weight: bold !important;
+                        border-bottom: 2px solid #e2e8f0 !important;
+                        font-size: 9px !important;
+                        padding: 2px 4px !important;
+                    }
+                    .ant-table-tbody > tr > td {
+                        font-size: 8px !important;
+                        padding: 2px 4px !important;
+                        line-height: 1.2 !important;
+                    }
+                    .ant-table-summary > tr > td {
+                        font-size: 8px !important;
+                        font-weight: bold !important;
+                        padding: 2px 4px !important;
+                    }
+                    .ant-card { border: none !important; box-shadow: none !important; }
+                    .ant-card-body { padding: 0 !important; }
+                    .ant-table { 
+                        font-size: 8px !important;
+                        width: 100% !important;
+                        table-layout: fixed !important;
+                    }
+                    .ant-table-container {
+                        width: 100% !important;
+                        overflow: visible !important;
+                    }
+                    /* Specific column width adjustments for print */
+                    .ant-table-thead > tr > th:nth-child(1) { width: 12% !important; } /* Date */
+                    .ant-table-thead > tr > th:nth-child(2) { width: 8% !important; }  /* Type */
+                    .ant-table-thead > tr > th:nth-child(3) { width: 10% !important; } /* Code */
+                    .ant-table-thead > tr > th:nth-child(4) { width: 15% !important; } /* Amount */
+                    .ant-table-thead > tr > th:nth-child(5) { width: 15% !important; } /* Balance */
+                    .ant-table-thead > tr > th:nth-child(6) { width: 30% !important; } /* Narration */
+                    .ant-table-thead > tr > th:nth-child(7) { width: 10% !important; } /* Voucher */
+                }
+                .report-header { display: none; }
+                .report-footer { display: none; }
+                .premium-card {
+                    border-radius: 12px;
+                    border: 1px solid rgba(226, 232, 240, 0.8);
+                    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+                }
+            `}</style>
+
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-200">
+              <FileTextOutlined className="text-2xl text-white" />
+            </div>
+            <div>
+              <Title level={3} className="!m-0 text-slate-800">Member Ledger</Title>
+              <Text className="text-slate-500">Detailed transaction history for individual members</Text>
+            </div>
+          </div>
+          <Space>
+            <Button
+              icon={<PrinterOutlined />}
+              onClick={() => window.print()}
+              disabled={ledgerData.length === 0}
+              className="flex items-center gap-2"
+            >
+              Print Report
+            </Button>
+          </Space>
+        </div>
+
+        {/* Filters */}
+        <Card className="premium-card no-print">
+          <Row gutter={[16, 16]} align="bottom">
+            <Col xs={24} sm={12} md={6}>
+              <div className="space-y-1">
+                <Text strong className="text-slate-600 text-xs">Member Selection <span className="text-red-500">*</span></Text>
+                <Input.Search
+                  value={memberNumber}
+                  onChange={(e) => {
+                    setMemberNumber(e.target.value.replace(/[^0-9]/g, ''));
+                    if (e.target.value !== memberNumber) setMemberName('');
+                  }}
+                  onSearch={() => setShowLookup(true)}
+                  enterButton={<SearchOutlined />}
+                  placeholder="Enter or Search Member"
+                  prefix={<UserOutlined className="text-slate-400" />}
+                  addonAfter={memberName && <span className="text-green-600 text-xs font-semibold px-2">{memberName}</span>}
+                />
+              </div>
+            </Col>
+            <Col xs={24} sm={12} md={5}>
+              <div className="space-y-1">
+                <Text strong className="text-slate-600 text-xs">From Date</Text>
+                <DatePicker
+                  value={fromDate}
+                  onChange={(date) => date && setFromDate(date)}
+                  className="w-full"
+                  format="DD-MMM-YYYY"
+                />
+              </div>
+            </Col>
+            <Col xs={24} sm={12} md={5}>
+              <div className="space-y-1">
+                <Text strong className="text-slate-600 text-xs">To Date</Text>
+                <DatePicker
+                  value={toDate}
+                  onChange={(date) => date && setToDate(date)}
+                  className="w-full"
+                  format="DD-MMM-YYYY"
+                />
+              </div>
+            </Col>
+            <Col xs={24} sm={12} md={4}>
+              <div className="space-y-1">
+                <Text strong className="text-slate-600 text-xs">Output Type</Text>
+                <Radio.Group
+                  value={outputType}
+                  onChange={(e) => setOutputType(e.target.value)}
+                  className="h-8 flex items-center"
+                >
+                  <Radio value="screen" className="text-xs">Screen</Radio>
+                  <Radio value="printer" className="text-xs">Printer</Radio>
+                </Radio.Group>
+              </div>
+            </Col>
+            <Col xs={24} sm={12} md={4}>
+              <div className="flex gap-2 justify-end">
+                <Button onClick={handleReset} icon={<ClearOutlined />} className="flex-1">Reset</Button>
+                <Button
+                  type="primary"
+                  icon={<SearchOutlined />}
+                  onClick={handleGenerate}
+                  loading={loading}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700"
+                >
+                  Generate
+                </Button>
+              </div>
+            </Col>
+          </Row>
+        </Card>
+
+        {/* Report Content */}
+        <div className="printing-content">
+          {/* Print Header */}
+          <div className="report-header text-center space-y-1 mb-6">
+            <Title level={4} className="!m-0 text-blue-800 uppercase">{societyInfo.name}</Title>
+            <Text className="text-slate-600 text-xs block">{societyInfo.address}</Text>
+            <Divider className="my-2" />
+            <Title level={5} className="!m-0 uppercase">Member Ledger Statement</Title>
+            <div className="flex justify-center gap-6 text-xs mt-2 text-slate-700 font-medium">
+              <Text>Member: {memberNumber} - {memberName}</Text>
+              <Text>Period: {fromDate.format('DD-MMM-YYYY')} to {toDate.format('DD-MMM-YYYY')}</Text>
+            </div>
+          </div>
+
+          <Card className="premium-card overflow-hidden">
+            {ledgerData.length > 0 ? (
+              <Table
+                columns={columns}
+                dataSource={ledgerData}
+                pagination={outputType === 'screen' ? { pageSize: 50, showSizeChanger: true, className: "no-print" } : false}
+                {...(outputType === 'screen' ? { scroll: { x: 650 } } : {})}
+                size="small"
+                loading={loading}
+                rowClassName={(_, index) => index % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}
+                summary={(pageData) => {
+                  const totalCredit = pageData.reduce((sum, item) => item.transType === 'CR' ? sum + parseFloat(item.transAmt) : sum, 0);
+                  const totalDebit = pageData.reduce((sum, item) => item.transType === 'DR' ? sum + parseFloat(item.transAmt) : sum, 0);
+                  const finalBalance = pageData.length > 0 ? parseFloat(pageData[pageData.length - 1].runningBalance) : 0;
+
+                  return (
+                    <Table.Summary fixed>
+                      <Table.Summary.Row className="bg-slate-100 font-bold">
+                        <Table.Summary.Cell index={0} colSpan={3} className="text-right pr-4">Totals</Table.Summary.Cell>
+                        <Table.Summary.Cell index={1} align="right">
+                          <div className="flex flex-col text-xs">
+                            <span className="text-green-600">CR: {formatCurrency(totalCredit)}</span>
+                            <span className="text-red-600">DR: {formatCurrency(totalDebit)}</span>
+                            <div className="border-t border-slate-300 mt-1 pt-1 text-blue-700">
+                              Net: {formatCurrency(totalCredit - totalDebit)}
+                            </div>
+                          </div>
+                        </Table.Summary.Cell>
+                        <Table.Summary.Cell index={2} align="right">
+                          <div className={`font-bold text-sm ${finalBalance >= 0 ? 'text-blue-600' : 'text-red-600'}`}>
+                            {formatCurrency(finalBalance)}
+                          </div>
+                        </Table.Summary.Cell>
+                        <Table.Summary.Cell index={3} colSpan={2} />
+                      </Table.Summary.Row>
+                    </Table.Summary>
+                  );
+                }}
+              />
+            ) : (
+              <div className="py-24 text-center space-y-4 no-print">
+                <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto">
+                  <FileTextOutlined className="text-3xl text-slate-300" />
+                </div>
+                <div className="space-y-1">
+                  <Title level={4} className="text-slate-700">No Ledger Entries</Title>
+                  <Text className="text-slate-500">Select a member and date range to view transactions</Text>
+                </div>
+              </div>
+            )}
+          </Card>
+
+          {/* Print Footer */}
+          <div className="report-footer mt-8">
+            <Row justify="space-between" className="mt-12">
+              <Col span={8} className="text-center">
+                <div className="border-t border-slate-400 w-32 mx-auto pt-1">
+                  <Text className="text-xs font-semibold">Prepared By</Text>
                 </div>
               </Col>
-
-              <Col xs={24} sm={12} md={5}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    From Date
-                  </label>
-                  <DatePicker
-                    value={fromDate}
-                    onChange={(date) => date && setFromDate(date)}
-                    className="w-full"
-                    format="DD-MMM-YYYY"
-                    size="large"
-                  />
+              <Col span={8} className="text-center">
+                <div className="border-t border-slate-400 w-32 mx-auto pt-1">
+                  <Text className="text-xs font-semibold">Checked By</Text>
                 </div>
               </Col>
-
-              <Col xs={24} sm={12} md={5}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    To Date
-                  </label>
-                  <DatePicker
-                    value={toDate}
-                    onChange={(date) => date && setToDate(date)}
-                    className="w-full"
-                    format="DD-MMM-YYYY"
-                    size="large"
-                  />
-                </div>
-              </Col>
-
-              <Col xs={24} sm={12} md={5}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Output Type
-                  </label>
-                  <Radio.Group
-                    value={outputType}
-                    onChange={(e) => setOutputType(e.target.value)}
-                  >
-                    <Space>
-                      <Radio value="screen">
-                        <Space size="small">
-                          <DesktopOutlined className="text-blue-600" />
-                          <span className="text-slate-700">Screen</span>
-                        </Space>
-                      </Radio>
-                      <Radio value="printer">
-                        <Space size="small">
-                          <PrinterOutlined className="text-green-600" />
-                          <span className="text-slate-700">Printer</span>
-                        </Space>
-                      </Radio>
-                    </Space>
-                  </Radio.Group>
-                </div>
-              </Col>
-
-              <Col xs={24} sm={12} md={3}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    &nbsp;
-                  </label>
-                  <Button
-                    type="primary"
-                    size="large"
-                    onClick={handleGenerate}
-                    loading={loading}
-                    className="w-full bg-blue-600 hover:bg-blue-700"
-                    icon={<SearchOutlined />}
-                  >
-                    Generate
-                  </Button>
+              <Col span={8} className="text-center">
+                <div className="border-t border-slate-400 w-32 mx-auto pt-1">
+                  <Text className="text-xs font-semibold">Secretary</Text>
                 </div>
               </Col>
             </Row>
-          </div>
-        </Card>
-
-        {/* Results Table */}
-        <Card className="shadow" styles={{ body: { padding: '16px' } }}>
-          {ledgerData.length > 0 ? (
-            <Table
-              columns={columns}
-              dataSource={ledgerData}
-              pagination={{ pageSize: 20 }}
-              scroll={{ x: 900 }}
-              size="small"
-              loading={loading}
-              summary={() => {
-                const totalCredit = ledgerData
-                  .filter(item => item.transType === 'CR')
-                  .reduce((sum, item) => sum + parseFloat(item.transAmt), 0);
-                const totalDebit = ledgerData
-                  .filter(item => item.transType === 'DR')
-                  .reduce((sum, item) => sum + parseFloat(item.transAmt), 0);
-
-                return (
-                  <Table.Summary fixed>
-                    <Table.Summary.Row className="bg-slate-100 font-semibold">
-                      <Table.Summary.Cell index={0} colSpan={3}>Totals</Table.Summary.Cell>
-                      <Table.Summary.Cell index={1} align="right">
-                        <div className="text-green-600">CR: {totalCredit.toFixed(2)}</div>
-                        <div className="text-red-600">DR: {totalDebit.toFixed(2)}</div>
-                        <div className="text-blue-600 border-t pt-1">Balance: {(totalCredit - totalDebit).toFixed(2)}</div>
-                      </Table.Summary.Cell>
-                      <Table.Summary.Cell index={2} colSpan={2}></Table.Summary.Cell>
-                    </Table.Summary.Row>
-                  </Table.Summary>
-                );
-              }}
-            />
-          ) : (
-            <div className="border-2 border-dashed border-slate-200 rounded p-4 h-96 flex items-center justify-center">
-              <div className="text-center space-y-3">
-                <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto">
-                  <UserOutlined className="text-xl text-blue-600" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-sm font-semibold text-slate-700">
-                    Member Ledger Preview Area
-                  </h3>
-                  <p className="text-xs text-slate-500 max-w-md mx-auto">
-                    Click the member number field to search for a member, select date range, then click Generate to view the ledger.
-                  </p>
-                  <p className="text-xs text-blue-600 mt-2">
-                    💡 Tip: Click the member number input field to open the member lookup window
-                  </p>
-                </div>
-              </div>
+            <div className="mt-8 text-center text-[10px] text-slate-400">
+              Printed on {dayjs().format('DD-MMM-YYYY HH:mm:ss')} • System Generated Report
             </div>
-          )}
-        </Card>
+          </div>
+        </div>
       </div>
+
+      <Modal
+        title={
+          <div className="flex items-center gap-2">
+            <UserOutlined className="text-blue-600" />
+            <span>Member Lookup</span>
+          </div>
+        }
+        open={showLookup}
+        onCancel={() => setShowLookup(false)}
+        footer={null}
+        width={800}
+        styles={{ body: { padding: 0 } }}
+        destroyOnClose
+      >
+        <MemberLookup
+          isModal={true}
+          onSelect={handleMemberSelect}
+          onClose={() => setShowLookup(false)}
+        />
+      </Modal>
     </div>
   );
 };

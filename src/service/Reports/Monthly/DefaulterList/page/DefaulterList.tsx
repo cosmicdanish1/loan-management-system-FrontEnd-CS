@@ -1,17 +1,12 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 import React, { useState, useEffect } from 'react';
-import { Card, Row, Col, Table, message, Button, InputNumber, Space, Badge, Tag, Tooltip, Progress } from 'antd';
+import { Card, Row, Col, Table, message, Button, InputNumber, Space, Tag, Statistic } from 'antd';
 import {
   PrinterOutlined,
-  UserOutlined,
   ReloadOutlined,
   WarningOutlined,
-  DollarOutlined,
   TeamOutlined,
-  RiseOutlined,
-  HomeOutlined,
-  CarOutlined,
-  ShoppingOutlined,
-  AlertOutlined
+  RiseOutlined
 } from '@ant-design/icons';
 import { apiService } from '../../../../../services/api';
 
@@ -34,6 +29,7 @@ interface DefaulterRecord {
 const DefaulterList: React.FC = () => {
   const [data, setData] = useState<DefaulterRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
+  const [printing, setPrinting] = useState<boolean>(false);
   const [minBalance, setMinBalance] = useState<number>(1000);
 
   useEffect(() => {
@@ -49,7 +45,7 @@ const DefaulterList: React.FC = () => {
         setData(response.data);
       } else {
         setData([]);
-        message.error('Failed to fetch defaulter list');
+        message.warning('Failed to fetch defaulter list');
       }
     } catch (error) {
       console.error('Error fetching defaulter list:', error);
@@ -60,10 +56,6 @@ const DefaulterList: React.FC = () => {
     }
   };
 
-  const handlePrint = () => {
-    window.print();
-  };
-
   const calculateTotals = () => {
     const totalLoanAmount = data.reduce((sum, item) => sum + item.loanAmount, 0);
     const totalOutstanding = data.reduce((sum, item) => sum + item.balance, 0);
@@ -72,424 +64,340 @@ const DefaulterList: React.FC = () => {
 
   const { totalLoanAmount, totalOutstanding } = calculateTotals();
 
-  // Calculate risk level based on outstanding amount
-  const getRiskLevel = (balance: number) => {
-    if (balance >= 100000) return { level: 'critical', color: '#ef4444', label: 'Critical' };
-    if (balance >= 50000) return { level: 'high', color: '#f97316', label: 'High' };
-    if (balance >= 20000) return { level: 'medium', color: '#eab308', label: 'Medium' };
-    return { level: 'low', color: '#22c55e', label: 'Low' };
+  const handlePrint = async () => {
+    if (data.length === 0) {
+      message.warning('No data to print');
+      return;
+    }
+
+    setPrinting(true);
+    const hide = message.loading('Preparing print document...', 0);
+
+    // Yield to let UI update
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    const { totalLoanAmount, totalOutstanding } = calculateTotals();
+
+    const batchedRows = data.map((item, index) => `
+      <tr style="break-inside: avoid;">
+        <td class="text-center">${index + 1}</td>
+        <td>
+          ${item.memberName} <br/>
+          <small>(${item.mbno})</small>
+        </td>
+        <td>
+         ${item.designation || '-'} <br/>
+         <small>${item.department || '-'}</small>
+        </td>
+        <td>
+          ${item.loanType} <br/>
+          <small>(${item.loanCaseNo})</small>
+        </td>
+        <td class="text-right">${item.loanAmount.toLocaleString('en-IN')}</td>
+        <td class="text-right" style="font-weight: bold;">${item.balance.toLocaleString('en-IN')}</td>
+        <td class="text-right">${item.installmentAmount.toLocaleString('en-IN')}</td>
+      </tr>
+    `).join('');
+
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Defaulter List Report</title>
+          <style>
+            @page { size: A4; margin: 10mm; }
+            body { font-family: "Segoe UI", Arial, sans-serif; margin: 0; font-size: 10px; }
+            .header { text-align: center; margin-bottom: 20px; }
+            .org-name { font-size: 16px; font-weight: bold; margin-bottom: 5px; }
+            .report-title { font-size: 14px; font-weight: bold; text-decoration: underline; margin-bottom: 10px; }
+            .info-row { margin-bottom: 10px; text-align: left; font-weight: bold; font-size: 10px; }
+            table { width: 100%; border-collapse: collapse; }
+            th, td { border: 1px solid #ccc; padding: 4px; text-align: left; vertical-align: top; }
+            th { background-color: #f0f0f0; font-weight: bold; font-size: 10px; -webkit-print-color-adjust: exact; }
+            .text-right { text-align: right; }
+            .text-center { text-align: center; }
+            .footer { margin-top: 20px; display: flex; justify-content: space-between; page-break-inside: avoid; }
+            .signature { border-top: 1px solid #000; padding-top: 5px; width: 120px; text-align: center; }
+            tr { break-inside: avoid; page-break-inside: avoid; } /* Minimize breaking rows across pages */
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="org-name">Employee Cooperative Credit Society</div>
+            <div class="report-title">DEFAULTER LIST REPORT</div>
+          </div>
+
+          <div class="info-row">
+            Minimum Balance: ₹${minBalance.toLocaleString('en-IN')} | Total Records: ${data.length}
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 30px;">#</th>
+                <th>Member</th>
+                <th>Dept</th>
+                <th>Loan</th>
+                <th class="text-right">Amt</th>
+                <th class="text-right">Bal</th>
+                <th class="text-right">Inst</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${batchedRows}
+              <tr style="font-weight: bold; background-color: #f9f9f9;">
+                <td colspan="4" class="text-right">TOTAL</td>
+                <td class="text-right">${totalLoanAmount.toLocaleString('en-IN')}</td>
+                <td class="text-right">${totalOutstanding.toLocaleString('en-IN')}</td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="footer">
+            <div class="signature">Prepared By</div>
+            <div class="signature">Secretary</div>
+            <div class="signature">Chairman</div>
+          </div>
+        </body>
+      </html>
+    `;
+
+    try {
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      iframe.style.visibility = 'hidden'; // Hide instead of 0x0 size to ensure rendering sometimes
+      document.body.appendChild(iframe);
+
+      const iframeDoc = iframe.contentWindow?.document;
+      if (iframeDoc) {
+        iframeDoc.open();
+        iframeDoc.write(printContent);
+        iframeDoc.close();
+
+        // Dynamic wait time: Base 1s + 2ms per record. For 20k records = ~41 seconds worst case?
+        // Let's cap it reasonably but give enough time.
+        // Actually browsers render surprisingly fast, but 700 pages is huge.
+        const renderTime = Math.min(5000, 1000 + (data.length * 0.5));
+
+        console.log(`Waiting ${renderTime}ms for print rendering...`);
+
+        setTimeout(() => {
+          hide();
+          setPrinting(false);
+          try {
+            iframe.contentWindow?.focus();
+            iframe.contentWindow?.print();
+          } catch (e) {
+            console.error(e);
+            message.error("Print dialog failed to open.");
+          }
+
+          // Cleanup after a long delay to ensure print dialog is done (browser dependent)
+          setTimeout(() => {
+            document.body.removeChild(iframe);
+          }, 300000); // 5 minutes cleanup timeout just in case
+        }, renderTime);
+      }
+    } catch (error) {
+      hide();
+      setPrinting(false);
+      console.error('Print error:', error);
+      message.error('Failed to print report');
+    }
   };
 
-  const getLoanTypeIcon = (loanType: string) => {
-    const type = loanType.toUpperCase();
-    if (type.includes('HOME') || type.includes('HOUSE')) return <HomeOutlined />;
-    if (type.includes('CAR') || type.includes('VEHICLE')) return <CarOutlined />;
-    if (type.includes('EDUCATION')) return <ShoppingOutlined />;
-    return <DollarOutlined />;
+
+  const getRiskTag = (balance: number) => {
+    if (balance >= 100000) return <Tag color="error">Critical</Tag>;
+    if (balance >= 50000) return <Tag color="warning">High</Tag>;
+    if (balance >= 20000) return <Tag color="orange">Medium</Tag>;
+    return <Tag color="success">Low</Tag>;
   };
 
   const columns = [
     {
-      title: 'RISK',
+      title: 'Risk',
       key: 'risk',
       width: 80,
       align: 'center' as const,
-      render: (_: any, record: DefaulterRecord) => {
-        const risk = getRiskLevel(record.balance);
-        return (
-          <Tooltip title={`${risk.label} Risk`}>
-            <div
-              className="w-3 h-3 rounded-full mx-auto animate-pulse"
-              style={{ backgroundColor: risk.color }}
-            />
-          </Tooltip>
-        );
-      },
+      render: (_: any, record: DefaulterRecord) => getRiskTag(record.balance),
     },
     {
-      title: 'MEMBER',
+      title: 'Member Details',
       key: 'member',
       width: 250,
       render: (_: any, record: DefaulterRecord) => (
-        <div className="py-1">
-          <div className="font-semibold text-slate-800">{record.memberName}</div>
+        <div>
+          <div className="font-semibold text-slate-700">{record.memberName}</div>
           <div className="text-xs text-slate-500">ID: {record.mbno}</div>
-          {record.designation && (
-            <div className="text-xs text-blue-600 mt-1">
-              <Tag color="blue" className="text-xs">{record.designation}</Tag>
-            </div>
-          )}
         </div>
       ),
     },
     {
-      title: 'DEPARTMENT',
-      dataIndex: 'department',
-      key: 'department',
-      width: 150,
-      ellipsis: true,
-    },
-    {
-      title: 'LOAN',
-      key: 'loan',
-      width: 120,
+      title: 'Dept / Desig',
+      key: 'dept',
+      width: 200,
       render: (_: any, record: DefaulterRecord) => (
-        <div className="text-center">
-          <div className="text-lg mb-1">{getLoanTypeIcon(record.loanType)}</div>
-          <div className="text-xs font-medium">{record.loanType}</div>
-          <div className="text-xs text-slate-400">#{record.loanCaseNo}</div>
+        <div className="text-xs text-slate-600">
+          {record.designation ? <div>{record.designation}</div> : null}
+          {record.department ? <div className="text-slate-400">{record.department}</div> : null}
         </div>
       ),
     },
     {
-      title: 'LOAN AMOUNT',
+      title: 'Loan Details',
+      key: 'loan',
+      width: 150,
+      render: (_: any, record: DefaulterRecord) => (
+        <div className="text-xs">
+          <div className="font-medium">{record.loanType}</div>
+          <div className="text-slate-400">Case: {record.loanCaseNo}</div>
+        </div>
+      ),
+    },
+    {
+      title: 'Loan Amt',
       dataIndex: 'loanAmount',
       key: 'loanAmount',
-      width: 140,
+      width: 120,
       align: 'right' as const,
-      render: (value: number) => (
-        <div className="font-medium text-slate-700">
-          ₹{value.toLocaleString('en-IN')}
-        </div>
-      ),
+      render: (val: number) => <span className="text-slate-600">₹{val.toLocaleString('en-IN')}</span>,
     },
     {
-      title: 'OUTSTANDING',
-      key: 'outstanding',
-      width: 180,
+      title: 'Outstanding',
+      dataIndex: 'balance',
+      key: 'balance',
+      width: 140,
       align: 'right' as const,
-      render: (_: any, record: DefaulterRecord) => {
-        const risk = getRiskLevel(record.balance);
-        const percentage = (record.balance / record.loanAmount) * 100;
-        return (
-          <div>
-            <div className="font-bold text-lg mb-1" style={{ color: risk.color }}>
-              ₹{record.balance.toLocaleString('en-IN')}
-            </div>
-            <Progress
-              percent={Math.round(percentage)}
-              size="small"
-              strokeColor={risk.color}
-              showInfo={false}
-            />
-          </div>
-        );
-      },
+      render: (val: number) => <span className="font-bold text-red-600">₹{val.toLocaleString('en-IN')}</span>,
     },
     {
       title: 'EMI',
       dataIndex: 'installmentAmount',
       key: 'installmentAmount',
-      width: 120,
+      width: 100,
       align: 'right' as const,
-      render: (value: number) => (
-        <div className="text-slate-600">
-          ₹{value.toLocaleString('en-IN')}
-        </div>
-      ),
-    },
-    {
-      title: 'PURPOSE',
-      dataIndex: 'purpose',
-      key: 'purpose',
-      width: 200,
-      ellipsis: true,
+      render: (val: number) => <span>₹{val.toLocaleString('en-IN')}</span>,
     },
   ];
 
   return (
-    <>
-      <style>{`
-        @media print {
-          body * {
-            visibility: hidden;
-          }
-          .print-area, .print-area * {
-            visibility: visible;
-          }
-          .print-area {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-          }
-          .no-print {
-            display: none !important;
-          }
-        }
+    <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-4">
+      <div className="max-w-7xl mx-auto w-full space-y-4">
 
-        .stat-card {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-          border-radius: 16px;
-          padding: 24px;
-          color: white;
-          position: relative;
-          overflow: hidden;
-          transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-
-        .stat-card:hover {
-          transform: translateY(-4px);
-          box-shadow: 0 12px 24px rgba(102, 126, 234, 0.3);
-        }
-
-        .stat-card::before {
-          content: '';
-          position: absolute;
-          top: -50%;
-          right: -50%;
-          width: 200%;
-          height: 200%;
-          background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
-          animation: pulse 4s ease-in-out infinite;
-        }
-
-        @keyframes pulse {
-          0%, 100% { transform: scale(1); opacity: 0.5; }
-          50% { transform: scale(1.1); opacity: 0.8; }
-        }
-
-        .stat-card-green {
-          background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
-        }
-
-        .stat-card-red {
-          background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
-        }
-
-        .stat-card-blue {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        }
-
-        .glass-card {
-          background: rgba(255, 255, 255, 0.9);
-          backdrop-filter: blur(10px);
-          border: 1px solid rgba(255, 255, 255, 0.2);
-          box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
-        }
-
-        .ant-table-thead > tr > th {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
-          color: white !important;
-          font-weight: 600 !important;
-          border: none !important;
-        }
-
-        .ant-table-tbody > tr:hover {
-          background: linear-gradient(90deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%) !important;
-        }
-      `}</style>
-
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 p-6">
-        <div className="max-w-7xl mx-auto">
-          {/* Header */}
-          <div className="mb-6 no-print">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-red-500 to-orange-600 flex items-center justify-center shadow-lg">
-                <AlertOutlined className="text-2xl text-white" />
-              </div>
-              <div>
-                <h1 className="text-3xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
-                  Defaulter List
-                </h1>
-                <p className="text-slate-500 text-sm">Outstanding loan tracking & recovery management</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Statistics Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6 no-print">
-            <div className="stat-card stat-card-blue">
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-2">
-                  <TeamOutlined className="text-4xl opacity-80" />
-                  <Badge count={data.length} style={{ backgroundColor: 'rgba(255,255,255,0.3)' }} />
-                </div>
-                <div className="text-sm opacity-90 mb-1">Total Defaulters</div>
-                <div className="text-4xl font-bold">{data.length}</div>
-                <div className="text-xs opacity-75 mt-2">Active cases requiring attention</div>
-              </div>
-            </div>
-
-            <div className="stat-card stat-card-green">
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-2">
-                  <DollarOutlined className="text-4xl opacity-80" />
-                  <RiseOutlined className="text-2xl opacity-60" />
-                </div>
-                <div className="text-sm opacity-90 mb-1">Total Loan Amount</div>
-                <div className="text-4xl font-bold">
-                  ₹{(totalLoanAmount / 100000).toFixed(1)}L
-                </div>
-                <div className="text-xs opacity-75 mt-2">
-                  ₹{totalLoanAmount.toLocaleString('en-IN')}
-                </div>
-              </div>
-            </div>
-
-            <div className="stat-card stat-card-red">
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-2">
-                  <WarningOutlined className="text-4xl opacity-80" />
-                  <div className="px-3 py-1 bg-white/20 rounded-full text-xs">
-                    {((totalOutstanding / totalLoanAmount) * 100).toFixed(0)}%
-                  </div>
-                </div>
-                <div className="text-sm opacity-90 mb-1">Total Outstanding</div>
-                <div className="text-4xl font-bold">
-                  ₹{(totalOutstanding / 100000).toFixed(1)}L
-                </div>
-                <div className="text-xs opacity-75 mt-2">
-                  Pending recovery amount
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Controls */}
-          <Card className="mb-6 glass-card no-print" style={{ borderRadius: '16px' }}>
-            <Row gutter={[16, 16]} align="middle">
-              <Col xs={24} sm={12} md={8}>
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Minimum Outstanding Balance
-                  </label>
-                  <InputNumber
-                    value={minBalance}
-                    onChange={(value) => setMinBalance(value || 0)}
-                    className="w-full"
-                    size="large"
-                    min={0}
-                    prefix="₹"
-                    formatter={(value) => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                    parser={(value) => Number(value!.replace(/\₹\s?|(,*)/g, ''))}
-                  />
-                </div>
-              </Col>
-
-              <Col xs={24} sm={12} md={6}>
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Actions
-                  </label>
-                  <Space>
-                    <Button
-                      type="primary"
-                      size="large"
-                      onClick={fetchDefaulterList}
-                      loading={loading}
-                      icon={<ReloadOutlined />}
-                      style={{
-                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                        border: 'none',
-                        borderRadius: '8px'
-                      }}
-                    >
-                      Refresh
-                    </Button>
-                    <Button
-                      size="large"
-                      onClick={handlePrint}
-                      disabled={data.length === 0}
-                      icon={<PrinterOutlined />}
-                      style={{ borderRadius: '8px' }}
-                    >
-                      Print
-                    </Button>
-                  </Space>
-                </div>
-              </Col>
-
-              <Col xs={24} md={10}>
-                <div className="flex gap-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full bg-red-500 animate-pulse" />
-                    <span className="text-xs text-slate-600">Critical (≥₹1L)</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full bg-orange-500" />
-                    <span className="text-xs text-slate-600">High (≥₹50K)</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full bg-yellow-500" />
-                    <span className="text-xs text-slate-600">Medium (≥₹20K)</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full bg-green-500" />
-                    <span className="text-xs text-slate-600">Low</span>
-                  </div>
-                </div>
-              </Col>
-            </Row>
-          </Card>
-
-          {/* Data Table */}
-          <div className="print-area">
-            <Card className="glass-card" style={{ borderRadius: '16px' }}>
-              <Table
-                columns={columns}
-                dataSource={data}
-                pagination={{
-                  pageSize: 20,
-                  showSizeChanger: true,
-                  showTotal: (total) => (
-                    <span className="font-semibold">
-                      Total {total} defaulters
-                    </span>
-                  )
-                }}
-                scroll={{ x: 1400 }}
-                bordered={false}
-                loading={loading}
-                summary={() => (
-                  data.length > 0 && (
-                    <Table.Summary fixed>
-                      <Table.Summary.Row style={{
-                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                        color: 'white',
-                        fontWeight: 'bold'
-                      }}>
-                        <Table.Summary.Cell index={0} colSpan={4} align="right">
-                          <strong className="text-white">GRAND TOTAL ({data.length} members):</strong>
-                        </Table.Summary.Cell>
-                        <Table.Summary.Cell index={4} align="right">
-                          <span className="text-white font-bold">
-                            ₹{totalLoanAmount.toLocaleString('en-IN')}
-                          </span>
-                        </Table.Summary.Cell>
-                        <Table.Summary.Cell index={5} align="right">
-                          <span className="text-white font-bold">
-                            ₹{totalOutstanding.toLocaleString('en-IN')}
-                          </span>
-                        </Table.Summary.Cell>
-                        <Table.Summary.Cell index={6} colSpan={2} />
-                      </Table.Summary.Row>
-                    </Table.Summary>
-                  )
-                )}
-                locale={{
-                  emptyText: (
-                    <div className="py-16 text-center">
-                      <div className="mb-4">
-                        <div className="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-green-400 to-emerald-600 flex items-center justify-center shadow-lg">
-                          <UserOutlined className="text-4xl text-white" />
-                        </div>
-                      </div>
-                      <h3 className="text-xl font-bold text-slate-700 mb-2">
-                        🎉 Excellent! No Defaulters Found
-                      </h3>
-                      <p className="text-slate-500 max-w-md mx-auto">
-                        All members are up to date with their loan payments. No outstanding balances above ₹{minBalance.toLocaleString('en-IN')}.
-                      </p>
-                    </div>
-                  )
-                }}
+        {/* Statistics Cards */}
+        <Row gutter={16}>
+          <Col xs={24} sm={8}>
+            <Card bordered={false} className="shadow-sm">
+              <Statistic
+                title="Total Defaulters"
+                value={data.length}
+                prefix={<TeamOutlined />}
+                valueStyle={{ color: '#3f8600' }}
               />
             </Card>
-          </div>
-        </div>
+          </Col>
+          <Col xs={24} sm={8}>
+            <Card bordered={false} className="shadow-sm">
+              <Statistic
+                title="Total Loan Amount"
+                value={totalLoanAmount}
+                prefix={<RiseOutlined />}
+                precision={0}
+                formatter={(val) => `₹ ${Number(val).toLocaleString('en-IN')}`}
+              />
+            </Card>
+          </Col>
+          <Col xs={24} sm={8}>
+            <Card bordered={false} className="shadow-sm">
+              <Statistic
+                title="Total Outstanding"
+                value={totalOutstanding}
+                prefix={<WarningOutlined />}
+                valueStyle={{ color: '#cf1322' }}
+                precision={0}
+                formatter={(val) => `₹ ${Number(val).toLocaleString('en-IN')}`}
+              />
+            </Card>
+          </Col>
+        </Row>
+
+        {/* Filters & Actions */}
+        <Card size="small" className="shadow-sm" bordered={false}>
+          <Row gutter={[16, 16]} align="middle" justify="space-between">
+            <Col>
+              <Space size="large">
+                <div className="flex items-center space-x-2">
+                  <span className="font-medium text-slate-700">Min Balance:</span>
+                  <InputNumber
+                    value={minBalance}
+                    onChange={(val) => setMinBalance(val || 0)}
+                    min={0}
+                    style={{ width: 150 }}
+                    formatter={value => `₹ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                    parser={value => Number(value!.replace(/\₹\s?|(,*)/g, ''))}
+                  />
+                </div>
+              </Space>
+            </Col>
+            <Col>
+              <Space>
+                <Button
+                  type="primary"
+                  icon={<ReloadOutlined />}
+                  onClick={fetchDefaulterList}
+                  loading={loading}
+                >
+                  Refresh
+                </Button>
+                <Button
+                  icon={<PrinterOutlined />}
+                  onClick={handlePrint}
+                  disabled={data.length === 0}
+                >
+                  Print
+                </Button>
+              </Space>
+            </Col>
+          </Row>
+        </Card>
+
+        {/* Data Table */}
+        <Card size="small" className="shadow-sm flex-1" bodyStyle={{ padding: 0 }} bordered={false}>
+          <Table
+            columns={columns}
+            dataSource={data}
+            loading={loading}
+            size="small"
+            pagination={{ pageSize: 20, showSizeChanger: true }}
+            scroll={{ x: 1000, y: 'calc(100vh - 350px)' }}
+            summary={(pageData) => {
+              if (pageData.length === 0) return null;
+              return (
+                <Table.Summary fixed>
+                  <Table.Summary.Row className="bg-slate-50 font-bold">
+                    <Table.Summary.Cell index={0} colSpan={4} align="right">Total</Table.Summary.Cell>
+                    <Table.Summary.Cell index={4} align="right">
+                      ₹{totalLoanAmount.toLocaleString('en-IN')}
+                    </Table.Summary.Cell>
+                    <Table.Summary.Cell index={5} align="right" className="text-red-600">
+                      ₹{totalOutstanding.toLocaleString('en-IN')}
+                    </Table.Summary.Cell>
+                    <Table.Summary.Cell index={6} />
+                  </Table.Summary.Row>
+                </Table.Summary>
+              );
+            }}
+          />
+        </Card>
       </div>
-    </>
+    </div>
   );
 };
 

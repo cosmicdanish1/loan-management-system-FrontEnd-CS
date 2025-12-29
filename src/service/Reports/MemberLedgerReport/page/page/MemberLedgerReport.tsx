@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { DatePicker, Radio, Input, Select, Card, Row, Col, Typography, Space, Table, Button, message } from 'antd';
+import { DatePicker, Input, Select, Table, Button, message, Card, Row, Col, Typography, Radio } from 'antd';
 import { PrinterOutlined, DesktopOutlined, UserOutlined, EyeOutlined, LoadingOutlined, SearchOutlined } from '@ant-design/icons';
 import dayjs, { Dayjs } from 'dayjs';
 import { apiService } from '../../../../../services/api';
 
-const { Text } = Typography;
 const { Option } = Select;
 
 interface MemberLedgerEntry {
@@ -115,7 +114,8 @@ const MemberLedgerReport: React.FC = () => {
 
         if (Array.isArray(actualData)) {
           setHeadMasters(actualData);
-          console.log(`Loaded ${actualData.length} head masters`);
+          console.log(`✅ [DB Check] Loaded ${actualData.length} head masters successfully.`);
+          message.success(`Connected: Loaded ${actualData.length} Account Heads`);
         } else {
           console.error('Head masters data is not an array:', actualData);
           message.error('Invalid head masters data format');
@@ -247,7 +247,9 @@ const MemberLedgerReport: React.FC = () => {
         }
 
         setLedgerData(actualData);
-        message.success('Member ledger report generated successfully');
+        console.log('✅ [DB Check] Report Data Received:', actualData);
+        const count = actualData.entries ? actualData.entries.length : 0;
+        message.success(`Report generated: ${count} transactions found.`);
       } else {
         message.error(response.error || 'Failed to generate report');
       }
@@ -435,69 +437,69 @@ const MemberLedgerReport: React.FC = () => {
     },
   ];
 
+  // Re-import missing components
+  const { Title } = Typography;
+
   return (
     <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
-      <div className="max-w-5xl mx-auto w-full">
+      <div className="max-w-6xl mx-auto w-full">
+        <div className="flex justify-between items-center mb-4">
+          <Title level={4} style={{ margin: 0 }}>Member Ledger Report</Title>
+        </div>
+
         {/* Control Panel */}
         <Card className="mb-3 shadow-sm">
-          <div className="p-3">
-            <Row gutter={[12, 12]}>
-              {/* Output & Options Row */}
-              <Col xs={24} md={8}>
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider px-1">Output Media</span>
-                  <div className="flex items-center gap-4 bg-white p-2 rounded-lg border border-slate-200">
-                    <Radio.Group
-                      value={outputType}
-                      onChange={(e) => setOutputType(e.target.value)}
-                      size="small"
-                    >
-                      <Space>
-                        <Radio value="screen">
-                          <DesktopOutlined className="text-green-600 mr-1" />
-                          <span className="text-xs font-medium">Screen</span>
-                        </Radio>
-                        <Radio value="printer">
-                          <PrinterOutlined className="text-purple-600 mr-1" />
-                          <span className="text-xs font-medium text-slate-700">Printer</span>
-                        </Radio>
-                      </Space>
-                    </Radio.Group>
-                  </div>
+          <div className="space-y-3">
+            <Row gutter={[16, 16]} align="bottom">
+              {/* Output Type */}
+              <Col xs={24} sm={12} md={5}>
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold text-slate-500 uppercase">Output Type</label>
+                  <Radio.Group
+                    value={outputType}
+                    onChange={(e) => setOutputType(e.target.value)}
+                    className="w-full"
+                  >
+                    <div className="flex gap-2">
+                      <Radio.Button value="screen" className="flex-1 text-center flex items-center justify-center">
+                        <DesktopOutlined className="mr-1" /> Screen
+                      </Radio.Button>
+                      <Radio.Button value="printer" className="flex-1 text-center flex items-center justify-center">
+                        <PrinterOutlined className="mr-1" /> Print
+                      </Radio.Button>
+                    </div>
+                  </Radio.Group>
                 </div>
               </Col>
 
-              <Col xs={12} md={4}>
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider px-1">Total Pages</span>
+              {/* Total Pages */}
+              <Col xs={12} sm={6} md={3}>
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold text-slate-500 uppercase">Total Pages</label>
                   <Input
-                    size="small"
                     value={totalPages}
                     onChange={(e) => setTotalPages(e.target.value)}
                     placeholder="Pages"
-                    suffix={<span className="text-slate-400 text-[10px]">pgs</span>}
-                    className="h-8 rounded-lg"
+                    className="w-full"
                   />
                 </div>
               </Col>
 
-              <Col xs={12} md={6}>
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider px-1">Head Selection</span>
+              {/* Head Selection */}
+              <Col xs={24} sm={12} md={8}>
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold text-slate-500 uppercase">Account Head</label>
                   <Select
-                    size="small"
                     value={headCode}
                     onChange={setHeadCode}
-                    className="w-full h-8"
-                    placeholder="Search Head..."
+                    className="w-full"
+                    placeholder="Select Account Head"
                     showSearch
                     loading={isLoadingHeads}
-                    filterOption={(input, option) =>
-                      (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
-                    }
+                    optionFilterProp="children"
                   >
                     {Array.isArray(headMasters) && headMasters.map(head => (
-                      <Option key={head.code} value={head.code}>
+                      <Option key={head.code} value={head.code} label={`${head.code} - ${head.headName}`}>
                         {head.code} - {head.headName}
                       </Option>
                     ))}
@@ -505,214 +507,162 @@ const MemberLedgerReport: React.FC = () => {
                 </div>
               </Col>
 
-              <Col xs={24} md={6}>
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider px-1">Period Selection</span>
-                  <div className="flex gap-1">
-                    <DatePicker.RangePicker
-                      size="small"
-                      value={[fromDate, toDate]}
-                      onChange={(dates) => {
-                        if (dates) {
-                          setFromDate(dates[0]);
-                          setToDate(dates[1]);
-                        }
-                      }}
-                      className="w-full h-8 rounded-lg"
-                      format="DD-MMM-YYYY"
-                    />
-                  </div>
+              {/* Date Range */}
+              <Col xs={24} sm={12} md={8}>
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold text-slate-500 uppercase">Date Range</label>
+                  <DatePicker.RangePicker
+                    value={[fromDate, toDate]}
+                    onChange={(dates) => {
+                      if (dates) {
+                        setFromDate(dates[0]);
+                        setToDate(dates[1]);
+                      }
+                    }}
+                    className="w-full"
+                    format="DD-MMM-YYYY"
+                  />
                 </div>
               </Col>
             </Row>
 
-            <Row gutter={[12, 12]} className="mt-3">
-              <Col xs={24} md={18}>
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider px-1">Member Selection</span>
-                  <div className="flex gap-2 bg-indigo-50/50 p-1.5 rounded-xl border border-indigo-100 shadow-sm">
-                    <div className="flex-1 flex gap-2">
-                      <div className="relative group flex-shrink-0 w-36">
-                        <Input
-                          size="small"
-                          value={memberNumber}
-                          onChange={(e) => handleMemberNoChange(e.target.value)}
-                          onKeyDown={handleMemberNoKeyDown}
-                          onClick={handleMemberNoClick}
-                          placeholder="Member No."
-                          prefix={<UserOutlined className="text-indigo-400" />}
-                          suffix={isValidatingMember ? <LoadingOutlined className="text-indigo-600" /> : null}
-                          className="h-9 rounded-lg border-indigo-200"
-                        />
-                      </div>
-                      <div className={`flex-1 flex items-center px-4 rounded-lg border bg-white ${memberName ? 'border-green-200' : 'border-slate-200 opacity-60'
-                        }`}>
-                        {memberName ? (
-                          <div className="flex items-center gap-3">
-                            <span className="text-sm font-bold text-slate-800 tracking-tight">{memberName}</span>
-                            <span className="text-[10px] uppercase font-bold text-green-600 tracking-widest hidden sm:block">VALIDATED</span>
-                          </div>
-                        ) : (
-                          <span className="text-xs text-slate-400 italic font-medium">PgUp for list...</span>
-                        )}
-                      </div>
-                    </div>
-                    <Button
-                      size="small"
-                      onClick={handleMemberLookup}
-                      icon={<SearchOutlined />}
-                      className="h-9 w-9 flex items-center justify-center rounded-lg border-indigo-200 text-indigo-600"
+            <Row gutter={[16, 16]} align="bottom">
+              {/* Member Selection */}
+              <Col xs={24} md={12} lg={14}>
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold text-slate-500 uppercase">Member Selection</label>
+                  <div className="flex gap-2">
+                    <Input
+                      value={memberNumber}
+                      onChange={(e) => handleMemberNoChange(e.target.value)}
+                      onKeyDown={handleMemberNoKeyDown}
+                      onClick={handleMemberNoClick}
+                      placeholder="Member No. (F2)"
+                      className="w-40 font-mono font-medium text-blue-700"
+                      suffix={isValidatingMember ? <LoadingOutlined /> : <SearchOutlined className="text-gray-400" onClick={handleMemberLookup} />}
                     />
+                    <div className={`flex-1 flex items-center px-3 border rounded ${memberName ? 'bg-blue-50 border-blue-200 text-blue-800 font-medium' : 'bg-slate-50 border-slate-200 text-slate-400 italic'
+                      }`}>
+                      {memberName || 'Member Name...'}
+                    </div>
                   </div>
                 </div>
               </Col>
 
-              <Col xs={24} md={6} className="flex items-end">
-                <Space className="w-full">
+              {/* Action Buttons */}
+              <Col xs={24} md={12} lg={10}>
+                <div className="flex gap-2 justify-end">
                   <Button
                     type="primary"
                     icon={isLoading ? <LoadingOutlined /> : <EyeOutlined />}
                     onClick={generateReport}
                     loading={isLoading}
-                    className="flex-1 h-9 rounded-lg bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-200 font-semibold"
+                    className="min-w-[120px]"
                   >
-                    View
+                    Generate Report
                   </Button>
                   {ledgerData && (
                     <Button
                       icon={<PrinterOutlined />}
                       onClick={handlePrint}
-                      className="h-9 w-9 rounded-lg"
-                    />
+                    >
+                      Print
+                    </Button>
                   )}
-                </Space>
+                </div>
               </Col>
             </Row>
           </div>
         </Card>
 
-        {/* Report Content */}
+        {/* Main Content Area */}
         {ledgerData ? (
-          <div className="space-y-3">
-            {/* Report Header */}
-            <Card className="shadow-sm">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div>
-                  <Text className="text-xs text-slate-500">Member</Text>
-                  <div className="font-semibold">{ledgerData.memberNumber} - {ledgerData.memberName}</div>
-                </div>
-                <div>
-                  <Text className="text-xs text-slate-500">Head</Text>
-                  <div className="font-semibold">{ledgerData.headCode} - {ledgerData.headName}</div>
-                </div>
-                <div>
-                  <Text className="text-xs text-slate-500">Period</Text>
-                  <div className="font-semibold">{formatDate(ledgerData.fromDate)} to {formatDate(ledgerData.toDate)}</div>
-                </div>
-                <div>
-                  <Text className="text-xs text-slate-500">Transactions</Text>
-                  <div className="font-semibold">{ledgerData.totalTransactions}</div>
-                </div>
+          <Card className="shadow-sm flex-1 flex flex-col overflow-hidden">
+            {/* Compact Summary Strip */}
+            <div className="flex bg-white rounded-lg shadow-sm border border-slate-200 mb-3 divide-x divide-slate-100">
+              <div className="flex-1 p-3 flex items-center justify-between">
+                <span className="text-xs text-slate-500 font-medium uppercase tracking-wide">Opening Balance</span>
+                <span className="text-base font-bold text-blue-600 font-mono">₹{formatCurrency(ledgerData.openingBalance)}</span>
               </div>
-            </Card>
-
-            {/* Summary Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <Card className="shadow-sm">
-                <div className="text-center">
-                  <div className="text-xs text-slate-500">Opening Balance</div>
-                  <div className="text-lg font-bold text-blue-600">₹{formatCurrency(ledgerData.openingBalance)}</div>
-                </div>
-              </Card>
-              <Card className="shadow-sm">
-                <div className="text-center">
-                  <div className="text-xs text-slate-500">Total Debits</div>
-                  <div className="text-lg font-bold text-red-600">₹{formatCurrency(ledgerData.totalDebits)}</div>
-                </div>
-              </Card>
-              <Card className="shadow-sm">
-                <div className="text-center">
-                  <div className="text-xs text-slate-500">Total Credits</div>
-                  <div className="text-lg font-bold text-green-600">₹{formatCurrency(ledgerData.totalCredits)}</div>
-                </div>
-              </Card>
-              <Card className="shadow-sm">
-                <div className="text-center">
-                  <div className="text-xs text-slate-500">Closing Balance</div>
-                  <div className="text-lg font-bold text-purple-600">₹{formatCurrency(ledgerData.closingBalance)}</div>
-                </div>
-              </Card>
+              <div className="flex-1 p-3 flex items-center justify-between bg-red-50/30">
+                <span className="text-xs text-red-500 font-medium uppercase tracking-wide">Total Debits</span>
+                <span className="text-base font-bold text-red-600 font-mono">₹{formatCurrency(ledgerData.totalDebits)}</span>
+              </div>
+              <div className="flex-1 p-3 flex items-center justify-between bg-green-50/30">
+                <span className="text-xs text-green-500 font-medium uppercase tracking-wide">Total Credits</span>
+                <span className="text-base font-bold text-green-600 font-mono">₹{formatCurrency(ledgerData.totalCredits)}</span>
+              </div>
+              <div className="flex-1 p-3 flex items-center justify-between bg-slate-50">
+                <span className="text-xs text-slate-600 font-bold uppercase tracking-wide">Closing Balance</span>
+                <span className="text-lg font-bold text-slate-800 font-mono">₹{formatCurrency(ledgerData.closingBalance)}</span>
+              </div>
             </div>
 
-            {/* Transactions Table */}
-            <Card className="shadow">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold text-slate-700">Transaction Details</h3>
+            {/* Table Container */}
+            <div className="flex-1 bg-white rounded-lg shadow border border-slate-200 flex flex-col overflow-hidden">
+              <div className="px-3 py-2 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                <div className="flex items-center gap-2 text-xs text-slate-500">
+                  <span className="font-semibold text-slate-700">Transactions:</span> {ledgerData.totalTransactions}
+                  <span className="mx-1">|</span>
+                  <span className="font-semibold text-slate-700">Range:</span> {formatDate(ledgerData.fromDate)} to {formatDate(ledgerData.toDate)}
+                </div>
                 <Button
-                  type="default"
+                  size="small"
                   icon={<PrinterOutlined />}
                   onClick={handlePrint}
-                  className="flex items-center"
+                  className="text-xs flex items-center gap-1"
                 >
-                  Print Report
+                  Print
                 </Button>
               </div>
-              <Table
-                columns={columns}
-                dataSource={ledgerData.entries || []}
-                rowKey="transactionNo"
-                pagination={{
-                  pageSize: 50,
-                  showSizeChanger: true,
-                  showQuickJumper: true,
-                  showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} transactions`,
-                }}
-                scroll={{ x: 800 }}
-                bordered
-                size="small"
-                summary={(pageData) => {
-                  const totalDebits = pageData.reduce((sum, record) => sum + record.debit, 0);
-                  const totalCredits = pageData.reduce((sum, record) => sum + record.credit, 0);
 
-                  return (
-                    <Table.Summary.Row>
-                      <Table.Summary.Cell index={0} colSpan={3}>
-                        <strong>Page Total</strong>
-                      </Table.Summary.Cell>
-                      <Table.Summary.Cell index={3}>
-                        <strong>₹{formatCurrency(totalDebits)}</strong>
-                      </Table.Summary.Cell>
-                      <Table.Summary.Cell index={4}>
-                        <strong>₹{formatCurrency(totalCredits)}</strong>
-                      </Table.Summary.Cell>
-                      <Table.Summary.Cell index={5} colSpan={2}>
-                        <strong>Net: ₹{formatCurrency(totalCredits - totalDebits)}</strong>
-                      </Table.Summary.Cell>
-                    </Table.Summary.Row>
-                  );
-                }}
-              />
-            </Card>
-          </div>
-        ) : (
-          <Card className="shadow" styles={{ body: { padding: '16px', minHeight: '500px' } }}>
-            <div className="border-2 border-dashed border-slate-200 rounded p-4 h-full flex items-center justify-center">
-              <div className="text-center space-y-3">
-                <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto">
-                  <UserOutlined className="text-xl text-blue-600" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-sm font-semibold text-slate-700">
-                    Member Ledger Report
-                  </h3>
-                  <p className="text-xs text-slate-500 max-w-md">
-                    Select head name, member number, and date range to generate the member ledger report.
-                    The report will display all transactions for the selected member within the date range.
-                  </p>
-                </div>
+              <div className="flex-1 overflow-auto">
+                <Table
+                  columns={columns}
+                  dataSource={ledgerData.entries || []}
+                  rowKey="transactionNo"
+                  pagination={false}
+                  sticky
+                  size="small"
+                  className="border-none"
+                  rowClassName="hover:bg-slate-50 text-xs"
+                  summary={(pageData) => {
+                    const totalDebits = pageData.reduce((sum, record) => sum + record.debit, 0);
+                    const totalCredits = pageData.reduce((sum, record) => sum + record.credit, 0);
+
+                    return (
+                      <Table.Summary.Row className="bg-slate-50 font-bold">
+                        <Table.Summary.Cell index={0} colSpan={3} className="text-right uppercase text-xs text-slate-500">
+                          Total
+                        </Table.Summary.Cell>
+                        <Table.Summary.Cell index={3} className="text-right text-red-600 font-mono text-xs">
+                          ₹{formatCurrency(totalDebits)}
+                        </Table.Summary.Cell>
+                        <Table.Summary.Cell index={4} className="text-right text-green-600 font-mono text-xs">
+                          ₹{formatCurrency(totalCredits)}
+                        </Table.Summary.Cell>
+                        <Table.Summary.Cell index={5} colSpan={2} className="text-right text-slate-800 font-mono text-xs">
+                          Net: ₹{formatCurrency(totalCredits - totalDebits)}
+                        </Table.Summary.Cell>
+                      </Table.Summary.Row>
+                    );
+                  }}
+                />
               </div>
             </div>
           </Card>
+        ) : (
+          <div className="flex-1 flex items-center justify-center bg-white rounded-lg border border-dashed border-slate-300 m-4">
+            <div className="text-center space-y-3 max-w-sm">
+              <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                <UserOutlined className="text-3xl text-slate-300" />
+              </div>
+              <h3 className="text-slate-900 font-semibold">No Member Selected</h3>
+              <p className="text-sm text-slate-500">
+                Select a member and date range above to view the ledger report.
+              </p>
+            </div>
+          </div>
         )}
       </div>
     </div>

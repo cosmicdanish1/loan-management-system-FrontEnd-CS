@@ -21,9 +21,13 @@ interface WarrantData {
 }
 
 const DividendWarrant: React.FC = () => {
+  const currentYear = dayjs().year();
+  const currentMonth = dayjs().month(); // 0-11
+  const fyStartYear = currentMonth >= 3 ? currentYear : currentYear - 1;
+
   const [selectedWing, setSelectedWing] = useState<string>('');
   const [selectedOffice, setSelectedOffice] = useState<string>('');
-  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs().subtract(1, 'year'));
+  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs(`${fyStartYear}-04-01`));
   const [uptoDate, setUptoDate] = useState<Dayjs | null>(dayjs());
   const [sortBy, setSortBy] = useState<string>('MBNO');
   const [memberNo, setMemberNo] = useState<string>('');
@@ -66,10 +70,10 @@ const DividendWarrant: React.FC = () => {
       if (response.success && response.data) {
         const warrants = response.data.data || [];
         const summaryData = response.data.summary || {};
-        
+
         setData(warrants);
         setSummary(summaryData);
-        
+
         if (warrants.length > 0) {
           const warrantsWithDividend = warrants.filter((w: WarrantData) => w.dividendAmount > 0);
           message.success(`Loaded ${warrants.length} warrants (${warrantsWithDividend.length} with dividend)`);
@@ -94,7 +98,7 @@ const DividendWarrant: React.FC = () => {
   const handleReset = () => {
     setSelectedWing('');
     setSelectedOffice('');
-    setFromDate(dayjs().subtract(1, 'year'));
+    setFromDate(dayjs(`${fyStartYear}-04-01`));
     setUptoDate(dayjs());
     setSortBy('MBNO');
     setMemberNo('');
@@ -103,30 +107,42 @@ const DividendWarrant: React.FC = () => {
     message.info('Filters reset to default values');
   };
 
+  const [isPrinting, setIsPrinting] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (isPrinting) {
+      const timer = setTimeout(() => {
+        window.print();
+        setIsPrinting(false);
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [isPrinting]);
+
   const handlePrint = () => {
-    window.print();
+    setIsPrinting(true);
   };
 
   const columns = [
     { title: 'S.No', key: 'sno', width: 60, render: (_: any, __: any, index: number) => index + 1 },
-    { 
-      title: 'Cheque No', 
-      dataIndex: 'chequeNo', 
-      key: 'chequeNo', 
+    {
+      title: 'Cheque No',
+      dataIndex: 'chequeNo',
+      key: 'chequeNo',
       width: 120,
       render: (val: string) => val || 'N/A'
     },
-    { 
-      title: 'Member No', 
-      dataIndex: 'memberNo', 
-      key: 'memberNo', 
+    {
+      title: 'Member No',
+      dataIndex: 'memberNo',
+      key: 'memberNo',
       width: 100,
       render: (val: string) => val || 'N/A'
     },
-    { 
-      title: 'Member Name', 
-      dataIndex: 'memberName', 
-      key: 'memberName', 
+    {
+      title: 'Member Name',
+      dataIndex: 'memberName',
+      key: 'memberName',
       width: 250,
       render: (val: string) => {
         if (!val || val.trim() === '') return 'Name Not Available';
@@ -134,18 +150,18 @@ const DividendWarrant: React.FC = () => {
         return val.replace(/\s+/g, ' ').trim();
       }
     },
-    { 
-      title: 'Wing', 
-      dataIndex: 'wing', 
-      key: 'wing', 
+    {
+      title: 'Wing',
+      dataIndex: 'wing',
+      key: 'wing',
       width: 80,
       render: (val: string) => val || 'N/A'
     },
     {
-      title: 'Share Amount', 
-      dataIndex: 'shareAmount', 
-      key: 'shareAmount', 
-      width: 120, 
+      title: 'Share Amount',
+      dataIndex: 'shareAmount',
+      key: 'shareAmount',
+      width: 120,
       align: 'right' as const,
       render: (val: number) => {
         if (!val || val === 0) return 'No Shares';
@@ -153,10 +169,10 @@ const DividendWarrant: React.FC = () => {
       }
     },
     {
-      title: 'Dividend Amount', 
-      dataIndex: 'dividendAmount', 
-      key: 'dividendAmount', 
-      width: 150, 
+      title: 'Dividend Amount',
+      dataIndex: 'dividendAmount',
+      key: 'dividendAmount',
+      width: 150,
       align: 'right' as const,
       render: (val: number) => {
         if (!val || val === 0) return 'No Dividend';
@@ -167,28 +183,65 @@ const DividendWarrant: React.FC = () => {
         );
       }
     },
-    { 
-      title: 'Bank', 
-      dataIndex: 'bankName', 
-      key: 'bankName', 
+    {
+      title: 'Bank',
+      dataIndex: 'bankName',
+      key: 'bankName',
       width: 180,
       render: (val: string) => val || 'Bank Not Specified'
     },
-    { 
-      title: 'Issue Date', 
-      dataIndex: 'issueDate', 
-      key: 'issueDate', 
-      width: 120, 
+    {
+      title: 'Issue Date',
+      dataIndex: 'issueDate',
+      key: 'issueDate',
+      width: 120,
       render: (val: string) => val ? dayjs(val).format('DD-MMM-YYYY') : 'Date Not Set'
     },
   ];
 
   return (
     <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
-      <style>{`@media print { .no-print { display: none !important; } .print-title { display: block !important; } }`}</style>
+      <style>{`
+        @media print {
+          @page { size: portrait; margin: 8mm; }
+          body { -webkit-print-color-adjust: exact; }
+          
+          .no-print, 
+          .ant-layout-sider, 
+          .ant-layout-header,
+          .ant-pagination, 
+          .ant-table-pagination { display: none !important; }
+          
+          .print-title { display: block !important; margin-bottom: 20px; }
+          
+          .h-screen { height: auto !important; }
+          .overflow-auto { overflow: visible !important; }
+          .bg-slate-50 { background-color: white !important; }
+          .max-w-full { margin: 0 !important; padding: 0 !important; }
+          
+          .ant-card { box-shadow: none !important; border: none !important; }
+          .ant-card-body { padding: 0 !important; }
+          
+          .ant-table { font-size: 8px !important; }
+          .ant-table-thead > tr > th, .ant-table-tbody > tr > td { padding: 1px 2px !important; }
+          
+          th { background-color: #f3f4f6 !important; color: black !important; font-weight: bold !important; }
+        }
+      `}</style>
 
       <div className="max-w-full mx-auto w-full">
-        <Card className="mb-3 shadow-sm no-print">
+        <Card
+          className="mb-3 shadow-sm no-print"
+          extra={
+            <Button
+              icon={<PrinterOutlined />}
+              onClick={handlePrint}
+              disabled={data.length === 0}
+            >
+              Print
+            </Button>
+          }
+        >
           <div className="space-y-3">
             <Row gutter={12}>
               <Col xs={24} sm={12} md={4}><div className="space-y-1">
@@ -222,7 +275,6 @@ const DividendWarrant: React.FC = () => {
                 <div className="flex space-x-1">
                   <Button onClick={handleReset} size="small">Reset</Button>
                   <Button icon={<SearchOutlined />} onClick={handleSearch} loading={loading} type="primary" size="small" className="flex-1">Load</Button>
-                  {data.length > 0 && <Button icon={<PrinterOutlined />} onClick={handlePrint} size="small">Print</Button>}
                 </div></div></Col>
             </Row>
           </div>
@@ -231,7 +283,9 @@ const DividendWarrant: React.FC = () => {
         {data.length > 0 ? (
           <Card className="shadow-sm">
             <div className="print-title text-center mb-4" style={{ display: 'none' }}>
-              <h2 className="text-xl font-bold">Dividend Warrant</h2>
+              <div className="text-lg font-bold uppercase tracking-wide">{summary?.societyName || 'EMP ESPAT EMPLOYEES CO-OP CREDIT SOCIETY LTD.'}</div>
+              <div className="text-xs mb-2">{summary?.societyAddress || 'Sector 27A, Nigdi, Pradhikaran, Pune - 411044'}</div>
+              <h2 className="text-xl font-bold border-b-2 border-slate-800 inline-block pb-1 mb-2">Dividend Warrant</h2>
               <div className="text-sm">Period: {fromDate?.format('DD-MMM-YYYY')} to {uptoDate?.format('DD-MMM-YYYY')}</div>
             </div>
 
@@ -252,7 +306,10 @@ const DividendWarrant: React.FC = () => {
               </Row>
             </div>
 
-            <Table dataSource={data} columns={columns} rowKey="memberNo" pagination={{ pageSize: 50, showSizeChanger: true }} size="small" bordered loading={loading}
+            <Table dataSource={data} columns={columns} rowKey="memberNo"
+              pagination={isPrinting ? false : { pageSize: 50, showSizeChanger: true }}
+              size="small" bordered loading={loading}
+              scroll={{ x: (isPrinting ? undefined : 1200) as any }}
               summary={() => (
                 <Table.Summary.Row className="bg-slate-100 font-bold">
                   <Table.Summary.Cell index={0} colSpan={6}>TOTAL</Table.Summary.Cell>

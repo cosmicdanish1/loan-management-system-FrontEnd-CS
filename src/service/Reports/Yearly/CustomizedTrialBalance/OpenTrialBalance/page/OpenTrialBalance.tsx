@@ -3,10 +3,7 @@ import { Select, Card, Row, Col, DatePicker, Button, Table, message, Typography,
 import {
   SearchOutlined,
   PrinterOutlined,
-  ArrowUpOutlined,
-  ArrowDownOutlined,
   ReloadOutlined,
-  CalendarOutlined,
   PieChartOutlined
 } from '@ant-design/icons';
 import dayjs, { Dayjs } from 'dayjs';
@@ -46,8 +43,10 @@ const OpenTrialBalance: React.FC = () => {
   const [financialYearStart, setFinancialYearStart] = useState<Dayjs | null>(dayjs().startOf('year').month(3).date(1));
 
   const [loading, setLoading] = useState<boolean>(false);
+  const [isPrinting, setIsPrinting] = useState<boolean>(false);
   const [data, setData] = useState<LineItem[]>([]);
   const [grandTotals, setGrandTotals] = useState<any>(null);
+  const [societyInfo, setSocietyInfo] = useState<{ name: string; address: string } | null>(null);
 
   useEffect(() => {
     fetchSchedules();
@@ -63,6 +62,14 @@ const OpenTrialBalance: React.FC = () => {
       console.error('Error fetching schedules:', error);
       message.error('Failed to load trial balance schedules');
     }
+  };
+
+  const handlePrint = () => {
+    setIsPrinting(true);
+    setTimeout(() => {
+      window.print();
+      setIsPrinting(false);
+    }, 500);
   };
 
   const handleSearch = async () => {
@@ -83,6 +90,10 @@ const OpenTrialBalance: React.FC = () => {
       if (response.success && response.data && response.data.lineItems) {
         setData(response.data.lineItems);
         setGrandTotals(response.data.grandTotals);
+        setSocietyInfo({
+          name: response.data.societyName,
+          address: response.data.societyAddress
+        });
         message.success('Trial Balance report loaded');
       } else {
         setData([]);
@@ -97,21 +108,21 @@ const OpenTrialBalance: React.FC = () => {
     }
   };
 
-  const formatCurrency = (val: number) => val?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const formatCurrency = (val: number) => (val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const columns = [
     {
       title: 'Schedule Head',
       dataIndex: 'particulars',
       key: 'particulars',
-      width: 280,
-      fixed: 'left' as const,
-      render: (text: string) => <Text strong>{text}</Text>
+      width: 250,
+      fixed: (isPrinting ? undefined : 'left') as any,
+      render: (text: string) => <Text strong className="text-[12px]">{text}</Text>
     },
     {
       title: 'Codes',
       key: 'codeRange',
-      width: 120,
+      width: 100,
       align: 'center' as const,
       render: (_: any, record: LineItem) => <Tag color="blue" className="text-[10px] m-0">{record.codeFrom}-{record.codeTo}</Tag>
     },
@@ -122,60 +133,60 @@ const OpenTrialBalance: React.FC = () => {
           title: 'Dr / Receipts',
           dataIndex: ['current', 'receipts'],
           key: 'currReceipts',
-          width: 130,
+          width: 120,
           align: 'right' as const,
-          render: (val: number) => formatCurrency(val)
+          render: (val: number) => <span className="text-[11px]">{formatCurrency(val)}</span>
         },
         {
           title: 'Cr / Payments',
           dataIndex: ['current', 'payments'],
           key: 'currPayments',
-          width: 130,
+          width: 120,
           align: 'right' as const,
-          render: (val: number) => formatCurrency(val)
+          render: (val: number) => <span className="text-[11px]">{formatCurrency(val)}</span>
         },
         {
           title: 'Net Balance',
           dataIndex: ['current', 'balance'],
           key: 'currBalance',
-          width: 140,
+          width: 130,
           align: 'right' as const,
           render: (val: number) => (
-            <Text strong className={val < 0 ? 'text-rose-500' : 'text-emerald-500'}>
-              {val < 0 ? <ArrowDownOutlined /> : <ArrowUpOutlined />} {formatCurrency(Math.abs(val))}
+            <Text strong className={`text-[11px] ${val < 0 ? 'text-rose-500' : 'text-emerald-500'}`}>
+              {formatCurrency(val)}
             </Text>
           )
         },
       ]
     },
     {
-      title: <span className="text-indigo-600">Year To Date</span>,
+      title: 'Year To Date (Progressive)',
       children: [
         {
           title: 'Receipts',
           dataIndex: ['progressive', 'receipts'],
           key: 'progReceipts',
-          width: 130,
+          width: 120,
           align: 'right' as const,
-          render: (val: number) => formatCurrency(val)
+          render: (val: number) => <span className="text-[11px]">{formatCurrency(val)}</span>
         },
         {
           title: 'Payments',
           dataIndex: ['progressive', 'payments'],
           key: 'progPayments',
-          width: 130,
+          width: 120,
           align: 'right' as const,
-          render: (val: number) => formatCurrency(val)
+          render: (val: number) => <span className="text-[11px]">{formatCurrency(val)}</span>
         },
         {
-          title: 'Progressive Balance',
+          title: 'Balance',
           dataIndex: ['progressive', 'balance'],
           key: 'progBalance',
-          width: 160,
+          width: 130,
           align: 'right' as const,
           render: (val: number) => (
-            <Text strong className={val < 0 ? 'text-rose-600' : 'text-emerald-600'}>
-              {val < 0 ? <ArrowDownOutlined /> : <ArrowUpOutlined />} {formatCurrency(Math.abs(val))}
+            <Text strong className={`text-[11px] ${val < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+              {formatCurrency(val)}
             </Text>
           )
         },
@@ -185,6 +196,22 @@ const OpenTrialBalance: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 p-6">
+      <style>
+        {`
+          @media print {
+            @page { size: portrait; margin: 10mm; }
+            body { background: white !important; }
+            .no-print { display: none !important; }
+            .print-header { display: block !important; margin-bottom: 20px; text-align: center; }
+            .ant-table { font-size: 9px !important; }
+            .ant-table-cell { padding: 4px 4px !important; }
+            .ant-card { border: none !important; shadow: none !important; }
+            .ant-table-summary { background-color: #f1f5f9 !important; font-weight: bold; }
+          }
+          .print-header { display: none; }
+        `}
+      </style>
+
       <div className="max-w-7xl mx-auto">
         <div className="flex items-center justify-between mb-8 no-print">
           <div className="flex items-center space-x-3">
@@ -198,8 +225,20 @@ const OpenTrialBalance: React.FC = () => {
           </div>
           <Space>
             <Button icon={<ReloadOutlined />} onClick={fetchSchedules}>Refresh</Button>
-            {data.length > 0 && <Button type="primary" icon={<PrinterOutlined />} onClick={() => window.print()}>Print</Button>}
+            {data.length > 0 && <Button type="primary" icon={<PrinterOutlined />} onClick={handlePrint}>Print</Button>}
           </Space>
+        </div>
+
+        {/* Print Only Header */}
+        <div className="print-header">
+          <h1 className="text-xl font-bold uppercase">{societyInfo?.name}</h1>
+          <p className="text-xs">{societyInfo?.address}</p>
+          <div className="border-b-2 border-slate-800 my-2"></div>
+          <h2 className="text-lg font-bold">Customized Trial Balance</h2>
+          <p className="text-sm">
+            Period: {fromDate?.format('DD-MMM-YYYY')} to {toDate?.format('DD-MMM-YYYY')} |
+            FY Start: {financialYearStart?.format('DD-MMM-YYYY')}
+          </p>
         </div>
 
         <Card className="mb-6 border-none shadow-sm rounded-xl no-print">
@@ -237,28 +276,28 @@ const OpenTrialBalance: React.FC = () => {
         </Card>
 
         {data.length > 0 ? (
-          <Card className="border-none shadow-lg rounded-2xl overflow-hidden p-0">
+          <Card className={`border-none ${isPrinting ? '' : 'shadow-lg rounded-2xl overflow-hidden'} p-0`}>
             <Table
               dataSource={data}
               columns={columns}
               rowKey="particulars"
               pagination={false}
-              size="middle"
-              scroll={{ x: 1200 }}
+              size="small"
+              scroll={(isPrinting ? undefined : { x: 1000 }) as any}
               summary={() => (
                 grandTotals && (
-                  <Table.Summary fixed>
+                  <Table.Summary fixed={isPrinting ? false : true}>
                     <Table.Summary.Row className="bg-slate-50 font-black">
-                      <Table.Summary.Cell index={0}>GRAND TOTAL</Table.Summary.Cell>
+                      <Table.Summary.Cell index={0} className="text-[12px]">GRAND TOTAL</Table.Summary.Cell>
                       <Table.Summary.Cell index={1}></Table.Summary.Cell>
-                      <Table.Summary.Cell index={2} align="right">{formatCurrency(grandTotals.currentReceipts)}</Table.Summary.Cell>
-                      <Table.Summary.Cell index={3} align="right">{formatCurrency(grandTotals.currentPayments)}</Table.Summary.Cell>
-                      <Table.Summary.Cell index={4} align="right" className={grandTotals.currentBalance < 0 ? 'text-rose-600' : 'text-emerald-600'}>
+                      <Table.Summary.Cell index={2} align="right" className="text-[11px]">{formatCurrency(grandTotals.currentReceipts)}</Table.Summary.Cell>
+                      <Table.Summary.Cell index={3} align="right" className="text-[11px]">{formatCurrency(grandTotals.currentPayments)}</Table.Summary.Cell>
+                      <Table.Summary.Cell index={4} align="right" className={`text-[11px] ${grandTotals.currentBalance < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
                         {formatCurrency(grandTotals.currentBalance)}
                       </Table.Summary.Cell>
-                      <Table.Summary.Cell index={5} align="right">{formatCurrency(grandTotals.progressiveReceipts)}</Table.Summary.Cell>
-                      <Table.Summary.Cell index={6} align="right">{formatCurrency(grandTotals.progressivePayments)}</Table.Summary.Cell>
-                      <Table.Summary.Cell index={7} align="right" className={grandTotals.progressiveBalance < 0 ? 'text-rose-600' : 'text-emerald-600'}>
+                      <Table.Summary.Cell index={5} align="right" className="text-[11px]">{formatCurrency(grandTotals.progressiveReceipts)}</Table.Summary.Cell>
+                      <Table.Summary.Cell index={6} align="right" className="text-[11px]">{formatCurrency(grandTotals.progressivePayments)}</Table.Summary.Cell>
+                      <Table.Summary.Cell index={7} align="right" className={`text-[11px] ${grandTotals.progressiveBalance < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
                         {formatCurrency(grandTotals.progressiveBalance)}
                       </Table.Summary.Cell>
                     </Table.Summary.Row>

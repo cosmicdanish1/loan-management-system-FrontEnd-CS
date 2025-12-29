@@ -1,53 +1,87 @@
-import React, { useState } from 'react';
-import { Input, Button, Card, Typography, Table, Checkbox, message } from 'antd';
+import React, { useState, useEffect } from 'react';
+import { Input, Button, Card, Typography, Table, Checkbox, message, Select, Row, Col, Space } from 'antd';
 import { SettingOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { apiService } from '../../../../../../services/api';
 
-const { Text } = Typography;
+const { Text, Title } = Typography;
+const { Option } = Select;
 
 interface TrialBalanceItem {
   key: string;
   srNo: number;
   particulars: string;
-  code: string;
   rangeFrom: string;
   rangeTo: string;
-  opening: string;
-  dr: string;
-  currentReceipt: string;
-  progressivePayment: string;
-  balanceCredit: string;
-  balanceDebit: string;
-  titleForTotal: string;
   selected: boolean;
 }
 
 const DefineTrialBalance: React.FC = () => {
   const [scheduleName, setScheduleName] = useState<string>('');
   const [templateName, setTemplateName] = useState<string>('');
-  const [branchName, setBranchName] = useState<string>('');
   const [saving, setSaving] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [schedules, setSchedules] = useState<any[]>([]);
+  const [selectedScheduleId, setSelectedScheduleId] = useState<number | null>(null);
 
   const [tableData, setTableData] = useState<TrialBalanceItem[]>(() => {
-    // Generate initial 35 rows
-    return Array.from({ length: 35 }, (_, index) => ({
+    return Array.from({ length: 20 }, (_, index) => ({
       key: `${index + 1}`,
       srNo: index + 1,
       particulars: '',
-      code: '',
       rangeFrom: '',
       rangeTo: '',
-      opening: '',
-      dr: '',
-      currentReceipt: '',
-      progressivePayment: '',
-      balanceCredit: '',
-      balanceDebit: '',
-      titleForTotal: '',
       selected: false
     }));
   });
+
+  useEffect(() => {
+    fetchSchedules();
+  }, []);
+
+  const fetchSchedules = async () => {
+    try {
+      const response = await apiService.getAllReportSchedules('TRIAL');
+      if (response.success) {
+        setSchedules(response.data);
+      }
+    } catch (error) {
+      console.error('Error fetching schedules:', error);
+    }
+  };
+
+  const loadScheduleDetails = async (id: number) => {
+    setLoading(true);
+    try {
+      const response = await apiService.getReportScheduleDetails(id);
+      if (response.success && response.data) {
+        const schedule = response.data;
+        setScheduleName(schedule.schedule_name);
+        setTemplateName(schedule.template_name);
+
+        const details = schedule.details || [];
+        const newTableData = Array.from({ length: Math.max(20, details.length + 5) }, (_, index) => {
+          const detail = details[index];
+          return {
+            key: `${index + 1}`,
+            srNo: index + 1,
+            particulars: detail ? detail.particulars : '',
+            rangeFrom: detail ? detail.code_from : '',
+            rangeTo: detail ? detail.code_to : '',
+            selected: false
+          };
+        });
+        setTableData(newTableData);
+        setSelectedScheduleId(id);
+        message.success(`Loaded schedule: ${schedule.schedule_name}`);
+      }
+    } catch (error) {
+      console.error('Error loading schedule details:', error);
+      message.error('Failed to load schedule details');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleRowSelect = (key: string, checked: boolean) => {
     setTableData(prev =>
@@ -59,25 +93,24 @@ const DefineTrialBalance: React.FC = () => {
 
   const addNewRow = () => {
     const newRow: TrialBalanceItem = {
-      key: `${tableData.length + 1}`,
+      key: Date.now().toString(),
       srNo: tableData.length + 1,
       particulars: '',
-      code: '',
       rangeFrom: '',
       rangeTo: '',
-      opening: '',
-      dr: '',
-      currentReceipt: '',
-      progressivePayment: '',
-      balanceCredit: '',
-      balanceDebit: '',
-      titleForTotal: '',
       selected: false
     };
     setTableData(prev => [...prev, newRow]);
   };
 
-  const updateTableData = (key: string, field: keyof TrialBalanceItem, value: string) => {
+  const removeRow = (key: string) => {
+    setTableData(prev => {
+      const filtered = prev.filter(item => item.key !== key);
+      return filtered.map((item, index) => ({ ...item, srNo: index + 1 }));
+    });
+  };
+
+  const updateTableData = (key: string, field: keyof TrialBalanceItem, value: any) => {
     setTableData(prev =>
       prev.map(item =>
         item.key === key ? { ...item, [field]: value } : item
@@ -88,28 +121,19 @@ const DefineTrialBalance: React.FC = () => {
   const handleReset = () => {
     setScheduleName('');
     setTemplateName('');
-    setBranchName('');
-    
-    // Reset table data to initial state
-    const resetData = Array.from({ length: 35 }, (_, index) => ({
+    setSelectedScheduleId(null);
+
+    const resetData = Array.from({ length: 20 }, (_, index) => ({
       key: `${index + 1}`,
       srNo: index + 1,
       particulars: '',
-      code: '',
       rangeFrom: '',
       rangeTo: '',
-      opening: '',
-      dr: '',
-      currentReceipt: '',
-      progressivePayment: '',
-      balanceCredit: '',
-      balanceDebit: '',
-      titleForTotal: '',
       selected: false
     }));
-    
+
     setTableData(resetData);
-    message.info('Form reset to default values');
+    message.info('Form reset');
   };
 
   const handleSave = async () => {
@@ -140,13 +164,13 @@ const DefineTrialBalance: React.FC = () => {
         scheduleName,
         templateName,
         details,
-        'TRIAL'
+        'TRIAL',
+        selectedScheduleId || undefined
       );
 
       if (response.success) {
         message.success(`Schedule saved successfully! ${validRows.length} line items added.`);
-        // Optionally reset form after successful save
-        // handleReset();
+        fetchSchedules(); // Refresh list
       } else {
         message.error('Failed to save schedule. Please check your data and try again.');
       }
@@ -179,64 +203,48 @@ const DefineTrialBalance: React.FC = () => {
       align: 'center',
     },
     {
-      title: 'Particulars',
+      title: 'Particulars (Schedule Head Name)',
       dataIndex: 'particulars',
       key: 'particulars',
-      width: 200,
       render: (text, record) => (
         <Input
           value={text}
           onChange={(e) => updateTableData(record.key, 'particulars', e.target.value)}
-          className="border-0 bg-transparent p-1"
-          placeholder="Enter particulars"
+          className="hover:bg-slate-50 transition-colors"
+          placeholder="e.g. Cash and Bank Balances"
           size="small"
         />
       ),
     },
     {
-      title: 'Code',
-      dataIndex: 'code',
-      key: 'code',
-      width: 80,
-      render: (text, record) => (
-        <Input
-          value={text}
-          onChange={(e) => updateTableData(record.key, 'code', e.target.value)}
-          className="border-0 bg-transparent p-1"
-          placeholder="Code"
-          size="small"
-        />
-      ),
-    },
-    {
-      title: 'Range',
+      title: 'Range (GL Codes)',
       children: [
         {
-          title: 'From',
+          title: 'From Code',
           dataIndex: 'rangeFrom',
           key: 'rangeFrom',
-          width: 80,
+          width: 120,
           render: (text, record) => (
             <Input
               value={text}
               onChange={(e) => updateTableData(record.key, 'rangeFrom', e.target.value)}
-              className="border-0 bg-transparent p-1"
-              placeholder="From"
+              className="hover:bg-slate-50 transition-colors"
+              placeholder="A1001"
               size="small"
             />
           ),
         },
         {
-          title: 'To',
+          title: 'To Code',
           dataIndex: 'rangeTo',
           key: 'rangeTo',
-          width: 80,
+          width: 120,
           render: (text, record) => (
             <Input
               value={text}
               onChange={(e) => updateTableData(record.key, 'rangeTo', e.target.value)}
-              className="border-0 bg-transparent p-1"
-              placeholder="To"
+              className="hover:bg-slate-50 transition-colors"
+              placeholder="A1010"
               size="small"
             />
           ),
@@ -244,208 +252,111 @@ const DefineTrialBalance: React.FC = () => {
       ],
     },
     {
-      title: 'Opening',
-      dataIndex: 'opening',
-      key: 'opening',
+      title: 'Actions',
+      key: 'actions',
       width: 80,
-      render: (text, record) => (
-        <Input
-          value={text}
-          onChange={(e) => updateTableData(record.key, 'opening', e.target.value)}
-          className="border-0 bg-transparent p-1"
-          placeholder="Opening"
+      align: 'center',
+      render: (_, record) => (
+        <Button
+          type="text"
+          danger
           size="small"
-        />
-      ),
-    },
-    {
-      title: 'Dr',
-      dataIndex: 'dr',
-      key: 'dr',
-      width: 80,
-      render: (text, record) => (
-        <Input
-          value={text}
-          onChange={(e) => updateTableData(record.key, 'dr', e.target.value)}
-          className="border-0 bg-transparent p-1"
-          placeholder="Dr"
-          size="small"
-        />
-      ),
-    },
-    {
-      title: 'Current Receipt',
-      dataIndex: 'currentReceipt',
-      key: 'currentReceipt',
-      width: 100,
-      render: (text, record) => (
-        <Input
-          value={text}
-          onChange={(e) => updateTableData(record.key, 'currentReceipt', e.target.value)}
-          className="border-0 bg-transparent p-1"
-          placeholder="Receipt"
-          size="small"
-        />
-      ),
-    },
-    {
-      title: 'Progressive Payment',
-      dataIndex: 'progressivePayment',
-      key: 'progressivePayment',
-      width: 120,
-      render: (text, record) => (
-        <Input
-          value={text}
-          onChange={(e) => updateTableData(record.key, 'progressivePayment', e.target.value)}
-          className="border-0 bg-transparent p-1"
-          placeholder="Payment"
-          size="small"
-        />
-      ),
-    },
-    {
-      title: 'Balance Credit',
-      dataIndex: 'balanceCredit',
-      key: 'balanceCredit',
-      width: 100,
-      render: (text, record) => (
-        <Input
-          value={text}
-          onChange={(e) => updateTableData(record.key, 'balanceCredit', e.target.value)}
-          className="border-0 bg-transparent p-1"
-          placeholder="Credit"
-          size="small"
-        />
-      ),
-    },
-    {
-      title: 'Balance Debit',
-      dataIndex: 'balanceDebit',
-      key: 'balanceDebit',
-      width: 100,
-      render: (text, record) => (
-        <Input
-          value={text}
-          onChange={(e) => updateTableData(record.key, 'balanceDebit', e.target.value)}
-          className="border-0 bg-transparent p-1"
-          placeholder="Debit"
-          size="small"
-        />
-      ),
-    },
-    {
-      title: 'Title For Total',
-      dataIndex: 'titleForTotal',
-      key: 'titleForTotal',
-      width: 120,
-      render: (text, record) => (
-        <Input
-          value={text}
-          onChange={(e) => updateTableData(record.key, 'titleForTotal', e.target.value)}
-          className="border-0 bg-transparent p-1"
-          placeholder="Title"
-          size="small"
+          onClick={() => removeRow(record.key)}
+          icon={<PlusOutlined rotate={45} />}
         />
       ),
     },
   ];
 
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
-      <div className="max-w-full mx-auto w-full">
+    <div className="min-h-screen flex flex-col bg-slate-50 p-6">
+      <div className="max-w-5xl mx-auto w-full">
+        {/* Professional Header */}
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center space-x-3">
+            <div className="p-2 bg-teal-600 rounded-lg shadow-lg">
+              <SettingOutlined className="text-white text-xl" />
+            </div>
+            <div>
+              <Title level={3} style={{ margin: 0 }}>Trial Balance Definition</Title>
+              <Text type="secondary">Map schedule heads to ledger code ranges</Text>
+            </div>
+          </div>
+          <Space>
+            <Button onClick={handleReset}>Clear All</Button>
+            <Button
+              type="primary"
+              icon={<SaveOutlined />}
+              onClick={handleSave}
+              loading={saving}
+              className="bg-teal-600 border-none shadow-md hover:bg-teal-700 font-bold"
+            >
+              Save Definition
+            </Button>
+          </Space>
+        </div>
+
         {/* Control Panel */}
-        <Card className="mb-3 shadow-sm">
-          <div className="space-y-3">
-            {/* Schedule Name */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-              <Text className="text-sm font-medium text-slate-700 whitespace-nowrap min-w-fit">
-                <SettingOutlined className="mr-2 text-teal-600" />
-                Schedule Name:
-              </Text>
+        <Card className="mb-6 shadow-sm border-t-4 border-teal-600 rounded-xl">
+          <Row gutter={[24, 16]}>
+            <Col xs={24} md={12}>
+              <Text strong className="block mb-1 text-slate-500 text-[10px] uppercase tracking-wider">LOAD EXISTING SCHEDULE</Text>
+              <Select
+                showSearch
+                className="w-full"
+                placeholder="Search to edit existing schedule..."
+                optionFilterProp="children"
+                onChange={loadScheduleDetails}
+                value={selectedScheduleId as any}
+                loading={loading}
+              >
+                {schedules.map(s => (
+                  <Option key={s.id} value={s.id}>{s.schedule_name}</Option>
+                ))}
+              </Select>
+            </Col>
+            <Col xs={24} md={6}>
+              <Text strong className="block mb-1 text-slate-500 text-[10px] uppercase tracking-wider text-teal-700">NEW SCHEDULE NAME</Text>
               <Input
                 value={scheduleName}
                 onChange={(e) => setScheduleName(e.target.value)}
-                className="flex-1"
-                placeholder="Enter schedule name"
+                placeholder="e.g. Standard TB"
               />
-            </div>
-
-            {/* Template Name */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-              <Text className="text-sm font-medium text-slate-700 whitespace-nowrap min-w-fit">
-                Template Name:
-              </Text>
+            </Col>
+            <Col xs={24} md={6}>
+              <Text strong className="block mb-1 text-slate-500 text-[10px] uppercase tracking-wider">TEMPLATE NAME</Text>
               <Input
                 value={templateName}
                 onChange={(e) => setTemplateName(e.target.value)}
-                className="flex-1 max-w-sm"
-                placeholder="Enter template name"
+                placeholder="e.g. 2024-25 Format"
               />
-            </div>
-
-            {/* Branch Name */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-2 border-t border-slate-200">
-              <Text className="text-sm font-medium text-slate-700 whitespace-nowrap min-w-fit">
-                Branch:
-              </Text>
-              <Input
-                value={branchName}
-                onChange={(e) => setBranchName(e.target.value)}
-                className="flex-1 max-w-md"
-                placeholder="Enter branch name"
-              />
-            </div>
-          </div>
+            </Col>
+          </Row>
         </Card>
 
-        {/* Data Table */}
-        <Card className="shadow">
-          <div className="mb-3 flex justify-between items-center">
-            <Text className="text-sm font-semibold text-slate-700">
-              Trial Balance Configuration
-            </Text>
-            <div className="flex space-x-2">
-              <Button
-                onClick={handleReset}
-                size="small"
-              >
-                Reset
-              </Button>
-              <Button
-                type="primary"
-                icon={<SaveOutlined />}
-                onClick={handleSave}
-                loading={saving}
-                size="small"
-              >
-                Save Schedule
-              </Button>
-              <Button
-                type="dashed"
-                icon={<PlusOutlined />}
-                onClick={addNewRow}
-                size="small"
-              >
-                Add Row
-              </Button>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <Table
-              columns={columns}
-              dataSource={tableData}
-              pagination={{
-                pageSize: 20,
-                showSizeChanger: true,
-                showQuickJumper: true,
-                showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} items`,
-              }}
-              scroll={{ x: 1600 }}
-              bordered
+        {/* Configuration Table */}
+        <Card className="shadow-lg border-none rounded-xl overflow-hidden p-0">
+          <div className="p-4 bg-white border-b border-slate-100 flex justify-between items-center">
+            <Text strong className="text-slate-700">Line Items Configuration</Text>
+            <Button
+              type="dashed"
+              icon={<PlusOutlined />}
+              onClick={addNewRow}
               size="small"
-            />
+              className="border-teal-400 text-teal-600 hover:text-teal-700"
+            >
+              Add New Line
+            </Button>
           </div>
+          <Table
+            dataSource={tableData}
+            columns={columns}
+            pagination={false}
+            size="small"
+            scroll={{ y: 500 }}
+            className="border-none"
+            rowClassName={() => 'hover:bg-teal-50/30 transition-colors'}
+          />
         </Card>
       </div>
     </div>

@@ -47,7 +47,7 @@ const GeneralLedger: React.FC = () => {
   const [toDate, setToDate] = useState<Dayjs | null>(dayjs());
   const [outputType, setOutputType] = useState<string>('screen');
   const [totalPages, setTotalPages] = useState<string>('');
-  
+
   // Data states
   const [headMasters, setHeadMasters] = useState<HeadMaster[]>([]);
   const [ledgerData, setLedgerData] = useState<GeneralLedgerData | null>(null);
@@ -64,12 +64,12 @@ const GeneralLedger: React.FC = () => {
       console.log('🔍 [GENERAL-LEDGER] Loading head masters...');
       const response = await apiService.getGeneralLedgerHeadMasters();
       console.log('📋 [GENERAL-LEDGER] Raw API response:', response);
-      
+
       if (response.success && response.data) {
         // Handle nested response structure: response.data.data.data
         const backendResponse = response.data.data;
         const headMastersArray = backendResponse.data || backendResponse;
-        
+
         if (Array.isArray(headMastersArray)) {
           setHeadMasters(headMastersArray);
           console.log(`✅ [GENERAL-LEDGER] Loaded ${headMastersArray.length} head masters`);
@@ -115,7 +115,7 @@ const GeneralLedger: React.FC = () => {
         // Handle nested response structure
         const backendResponse = response.data.data;
         const actualData = backendResponse.data || backendResponse;
-        
+
         setLedgerData(actualData);
         message.success('General ledger report generated successfully');
       } else {
@@ -248,15 +248,34 @@ const GeneralLedger: React.FC = () => {
       </html>
     `;
 
-    const printWindow = window.open('', '_blank');
-    if (printWindow) {
-      (printWindow as any).document.write(printContent);
-      (printWindow as any).document.close();
-      printWindow.focus();
-      setTimeout(() => {
-        printWindow.print();
-        printWindow.close();
-      }, 250);
+
+    try {
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      document.body.appendChild(iframe);
+
+      const iframeDoc = iframe.contentWindow?.document;
+      if (iframeDoc) {
+        iframeDoc.open();
+        iframeDoc.write(printContent);
+        iframeDoc.close();
+
+        setTimeout(() => {
+          iframe.contentWindow?.focus();
+          iframe.contentWindow?.print();
+          setTimeout(() => {
+            document.body.removeChild(iframe);
+          }, 1000);
+        }, 500);
+      }
+    } catch (error) {
+      console.error('Print error:', error);
+      message.error('Failed to print report.');
     }
   };
 
@@ -542,7 +561,7 @@ const GeneralLedger: React.FC = () => {
                 summary={(pageData) => {
                   const totalDebits = pageData.reduce((sum, record) => sum + record.debit, 0);
                   const totalCredits = pageData.reduce((sum, record) => sum + record.credit, 0);
-                  
+
                   return (
                     <Table.Summary.Row>
                       <Table.Summary.Cell index={0} colSpan={4}>

@@ -20,6 +20,7 @@ const AccountBalance: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [reportData, setReportData] = useState<BalanceItem[]>([]);
   const [activeLookupField, setActiveLookupField] = useState<'from' | 'to' | null>(null);
+  const [isPrinting, setIsPrinting] = useState<boolean>(false);
 
   useEffect(() => {
     // Listener for member selection from lookup window
@@ -114,6 +115,18 @@ const AccountBalance: React.FC = () => {
     }
   };
 
+  const handlePrint = () => {
+    if (reportData.length === 0) {
+      message.warning('No data to print');
+      return;
+    }
+    setIsPrinting(true);
+    setTimeout(() => {
+      window.print();
+      setIsPrinting(false);
+    }, 100);
+  };
+
   const columns: ColumnsType<BalanceItem> = [
     { title: 'A/C No', dataIndex: 'memberNo', key: 'memberNo', width: 120, sorter: (a, b) => a.memberNo.localeCompare(b.memberNo) },
     { title: 'Name', dataIndex: 'memberName', key: 'memberName' },
@@ -129,14 +142,67 @@ const AccountBalance: React.FC = () => {
   ];
 
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
+    <div className={`report-container ${isPrinting ? 'printing-mode' : ''} h-screen flex flex-col overflow-auto bg-slate-50 p-3`}>
+      <style dangerouslySetInnerHTML={{
+        __html: `
+        @media print {
+          @page { size: portrait; margin: 10mm; }
+          body { background: white !important; }
+          .no-print { display: none !important; }
+          .printing-mode { padding: 0 !important; background: white !important; }
+          .ant-card { border: none !important; box-shadow: none !important; }
+          .ant-table-thead > tr > th { 
+            background: #f8fafc !important; 
+            color: black !important; 
+            font-weight: bold !important; 
+            border-bottom: 2px solid #e2e8f0 !important; 
+          }
+          .ant-table-tbody > tr > td {
+            border-bottom: 1px solid #e2e8f0 !important;
+          }
+          .print-header { display: block !important; margin-bottom: 20px; text-align: center; }
+          .print-footer { display: block !important; margin-top: 40px; }
+          .ant-table-footer { 
+            background: #f8fafc !important; 
+            border-top: 2px solid #e2e8f0 !important; 
+            font-weight: bold !important; 
+          }
+        }
+        .print-header { display: none; }
+        .print-footer { display: none; }
+      `}} />
+
       <div className="max-w-6xl mx-auto w-full">
-        <div className="flex justify-between items-center mb-4">
-          <Title level={4} style={{ margin: 0 }}>Account Balance Report</Title>
+        {/* Print Only Header */}
+        <div className="print-header">
+          <Title level={2} style={{ margin: 0, color: '#0f172a' }}>EMP ESPAT EMPLOYEES CO-OP CREDIT SOCIETY LTD.</Title>
+          <Typography.Text type="secondary">Sector 27A, Nigdi, Pradhikaran, Pune - 411044</Typography.Text>
+          <div style={{ margin: '15px 0', borderBottom: '1px solid #ccc' }}></div>
+          <Title level={4}>Account Balance Report</Title>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '16px', fontSize: '12px' }}>
+            <span><strong>From Account:</strong> {accountNoFrom}</span>
+            <span><strong>To Account:</strong> {accountNoTo}</span>
+            <span><strong>Generated:</strong> {new Date().toLocaleString('en-IN')}</span>
+          </div>
         </div>
+        {/* Header */}
+        {!isPrinting && (
+          <div className="flex justify-between items-center mb-4 no-print">
+            <Title level={4} style={{ margin: 0 }}>Account Balance Report</Title>
+            <Button
+              icon={<PrinterOutlined />}
+              onClick={handlePrint}
+              disabled={reportData.length === 0}
+              className="bg-emerald-50 text-emerald-600 border-emerald-200 hover:bg-emerald-100"
+            >
+              Print
+            </Button>
+          </div>
+        )}
 
         {/* Control Panel */}
-        <Card className="mb-3 shadow-sm">
+        {!isPrinting && (
+          <Card className="mb-3 shadow-sm no-print">
           <div className="space-y-3">
             {/* Top Row - A/C No. From and Screen/Printer */}
             <Row gutter={[12, 12]} align="middle">
@@ -220,6 +286,7 @@ const AccountBalance: React.FC = () => {
             </Row>
           </div>
         </Card>
+        )}
 
         {/* Main Content Area */}
         <Card className="shadow" styles={{ body: { padding: '16px', minHeight: '400px' } }}>
@@ -229,13 +296,13 @@ const AccountBalance: React.FC = () => {
               dataSource={reportData}
               size="small"
               bordered
-              pagination={{ pageSize: 20 }}
+              pagination={isPrinting ? false : { pageSize: 20 }}
               footer={(data) => {
                 const total = data.reduce((sum, item) => sum + item.currentBalance, 0);
                 return (
                   <div className="flex justify-between font-bold">
                     <span>Total Members: {data.length}</span>
-                    <span>Total Balance: {total.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                    <span>Total Balance: ₹{total.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                   </div>
                 );
               }}
@@ -258,6 +325,27 @@ const AccountBalance: React.FC = () => {
             </div>
           )}
         </Card>
+
+        {/* Print Only Footer */}
+        <div className="print-footer">
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '80px' }}>
+            <div style={{ width: '25%', textAlign: 'center' }}>
+              <div style={{ borderBottom: '1px solid #64748b', marginBottom: '8px' }}></div>
+              <strong>Checked By</strong>
+            </div>
+            <div style={{ width: '25%', textAlign: 'center' }}>
+              <div style={{ borderBottom: '1px solid #64748b', marginBottom: '8px' }}></div>
+              <strong>Accountant</strong>
+            </div>
+            <div style={{ width: '25%', textAlign: 'center' }}>
+              <div style={{ borderBottom: '1px solid #64748b', marginBottom: '8px' }}></div>
+              <strong>Manager</strong>
+            </div>
+          </div>
+          <div style={{ textAlign: 'center', marginTop: '48px', fontSize: '10px', color: '#64748b' }}>
+            Internal Document - EMP ESPAT EMPLOYEES CO-OP CREDIT SOCIETY LTD.
+          </div>
+        </div>
       </div>
     </div>
   );

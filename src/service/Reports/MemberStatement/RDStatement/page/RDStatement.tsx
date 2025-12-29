@@ -29,8 +29,9 @@ const RDStatement: React.FC = () => {
   const [reportData, setReportData] = useState<TransactionItem[]>([]);
   const [openingBalance, setOpeningBalance] = useState<number>(0);
   const [closingBalance, setClosingBalance] = useState<number>(0);
+  const [isPrinting, setIsPrinting] = useState<boolean>(false);
 
-  const RD_HEAD_CODE = 'RD01';
+  const RD_HEAD_CODE = 'A1003'; // Changed from RD01 to A1003 (RECURRING DEPOSIT) which has actual data
 
   useEffect(() => {
     // Listener for member selection from lookup window
@@ -61,6 +62,18 @@ const RDStatement: React.FC = () => {
     }
   };
 
+  const handlePrint = () => {
+    if (reportData.length === 0) {
+      message.warning('No data to print');
+      return;
+    }
+    setIsPrinting(true);
+    setTimeout(() => {
+      window.print();
+      setIsPrinting(false);
+    }, 100);
+  };
+
   const handleGenerate = async () => {
     if (!accountNumber) {
       message.warning('Please enter Account/Member Number');
@@ -77,19 +90,24 @@ const RDStatement: React.FC = () => {
         headCode: RD_HEAD_CODE
       });
 
-      const data = (response as any).data || response;
+      console.log('🔍 [RDStatement] API Response:', response);
 
-      if (data) {
-        setReportData(data.transactions || []);
+      // Handle ApiService response format: { success: boolean, data: actualData }
+      if (response.success && response.data) {
+        const data = response.data;
+        const transactions = data.transactions || [];
+        setReportData(transactions);
         setOpeningBalance(data.openingBalance || 0);
         setClosingBalance(data.closingBalance || 0);
         if (data.memberName) setMemberName(data.memberName);
 
-        if (data.transactions?.length > 0) {
-          message.success('RD Statement generated successfully');
+        if (transactions.length > 0) {
+          message.success(`RD Statement generated with ${transactions.length} transactions`);
         } else {
           message.info('No transactions found for the selected period');
         }
+      } else {
+        message.error(response.error || 'No data received from server');
       }
     } catch (error) {
       console.error('Failed to generate RD statement', error);
@@ -143,12 +161,239 @@ const RDStatement: React.FC = () => {
   ];
 
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
-      <div className="max-w-6xl mx-auto w-full">
-        <Title level={4} style={{ marginBottom: 16 }}>Recurring Deposit (RD) Statement</Title>
+    <>
+      <style>
+        {`
+          @media print {
+            /* NUCLEAR CSS RESET - Hide everything first */
+            * {
+              visibility: hidden !important;
+              overflow: hidden !important;
+              max-width: 100% !important;
+              box-sizing: border-box !important;
+            }
+            
+            /* Show only print content */
+            .print-content,
+            .print-content * {
+              visibility: visible !important;
+            }
+            
+            .print-content {
+              position: absolute !important;
+              left: 0 !important;
+              top: 0 !important;
+              width: 100% !important;
+              max-width: 100% !important;
+              overflow: hidden !important;
+              padding: 10mm !important;
+            }
+            
+            /* Hide non-printable elements */
+            .no-print,
+            .no-print * {
+              display: none !important;
+              visibility: hidden !important;
+            }
+            
+            /* Print-specific elements */
+            .print-header {
+              display: block !important;
+              visibility: visible !important;
+              text-align: center;
+              margin-bottom: 15px;
+              font-family: Arial, sans-serif;
+            }
+            
+            .print-header h2 {
+              font-size: 16px !important;
+              font-weight: bold !important;
+              margin: 0 0 5px 0 !important;
+              color: black !important;
+            }
+            
+            .print-header .subtitle {
+              font-size: 12px !important;
+              margin-bottom: 10px !important;
+              color: #666 !important;
+            }
+            
+            .print-header .report-title {
+              font-size: 14px !important;
+              font-weight: bold !important;
+              margin: 10px 0 !important;
+              text-decoration: underline !important;
+            }
+            
+            .print-info {
+              display: flex !important;
+              justify-content: space-between !important;
+              margin: 10px 0 !important;
+              font-size: 10px !important;
+              border-bottom: 1px solid #ccc !important;
+              padding-bottom: 8px !important;
+            }
+            
+            .print-balances {
+              display: flex !important;
+              justify-content: space-between !important;
+              margin: 10px 0 !important;
+              font-size: 11px !important;
+              font-weight: bold !important;
+              background-color: #f8f9fa !important;
+              padding: 8px !important;
+              border: 1px solid #ddd !important;
+            }
+            
+            /* Table styling for print */
+            .ant-table-wrapper,
+            .ant-table,
+            table {
+              width: 100% !important;
+              max-width: 100% !important;
+              display: table !important;
+              border-collapse: collapse !important;
+              font-size: 8px !important;
+              margin: 10px 0 !important;
+            }
+            
+            .ant-table-thead > tr > th {
+              background-color: #f0f0f0 !important;
+              color: black !important;
+              font-weight: bold !important;
+              font-size: 7px !important;
+              text-transform: uppercase !important;
+              border: 1px solid #666 !important;
+              padding: 3px 4px !important;
+              text-align: center !important;
+            }
+            
+            .ant-table-tbody > tr > td {
+              border: 1px solid #ddd !important;
+              padding: 2px 4px !important;
+              font-size: 7px !important;
+              line-height: 1.2 !important;
+            }
+            
+            /* Column widths for RD statement */
+            .ant-table-thead > tr > th:nth-child(1),
+            .ant-table-tbody > tr > td:nth-child(1) { width: 12% !important; text-align: center !important; }
+            .ant-table-thead > tr > th:nth-child(2),
+            .ant-table-tbody > tr > td:nth-child(2) { width: 35% !important; }
+            .ant-table-thead > tr > th:nth-child(3),
+            .ant-table-tbody > tr > td:nth-child(3) { width: 12% !important; text-align: center !important; }
+            .ant-table-thead > tr > th:nth-child(4),
+            .ant-table-tbody > tr > td:nth-child(4) { width: 13% !important; text-align: right !important; }
+            .ant-table-thead > tr > th:nth-child(5),
+            .ant-table-tbody > tr > td:nth-child(5) { width: 13% !important; text-align: right !important; }
+            .ant-table-thead > tr > th:nth-child(6),
+            .ant-table-tbody > tr > td:nth-child(6) { width: 15% !important; text-align: right !important; }
+            
+            /* Footer styling */
+            .ant-table-footer {
+              background-color: #f8f9fa !important;
+              border-top: 2px solid #333 !important;
+              font-weight: bold !important;
+              font-size: 8px !important;
+              text-align: center !important;
+              padding: 5px !important;
+            }
+            
+            .print-footer {
+              display: block !important;
+              visibility: visible !important;
+              margin-top: 30px !important;
+              page-break-inside: avoid !important;
+            }
+            
+            .signature-section {
+              display: flex !important;
+              justify-content: space-between !important;
+              margin-top: 40px !important;
+            }
+            
+            .signature-box {
+              width: 30% !important;
+              text-align: center !important;
+              font-size: 9px !important;
+            }
+            
+            .signature-line {
+              border-bottom: 1px solid #666 !important;
+              margin-bottom: 5px !important;
+              height: 20px !important;
+            }
+            
+            .disclaimer {
+              text-align: center !important;
+              margin-top: 30px !important;
+              font-size: 8px !important;
+              color: #666 !important;
+            }
+            
+            /* Page settings */
+            @page {
+              size: A4 portrait !important;
+              margin: 10mm !important;
+            }
+            
+            body {
+              background: white !important;
+              -webkit-print-color-adjust: exact !important;
+            }
+          }
+          
+          .print-header { display: none; }
+          .print-footer { display: none; }
+        `}
+      </style>
 
-        {/* Control Panel */}
-        <Card className="mb-3 shadow-sm border-0">
+      <div className={`report-container ${isPrinting ? 'printing-mode' : ''} h-screen flex flex-col overflow-auto bg-slate-50 p-3`}>
+        <div className="max-w-6xl mx-auto w-full">
+          {/* Print Content Wrapper */}
+          <div className="print-content">
+            {/* Print Only Header */}
+            <div className="print-header">
+              <h2>EMP ESPAT EMPLOYEES CO-OP CREDIT SOCIETY LTD.</h2>
+              <div className="subtitle">Sector 27A, Nigdi, Pradhikaran, Pune - 411044</div>
+              <div className="report-title">RECURRING DEPOSIT (RD) STATEMENT</div>
+              
+              <div className="print-info">
+                <span><strong>Member No:</strong> {accountNumber}</span>
+                <span><strong>Member Name:</strong> {memberName}</span>
+                <span><strong>Generated:</strong> {new Date().toLocaleString('en-IN')}</span>
+              </div>
+              
+              <div className="print-info">
+                <span><strong>From Date:</strong> {fromDate.format('DD-MMM-YYYY')}</span>
+                <span><strong>To Date:</strong> {toDate.format('DD-MMM-YYYY')}</span>
+                <span><strong>Total Transactions:</strong> {reportData.length}</span>
+              </div>
+              
+              <div className="print-balances">
+                <span>Opening Balance: ₹{openingBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                <span>Closing Balance: ₹{closingBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+              </div>
+            </div>
+
+            {/* Screen Only Header */}
+            {!isPrinting && (
+              <div className="flex justify-between items-center mb-4 no-print">
+                <Title level={4} style={{ marginBottom: 16 }}>Recurring Deposit (RD) Statement</Title>
+                <Button
+                  icon={<PrinterOutlined />}
+                  onClick={handlePrint}
+                  disabled={reportData.length === 0}
+                  className="bg-orange-50 text-orange-600 border-orange-200 hover:bg-orange-100"
+                >
+                  Print
+                </Button>
+              </div>
+            )}
+
+            {/* Control Panel */}
+            {!isPrinting && (
+              <Card className="mb-3 shadow-sm border-0 no-print">
           <div className="space-y-3">
             <Row gutter={[16, 16]} align="bottom">
               <Col xs={24} sm={12} md={6}>
@@ -236,53 +481,82 @@ const RDStatement: React.FC = () => {
             </Row>
           </div>
         </Card>
-
-        {reportData.length > 0 || loading ? (
-          <Card className="shadow-sm border-0 overflow-hidden" styles={{ body: { padding: 0 } }}>
-            <div className="px-6 py-4 bg-white border-b flex justify-between items-center">
-              <div className="space-x-8 flex">
-                <div className="flex flex-col">
-                  <Text type="secondary" className="text-xs uppercase font-semibold">Opening Balance</Text>
-                  <Text className="text-lg font-bold text-orange-600">₹ {openingBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</Text>
-                </div>
-                <div className="flex flex-col border-l pl-8">
-                  <Text type="secondary" className="text-xs uppercase font-semibold">Closing Balance</Text>
-                  <Text className="text-lg font-bold text-green-600">₹ {closingBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</Text>
-                </div>
-              </div>
-              <div className="text-right">
-                <Text type="secondary" className="text-xs uppercase font-semibold">Transactions</Text>
-                <div className="text-lg font-bold">{reportData.length}</div>
-              </div>
-            </div>
-            <Table
-              columns={columns}
-              dataSource={reportData}
-              loading={loading}
-              size="middle"
-              bordered
-              pagination={false}
-              className="rd-statement-table"
-              footer={() => (
-                <div className="px-4 py-3 bg-slate-50 text-slate-500 text-xs text-center border-t">
-                  End of RD statement
-                </div>
-              )}
-            />
-          </Card>
-        ) : (
-          <div className="py-24 text-center bg-white rounded-xl shadow-sm border-2 border-dashed border-slate-200">
-            <div className="w-20 h-20 bg-orange-50 rounded-full flex items-center justify-center mx-auto mb-6">
-              <CalendarOutlined style={{ fontSize: 32 }} className="text-orange-400" />
-            </div>
-            <Title level={5} className="text-slate-600">No Data to Display</Title>
-            <Text className="text-slate-400 max-w-sm mx-auto block px-4">
-              Please enter a member number and select a date range to generate the recurring deposit statement.
-            </Text>
-          </div>
         )}
+
+            {/* Main Content - Both Screen and Print */}
+            {reportData.length > 0 || loading ? (
+              <Card className="shadow-sm border-0 overflow-hidden" styles={{ body: { padding: 0 } }}>
+                {!isPrinting && (
+                  <div className="px-6 py-4 bg-white border-b flex justify-between items-center no-print">
+                    <div className="space-x-8 flex">
+                      <div className="flex flex-col">
+                        <Text type="secondary" className="text-xs uppercase font-semibold">Opening Balance</Text>
+                        <Text className="text-lg font-bold text-orange-600">₹ {openingBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</Text>
+                      </div>
+                      <div className="flex flex-col border-l pl-8">
+                        <Text type="secondary" className="text-xs uppercase font-semibold">Closing Balance</Text>
+                        <Text className="text-lg font-bold text-green-600">₹ {closingBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</Text>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <Text type="secondary" className="text-xs uppercase font-semibold">Transactions</Text>
+                      <div className="text-lg font-bold">{reportData.length}</div>
+                    </div>
+                  </div>
+                )}
+                <Table
+                  columns={columns}
+                  dataSource={reportData}
+                  loading={loading}
+                  size="middle"
+                  bordered
+                  pagination={isPrinting ? false : false}
+                  className="rd-statement-table"
+                  footer={() => (
+                    <div className="px-4 py-3 bg-slate-50 text-slate-500 text-xs text-center border-t">
+                      End of RD statement - Closing Balance: ₹{closingBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </div>
+                  )}
+                />
+              </Card>
+            ) : (
+              !isPrinting && (
+                <div className="py-24 text-center bg-white rounded-xl shadow-sm border-2 border-dashed border-slate-200 no-print">
+                  <div className="w-20 h-20 bg-orange-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <CalendarOutlined style={{ fontSize: 32 }} className="text-orange-400" />
+                  </div>
+                  <Title level={5} className="text-slate-600">No Data to Display</Title>
+                  <Text className="text-slate-400 max-w-sm mx-auto block px-4">
+                    Please enter a member number and select a date range to generate the recurring deposit statement.
+                  </Text>
+                </div>
+              )
+            )}
+
+            {/* Print Only Footer */}
+            <div className="print-footer">
+              <div className="signature-section">
+                <div className="signature-box">
+                  <div className="signature-line"></div>
+                  <strong>Account Holder</strong>
+                </div>
+                <div className="signature-box">
+                  <div className="signature-line"></div>
+                  <strong>Verified By</strong>
+                </div>
+                <div className="signature-box">
+                  <div className="signature-line"></div>
+                  <strong>Authorized Signatory</strong>
+                </div>
+              </div>
+              <div className="disclaimer">
+                This is a computer generated statement - EMP ESPAT EMPLOYEES CO-OP CREDIT SOCIETY LTD.
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 

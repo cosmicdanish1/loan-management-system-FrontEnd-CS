@@ -197,6 +197,56 @@ class ApiService {
     }
   }
 
+  // Basic HTTP methods
+  async get(endpoint: string, options?: { params?: Record<string, any> } & RequestInit): Promise<ApiResponse> {
+    let url = endpoint;
+    
+    // Handle query parameters
+    if (options?.params) {
+      const searchParams = new URLSearchParams();
+      Object.entries(options.params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          searchParams.append(key, value.toString());
+        }
+      });
+      const queryString = searchParams.toString();
+      if (queryString) {
+        url += (endpoint.includes('?') ? '&' : '?') + queryString;
+      }
+    }
+    
+    const { params, ...restOptions } = options || {};
+    return this.request(url, { ...restOptions, method: 'GET' });
+  }
+
+  async post(endpoint: string, data?: any, options?: RequestInit): Promise<ApiResponse> {
+    return this.request(endpoint, {
+      ...options,
+      method: 'POST',
+      body: data ? JSON.stringify(data) : undefined,
+    });
+  }
+
+  async put(endpoint: string, data?: any, options?: RequestInit): Promise<ApiResponse> {
+    return this.request(endpoint, {
+      ...options,
+      method: 'PUT',
+      body: data ? JSON.stringify(data) : undefined,
+    });
+  }
+
+  async delete(endpoint: string, options?: RequestInit): Promise<ApiResponse> {
+    return this.request(endpoint, { ...options, method: 'DELETE' });
+  }
+
+  async patch(endpoint: string, data?: any, options?: RequestInit): Promise<ApiResponse> {
+    return this.request(endpoint, {
+      ...options,
+      method: 'PATCH',
+      body: data ? JSON.stringify(data) : undefined,
+    });
+  }
+
   // Authentication methods
   async login(credentials: LoginCredentials): Promise<ApiResponse<AuthResponse>> {
     const response = await this.request<any>('/auth/login', {
@@ -1163,8 +1213,15 @@ class ApiService {
     return this.request(`/report/new-loan-disbursed${params}`);
   }
 
-  async getMemberLoanLedger(memberCode: string, asOnDate: string, loanCategory: string): Promise<ApiResponse> {
-    return this.request(`/report/member-loan-ledger?memberCode=${memberCode}&asOnDate=${asOnDate}&loanCategory=${loanCategory}`);
+  async getMemberLoanLedger(memberCode: string, asOnDate: string, loanCategory?: string, headCode?: string): Promise<ApiResponse> {
+    const params = new URLSearchParams({
+      memberCode,
+      asOnDate
+    });
+    if (loanCategory) params.append('loanCategory', loanCategory);
+    if (headCode) params.append('headCode', headCode);
+
+    return this.request(`/report/member-loan-ledger?${params.toString()}`);
   }
 
   async getFinancialSummary(
@@ -1320,11 +1377,12 @@ class ApiService {
     schedule_name: string,
     template_name: string,
     details: Array<{ particulars: string; code_from: string; code_to: string }>,
-    report_type: string = 'TRIAL'
+    report_type: string = 'TRIAL',
+    id?: number
   ): Promise<ApiResponse> {
     return this.request('/report/schedule', {
       method: 'POST',
-      body: JSON.stringify({ schedule_name, template_name, details, report_type })
+      body: JSON.stringify({ schedule_name, template_name, details, report_type, id })
     });
   }
 
@@ -1343,6 +1401,10 @@ class ApiService {
   async getAllReportSchedules(type?: string): Promise<ApiResponse> {
     const queryString = type ? `?type=${type}` : '';
     return this.request(`/report/schedule${queryString}`);
+  }
+
+  async getReportScheduleDetails(id: number): Promise<ApiResponse> {
+    return this.request(`/report/schedule/${id}`);
   }
   // Analytics methods
   async getAnalyticsConfig(): Promise<ApiResponse> {
