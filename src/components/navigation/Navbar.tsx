@@ -360,6 +360,7 @@ const Navbar: React.FC = () => {
       'USER_MANAGEMENT': { route: '/user-management', electronMethod: 'openNewWindow' },
       'ROLE_MANAGEMENT': { route: '/role-management', electronMethod: 'openNewWindow' },
       'CHANGE_PASSWORD': { route: '/change-password', electronMethod: 'openNewWindow' },
+      'MY_PROFILE': { route: '/my-profile', electronMethod: 'openNewWindow' },
       'LOGOUT_USER': { route: '/logout-user', electronMethod: 'openNewWindow' },
 
       // Financial Year

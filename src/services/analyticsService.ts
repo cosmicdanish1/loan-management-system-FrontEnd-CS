@@ -85,24 +85,24 @@ class AnalyticsService {
 
     try {
       // Load configuration from backend
-      await this.loadConfiguration();
-      
+      // await this.loadConfiguration();
+
       if (this.config.enabled) {
         // Generate session ID
         this.sessionId = this.generateSessionId();
-        
+
         // Start session tracking
         await this.startSession();
-        
+
         // Set up page unload handler
         this.setupUnloadHandler();
-        
+
         // Start flush timer
         this.startFlushTimer();
-        
+
         console.log('📊 Analytics service initialized', { sessionId: this.sessionId });
       }
-      
+
       this.isInitialized = true;
     } catch (error) {
       console.warn('⚠️ Analytics initialization failed:', error);
@@ -116,7 +116,7 @@ class AnalyticsService {
       const response = await apiService.request('/analytics/config');
       if (response.success && response.data) {
         const configMap = new Map(response.data.map((item: any) => [item.config_key, item.config_value]));
-        
+
         this.config = {
           enabled: configMap.get('analytics_enabled') === 'true',
           trackingLevel: configMap.get('tracking_level') || 'standard',
@@ -138,11 +138,11 @@ class AnalyticsService {
   private getDeviceInfo(): Partial<SessionData> {
     const userAgent = navigator.userAgent;
     const screen = window.screen;
-    
+
     // Simple browser detection
     let browserName = 'Unknown';
     let browserVersion = 'Unknown';
-    
+
     if (userAgent.includes('Chrome')) {
       browserName = 'Chrome';
       const match = userAgent.match(/Chrome\/([0-9.]+)/);
@@ -164,7 +164,7 @@ class AnalyticsService {
     // Simple OS detection
     let osName = 'Unknown';
     let osVersion = 'Unknown';
-    
+
     if (userAgent.includes('Windows NT')) {
       osName = 'Windows';
       const match = userAgent.match(/Windows NT ([0-9.]+)/);
@@ -268,7 +268,7 @@ class AnalyticsService {
 
     try {
       const duration = Math.round((Date.now() - this.pageStartTime) / 1000);
-      
+
       await this.queueEvent('page/end', {
         sessionId: this.sessionId,
         pageName: this.currentPage,
@@ -358,10 +358,10 @@ class AnalyticsService {
 
     try {
       // Send events in parallel
-      const promises = eventsToFlush.map(event => 
+      const promises = eventsToFlush.map(event =>
         this.sendEvent(event.endpoint, event.data)
       );
-      
+
       await Promise.allSettled(promises);
     } catch (error) {
       console.warn('Failed to flush analytics events:', error);
@@ -431,7 +431,7 @@ class AnalyticsService {
       if (Array.isArray(obj)) {
         return obj.map(sanitizeObject);
       }
-      
+
       if (obj && typeof obj === 'object') {
         const result: any = {};
         for (const [key, value] of Object.entries(obj)) {
@@ -444,7 +444,7 @@ class AnalyticsService {
         }
         return result;
       }
-      
+
       return obj;
     };
 
@@ -470,7 +470,7 @@ class AnalyticsService {
       clearInterval(this.flushTimer);
       this.flushTimer = null;
     }
-    
+
     this.flushEvents();
   }
 

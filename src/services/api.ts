@@ -153,7 +153,7 @@ class ApiService {
     return result;
   }
 
-  private async request<T>(
+  public async request<T>(
     endpoint: string,
     options: RequestInit = {}
   ): Promise<ApiResponse<T>> {
@@ -200,7 +200,7 @@ class ApiService {
   // Basic HTTP methods
   async get(endpoint: string, options?: { params?: Record<string, any> } & RequestInit): Promise<ApiResponse> {
     let url = endpoint;
-    
+
     // Handle query parameters
     if (options?.params) {
       const searchParams = new URLSearchParams();
@@ -214,7 +214,7 @@ class ApiService {
         url += (endpoint.includes('?') ? '&' : '?') + queryString;
       }
     }
-    
+
     const { params, ...restOptions } = options || {};
     return this.request(url, { ...restOptions, method: 'GET' });
   }
@@ -768,6 +768,40 @@ class ApiService {
   async validateMember(memberNumber: string): Promise<ApiResponse> {
     const params = new URLSearchParams({ memberNumber });
     return this.request(`/member-ledger/validate-member?${params.toString()}`);
+  }
+
+  // RD Premature Information methods
+  async searchRDAccounts(memberNo: string): Promise<ApiResponse> {
+    const params = new URLSearchParams({ memberNo, type: 'RD' });
+    const response = await this.request(`/utilities/search/deposits?${params.toString()}`);
+
+    // Handle nested response structure from utilities controller
+    if (response.success && response.data && response.data.data) {
+      return {
+        success: true,
+        data: response.data.data,
+        message: response.data.message || 'RD accounts retrieved successfully'
+      };
+    }
+
+    return response;
+  }
+
+  // SB Premature Information methods
+  async searchSBAccounts(memberNo: string): Promise<ApiResponse> {
+    const params = new URLSearchParams({ memberNo });
+    const response = await this.request(`/utilities/search/sb-accounts?${params.toString()}`);
+
+    // Handle nested response structure from utilities controller
+    if (response.success && response.data && response.data.data) {
+      return {
+        success: true,
+        data: response.data.data,
+        message: response.data.message || 'SB accounts retrieved successfully'
+      };
+    }
+
+    return response;
   }
 
   async getHeadMasters(): Promise<ApiResponse> {
@@ -1487,6 +1521,71 @@ class ApiService {
 
   async getAnalyticsHealth(): Promise<ApiResponse> {
     return this.request('/analytics/health');
+  }
+
+  // Member lookup for search functionality
+  async lookupMembers(search?: string, limit?: number, offset?: number): Promise<ApiResponse> {
+    const params = new URLSearchParams();
+    if (search) params.append('search', search);
+    if (limit) params.append('limit', limit.toString());
+    if (offset) params.append('offset', offset.toString());
+
+    const queryString = params.toString();
+    return this.request(`/members/lookup${queryString ? '?' + queryString : ''}`);
+  }
+
+  // Calculator methods for enhanced loan calculations
+  async getLoanRates(): Promise<ApiResponse> {
+    const response = await this.request('/utilities/calculator/loan-rates');
+
+    // Handle nested response structure from utilities controller
+    if (response.success && response.data) {
+      // Check if data is nested (response.data.data)
+      const actualData = response.data.data || response.data;
+      return {
+        success: true,
+        data: actualData,
+        message: response.data.message || 'Loan rates retrieved successfully'
+      };
+    }
+
+    return response;
+  }
+
+  async getMemberEligibility(memberNo: string): Promise<ApiResponse> {
+    const params = new URLSearchParams({ memberNo });
+    const response = await this.request(`/utilities/calculator/member-eligibility?${params.toString()}`);
+
+    // Handle nested response structure from utilities controller
+    if (response.success && response.data) {
+      // Check if data is nested (response.data.data)
+      const actualData = response.data.data || response.data;
+      return {
+        success: true,
+        data: actualData,
+        message: response.data.message || 'Member eligibility retrieved successfully'
+      };
+    }
+
+    return response;
+  }
+
+  async getMemberBalanceUtility(memberNo: string): Promise<ApiResponse> {
+    const params = new URLSearchParams({ memberNo });
+    const response = await this.request(`/utilities/member/balance?${params.toString()}`);
+
+    // Handle nested response structure from utilities controller
+    if (response.success && response.data) {
+      // Check if data is nested (response.data.data)
+      const actualData = response.data.data || response.data;
+      return {
+        success: true,
+        data: actualData,
+        message: response.data.message || 'Member balance retrieved successfully'
+      };
+    }
+
+    return response;
   }
 }
 

@@ -1,16 +1,32 @@
-import React, { useState } from 'react';
-import { Card, Input, Select, DatePicker, Button, Row, Col, Typography, Space } from 'antd';
-import { 
-  PrinterOutlined, 
-  UserOutlined, 
-  BankOutlined, 
-  CalendarOutlined, 
-  DollarOutlined,
-  FileTextOutlined,
-  ClearOutlined
-} from '@ant-design/icons';
+// page/FixedDepositCertificatePrinting.tsx
 
-const { Title, Text } = Typography;
+import React, { useState } from 'react';
+import {
+  ConfigProvider,
+  Input,
+  Select,
+  DatePicker
+} from 'antd';
+import {
+  Printer,
+  User,
+  Building2,
+  Calendar,
+  DollarSign,
+  FileText,
+  RotateCcw,
+  X,
+  CreditCard,
+  Hash,
+  Percent,
+  CheckCircle2,
+  Building,
+  ShieldCheck,
+  Layout
+} from 'lucide-react';
+import { motion } from 'framer-motion';
+import dayjs from 'dayjs';
+
 const { Option } = Select;
 
 interface FormData {
@@ -58,268 +74,290 @@ const FixedDepositCertificatePrinting: React.FC = () => {
     });
   };
 
+  const handleExit = () => {
+    if (window.electron?.ipcRenderer) {
+      window.electron.ipcRenderer.send('close-window');
+    }
+  };
+
   return (
-    <div className="h-screen bg-white flex flex-col overflow-auto">
-      <div className="max-w-6xl mx-auto w-full flex flex-col h-full">
-        <Card
-          className="shadow-lg border-0 rounded overflow-hidden flex-1 flex flex-col"
-          styles={{ body: { padding: 0, display: 'flex', flexDirection: 'column', flex: 1 } }}
-        >
-          {/* Content Area */}
-          <div className="bg-white p-3 flex-1 overflow-auto">
-            {/* Form Section */}
-            <Card 
-              className="mb-3 border border-slate-200 shadow-sm"
-              style={{ 
-                borderRadius: '6px',
-                background: '#f8fafc'
-              }}
-              styles={{ body: { padding: '12px' } }}
-            >
-              <div className="mb-3">
-                <Text className="text-pink-600 font-semibold text-base">Certificate Details</Text>
-              </div>
-              
-              <Row gutter={[16, 12]}>
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
-                      <UserOutlined className="text-pink-600" />
-                      Member No.
-                    </Text>
-                    <Input
-                      value={form.memberNo}
-                      onChange={(e) => updateField('memberNo', e.target.value)}
-                      placeholder="Enter member number"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
-                    />
-                  </div>
-                </Col>
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#6366f1',
+          borderRadius: 10,
+        },
+      }}
+    >
+      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden">
 
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm">Account Number</Text>
-                    <Select
-                      value={form.accountNumber}
-                      onChange={(value) => updateField('accountNumber', value)}
-                      placeholder="Select account"
-                      className="w-full"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
-                    >
-                      <Option value="AC001">AC001</Option>
-                      <Option value="AC002">AC002</Option>
-                      <Option value="AC003">AC003</Option>
-                    </Select>
-                  </div>
-                </Col>
-
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm">Certificate No.</Text>
-                    <Input
-                      value={form.certificateNo}
-                      onChange={(e) => updateField('certificateNo', e.target.value)}
-                      placeholder="Enter certificate number"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
-                    />
-                  </div>
-                </Col>
-
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
-                      <DollarOutlined className="text-pink-600" />
-                      Deposit Amount
-                    </Text>
-                    <Input
-                      type="number"
-                      value={form.depositAmount}
-                      onChange={(e) => updateField('depositAmount', parseFloat(e.target.value) || 0)}
-                      placeholder="Enter deposit amount"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
-                    />
-                  </div>
-                </Col>
-
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm">Deposit Period</Text>
-                    <Input
-                      value={form.depositPeriod}
-                      onChange={(e) => updateField('depositPeriod', e.target.value)}
-                      placeholder="Enter deposit period"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
-                    />
-                  </div>
-                </Col>
-
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm">Interest Rate (%)</Text>
-                    <Input
-                      type="number"
-                      value={form.interestRate}
-                      onChange={(e) => updateField('interestRate', parseFloat(e.target.value) || 0)}
-                      placeholder="Enter interest rate"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
-                    />
-                  </div>
-                </Col>
-
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
-                      <CalendarOutlined className="text-pink-600" />
-                      Maturity Date
-                    </Text>
-                    <DatePicker
-                      value={form.maturityDate ? new Date(form.maturityDate) as any : null}
-                      onChange={(date) => updateField('maturityDate', date ? date.format('DD-MMM-YYYY') : '')}
-                      placeholder="Select maturity date"
-                      className="w-full"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
-                    />
-                  </div>
-                </Col>
-              </Row>
-            </Card>
-
-            {/* Certificate Preview */}
-            <Card 
-              className="mb-4 border border-slate-200 shadow-sm"
-              style={{ 
-                borderRadius: '6px',
-                background: '#f8fafc'
-              }}
-              styles={{ body: { padding: '12px' } }}
-            >
-              <div className="mb-3">
-                <Text className="text-pink-600 font-semibold text-base flex items-center gap-2">
-                  <FileTextOutlined className="text-pink-600" />
-                  Certificate Preview
-                </Text>
-              </div>
-              
-              <div className="bg-white p-6 rounded border border-gray-200 min-h-80 shadow-sm">
-                <div className="text-center mb-4">
-                  <Title level={3} className="text-blue-800 mb-2">
-                    FIXED DEPOSIT CERTIFICATE
-                  </Title>
-                  <Text className="text-gray-600 text-base">
-                    Cooperative Credit Society Limited
-                  </Text>
-                </div>
-
-                <div className="space-y-3 text-base">
-                  <div className="flex justify-between">
-                    <span className="font-semibold">Certificate No:</span>
-                    <span>{form.certificateNo || '___________'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold">Member No:</span>
-                    <span>{form.memberNo || '___________'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold">Account Number:</span>
-                    <span>{form.accountNumber || '___________'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold">Deposit Amount:</span>
-                    <span>₹{form.depositAmount || '___________'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold">Deposit Period:</span>
-                    <span>{form.depositPeriod || '___________'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold">Interest Rate:</span>
-                    <span>{form.interestRate || '___'}%</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold">Maturity Date:</span>
-                    <span>{form.maturityDate || '___________'}</span>
-                  </div>
-                </div>
-
-                <div className="mt-6 pt-4 border-t border-gray-200">
-                  <div className="flex justify-between">
-                    <div className="text-center">
-                      <div className="border-t border-gray-400 w-32 mb-2"></div>
-                      <Text className="text-sm text-gray-600">Member Signature</Text>
-                    </div>
-                    <div className="text-center">
-                      <div className="border-t border-gray-400 w-32 mb-2"></div>
-                      <Text className="text-sm text-gray-600">Authorized Signature</Text>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </Card>
-
-            {/* Action Buttons */}
-            <Row justify="center" className="mt-4">
-              <Col>
-                <Space size="middle" wrap>
-                  <Button
-                    onClick={handleClear}
-                    icon={<ClearOutlined />}
-                    className="font-semibold border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-700"
-                    style={{ 
-                      borderRadius: '6px',
-                      minWidth: '120px'
-                    }}
-                  >
-                    Clear Form
-                  </Button>
-                  <Button
-                    type="primary"
-                    onClick={handlePrint}
-                    icon={<PrinterOutlined />}
-                    className="font-semibold shadow"
-                    style={{ 
-                      background: '#3b82f6',
-                      borderColor: '#3b82f6',
-                      borderRadius: '6px',
-                      minWidth: '120px'
-                    }}
-                  >
-                    Print Certificate
-                  </Button>
-                </Space>
-              </Col>
-            </Row>
-          </div>
-
-          {/* Status Bar */}
-          <div className="bg-gray-50 px-3 py-2 border-t border-gray-200">
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-2">
-              <div className="flex flex-wrap items-center gap-3 text-sm">
-                <span className="text-gray-600">
-                  Member: <span className="font-semibold text-gray-800">
-                    {form.memberNo || 'Not Entered'}
-                  </span>
-                </span>
-                <span className="text-gray-600">
-                  Certificate: <span className="font-semibold text-gray-800">
-                    {form.certificateNo || 'Not Entered'}
-                  </span>
-                </span>
-              </div>
-              <div className="text-gray-500 text-xs">
-                Fixed Deposit Certificate Printing System
+        {/* Balanced Premium Header */}
+        <div className="bg-slate-900 px-4 py-3 flex items-center justify-between z-10 shrink-0 shadow-lg">
+          <div className="flex items-center gap-3">
+            <div className="bg-indigo-600 p-2 rounded-xl text-white shadow-lg shadow-indigo-500/20">
+              <Printer size={18} />
+            </div>
+            <div>
+              <h1 className="text-sm font-black text-white tracking-tight leading-none uppercase">FD Printing Terminal</h1>
+              <div className="flex items-center gap-1.5 mt-1 text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">
+                <ShieldCheck size={10} className="text-indigo-400" /> Secure Protocol v2.4
               </div>
             </div>
           </div>
-        </Card>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={handleClear}
+              className="h-9 px-4 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[10px] font-black transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest border border-white/5"
+            >
+              <RotateCcw size={14} /> Clear
+            </button>
+            <button
+              onClick={handlePrint}
+              className="h-9 px-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[10px] font-black shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest"
+            >
+              <Printer size={14} /> Print
+            </button>
+            <div className="h-4 w-px bg-slate-700 mx-1" />
+            <button
+              onClick={handleExit}
+              className="h-9 px-4 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white rounded-lg text-[10px] font-black transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest border border-rose-500/10"
+            >
+              <X size={14} /> Exit
+            </button>
+          </div>
+        </div>
+
+        {/* Workspace - Balanced Spacing */}
+        <div className="flex-1 overflow-hidden flex flex-col md:flex-row p-4 gap-4">
+
+          {/* Data Entry Matrix */}
+          <div className="md:w-5/12 overflow-auto space-y-4 pr-1 scrollbar-thin scrollbar-thumb-slate-200">
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden text-slate-900">
+              <div className="bg-slate-50/50 border-b border-slate-100 px-5 py-3.5 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <FileText size={16} className="text-indigo-600" />
+                  <h2 className="text-[11px] font-black text-slate-700 uppercase tracking-widest">Entry Parameters</h2>
+                </div>
+                <div className="flex items-center gap-1.5 bg-emerald-50 text-emerald-600 px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider border border-emerald-100">
+                  <CheckCircle2 size={10} /> Active
+                </div>
+              </div>
+
+              <div className="p-5 space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Member ID</label>
+                    <div className="relative group">
+                      <User size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                      <Input
+                        value={form.memberNo}
+                        onChange={(e) => updateField('memberNo', e.target.value)}
+                        className="h-10 pl-10 bg-slate-50 border-slate-100 rounded-xl text-xs font-bold text-slate-700 focus:bg-white focus:border-indigo-500 transition-all shadow-inner"
+                        placeholder="M-0000"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Account Select</label>
+                    <div className="relative group">
+                      <CreditCard size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors z-10" />
+                      <Select
+                        value={form.accountNumber}
+                        onChange={(value) => updateField('accountNumber', value)}
+                        className="w-full h-10 balanced-select-v4"
+                        placeholder="Select Ledger"
+                      >
+                        <Option value="AC-001">AC-001</Option>
+                        <Option value="AC-002">AC-002</Option>
+                        <Option value="AC-003">AC-003</Option>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Certificate Number</label>
+                  <div className="relative group">
+                    <Hash size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                    <Input
+                      value={form.certificateNo}
+                      onChange={(e) => updateField('certificateNo', e.target.value)}
+                      className="h-10 pl-10 bg-slate-50 border-slate-100 rounded-xl text-xs font-bold text-slate-700 focus:bg-white focus:border-indigo-500 transition-all shadow-inner"
+                      placeholder="CERT-0000"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Principal Amount</label>
+                    <div className="relative group">
+                      <DollarSign size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                      <Input
+                        type="number"
+                        value={form.depositAmount}
+                        onChange={(e) => updateField('depositAmount', parseFloat(e.target.value) || 0)}
+                        className="h-10 pl-10 bg-slate-50 border-slate-100 rounded-xl text-xs font-black text-indigo-600 focus:bg-white transition-all shadow-inner"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Rate of Intt. (%)</label>
+                    <div className="relative group">
+                      <Percent size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                      <Input
+                        type="number"
+                        value={form.interestRate}
+                        onChange={(e) => updateField('interestRate', parseFloat(e.target.value) || 0)}
+                        className="h-10 pl-10 bg-slate-50 border-slate-100 rounded-xl text-xs font-bold text-slate-800 text-right pr-4"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Tenure / Period</label>
+                    <Input
+                      value={form.depositPeriod}
+                      onChange={(e) => updateField('depositPeriod', e.target.value)}
+                      className="h-10 bg-slate-50 border-slate-100 rounded-xl text-xs font-bold text-slate-700 px-4"
+                      placeholder="e.g. 12 Months"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Maturity Date</label>
+                    <div className="relative group">
+                      <Calendar size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 z-10" />
+                      <DatePicker
+                        value={form.maturityDate ? dayjs(form.maturityDate) : null}
+                        onChange={(date) => updateField('maturityDate', date ? date.format('YYYY-MM-DD') : '')}
+                        className="w-full h-10 pl-10 bg-slate-50 border-slate-100 rounded-xl font-bold text-xs"
+                        format="DD-MMM-YYYY"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-4 flex items-start gap-3 shadow-sm shadow-indigo-100/30">
+              <div className="bg-white p-2 rounded-xl text-indigo-600 shadow-sm">
+                <Layout size={18} />
+              </div>
+              <p className="text-[10px] text-slate-500 font-medium leading-relaxed">
+                <strong className="uppercase tracking-widest font-black mr-2 text-indigo-600">Verification:</strong>
+                Cross-verify certificate data with central registry before final authorization.
+              </p>
+            </div>
+          </div>
+
+          {/* Balanced Preview Side */}
+          <div className="md:w-7/12 flex-1 flex flex-col items-center justify-center p-6 bg-slate-200/40 rounded-[2rem] border-2 border-white shadow-inner overflow-hidden relative">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="w-full max-w-md bg-white shadow-xl rounded-lg overflow-hidden p-10 border-[10px] border-double border-slate-900 relative print:shadow-none print:border-none"
+            >
+              <div className="absolute inset-0 border-[2px] border-slate-50 m-2 pointer-events-none opacity-50" />
+
+              <div className="relative z-10 text-slate-900">
+                <div className="text-center mb-6 pb-6 border-b border-slate-100">
+                  <div className="bg-slate-900 w-10 h-10 rounded-full flex items-center justify-center mx-auto mb-3 text-white shadow-lg">
+                    <Building size={20} />
+                  </div>
+                  <h1 className="text-lg font-black text-slate-900 tracking-widest uppercase mb-1">Deposit Certificate</h1>
+                  <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Cooperative Credit Society</p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-y-6 text-[11px]">
+                  <div className="space-y-4">
+                    <div>
+                      <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Cert No</span>
+                      <p className="font-mono font-black text-slate-900 text-sm">{form.certificateNo || '—— ——'}</p>
+                    </div>
+                    <div>
+                      <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Member ID</span>
+                      <p className="font-bold text-slate-700 italic border-b border-slate-100 w-fit">{form.memberNo || '—— ——'}</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4 pl-6 border-l border-slate-50">
+                    <div>
+                      <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Principal Amount</span>
+                      <p className="text-xl font-black text-indigo-600 tracking-tight">₹ {form.depositAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+                    </div>
+                    <div className="flex gap-4">
+                      <div>
+                        <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Rate</span>
+                        <p className="font-black text-slate-900">{form.interestRate}%</p>
+                      </div>
+                      <div>
+                        <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Maturity Date</span>
+                        <p className="font-black text-slate-900 uppercase">{form.maturityDate ? dayjs(form.maturityDate).format('DD MMM YY') : '—— ——'}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-12 flex justify-between px-2">
+                  <div className="text-center space-y-2">
+                    <div className="w-24 h-px bg-slate-200" />
+                    <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Secretary Seal</span>
+                  </div>
+                  <div className="text-center space-y-2">
+                    <div className="w-24 h-px bg-slate-900" />
+                    <span className="text-[8px] font-black text-slate-900 uppercase tracking-widest">Authorized</span>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+
+        {/* Global Footer Row */}
+        <div className="px-5 py-2.5 bg-white border-t border-slate-100 flex items-center justify-between opacity-70 shrink-0">
+          <div className="flex items-center gap-2">
+            <Building2 size={11} className="text-slate-400" />
+            <div className="flex items-center gap-2.5">
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Trust Ledger Proxy</span>
+              <div className="w-px h-3 bg-slate-200" />
+              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">FD Management Engine</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 text-indigo-500">
+            <ShieldCheck size={12} />
+            <span className="text-[9px] font-black uppercase tracking-widest">SECURE_ACTIVE_CHANNEL</span>
+          </div>
+        </div>
       </div>
-    </div>
+
+      <style>{`
+        .balanced-select-v4 .ant-select-selector {
+          background-color: #f8fafc !important;
+          border: 1px solid #f1f5f9 !important;
+          padding-left: 36px !important;
+          height: 40px !important;
+          display: flex !important;
+          align-items: center !important;
+          border-radius: 12px !important;
+          font-weight: 700 !important;
+          font-size: 13px !important;
+          color: #334155 !important;
+          box-shadow: none !important;
+        }
+        
+        .balanced-select-v4.ant-select-focused .ant-select-selector {
+          background-color: white !important;
+          border: 1px solid #6366f1 !important;
+        }
+
+        .balanced-select-v4 .ant-select-selection-search-input {
+          padding-left: 36px !important;
+        }
+      `}</style>
+    </ConfigProvider>
   );
 };
 

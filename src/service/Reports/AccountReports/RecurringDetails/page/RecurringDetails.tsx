@@ -102,6 +102,93 @@ const RecurringDetails: React.FC = () => {
     }
   };
 
+  const handlePrint = () => {
+    if (!recurringData.length) {
+      message.warning('No recurring details data to print');
+      return;
+    }
+
+    const printContent = `
+      <html>
+        <head>
+          <title>Recurring Details Report</title>
+          <style>
+            @page { size: A4 portrait; margin: 0.5in; }
+            body { font-family: Arial, sans-serif; margin: 20px; }
+            .header { text-align: center; margin-bottom: 30px; }
+            .org-name { font-size: 18px; font-weight: bold; margin-bottom: 5px; }
+            .report-title { font-size: 16px; font-weight: bold; margin-bottom: 20px; }
+            .member-info { margin-bottom: 20px; text-align: center; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+            th { background-color: #f5f5f5; font-weight: bold; }
+            .text-right { text-align: right; }
+            .footer { margin-top: 30px; text-align: center; font-size: 12px; color: #666; }
+            @media print { body { margin: 0; } .no-print { display: none; } }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="org-name">Employee Cooperative Credit Society</div>
+            <div class="report-title">Recurring Deposit Details</div>
+          </div>
+          <div class="member-info">
+            <strong>Member:</strong> ${recurringData[0]?.memberNo || 'N/A'} - ${recurringData[0]?.memberName || 'Unknown'}
+            <br><strong>Address:</strong> ${recurringData[0]?.address || 'Address not available'}
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Account No</th>
+                <th>Certificate No</th>
+                <th>Monthly Amount</th>
+                <th>Interest Rate</th>
+                <th>Tenure (Months)</th>
+                <th>Open Date</th>
+                <th>Maturity Date</th>
+                <th>Maturity Amount</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${recurringData.map(rd => `
+                <tr>
+                  <td>${rd.accountNo || 'N/A'}</td>
+                  <td>${rd.certificateNo || 'N/A'}</td>
+                  <td class="text-right">₹${(rd.monthlyAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
+                  <td class="text-right">${rd.interestRate || 0}%</td>
+                  <td class="text-right">${rd.tenure || 0}</td>
+                  <td>${rd.openDate ? dayjs(rd.openDate).format('DD-MMM-YYYY') : 'N/A'}</td>
+                  <td>${rd.maturityDate ? dayjs(rd.maturityDate).format('DD-MMM-YYYY') : 'N/A'}</td>
+                  <td class="text-right">₹${(rd.maturityAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
+                  <td>${rd.status || 'Unknown'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          ${recurringData.length > 0 ? `
+            <div style="margin-top: 20px; text-align: center;">
+              <strong>Summary:</strong> ${recurringData.length} RD account(s), 
+              Total Monthly Investment: ₹${recurringData.reduce((sum, rd) => sum + (rd.monthlyAmount || 0), 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+            </div>
+          ` : ''}
+          <div class="footer">
+            <p>Generated on: ${dayjs().format('DD-MMM-YYYY HH:mm')}</p>
+            <p>Employee Cooperative Credit Society - Recurring Deposit Details</p>
+          </div>
+        </body>
+      </html>
+    `;
+
+    // Use the same approach as other reports - direct window.print()
+    const originalContent = document.body.innerHTML;
+    document.body.innerHTML = printContent;
+    window.print();
+    document.body.innerHTML = originalContent;
+    
+    message.success('Print dialog opened');
+  };
+
   const columns = [
     {
       title: 'Account No',
@@ -117,13 +204,13 @@ const RecurringDetails: React.FC = () => {
       title: 'Monthly Amount',
       dataIndex: 'monthlyAmount',
       key: 'monthlyAmount',
-      render: (amount: number) => `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+      render: (amount: number) => `₹${(amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
     },
     {
       title: 'Interest Rate',
       dataIndex: 'interestRate',
       key: 'interestRate',
-      render: (rate: number) => `${rate}%`,
+      render: (rate: number) => `${rate || 0}%`,
     },
     {
       title: 'Tenure (Months)',
@@ -134,26 +221,26 @@ const RecurringDetails: React.FC = () => {
       title: 'Open Date',
       dataIndex: 'openDate',
       key: 'openDate',
-      render: (date: string) => dayjs(date).format('DD-MMM-YYYY'),
+      render: (date: string) => date ? dayjs(date).format('DD-MMM-YYYY') : 'N/A',
     },
     {
       title: 'Maturity Date',
       dataIndex: 'maturityDate',
       key: 'maturityDate',
-      render: (date: string) => dayjs(date).format('DD-MMM-YYYY'),
+      render: (date: string) => date ? dayjs(date).format('DD-MMM-YYYY') : 'N/A',
     },
     {
       title: 'Maturity Amount',
       dataIndex: 'maturityAmount',
       key: 'maturityAmount',
-      render: (amount: number) => `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+      render: (amount: number) => `₹${(amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
     },
     {
       title: 'Status',
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => (
-        <Tag color={status === 'Active' ? 'green' : 'red'}>{status}</Tag>
+        <Tag color={status === 'Active' ? 'green' : 'red'}>{status || 'Unknown'}</Tag>
       ),
     },
   ];
@@ -244,9 +331,20 @@ const RecurringDetails: React.FC = () => {
                   <SafetyOutlined className="text-purple-500" />
                   <Text strong className="text-xs text-slate-600 uppercase">Recurring Deposit Details</Text>
                 </Space>
-                <Text className="text-xs text-slate-500">
-                  {recurringData.length} account(s) found
-                </Text>
+                <div className="flex items-center space-x-3">
+                  <Text className="text-xs text-slate-500">
+                    {recurringData.length} account(s) found
+                  </Text>
+                  <Button
+                    type="primary"
+                    icon={<PrinterOutlined />}
+                    onClick={handlePrint}
+                    size="small"
+                    className="bg-purple-600"
+                  >
+                    Print Report
+                  </Button>
+                </div>
               </div>
 
               <div className="flex-1 p-4 overflow-auto">

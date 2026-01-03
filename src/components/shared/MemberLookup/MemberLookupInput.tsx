@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Search, User, ChevronDown } from 'lucide-react';
+import { apiService } from '../../../services/api';
 
 export interface MemberLookupData {
   memberNo: string;
@@ -69,14 +70,13 @@ const MemberLookupInput: React.FC<MemberLookupInputProps> = ({
     try {
       console.log(`🔍 [MEMBER-LOOKUP] Searching for: ${search}`);
       
-      const response = await fetch(`http://localhost:3001/api/v1/members/lookup?search=${encodeURIComponent(search)}`);
+      const response = await apiService.lookupMembers(search, 500, 0);
       
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      if (!response.success) {
+        throw new Error(response.message || 'Failed to search members');
       }
 
-      const result = await response.json();
-      const members: any[] = result.data || []; // Extract data array from response wrapper
+      const members: any[] = response.data || [];
       console.log(`📋 [MEMBER-LOOKUP] Found ${members.length} members`);
 
       const formattedMembers: MemberLookupData[] = members.map(member => ({

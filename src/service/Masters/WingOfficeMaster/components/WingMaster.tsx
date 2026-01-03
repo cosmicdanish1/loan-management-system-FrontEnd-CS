@@ -1,103 +1,118 @@
+// components/WingMaster.tsx
+
 import React from 'react';
-import { useWingMaster } from '../hook/useWingMaster';
+import { Input } from 'antd';
+import {
+  Layers,
+  Hash,
+  FileText,
+  Map,
+  Info,
+  CheckCircle2,
+  XCircle
+} from 'lucide-react';
+import { motion } from 'framer-motion';
+import { WingMasterHookReturn } from '../interface/interface';
 
-const WingMaster: React.FC = () => {
-  const {
-    data,
-    updateWingCode,
-    updateName,
-    updateState,
-    handleOK,
-    handleCancel
-  } = useWingMaster();
-
+const WingMaster: React.FC<WingMasterHookReturn> = ({
+  data,
+  updateWingCode,
+  updateName,
+  updateState
+}) => {
   return (
-    <div className="w-full max-w-2xl mx-auto bg-gray-200 border border-gray-400 shadow-lg">
-      {/* Window Header */}
-      <div className="bg-gradient-to-r from-gray-300 to-gray-400 px-3 py-2 flex items-center justify-between border-b border-gray-400">
-        <div className="flex items-center space-x-2">
-          <div className="w-4 h-4 bg-blue-500 rounded-sm flex items-center justify-center">
-            <div className="w-2 h-2 border border-white"></div>
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="space-y-3"
+    >
+      {/* Wing Identity Record */}
+      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col md:flex-row">
+        <div className="md:w-1/4 bg-slate-900 p-6 text-white flex flex-col justify-center items-center md:items-start text-center md:text-left relative">
+          <div className="bg-indigo-500/10 p-2.5 rounded-lg mb-2 border border-indigo-500/20 text-indigo-400">
+            <Layers size={24} />
           </div>
-          <span className="text-black font-bold text-sm">WING MASTER</span>
+          <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Wing Registry</h3>
         </div>
-        <button 
-          onClick={handleCancel}
-          className="w-6 h-6 bg-gray-300 hover:bg-gray-400 text-black text-lg font-bold flex items-center justify-center border border-gray-500"
-        >
-          ×
-        </button>
+        <div className="md:w-3/4 p-6 grid grid-cols-1 md:grid-cols-2 gap-6 items-end bg-white">
+          <div className="space-y-1">
+            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Unique Wing Code</label>
+            <div className="relative group">
+              <Hash size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+              <Input
+                value={data.wingCode}
+                onChange={(e) => updateWingCode(e.target.value)}
+                placeholder="CODE-X"
+                className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-indigo-600 focus:bg-white"
+              />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Functional Wing Name</label>
+            <div className="relative group">
+              <FileText size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+              <Input
+                value={data.name}
+                onChange={(e) => updateName(e.target.value)}
+                placeholder="Enter descriptive name..."
+                className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white"
+              />
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Form Content */}
-      <div className="p-6 space-y-6 bg-gray-200">
-        {/* Wing Code */}
-        <div className="flex items-center">
-          <label className="text-gray-800 font-medium w-20 text-sm">
-            Wing
-          </label>
-          <div className="ml-4">
-            <label className="text-gray-800 font-medium text-sm mr-4">
-              Code
-            </label>
-            <input
-              type="text"
-              value={data.wingCode}
-              onChange={(e) => updateWingCode(e.target.value)}
-              className="px-2 py-1 border-2 border-gray-400 bg-white text-black text-sm w-32 focus:outline-none"
-            />
+      {/* Jurisdictional Logic Block */}
+      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-slate-50 px-5 py-2 border-b border-slate-100 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Map size={14} className="text-indigo-600" />
+            <h3 className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Jurisdictional Status</h3>
+          </div>
+          <div className="px-2.5 py-0.5 bg-indigo-50 text-indigo-600 rounded-full text-[8px] font-black uppercase tracking-wider border border-indigo-100">
+            Validation Active
           </div>
         </div>
 
-        {/* Name */}
-        <div className="flex items-center">
-          <label className="text-gray-800 font-medium w-20 text-sm">
-            Name
-          </label>
-          <input
-            type="text"
-            value={data.name}
-            onChange={(e) => updateName(e.target.value)}
-            className="ml-8 px-2 py-1 border-2 border-gray-400 bg-white text-black text-sm flex-1 focus:outline-none"
-          />
-        </div>
-
-        {/* State */}
-        <div className="flex items-center">
-          <label className="text-gray-800 font-medium w-20 text-sm">
-            State
-          </label>
-          <div className="ml-8 flex items-center space-x-4">
-            <input
-              type="text"
+        <div className="p-6 flex flex-col md:flex-row gap-8 items-center">
+          <div className="w-full md:w-1/3 space-y-1">
+            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Compliance State Code</label>
+            <Input
               value={data.state}
               onChange={(e) => updateState(e.target.value)}
-              className="px-2 py-1 border-2 border-gray-400 bg-white text-black text-sm w-20 focus:outline-none"
+              className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-black text-center text-indigo-600 focus:bg-white"
+              placeholder="1 or 0"
             />
-            <div className="text-blue-700 text-sm">
-              <div>1=&gt;In State</div>
-              <div>0=&gt; Out State</div>
+          </div>
+
+          <div className="flex-1 grid grid-cols-2 gap-3">
+            <div className={`p-3 rounded-xl border flex items-center gap-3 transition-all ${data.state === '1' ? 'bg-emerald-50 border-emerald-100 shadow-sm' : 'bg-slate-50 border-slate-100 opacity-40'}`}>
+              <div className={`p-1.5 rounded-lg ${data.state === '1' ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-white'}`}>
+                <CheckCircle2 size={14} />
+              </div>
+              <div>
+                <p className={`text-[10px] font-black uppercase tracking-widest ${data.state === '1' ? 'text-emerald-700' : 'text-slate-400'}`}>In State</p>
+                <p className="text-[7px] font-bold text-slate-400 uppercase">Logic Index: 1</p>
+              </div>
+            </div>
+            <div className={`p-3 rounded-xl border flex items-center gap-3 transition-all ${data.state === '0' ? 'bg-rose-50 border-rose-100 shadow-sm' : 'bg-slate-50 border-slate-100 opacity-40'}`}>
+              <div className={`p-1.5 rounded-lg ${data.state === '0' ? 'bg-rose-500 text-white' : 'bg-slate-300 text-white'}`}>
+                <XCircle size={14} />
+              </div>
+              <div>
+                <p className={`text-[10px] font-black uppercase tracking-widest ${data.state === '0' ? 'text-rose-700' : 'text-slate-400'}`}>Out State</p>
+                <p className="text-[7px] font-bold text-slate-400 uppercase">Logic Index: 0</p>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex justify-center space-x-8 mt-12">
-          <button
-            onClick={handleOK}
-            className="px-8 py-2 bg-gray-300 hover:bg-gray-400 text-black text-sm border-2 border-gray-500 shadow-sm font-medium"
-          >
-            OK
-          </button>
-          <button
-            onClick={handleCancel}
-            className="px-8 py-2 bg-gray-300 hover:bg-gray-400 text-black text-sm border-2 border-gray-500 shadow-sm font-medium"
-          >
-            Cancel
-          </button>
+        <div className="bg-slate-50 px-6 py-2 border-t border-slate-100 flex items-center gap-2">
+          <Info size={12} className="text-slate-400" />
+          <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-none">Note: Use binary logic (1/0) to define jurisdictional territory for financial reporting.</p>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 };
 

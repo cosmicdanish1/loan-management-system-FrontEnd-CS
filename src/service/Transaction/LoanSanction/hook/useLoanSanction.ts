@@ -1,0 +1,294 @@
+// hook/useLoanSanction.ts
+
+import { useState, useEffect, useCallback } from 'react';
+import { message } from 'antd';
+import dayjs from 'dayjs';
+import {
+    LoanCase,
+    LoanDetails,
+    SanctionDetails,
+    LoanSanctionHookReturn
+} from '../interface/LoanSanctionInterfaces';
+
+export const useLoanSanction = (): LoanSanctionHookReturn => {
+    const [loanCases, setLoanCases] = useState<LoanCase[]>([]);
+    const [selectedLoanCase, setSelectedLoanCase] = useState<string>("");
+    const [isLoadingCases, setIsLoadingCases] = useState(false);
+    const [isLoadingDetails, setIsLoadingDetails] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+
+    // Loan details state (read-only)
+    const [loanDetails, setLoanDetails] = useState<LoanDetails>({
+        loanCaseNo: "",
+        loanType: "",
+        memberNo: "",
+        memberName: "",
+        officeNo: "",
+        officeName: "",
+        appliedAmount: "",
+        applicationDate: "",
+        basicPay: "",
+        currentBalance: "0",
+        shareAmount: "",
+        purpose: "",
+        formNumber: "0",
+        surety1Gr: "",
+        surety1Name: "",
+        surety1Office: "",
+        surety1LoanBalance: "0",
+        surety2Gr: "",
+        surety2Name: "",
+        surety2Office: "",
+        surety2LoanBalance: "0",
+    });
+
+    // Sanction details state (editable)
+    const [sanctionDetails, setSanctionDetails] = useState<SanctionDetails>({
+        sanctionedAmount: "",
+        sanctionDate: dayjs().format("DD-MM-YYYY"),
+        rate: "12.5",
+        penalRate: "2.0",
+        noOfInstallments: "60",
+        installmentAmount: "",
+        interestAmount: "",
+    });
+
+    useEffect(() => {
+        fetchPendingLoanCases();
+    }, []);
+
+    // Auto-calculate installment amount
+    useEffect(() => {
+        if (sanctionDetails.sanctionedAmount && sanctionDetails.noOfInstallments) {
+            const amount = parseFloat(sanctionDetails.sanctionedAmount);
+            const installments = parseInt(sanctionDetails.noOfInstallments);
+            if (amount > 0 && installments > 0) {
+                const installmentAmount = Math.round(amount / installments);
+                setSanctionDetails(prev => ({
+                    ...prev,
+                    installmentAmount: installmentAmount.toString()
+                }));
+            }
+        }
+    }, [sanctionDetails.sanctionedAmount, sanctionDetails.noOfInstallments]);
+
+    const fetchPendingLoanCases = async () => {
+        setIsLoadingCases(true);
+        try {
+            console.log('🔍 Fetching pending loan cases for sanction...');
+            const response = await fetch('http://localhost:3001/api/v1/members/loans/pending');
+
+            if (response.ok) {
+                const result = await response.json();
+                const loans = Array.isArray(result) ? result : (result.data || []);
+
+                // Filter only non-sanctioned loans
+                const pendingLoans = loans.filter((loan: any) => !loan.sanctioned);
+
+                setLoanCases(pendingLoans);
+                console.log(`✅ Found ${pendingLoans.length} pending loan cases`);
+            } else {
+                throw new Error('Failed to fetch loan cases');
+            }
+        } catch (error) {
+            console.error('❌ Error fetching loan cases:', error);
+            message.error('Failed to load loan cases');
+            setLoanCases([]);
+        } finally {
+            setIsLoadingCases(false);
+        }
+    };
+
+    const handleLoanCaseChange = async (caseNo: string) => {
+        setSelectedLoanCase(caseNo);
+
+        if (!caseNo) {
+            // Reset
+            setLoanDetails({
+                loanCaseNo: "",
+                loanType: "",
+                memberNo: "",
+                memberName: "",
+                officeNo: "",
+                officeName: "",
+                appliedAmount: "",
+                applicationDate: "",
+                basicPay: "",
+                currentBalance: "0",
+                shareAmount: "",
+                purpose: "",
+                formNumber: "0",
+                surety1Gr: "",
+                surety1Name: "",
+                surety1Office: "",
+                surety1LoanBalance: "0",
+                surety2Gr: "",
+                surety2Name: "",
+                surety2Office: "",
+                surety2LoanBalance: "0",
+            });
+            setSanctionDetails(prev => ({
+                ...prev,
+                sanctionedAmount: "",
+                installmentAmount: "",
+                interestAmount: "",
+            }));
+            return;
+        }
+
+        setIsLoadingDetails(true);
+        try {
+            console.log(`📋 Loading details for loan case: ${caseNo}`);
+            const response = await fetch(`http://localhost:3001/api/v1/members/loans/case/${caseNo}`);
+
+            if (response.ok) {
+                const data = await response.json();
+                console.log('✅ Loaded loan details:', data);
+
+                setLoanDetails({
+                    loanCaseNo: data.loanCaseNo || caseNo,
+                    loanType: data.loanType || "",
+                    memberNo: data.memberNo || "",
+                    memberName: data.memberName || "",
+                    officeNo: data.officeNo || "",
+                    officeName: data.officeName || "",
+                    appliedAmount: data.appliedAmount || "",
+                    applicationDate: data.applicationDate || "",
+                    basicPay: data.basicPay || "",
+                    currentBalance: data.currentBalance || "0",
+                    shareAmount: data.shareAmount || "",
+                    purpose: data.purpose || "",
+                    formNumber: data.formNumber || "0",
+                    surety1Gr: data.surety1 || "",
+                    surety1Name: data.surety1Name || "",
+                    surety1Office: data.surety1Office || "",
+                    surety1LoanBalance: data.surety1LoanBalance || "0",
+                    surety2Gr: data.surety2 || "",
+                    surety2Name: data.surety2Name || "",
+                    surety2Office: data.surety2Office || "",
+                    surety2LoanBalance: data.surety2LoanBalance || "0",
+                });
+
+                setSanctionDetails(prev => ({
+                    ...prev,
+                    sanctionedAmount: data.appliedAmount || "",
+                }));
+
+            } else {
+                throw new Error('Failed to load loan details');
+            }
+        } catch (error) {
+            console.error('❌ Error loading loan details:', error);
+            message.error('Failed to load loan details');
+        } finally {
+            setIsLoadingDetails(false);
+        }
+    };
+
+    const updateSanctionField = useCallback((field: keyof SanctionDetails, value: string) => {
+        setSanctionDetails(prev => ({
+            ...prev,
+            [field]: value
+        }));
+    }, []);
+
+    const handleSanctionSave = async () => {
+        // Validation
+        if (!selectedLoanCase) {
+            message.error('Please select a loan case');
+            return;
+        }
+
+        if (!sanctionDetails.sanctionedAmount || parseFloat(sanctionDetails.sanctionedAmount) <= 0) {
+            message.error('Please enter a valid sanctioned amount');
+            return;
+        }
+
+        if (!sanctionDetails.noOfInstallments || parseInt(sanctionDetails.noOfInstallments) <= 0) {
+            message.error('Please enter valid number of installments');
+            return;
+        }
+
+        setIsSaving(true);
+        try {
+            const sanctionData = {
+                sanctionedAmount: parseFloat(sanctionDetails.sanctionedAmount),
+                sanctionDate: sanctionDetails.sanctionDate,
+                noOfInstallments: parseInt(sanctionDetails.noOfInstallments),
+                rate: parseFloat(sanctionDetails.rate),
+                penalRate: parseFloat(sanctionDetails.penalRate),
+                installmentAmount: parseFloat(sanctionDetails.installmentAmount),
+            };
+
+            console.log('💾 Saving sanction data:', sanctionData);
+
+            const response = await fetch(
+                `http://localhost:3001/api/v1/members/loans/sanction/${selectedLoanCase}`,
+                {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(sanctionData)
+                }
+            );
+
+            if (response.ok) {
+                const result = await response.json();
+                console.log('✅ Sanction saved successfully:', result);
+
+                message.success(`✅ Loan Case ${selectedLoanCase} sanctioned successfully!`);
+
+                // Send success message to parent window if opened from loan payment
+                if ((window as any).electronAPI) {
+                    (window as any).electronAPI.send('loan-sanctioned', {
+                        loanCaseNo: selectedLoanCase,
+                        sanctionedAmount: sanctionDetails.sanctionedAmount,
+                        memberName: loanDetails.memberName,
+                    });
+                }
+
+                // Refresh loan cases
+                await fetchPendingLoanCases();
+
+                // Reset selection
+                setSelectedLoanCase("");
+
+            } else {
+                const errorData = await response.json();
+                throw new Error(errorData.message || 'Failed to save sanction');
+            }
+        } catch (error: any) {
+            console.error('❌ Error saving sanction:', error);
+            message.error(`Failed to save sanction: ${error.message}`);
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const formatCurrency = (amount: string | number) => {
+        const num = typeof amount === 'string' ? parseFloat(amount) : amount;
+        return isNaN(num) ? '₹0' : `₹${num.toLocaleString('en-IN')}`;
+    };
+
+    const handleExit = useCallback(() => {
+        if ((window as any).electron?.ipcRenderer) {
+            (window as any).electron.ipcRenderer.send('close-window');
+        }
+    }, []);
+
+    return {
+        loanCases,
+        selectedLoanCase,
+        isLoadingCases,
+        isLoadingDetails,
+        isSaving,
+        loanDetails,
+        sanctionDetails,
+        handleLoanCaseChange,
+        updateSanctionField,
+        handleSanctionSave,
+        formatCurrency,
+        handleExit,
+    };
+};

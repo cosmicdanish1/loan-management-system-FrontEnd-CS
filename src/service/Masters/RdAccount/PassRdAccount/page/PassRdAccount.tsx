@@ -1,16 +1,31 @@
-import React, { useState } from 'react';
-import { Card, Input, Select, DatePicker, Button, Row, Col, Typography, Space } from 'antd';
-import { 
-  UserOutlined, 
-  BankOutlined, 
-  CalendarOutlined, 
-  DollarOutlined,
-  SaveOutlined,
-  ClearOutlined,
-  DownOutlined
-} from '@ant-design/icons';
+// page/PassRdAccount.tsx
 
-const { Text } = Typography;
+import React, { useState } from 'react';
+import {
+  ConfigProvider,
+  Input,
+  Select,
+  DatePicker
+} from 'antd';
+import {
+  User,
+  Landmark,
+  Calendar,
+  DollarSign,
+  Save,
+  RotateCcw,
+  X,
+  ShieldCheck,
+  Building2,
+  Hash,
+  Database,
+  Info,
+  CheckCircle2,
+  Lock
+} from 'lucide-react';
+import { motion } from 'framer-motion';
+import dayjs from 'dayjs';
+
 const { Option } = Select;
 const { TextArea } = Input;
 
@@ -30,9 +45,9 @@ const PassRdAccount: React.FC = () => {
   const [formData, setFormData] = useState<PassRdAccountData>({
     memberNo: '',
     accountNo: '',
-    depositDate: '22-Apr-2002',
+    depositDate: '2002-04-22',
     depositPeriod: '',
-    depositUnit: '',
+    depositUnit: 'Months',
     rate: '',
     amount: '',
     maturityAmount: '',
@@ -47,8 +62,7 @@ const PassRdAccount: React.FC = () => {
   };
 
   const handleSave = () => {
-    console.log('Saving RD Account:', formData);
-    // Add save logic here
+    console.log('Passing RD Account:', formData);
   };
 
   const handleClear = () => {
@@ -57,7 +71,7 @@ const PassRdAccount: React.FC = () => {
       accountNo: '',
       depositDate: '',
       depositPeriod: '',
-      depositUnit: '',
+      depositUnit: 'Months',
       rate: '',
       amount: '',
       maturityAmount: '',
@@ -65,260 +79,252 @@ const PassRdAccount: React.FC = () => {
     });
   };
 
+  const handleExit = () => {
+    if (window.electron?.ipcRenderer) {
+      window.electron.ipcRenderer.send('close-window');
+    }
+  };
+
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-white">
-      {/* Content Area */}
-      <div className="flex-1 p-3 overflow-auto">
-        <div className="max-w-6xl mx-auto">
-            {/* Member and Account Information */}
-            <Card 
-              className="mb-3 border border-slate-200 shadow-sm"
-              style={{ 
-                borderRadius: '6px',
-                background: '#f8fafc'
-              }}
-              styles={{ body: { padding: '12px' } }}
-            >
-              <Row gutter={[16, 12]}>
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-purple-700 font-semibold text-sm flex items-center gap-2">
-                      <UserOutlined className="text-pink-600" />
-                      Member No.
-                    </Text>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        value={formData.memberNo}
-                        onChange={(e) => updateField('memberNo', e.target.value)}
-                        placeholder="Enter member number"
-                        size="large"
-                        style={{ borderRadius: '6px', flex: 1 }}
-                      />
-                      <span className="text-blue-500 text-xl font-bold">*</span>
-                    </div>
-                  </div>
-                </Col>
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#6366f1',
+          borderRadius: 8,
+        },
+      }}
+    >
+      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden text-slate-900">
 
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
-                      <BankOutlined className="text-pink-600" />
-                      Account No.
-                    </Text>
-                    <div className="flex items-center gap-2">
-                      <Select
-                        value={formData.accountNo}
-                        onChange={(value) => updateField('accountNo', value)}
-                        placeholder="Select account number"
-                        className="w-full"
-                        size="large"
-                        suffixIcon={<DownOutlined className="text-slate-400" />}
-                      >
-                        <Option value="RD001">RD001</Option>
-                        <Option value="RD002">RD002</Option>
-                        <Option value="RD003">RD003</Option>
-                        <Option value="RD004">RD004</Option>
-                      </Select>
-                      <span className="text-blue-500 text-xl font-bold">*</span>
-                    </div>
-                  </div>
-                </Col>
-              </Row>
-            </Card>
-
-            {/* Deposit Details Section */}
-            <Card 
-              className="mb-3 border border-slate-200 shadow-sm"
-              style={{ 
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
-              }}
-              styles={{ body: { padding: '20px' } }}
-            >
-              <div className="mb-4">
-                <Text className="text-pink-600 font-semibold text-lg">Deposit Details</Text>
+        {/* Compact Admin Header */}
+        <div className="bg-slate-900 px-4 py-2 flex items-center justify-between z-10 shrink-0 shadow-lg">
+          <div className="flex items-center gap-2.5">
+            <div className="bg-indigo-600 p-1.5 rounded-lg text-white shadow-lg shadow-indigo-600/20">
+              <Lock size={16} />
+            </div>
+            <div>
+              <h1 className="text-[11px] font-black text-white tracking-tight leading-none uppercase">RD Account Verification</h1>
+              <div className="flex items-center gap-1.5 mt-0.5 text-[7px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
+                <ShieldCheck size={8} className="text-indigo-400" /> Security Passing Terminal
               </div>
-              
-              <Row gutter={[24, 16]}>
-                {/* Left Column */}
-                <Col xs={24} lg={12}>
-                  <div className="space-y-4">
-                    <Row gutter={[16, 16]}>
-                      <Col xs={24} sm={12}>
-                        <div className="space-y-2">
-                          <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
-                            <CalendarOutlined className="text-pink-600" />
-                            Deposit Date
-                          </Text>
-                          <DatePicker
-                            onChange={(date) => updateField('depositDate', date ? date.format('DD-MMM-YYYY') : '')}
-                            placeholder="22-Apr-2002"
-                            className="w-full"
-                            size="large"
-                            style={{ borderRadius: '6px' }}
-                          />
-                        </div>
-                      </Col>
+            </div>
+          </div>
 
-                      <Col xs={24} sm={12}>
-                        <div className="space-y-2">
-                          <Text className="text-pink-600 font-semibold text-sm">Deposit Period</Text>
-                          <Input
-                            value={formData.depositPeriod}
-                            onChange={(e) => updateField('depositPeriod', e.target.value)}
-                            placeholder="Enter deposit period"
-                            size="large"
-                            style={{ borderRadius: '6px' }}
-                          />
-                        </div>
-                      </Col>
-                    </Row>
+          <div className="flex items-center gap-2">
+            <button onClick={handleClear} className="h-7 px-3 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
+              <RotateCcw size={12} /> Purge
+            </button>
+            <button onClick={handleSave} className="h-7 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg shadow-indigo-600/20">
+              <ShieldCheck size={12} /> Authorize Pass
+            </button>
+            <div className="h-4 w-px bg-slate-700 mx-1" />
+            <button onClick={handleExit} className="h-7 px-3 bg-rose-600/10 hover:bg-rose-600 text-rose-500 hover:text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
+              <X size={12} /> Exit
+            </button>
+          </div>
+        </div>
 
-                    <Row gutter={[16, 16]}>
-                      <Col xs={24} sm={12}>
-                        <div className="space-y-2">
-                          <Text className="text-pink-600 font-semibold text-sm">Deposit Unit</Text>
-                          <Select
-                            value={formData.depositUnit}
-                            onChange={(value) => updateField('depositUnit', value)}
-                            placeholder="Select unit"
-                            className="w-full"
-                            size="large"
-                            suffixIcon={<DownOutlined className="text-slate-400" />}
-                          >
-                            <Option value="Months">Months</Option>
-                            <Option value="Years">Years</Option>
-                            <Option value="Days">Days</Option>
-                          </Select>
-                        </div>
-                      </Col>
+        {/* Workspace - Unified & High-Density */}
+        <div className="flex-1 overflow-auto p-3 bg-slate-50/50">
+          <div className="max-w-4xl mx-auto space-y-3 pb-4">
 
-                      <Col xs={24} sm={12}>
-                        <div className="space-y-2">
-                          <Text className="text-pink-600 font-semibold text-sm">Rate</Text>
-                          <Input
-                            value={formData.rate}
-                            onChange={(e) => updateField('rate', e.target.value)}
-                            placeholder="Enter rate"
-                            size="large"
-                            style={{ borderRadius: '6px' }}
-                          />
-                        </div>
-                      </Col>
-                    </Row>
-
-                    <Row gutter={[16, 16]}>
-                      <Col xs={24} sm={12}>
-                        <div className="space-y-2">
-                          <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
-                            <DollarOutlined className="text-pink-600" />
-                            Amount
-                          </Text>
-                          <Input
-                            value={formData.amount}
-                            onChange={(e) => updateField('amount', e.target.value)}
-                            placeholder="Enter amount"
-                            size="large"
-                            style={{ borderRadius: '6px' }}
-                          />
-                        </div>
-                      </Col>
-
-                      <Col xs={24} sm={12}>
-                        <div className="space-y-2">
-                          <Text className="text-pink-600 font-semibold text-sm">Maturity Amount</Text>
-                          <Input
-                            value={formData.maturityAmount}
-                            onChange={(e) => updateField('maturityAmount', e.target.value)}
-                            placeholder="Enter maturity amount"
-                            size="large"
-                            style={{ borderRadius: '6px' }}
-                          />
-                        </div>
-                      </Col>
-                    </Row>
-                  </div>
-                </Col>
-              </Row>
-            </Card>
-
-            {/* Special Instructions Section */}
-            <Card 
-              className="mb-3 border border-slate-200 shadow-sm"
-              style={{ 
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
-              }}
-              styles={{ body: { padding: '20px' } }}
+            {/* Master Identity Identification Strip */}
+            <motion.div
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col md:flex-row"
             >
-              <div className="space-y-4">
-                <Text className="text-pink-600 font-semibold text-lg">Special Instructions</Text>
+              <div className="md:w-1/5 bg-slate-900 p-4 text-white flex flex-col justify-center items-center md:items-start text-center md:text-left relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
+                  <User size={100} strokeWidth={1} />
+                </div>
+                <div className="bg-indigo-500/10 w-fit p-2 rounded-lg mb-2 border border-indigo-500/20 text-indigo-400 relative z-10">
+                  <User size={20} />
+                </div>
+                <div className="flex items-center gap-1.5 text-emerald-400 text-[7px] font-black uppercase tracking-widest relative z-10">
+                  <CheckCircle2 size={10} /> Session Link
+                </div>
+              </div>
+              <div className="md:w-4/5 p-4 grid grid-cols-1 md:grid-cols-2 gap-4 items-end bg-white">
+                <div className="space-y-1">
+                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Member Reference</label>
+                  <div className="relative group">
+                    <Hash size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                    <Input
+                      value={formData.memberNo}
+                      onChange={(e) => updateField('memberNo', e.target.value)}
+                      placeholder="M-00XX"
+                      className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-indigo-600 focus:bg-white"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Account Selector</label>
+                  <div className="relative group">
+                    <Landmark size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors z-10" />
+                    <Select
+                      value={formData.accountNo}
+                      onChange={(value) => updateField('accountNo', value)}
+                      placeholder="Select Ledger..."
+                      className="w-full h-8 compact-pass-select"
+                    >
+                      <Option value="RD001">RD001</Option>
+                      <Option value="RD002">RD002</Option>
+                      <Option value="RD003">RD003</Option>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Financial Parameters Matrix */}
+            <motion.div
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
+              className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden"
+            >
+              <div className="bg-slate-50 px-5 py-1.5 border-b border-slate-100 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Database size={13} className="text-indigo-600" />
+                  <h3 className="text-[9px] font-black text-slate-700 uppercase tracking-widest leading-none">Parameter Matrix</h3>
+                </div>
+                <span className="text-[8px] font-black text-slate-300 uppercase italic">Validation Active</span>
+              </div>
+
+              <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Initial Date</label>
+                    <DatePicker
+                      value={formData.depositDate ? dayjs(formData.depositDate) : null}
+                      onChange={(date) => updateField('depositDate', date ? date.format('YYYY-MM-DD') : '')}
+                      className="w-full h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold"
+                      format="DD-MMM-YYYY"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Deposit Period</label>
+                    <Input value={formData.depositPeriod} onChange={(e) => updateField('depositPeriod', e.target.value)} className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-center" />
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Unit Hierarchy</label>
+                    <Select value={formData.depositUnit} onChange={(value) => updateField('depositUnit', value)} className="w-full h-8 compact-pass-select">
+                      <Option value="Months">Months</Option>
+                      <Option value="Years">Years</Option>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Interest Rate (%)</label>
+                    <Input value={formData.rate} onChange={(e) => updateField('rate', e.target.value)} className="h-8 border-slate-100 rounded-lg text-[11px] font-black text-indigo-600 text-center bg-indigo-50/10" />
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Ledger Amount</label>
+                    <div className="relative group">
+                      <DollarSign size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 focus-within:text-indigo-500" />
+                      <Input value={formData.amount} onChange={(e) => updateField('amount', e.target.value)} className="h-8 pl-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-right pr-3" />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Maturity Expectancy</label>
+                    <Input value={formData.maturityAmount} onChange={(e) => updateField('maturityAmount', e.target.value)} className="h-8 border-emerald-100 bg-emerald-50/20 rounded-lg text-[11px] font-black text-emerald-600 text-right pr-3" />
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Instruction Logic & Context */}
+            <div className="flex flex-col lg:flex-row gap-3">
+              <div className="flex-1 bg-white border border-slate-200 rounded-xl p-4 space-y-2 shadow-sm">
+                <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-2">
+                  <Info size={12} className="text-indigo-400" /> Special Directives
+                </label>
                 <TextArea
                   value={formData.specialInstructions}
                   onChange={(e) => updateField('specialInstructions', e.target.value)}
-                  placeholder="Enter special instructions..."
-                  rows={6}
-                  style={{ borderRadius: '8px' }}
+                  rows={2}
+                  className="bg-slate-50 border-slate-100 rounded-lg text-[10px] font-bold p-2 resize-none"
+                  placeholder="Security notes or passing instructions..."
                 />
               </div>
-            </Card>
-
-            {/* Action Buttons */}
-            <Row justify="center" className="mt-3">
-              <Col>
-                <Space size="middle" wrap>
-                  <Button
-                    onClick={handleClear}
-                    icon={<ClearOutlined />}
-                    className="px-4 font-semibold border-slate-300 text-slate-600 hover:border-slate-400 hover:text-slate-700 shadow"
-                    style={{ 
-                      borderRadius: '6px',
-                      minWidth: '140px'
-                    }}
-                  >
-                    Clear Form
-                  </Button>
-                  <Button
-                    type="primary"
-                    onClick={handleSave}
-                    icon={<SaveOutlined />}
-                    className="px-4 font-semibold shadow"
-                    style={{ 
-                      background: '#3b82f6',
-                      borderColor: 'transparent',
-                      borderRadius: '6px',
-                      minWidth: '140px'
-                    }}
-                  >
-                    Pass Account
-                  </Button>
-                </Space>
-              </Col>
-            </Row>
-
-            {/* Status Info */}
-            <div className="mt-3 p-3 bg-slate-50 border border-slate-200 rounded shadow-sm">
-              <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-2">
-                <div className="flex flex-wrap items-center gap-3 text-sm">
-                  <span className="text-slate-600">
-                    Member: <span className="font-semibold text-slate-800">
-                      {formData.memberNo || 'Not Selected'}
-                    </span>
-                  </span>
-                  <span className="text-slate-600">
-                    Account: <span className="font-semibold text-slate-800">
-                      {formData.accountNo || 'Not Selected'}
-                    </span>
-                  </span>
+              <div className="w-full lg:w-[220px] bg-slate-900 rounded-xl p-4 flex flex-col justify-center border border-slate-800 shadow-xl">
+                <div className="flex items-center gap-2 mb-3">
+                  <ShieldCheck size={14} className="text-indigo-400" />
+                  <span className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Passing Status</span>
                 </div>
-                <div className="text-slate-500 text-xs">
-                  RD Account Passing System
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center text-[10px]">
+                    <span className="text-slate-500 font-bold uppercase tracking-tight">Current Member:</span>
+                    <span className="font-black text-white tracking-widest">{formData.memberNo || '——'}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-[10px]">
+                    <span className="text-slate-500 font-bold uppercase tracking-tight">Active Account:</span>
+                    <span className="font-black text-indigo-400 tracking-widest">{formData.accountNo || '——'}</span>
+                  </div>
                 </div>
               </div>
             </div>
+
+          </div>
+        </div>
+
+        {/* System Bottom Row */}
+        <div className="px-5 py-2 bg-white border-t border-slate-100 flex items-center justify-between opacity-60 shrink-0">
+          <div className="flex items-center gap-3">
+            <Building2 size={11} className="text-slate-400" />
+            <div className="flex items-center gap-3">
+              <span className="text-[10px] font-black text-slate-800 uppercase tracking-tight leading-none">Pass RD Registry</span>
+              <div className="w-px h-3 bg-slate-200" />
+              <span className="text-[8px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">Authorized Node</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 text-indigo-500">
+            <Calendar size={11} />
+            <span className="text-[8px] font-black uppercase tracking-widest italic">{dayjs().format('DD-MMM-YYYY')}</span>
+          </div>
         </div>
       </div>
-    </div>
+
+      <style>{`
+        .compact-pass-select .ant-select-selector {
+          background-color: #f8fafc !important;
+          border: 1px solid #f1f5f9 !important;
+          height: 32px !important;
+          display: flex !important;
+          align-items: center !important;
+          border-radius: 8px !important;
+          font-weight: 700 !important;
+          font-size: 11px !important;
+          color: #334155 !important;
+          box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05) !important;
+          padding-left: 32px !important;
+        }
+        
+        .compact-pass-select.ant-select-focused .ant-select-selector {
+           background-color: white !important;
+           border: 1px solid #6366f1 !important;
+           box-shadow: none !important;
+        }
+
+        .compact-pass-select .ant-select-selection-placeholder {
+           left: 32px !important;
+        }
+
+        .ant-input, .ant-picker, .ant-select-selector {
+          box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05) !important;
+        }
+        
+        .ant-input:focus, .ant-picker-focused, .ant-select-focused .ant-select-selector {
+          box-shadow: none !important;
+        }
+      `}</style>
+    </ConfigProvider>
   );
 };
 

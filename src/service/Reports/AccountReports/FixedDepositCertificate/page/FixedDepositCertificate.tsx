@@ -115,8 +115,9 @@ const FixedDepositCertificate: React.FC = () => {
         <head>
           <title>Fixed Deposit Certificate</title>
           <style>
-            body { font-family: 'Times New Roman', serif; margin: 0; padding: 40px; background: white; }
-            .certificate { border: 3px solid #2c5aa0; padding: 30px; background: white; }
+            @page { size: A4 portrait; margin: 0.5in; }
+            body { font-family: 'Times New Roman', serif; margin: 0; padding: 20px; background: white; color: black; }
+            .certificate { border: 3px solid #2c5aa0; padding: 30px; background: white; page-break-inside: avoid; }
             .header { text-align: center; margin-bottom: 30px; }
             .org-name { font-size: 24px; font-weight: bold; color: #2c5aa0; margin-bottom: 10px; }
             .cert-title { font-size: 20px; font-weight: bold; color: #d4af37; margin-bottom: 20px; text-decoration: underline; }
@@ -131,7 +132,11 @@ const FixedDepositCertificate: React.FC = () => {
             .signature { text-align: center; }
             .signature-line { border-bottom: 1px solid #000; width: 200px; margin-bottom: 5px; }
             .footer { margin-top: 30px; text-align: center; font-size: 12px; color: #666; }
-            @media print { body { margin: 0; padding: 20px; } }
+            @media print { 
+              body { margin: 0; padding: 10px; }
+              .certificate { border: 2px solid #000; }
+              .org-name, .cert-title, .highlight, .amount { color: #000 !important; }
+            }
           </style>
         </head>
         <body>
@@ -200,15 +205,32 @@ const FixedDepositCertificate: React.FC = () => {
       </html>
     `;
 
-    const printWindow = window.open('', '_blank');
+    // Create a new window for printing with proper typing
+    const printWindow = window.open('', '_blank', 'width=800,height=600');
     if (printWindow) {
-      printWindow.document.write(printContent);
-      printWindow.document.close();
-      printWindow.focus();
-      setTimeout(() => {
-        printWindow.print();
+      try {
+        const doc = printWindow.document;
+        doc.open();
+        doc.write(printContent);
+        doc.close();
+        
+        // Focus the window
+        printWindow.focus();
+        
+        // Wait for content to load then print
+        setTimeout(() => {
+          printWindow.print();
+          setTimeout(() => {
+            printWindow.close();
+          }, 100);
+        }, 500);
+      } catch (error) {
+        console.error('Print error:', error);
+        message.error('Error preparing print document');
         printWindow.close();
-      }, 250);
+      }
+    } else {
+      message.error('Unable to open print window. Please check popup blocker settings.');
     }
   };
 

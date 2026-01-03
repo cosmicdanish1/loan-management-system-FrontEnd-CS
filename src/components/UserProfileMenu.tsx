@@ -58,9 +58,8 @@ export const UserProfileMenu: React.FC = () => {
 
           {/* Dropdown Arrow */}
           <ChevronDown
-            className={`w-4 h-4 transition-transform duration-200 ${
-              isOpen ? 'rotate-180' : ''
-            }`}
+            className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''
+              }`}
           />
         </button>
 
@@ -87,8 +86,11 @@ export const UserProfileMenu: React.FC = () => {
               <button
                 onClick={() => {
                   setIsOpen(false);
-                  // Navigate to profile settings
-                  console.log('Navigate to profile');
+                  if (window.electronAPI?.openNewWindow) {
+                    window.electronAPI.openNewWindow('/my-profile');
+                  } else {
+                    window.location.hash = '#/my-profile';
+                  }
                 }}
                 className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors duration-150"
               >

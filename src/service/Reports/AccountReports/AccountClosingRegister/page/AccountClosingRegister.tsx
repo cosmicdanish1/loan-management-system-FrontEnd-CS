@@ -57,17 +57,27 @@ const AccountClosingRegister: React.FC = () => {
     setSummary(null);
     
     try {
-      const response = await apiService.getAccountClosingRegister({
-        accountType: accountType === 'ALL' ? undefined : accountType,
+      const apiParams: {
+        accountType?: string;
+        month: number;
+        year: number;
+        outputType?: string;
+      } = {
         month,
         year,
         outputType
-      });
+      };
+      
+      if (accountType !== 'ALL') {
+        apiParams.accountType = accountType;
+      }
+      
+      const response = await apiService.getAccountClosingRegister(apiParams);
 
       if (response.success && response.data) {
-        const { data, summary } = response.data;
+        const data = response.data;
         setReportData(data || []);
-        setSummary(summary);
+        // setSummary(summary); // No summary in current API response
         
         if (data && data.length > 0) {
           message.success(`Found ${data.length} closed accounts`);
@@ -146,10 +156,10 @@ const AccountClosingRegister: React.FC = () => {
               `).join('')}
             </tbody>
           </table>
-          ${summary ? `
+          ${reportData.length > 0 ? `
             <div style="margin-top: 20px; text-align: center;">
-              <strong>Summary:</strong> ${summary.totalAccounts} accounts closed, 
-              Total Amount: ₹${summary.totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              <strong>Summary:</strong> ${reportData.length} accounts closed, 
+              Total Amount: ₹${reportData.reduce((sum, entry) => sum + entry.finalAmount, 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
             </div>
           ` : ''}
           <div class="footer">
@@ -160,16 +170,20 @@ const AccountClosingRegister: React.FC = () => {
       </html>
     `;
 
-    const printWindow = window.open('', '_blank');
-    if (printWindow) {
-      printWindow.document.write(printContent);
-      printWindow.document.close();
-      printWindow.focus();
-      setTimeout(() => {
-        printWindow.print();
-        printWindow.close();
-      }, 250);
-    }
+    // Create a temporary div to hold the content
+    const printDiv = document.createElement('div');
+    printDiv.innerHTML = printContent;
+    printDiv.style.display = 'none';
+    document.body.appendChild(printDiv);
+
+    // Use window.print() directly
+    const originalContent = document.body.innerHTML;
+    document.body.innerHTML = printContent;
+    window.print();
+    document.body.innerHTML = originalContent;
+    
+    // Clean up
+    document.body.removeChild(printDiv);
   };
 
   const columns = [
@@ -319,11 +333,11 @@ const AccountClosingRegister: React.FC = () => {
                   <span className="text-sm font-medium">Account Closures</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  {summary && (
+                  {reportData.length > 0 && (
                     <div className="text-right">
                       <div className="text-xs text-gray-500">Total Amount</div>
                       <div className="text-sm font-bold text-red-600">
-                        ₹{summary.totalAmount?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        ₹{reportData.reduce((sum, entry) => sum + entry.finalAmount, 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                       </div>
                     </div>
                   )}

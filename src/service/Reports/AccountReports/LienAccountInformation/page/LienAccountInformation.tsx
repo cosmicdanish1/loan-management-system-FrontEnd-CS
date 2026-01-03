@@ -56,6 +56,13 @@ const LienAccountInformation: React.FC = () => {
         const dataArray = Array.isArray(response.data) ? response.data : [response.data];
         setLienData(dataArray);
         message.success('Lien Account Information loaded successfully');
+        
+        // Handle print output
+        if (outputType === 'printer') {
+          setTimeout(() => {
+            handlePrint();
+          }, 500); // Small delay to ensure data is rendered
+        }
       } else {
         message.error(response.error || 'Failed to load lien account information');
       }
@@ -65,6 +72,52 @@ const LienAccountInformation: React.FC = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handlePrint = () => {
+    const printContent = document.getElementById('lien-account-print-area');
+    if (!printContent) {
+      message.error('Print content not found');
+      return;
+    }
+
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      message.error('Unable to open print window. Please check popup blocker.');
+      return;
+    }
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Lien Account Information</title>
+          <style>
+            @media print {
+              body { margin: 0; padding: 20px; font-family: Arial, sans-serif; }
+              .no-print { display: none !important; }
+              .print-header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 10px; }
+              .print-table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+              .print-table th, .print-table td { border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 11px; }
+              .print-table th { background-color: #f5f5f5; font-weight: bold; }
+              .print-details { margin: 10px 0; padding: 10px; border: 1px solid #ddd; }
+              .print-details h4 { margin: 0 0 10px 0; color: #333; }
+              .print-amount { text-align: right; font-weight: bold; }
+              .page-break { page-break-before: always; }
+            }
+            @page { size: A4 portrait; margin: 1cm; }
+          </style>
+        </head>
+        <body>
+          ${printContent.innerHTML}
+        </body>
+      </html>
+    `);
+
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+    printWindow.close();
   };
 
   const columns = [
@@ -176,6 +229,38 @@ const LienAccountInformation: React.FC = () => {
 
   return (
     <div className="h-screen flex flex-col bg-white overflow-hidden p-2">
+      <style jsx>{`
+        @media print {
+          .no-print { display: none !important; }
+          .print-header { display: block !important; }
+          .print-details { 
+            border: 1px solid #ddd !important; 
+            margin: 10px 0 !important; 
+            padding: 10px !important; 
+          }
+          .print-details h4 { 
+            margin: 0 0 10px 0 !important; 
+            color: #333 !important; 
+          }
+          .ant-table { 
+            font-size: 11px !important; 
+          }
+          .ant-table-thead > tr > th { 
+            background-color: #f5f5f5 !important; 
+            border: 1px solid #ddd !important; 
+          }
+          .ant-table-tbody > tr > td { 
+            border: 1px solid #ddd !important; 
+          }
+          .ant-table-expanded-row > td { 
+            padding: 0 !important; 
+          }
+        }
+        @page { 
+          size: A4 portrait; 
+          margin: 1cm; 
+        }
+      `}</style>
       <div className="max-w-[1200px] mx-auto w-full flex flex-col h-full space-y-2">
 
         {/* Header */}
@@ -211,16 +296,26 @@ const LienAccountInformation: React.FC = () => {
             </Col>
 
             <Col xs={24} sm={24} md={8} lg={8}>
-              <Button
-                type="primary"
-                block
-                icon={loading ? <LoadingOutlined /> : <EyeOutlined />}
-                onClick={handleGenerate}
-                loading={loading}
-                className="bg-red-600 h-9 rounded font-bold shadow-sm"
-              >
-                REFRESH
-              </Button>
+              <Space>
+                <Button
+                  type="primary"
+                  block
+                  icon={loading ? <LoadingOutlined /> : <EyeOutlined />}
+                  onClick={handleGenerate}
+                  loading={loading}
+                  className="bg-red-600 h-9 rounded font-bold shadow-sm"
+                >
+                  REFRESH
+                </Button>
+                {lienData.length > 0 && (
+                  <Button
+                    icon={<PrinterOutlined />}
+                    onClick={handlePrint}
+                    className="h-9 rounded"
+                    title="Print Report"
+                  />
+                )}
+              </Space>
             </Col>
           </Row>
         </Card>
@@ -229,7 +324,7 @@ const LienAccountInformation: React.FC = () => {
         <div className="flex-1 overflow-auto bg-white rounded-lg border border-slate-100 shadow-sm">
           {lienData.length > 0 ? (
             <div className="h-full flex flex-col">
-              <div className="px-4 py-2 bg-slate-50 border-b flex justify-between items-center">
+              <div className="px-4 py-2 bg-slate-50 border-b flex justify-between items-center no-print">
                 <Space>
                   <SafetyOutlined className="text-red-500" />
                   <Text strong className="text-xs text-slate-600 uppercase">Lien Account Information</Text>
@@ -239,13 +334,45 @@ const LienAccountInformation: React.FC = () => {
                 </Text>
               </div>
 
-              <div className="flex-1 p-4 overflow-auto">
+              {/* Print-optimized content */}
+              <div id="lien-account-print-area" className="flex-1 p-4 overflow-auto">
+                {/* Print Header */}
+                <div className="print-header" style={{ display: 'none' }}>
+                  <h1 style={{ margin: 0, fontSize: '18px', fontWeight: 'bold' }}>LIEN ACCOUNT INFORMATION</h1>
+                  <p style={{ margin: '5px 0', fontSize: '14px' }}>
+                    Generated on: {new Date().toLocaleDateString('en-IN')}
+                  </p>
+                </div>
+
                 <Table
                   columns={columns}
                   dataSource={lienData}
                   rowKey={(record) => `${record.memberNo}-${record.loanCaseNo}-${record.fdrdAccountNumber}`}
                   expandable={{
-                    expandedRowRender,
+                    expandedRowRender: (record) => (
+                      <div className="p-4 bg-slate-50 rounded-lg print-details">
+                        <Row gutter={[24, 16]}>
+                          <Col xs={24} md={12}>
+                            <div className="print-details">
+                              <h4>Account Details</h4>
+                              <p><strong>Certificate No:</strong> {record.accountDetails.certificateNo}</p>
+                              <p><strong>Interest Rate:</strong> {record.accountDetails.interestRate}%</p>
+                              <p><strong>Deposit Date:</strong> {dayjs(record.accountDetails.depositDate).format('DD-MMM-YYYY')}</p>
+                              <p><strong>Maturity Date:</strong> {dayjs(record.accountDetails.maturityDate).format('DD-MMM-YYYY')}</p>
+                            </div>
+                          </Col>
+                          <Col xs={24} md={12}>
+                            <div className="print-details">
+                              <h4>Loan Details</h4>
+                              <p><strong>Loan Type:</strong> {record.loanDetails.loanType}</p>
+                              <p><strong>Loan Balance:</strong> ₹{record.loanDetails.loanBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
+                              <p><strong>Loan Date:</strong> {dayjs(record.loanDetails.loanDate).format('DD-MMM-YYYY')}</p>
+                              <p><strong>Created By:</strong> {record.createdBy}</p>
+                            </div>
+                          </Col>
+                        </Row>
+                      </div>
+                    ),
                     expandRowByClick: true,
                   }}
                   pagination={{
@@ -256,6 +383,7 @@ const LienAccountInformation: React.FC = () => {
                   }}
                   size="small"
                   scroll={{ x: 1000 }}
+                  className="print-table"
                 />
               </div>
             </div>

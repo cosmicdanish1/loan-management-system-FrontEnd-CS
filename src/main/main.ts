@@ -27,9 +27,10 @@ function getMainWindow(): BrowserWindow {
 
 function createWindow(): void {
   // Create the browser window with security-focused settings
+  // FIXED: Only dashboard should be full screen, other windows should use normal sizes
   mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 800,
+    width: 1400,  // Dashboard default size (will be maximized)
+    height: 900,  // Dashboard default size (will be maximized)
     webPreferences: {
       // Security settings
       nodeIntegration: false,
@@ -61,7 +62,10 @@ function createWindow(): void {
     },
     show: false,
     titleBarStyle: 'default',
-    autoHideMenuBar: true
+    autoHideMenuBar: true,
+    // FIXED: Dashboard window management
+    alwaysOnTop: false, // Dashboard should not be always on top
+    skipTaskbar: false, // Keep in taskbar for easy access
   })
 
   // Set up CSP headers - more permissive for development
@@ -135,14 +139,43 @@ function createWindow(): void {
 
   // Show window when ready
   mainWindow.once('ready-to-show', () => {
-    mainWindow?.maximize(); // Maximize the window first
     mainWindow?.show();
-    mainWindow?.focus(); // FIXED: Ensure main window has focus
+    mainWindow?.maximize(); // Maximize the dashboard window
+    mainWindow?.focus(); // Ensure main window has focus
+    
+    // FIXED: Dashboard should be maximized but not always on top
+    // This allows other windows to appear above it when needed
+    mainWindow?.setAlwaysOnTop(false);
+    
+    console.log('[DEBUG] Dashboard window opened in maximized mode');
   })
 
-  // Handle window closed
+  // Handle window closed - CRITICAL: Dashboard is main window, closing it should quit entire app
   mainWindow.on('closed', () => {
-    mainWindow = null
+    console.log('[DEBUG] Main dashboard window closed - shutting down entire application');
+    
+    // Close all other windows immediately
+    const allWindows = BrowserWindow.getAllWindows();
+    allWindows.forEach(window => {
+      if (window && !window.isDestroyed()) {
+        try {
+          window.close();
+        } catch (error) {
+          console.error('[ERROR] Failed to close window:', error);
+        }
+      }
+    });
+    
+    // Clear window registry
+    windowRegistry.clear();
+    
+    // Set main window to null
+    mainWindow = null;
+    settingsWindow = null;
+    
+    // Force quit the application
+    console.log('[DEBUG] Forcing application quit after main window closed');
+    app.quit();
   })
 
   // Settings update handler (moved here to avoid duplication)
@@ -207,7 +240,7 @@ const WINDOW_CONFIGS: Record<string, {
 }> = {
 
   // Common Components
-  '/common/member-lookup': { title: 'Tabular Listing', frameless: false, width: 900, height: 600, modal: true, alwaysOnTop: true },
+  '/common/member-lookup': { title: 'Member Lookup', frameless: false, width: 900, height: 600, modal: true, alwaysOnTop: true }, // AGGRESSIVE FIX: Force modal and alwaysOnTop to ensure it appears above maximized dashboard
 
   // ===== ADMINISTRATION SECTION =====
 
@@ -568,17 +601,32 @@ const setupWindowEventHandlers = (window: BrowserWindow, route: string) => {
     window.show();
     window.focus(); // Ensure window gets focus
 
-    // For modal windows, ensure they're properly focused
+    // FIXED: Improved z-index management for different window types
     const windowConfig = getWindowConfig(route);
-    if (windowConfig.modal) {
-      window.moveTop();
+    
+    if (route.includes('member-lookup')) {
+      // AGGRESSIVE FIX: Member lookup must always appear on top of dashboard
       window.setAlwaysOnTop(true);
-      // Briefly disable always on top to allow normal interaction
+      window.moveTop();
+      window.focus();
+      // Temporarily disable alwaysOnTop after a short delay to allow normal interaction
       setTimeout(() => {
         if (!window.isDestroyed()) {
           window.setAlwaysOnTop(false);
+          window.moveTop(); // Keep it on top but not sticky
         }
-      }, 100);
+      }, 500);
+      console.log(`[DEBUG] Member lookup window set to always on top temporarily`);
+    } else if (windowConfig.modal) {
+      // Modal windows should be on top temporarily
+      window.moveTop();
+      window.focus();
+      console.log(`[DEBUG] Modal window moved to top`);
+    } else {
+      // Regular windows should appear above dashboard but allow normal stacking
+      window.moveTop();
+      window.focus();
+      console.log(`[DEBUG] Regular window moved to top`);
     }
 
     console.log(`[DEBUG] Window shown for route: ${route}`);
@@ -591,10 +639,49 @@ const setupWindowEventHandlers = (window: BrowserWindow, route: string) => {
     windowRegistry.delete(route);
     console.log(`[DEBUG] Window closed for route: ${route}`);
 
-    // FIXED: Focus main window when child window closes
+    // FIXED: Improved focus management when child window closes
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.focus();
-      mainWindow.show();
+      // Special handling for member lookup windows
+      if (route.includes('member-lookup')) {
+        // Find the parent window that opened the member lookup
+        const allWindows = BrowserWindow.getAllWindows();
+        const parentWindow = allWindows.find(w => 
+          w !== mainWindow && 
+          w !== window && 
+          !w.isDestroyed() && 
+          w.isVisible()
+        );
+        
+        if (parentWindow) {
+          // Focus the parent window first
+          setTimeout(() => {
+            if (!parentWindow.isDestroyed()) {
+              parentWindow.show();
+              parentWindow.focus();
+              parentWindow.moveTop();
+              console.log('[DEBUG] Parent window focused after member lookup closed');
+            }
+          }, 100);
+        } else {
+          // Fallback to main window
+          setTimeout(() => {
+            if (mainWindow && !mainWindow.isDestroyed()) {
+              mainWindow.show();
+              mainWindow.focus();
+              console.log('[DEBUG] Main window focused after member lookup closed (no parent found)');
+            }
+          }, 100);
+        }
+      } else {
+        // For other windows, briefly focus main window then let user control
+        setTimeout(() => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.show();
+            mainWindow.focus();
+            console.log('[DEBUG] Main window focused after child window closed');
+          }
+        }, 100);
+      }
     }
   });
 };
@@ -671,6 +758,26 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
     }
   }
 
+  // AGGRESSIVE FIX: Special handling for member lookup windows to ensure they appear above maximized dashboard
+  if (route.includes('member-lookup')) {
+    // Find the most recent non-main window to use as parent
+    const allWindows = BrowserWindow.getAllWindows();
+    const parentWindow = allWindows.find(w => 
+      w !== mainWindow && 
+      !w.isDestroyed() && 
+      w.isVisible()
+    );
+    
+    if (parentWindow) {
+      windowOptions.parent = parentWindow;
+      console.log(`[DEBUG] Setting parent window for member lookup to ensure proper z-index`);
+    }
+    
+    // Force member lookup to be modal to ensure it appears on top
+    windowOptions.modal = true;
+    windowOptions.alwaysOnTop = true; // Will be disabled after showing
+  }
+
   const newWindow = new BrowserWindow(windowOptions);
 
   // Set the window title explicitly after creation
@@ -743,6 +850,57 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
 
 // ===== UNIFIED IPC HANDLERS =====
 
+// FIXED: Add handler to bring windows to front
+ipcMain.on('bring-window-to-front', (event) => {
+  const senderWindow = BrowserWindow.fromWebContents(event.sender);
+  if (senderWindow && !senderWindow.isDestroyed()) {
+    senderWindow.show();
+    senderWindow.focus();
+    senderWindow.moveTop();
+    console.log('[DEBUG] Window brought to front via IPC');
+  }
+});
+
+// FIXED: Add handler for member selection completed
+ipcMain.on('member-selected-completed', (event) => {
+  // Close member lookup window and focus parent
+  const senderWindow = BrowserWindow.fromWebContents(event.sender);
+  if (senderWindow && !senderWindow.isDestroyed()) {
+    // Find parent window
+    const allWindows = BrowserWindow.getAllWindows();
+    const parentWindow = allWindows.find(w => 
+      w !== mainWindow && 
+      w !== senderWindow && 
+      !w.isDestroyed() && 
+      w.isVisible()
+    );
+    
+    // Close member lookup
+    senderWindow.close();
+    
+    // FIXED: Improved focus management after member selection
+    if (parentWindow) {
+      setTimeout(() => {
+        if (!parentWindow.isDestroyed()) {
+          parentWindow.show();
+          parentWindow.focus();
+          parentWindow.moveTop();
+          console.log('[DEBUG] Parent window focused after member selection');
+        }
+      }, 150); // Slightly longer delay for better focus management
+    } else {
+      // Fallback to main window if no parent found
+      setTimeout(() => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.show();
+          mainWindow.focus();
+          console.log('[DEBUG] Main window focused after member selection (no parent found)');
+        }
+      }, 150);
+    }
+  }
+});
+
 // Main window creation handler
 ipcMain.on('open-new-window', (_event, route: string) => {
   console.log(`[DEBUG] Opening new window for route: ${route}`);
@@ -756,65 +914,11 @@ ipcMain.on('open-new-window', (_event, route: string) => {
     const config = getWindowConfig(route);
     console.log(`[DEBUG] Window config for ${route}:`, config);
 
-    // ===== SINGLE ACTIVE WINDOW LOGIC =====
+    // ===== MULTIPLE WINDOWS ALLOWED =====
+    // FIXED: Allow multiple windows to be open simultaneously as requested by user
+    // Only prevent duplicate windows of the same route
 
-    // Check if this is a modal window (allowed to open on top of existing windows)
-    const isModal = config.modal === true;
-    console.log(`[DEBUG] Is modal window: ${isModal}`);
-
-    // FIXED: Modal windows should always be allowed to open - skip all blocking logic
-    if (isModal) {
-      console.log(`[DEBUG] Allowing modal window ${route} to open - skipping blocking logic`);
-    } else {
-      // Exception: Allow child windows for loan-application and member-balance routes
-      const isLoanApplicationChild = route.startsWith('/loan-application/');
-      const hasLoanApplicationParent = windowRegistry.has('/loan-application');
-      const isMemberBalanceChild = route.startsWith('/utility/member-balance/');
-      const hasMemberBalanceParent = windowRegistry.has('/utility/member-balance');
-      const isCommonLookup = route.includes('member-lookup');
-
-      console.log(`[DEBUG] Route analysis:`, {
-        isModal,
-        isLoanApplicationChild,
-        hasLoanApplicationParent,
-        isMemberBalanceChild,
-        hasMemberBalanceParent,
-        isCommonLookup
-      });
-
-      // Child windows with proper parents should be allowed
-      // Only block standalone non-modal windows
-      const isAllowedChildWindow = (isLoanApplicationChild && hasLoanApplicationParent) ||
-        (isMemberBalanceChild && hasMemberBalanceParent) || isCommonLookup;
-
-      console.log(`[DEBUG] Child window check:`, {
-        isAllowedChildWindow,
-        isLoanApplicationChild,
-        hasLoanApplicationParent,
-        isMemberBalanceChild,
-        hasMemberBalanceParent
-      });
-
-      if (!isAllowedChildWindow) {
-        // Check if we already have an active standalone window
-        const windows = BrowserWindow.getAllWindows();
-        const activeStandaloneWindow = windows.find(w =>
-          w !== mainWindow &&
-          !w.isDestroyed() &&
-          w.isVisible() &&
-          !w.getParentWindow()
-        );
-
-        if (activeStandaloneWindow) {
-          console.log(`[DEBUG] Blocked opening ${route} because a standalone window is already active.`);
-          activeStandaloneWindow.focus();
-          activeStandaloneWindow.flashFrame(true);
-          return;
-        }
-      }
-    }
-
-    // ======================================
+    console.log(`[DEBUG] Allowing multiple windows - checking for duplicates only`);
 
     // FIXED: Prevent duplicate windows for all windows (not just singletons)
     const existingWindow = windowRegistry.get(route);
@@ -833,9 +937,16 @@ ipcMain.on('open-new-window', (_event, route: string) => {
     // If this is a Feature Window (non-modal), we want to ensure Main Window is accessible but maybe visually indicates it's "parent"
     // But for "Single Active Window" strictly, we just let it be.
 
-    // When a Feature Window closes, ensure Main Window gets focus
-    if (!isModal) {
+    // When a Feature Window closes, ensure proper focus management
+    if (!config.modal) {
       newWindow.on('closed', () => {
+        // Special handling for member lookup
+        if (route.includes('member-lookup')) {
+          // Focus is handled by the member-selected-completed event
+          return;
+        }
+        
+        // For other windows, focus main window
         if (mainWindow && !mainWindow.isDestroyed()) {
           mainWindow.focus();
         }

@@ -1,7 +1,20 @@
 import React from 'react';
-import { Calculator, FileText, Send, Loader2 } from 'lucide-react';
-import FormField from '../components/FormField';
-import SelectField from '../components/SelectField';
+import {
+  Calculator,
+  FileText,
+  Send,
+  Loader2,
+  Search,
+  RotateCcw,
+  ChevronDown,
+  Database,
+  IndianRupee,
+  TrendingUp,
+  ArrowUpRight,
+  ArrowDownLeft
+} from 'lucide-react';
+import { DatePicker, ConfigProvider } from 'antd';
+import dayjs from 'dayjs';
 import DataTable from '../components/DataTable';
 import { useInterestCalculation } from '../hooks/useInterestCalculation';
 import { interestCalculationOptions } from '../constants/options';
@@ -19,144 +32,261 @@ const InterestCalculationPosting: React.FC = () => {
   } = useInterestCalculation();
 
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50">
-      <div className="max-w-7xl mx-auto p-3">
-        {/* Main Content Container */}
-        <div className="bg-white rounded-lg shadow-lg border border-slate-200">
-          {/* Parameters Section */}
-          <div className="p-4 border-b border-slate-200">
-            {/* Top Row - Calc Interest For and Post Date */}
-            <div className="flex items-center justify-between mb-3">
-              <SelectField
-                label="Calc Interest For"
-                name="calcInterestFor"
-                value={formData.calcInterestFor}
-                onChange={handleInputChange}
-                options={interestCalculationOptions}
-                required
-                className="flex-1 mr-6"
-              />
-
-              <div className="flex items-center gap-4">
-                <FormField
-                  label="Post Date"
-                  name="postDate"
-                  value={formData.postDate}
-                  onChange={handleInputChange}
-                  type="date"
-                  required
-                />
-
-                <button
-                  onClick={handlePost}
-                  disabled={memberRecords.length === 0}
-                  className="inline-flex items-center px-5 py-2 bg-blue-600 text-white font-medium rounded-lg shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <Send size={16} className="mr-2" />
-                  Post
-                </button>
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#4f46e5', // indigo-600
+          borderRadius: 12,
+        },
+      }}
+    >
+      <div className="min-h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100">
+        {/* Header Area */}
+        <div className="bg-white border-b border-slate-200 px-4 py-2 flex flex-col md:flex-row md:items-center justify-between gap-3 sticky top-0 z-10 shadow-sm">
+          <div>
+            <h1 className="text-xl font-bold text-slate-800 flex items-center gap-2">
+              <div className="bg-indigo-600 p-1.5 rounded-lg text-white">
+                <Calculator size={20} />
               </div>
-            </div>
-
-            {/* Second Row - Date Range and Print List */}
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-4">
-                <FormField
-                  label="From Date"
-                  name="fromDate"
-                  value={formData.fromDate}
-                  onChange={handleInputChange}
-                  type="date"
-                  required
-                />
-                
-                <FormField
-                  label="To Date"
-                  name="toDate"
-                  value={formData.toDate}
-                  onChange={handleInputChange}
-                  type="date"
-                  required
-                />
-
-                <button
-                  onClick={handlePrintList}
-                  disabled={isLoading}
-                  className="inline-flex items-center px-5 py-2 bg-teal-600 text-white font-medium rounded-lg shadow-sm hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isLoading ? (
-                    <Loader2 size={16} className="mr-2 animate-spin" />
-                  ) : (
-                    <FileText size={16} className="mr-2" />
-                  )}
-                  {isLoading ? 'Loading...' : 'Print List'}
-                </button>
-              </div>
-            </div>
-
-            {/* Third Row - Member Number */}
-            <div className="flex items-center">
-              <FormField
-                label="Member No"
-                name="memberNo"
-                value={formData.memberNo}
-                onChange={handleInputChange}
-                placeholder="Enter member number"
-                hasLookup
-                onLookup={handleMemberLookup}
-              />
-            </div>
+              Interest Calculation & Posting
+            </h1>
+            <p className="text-slate-500 text-xs mt-1">Manage and post interest for loan members</p>
           </div>
 
-          {/* Data Table Section */}
-          <div className="p-4">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-semibold text-slate-800">Member Records</h2>
-              {memberRecords.length > 0 && (
-                <div className="text-sm text-slate-600">
-                  Total Records: <span className="font-medium">{memberRecords.length}</span>
-                </div>
-              )}
-            </div>
-            
-            <DataTable data={memberRecords} />
+          <div className="flex items-center gap-2">
+            <button
+              onClick={resetForm}
+              className="px-4 py-2 text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-lg text-sm font-medium transition-all flex items-center gap-2"
+            >
+              <RotateCcw size={16} />
+              Reset
+            </button>
+            <button
+              onClick={handlePost}
+              disabled={memberRecords.length === 0}
+              className="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold shadow-md shadow-indigo-100 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transform active:scale-95"
+            >
+              <Send size={16} />
+              Post Transaction
+            </button>
+          </div>
+        </div>
 
-            {/* Summary Section */}
-            {memberRecords.length > 0 && (
-              <div className="mt-4 bg-slate-50 rounded-lg p-4 border border-slate-200 shadow-sm">
-                <h3 className="text-sm font-semibold text-slate-800 mb-3">Calculation Summary</h3>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  <div className="text-center">
-                    <p className="text-xs text-slate-600">Total Balance</p>
-                    <p className="text-base font-semibold text-slate-800">
-                      ₹{memberRecords.reduce((sum, record) => sum + record.balance, 0).toLocaleString()}
-                    </p>
+        <div className="flex-1 overflow-auto p-3 lg:p-4">
+          <div className="max-w-7xl mx-auto space-y-3">
+
+            {/* Top Panel: Settings & Parameters */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+              {/* Calculation Mode Card */}
+              <div className="lg:col-span-8 border-2 border-indigo-400 rounded-xl p-3 bg-gradient-to-r from-indigo-50 to-blue-50 shadow-md">
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="bg-indigo-600 text-white px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider shadow-sm">
+                    Calculation Scope
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-indigo-900 font-bold text-xs uppercase mb-1.5 block">Interest Type</label>
+                      <div className="relative group">
+                        <select
+                          name="calcInterestFor"
+                          value={formData.calcInterestFor}
+                          onChange={(e) => handleInputChange('calcInterestFor', e.target.value)}
+                          className="w-full bg-white border-2 border-indigo-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all appearance-none cursor-pointer group-hover:border-indigo-300 shadow-sm"
+                        >
+                          <option value="">Select Calculation Type</option>
+                          {interestCalculationOptions.map(opt => (
+                            <option key={opt.id} value={opt.id}>{opt.name}</option>
+                          ))}
+                        </select>
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-indigo-400">
+                          <ChevronDown size={18} />
+                        </div>
+                      </div>
+                    </div>
+
+                    {formData.calcInterestFor === 'specific_member' && (
+                      <div className="animate-in fade-in slide-in-from-top-2 duration-300">
+                        <label className="text-indigo-900 font-bold text-xs uppercase mb-1.5 block">Member Number</label>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            name="memberNo"
+                            value={formData.memberNo}
+                            onChange={(e) => handleInputChange('memberNo', e.target.value)}
+                            placeholder="Search MBNo"
+                            className="flex-1 bg-white border-2 border-indigo-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm"
+                          />
+                          <button
+                            onClick={handleMemberLookup}
+                            className="p-2.5 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors shadow-sm"
+                          >
+                            <Search size={20} />
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <div className="text-center">
-                    <p className="text-xs text-slate-600">Total Interest</p>
-                    <p className="text-base font-semibold text-blue-600">
-                      ₹{memberRecords.reduce((sum, record) => sum + record.interest, 0).toLocaleString()}
-                    </p>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-indigo-900 font-bold text-xs uppercase mb-1.5 block">From Date</label>
+                      <DatePicker
+                        value={formData.fromDate ? dayjs(formData.fromDate) : null}
+                        onChange={(date) => handleInputChange('fromDate', date ? date.format('YYYY-MM-DD') : '')}
+                        className="w-full bg-white border-2 border-indigo-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm"
+                        format="YYYY-MM-DD"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-indigo-900 font-bold text-xs uppercase mb-1.5 block">To Date</label>
+                      <DatePicker
+                        value={formData.toDate ? dayjs(formData.toDate) : null}
+                        onChange={(date) => handleInputChange('toDate', date ? date.format('YYYY-MM-DD') : '')}
+                        className="w-full bg-white border-2 border-indigo-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm"
+                        format="YYYY-MM-DD"
+                      />
+                    </div>
                   </div>
-                  <div className="text-center">
-                    <p className="text-xs text-slate-600">Total Debit</p>
-                    <p className="text-base font-semibold text-red-600">
-                      ₹{memberRecords.reduce((sum, record) => sum + record.debit, 0).toLocaleString()}
-                    </p>
+                </div>
+              </div>
+
+              {/* Actions & Posting Card */}
+              <div className="lg:col-span-4 border-2 border-emerald-400 rounded-xl p-3 bg-gradient-to-r from-emerald-50 to-teal-50 shadow-md">
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="bg-emerald-600 text-white px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider shadow-sm">
+                    Posting Parameters
+                  </span>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-emerald-900 font-bold text-xs uppercase mb-1.5 block">Posting Date</label>
+                    <DatePicker
+                      value={formData.postDate ? dayjs(formData.postDate) : null}
+                      onChange={(date) => handleInputChange('postDate', date ? date.format('YYYY-MM-DD') : '')}
+                      className="w-full bg-white border-2 border-emerald-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm"
+                      format="YYYY-MM-DD"
+                    />
                   </div>
-                  <div className="text-center">
-                    <p className="text-xs text-slate-600">Total Credit</p>
-                    <p className="text-base font-semibold text-green-600">
-                      ₹{memberRecords.reduce((sum, record) => sum + record.credit, 0).toLocaleString()}
+
+                  <div className="pt-2">
+                    <button
+                      onClick={handlePrintList}
+                      className="w-full py-3 bg-white border-2 border-emerald-600 text-emerald-700 font-bold rounded-xl hover:bg-emerald-600 hover:text-white transition-all duration-300 flex items-center justify-center gap-2 group shadow-sm"
+                    >
+                      <FileText size={18} className="group-hover:scale-110 transition-transform" />
+                      Preview Interest List
+                    </button>
+                    <p className="text-[10px] text-emerald-600 mt-2 text-center opacity-70">
+                      Verify all records before clicking 'Post Transaction'
                     </p>
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* Records Table Card */}
+            <div className="bg-white border-2 border-slate-200 rounded-xl shadow-lg overflow-hidden flex flex-col min-h-[350px]">
+              <div className="bg-slate-50 border-b border-slate-200 px-4 py-2 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="bg-slate-200 p-1.5 rounded-lg text-slate-600">
+                    <Database size={18} />
+                  </div>
+                  <h2 className="text-base font-bold text-slate-800 tracking-tight">Interest Preview Records</h2>
+                </div>
+
+                <div className="flex items-center gap-4">
+                  {memberRecords.length > 0 && (
+                    <span className="bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full text-xs font-bold border border-indigo-200">
+                      {memberRecords.length} Records Found
+                    </span>
+                  )}
+                  {isLoading && (
+                    <div className="flex items-center gap-2 text-indigo-600 font-medium text-xs">
+                      <Loader2 size={16} className="animate-spin" />
+                      Processing...
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-auto p-2">
+                <DataTable data={memberRecords} />
+
+                {memberRecords.length === 0 && !isLoading && (
+                  <div className="flex flex-col items-center justify-center py-20 text-slate-400">
+                    <div className="bg-slate-100 p-4 rounded-full mb-4">
+                      <Search size={32} strokeWidth={1.5} />
+                    </div>
+                    <p className="text-sm font-medium">No calculation records available</p>
+                    <p className="text-xs mt-1">Adjust parameters and refresh to see preview</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Summary Cards */}
+            {memberRecords.length > 0 && (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 animate-in fade-in slide-in-from-bottom-4 duration-500">
+
+                <div className="bg-white border-l-4 border-indigo-500 rounded-xl p-3 shadow-md flex items-center gap-3 transition-transform hover:scale-[1.02]">
+                  <div className="bg-indigo-50 p-2.5 rounded-xl text-indigo-600">
+                    <IndianRupee size={20} />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Principal</p>
+                    <p className="text-lg font-black text-slate-800 leading-none mt-1">
+                      ₹{memberRecords.reduce((sum, r) => sum + r.balance, 0).toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-white border-l-4 border-blue-500 rounded-xl p-3 shadow-md flex items-center gap-3 transition-transform hover:scale-[1.02]">
+                  <div className="bg-blue-50 p-2.5 rounded-xl text-blue-600">
+                    <TrendingUp size={20} />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Accrued Interest</p>
+                    <p className="text-lg font-black text-blue-600 leading-none mt-1">
+                      ₹{memberRecords.reduce((sum, r) => sum + r.interest, 0).toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-white border-l-4 border-red-500 rounded-xl p-3 shadow-md flex items-center gap-3 transition-transform hover:scale-[1.02]">
+                  <div className="bg-red-50 p-2.5 rounded-xl text-red-600">
+                    <ArrowUpRight size={20} />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Debits</p>
+                    <p className="text-lg font-black text-red-600 leading-none mt-1">
+                      ₹{memberRecords.reduce((sum, r) => sum + r.debit, 0).toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-white border-l-4 border-emerald-500 rounded-xl p-3 shadow-md flex items-center gap-3 transition-transform hover:scale-[1.02]">
+                  <div className="bg-emerald-50 p-2.5 rounded-xl text-emerald-600">
+                    <ArrowDownLeft size={20} />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Credits</p>
+                    <p className="text-lg font-black text-emerald-600 leading-none mt-1">
+                      ₹{memberRecords.reduce((sum, r) => sum + r.credit, 0).toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+
               </div>
             )}
           </div>
         </div>
       </div>
-    </div>
+    </ConfigProvider>
   );
 };
 

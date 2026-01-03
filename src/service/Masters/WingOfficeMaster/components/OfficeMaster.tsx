@@ -1,157 +1,124 @@
-import React from 'react';
-import { Card, Input, Select, Button, Row, Col, Typography, Space, Alert } from 'antd';
-import { 
-  BankOutlined, 
-  HomeOutlined, 
-  EnvironmentOutlined,
-  DownOutlined,
-  MoreOutlined
-} from '@ant-design/icons';
-import { useOfficeMaster } from '../hook/useOfficeMaster';
+// components/OfficeMaster.tsx
 
-const { Title, Text } = Typography;
+import React from 'react';
+import { Input, Select, Alert } from 'antd';
+import {
+  Hash,
+  Building2,
+  Layers,
+  MapPin,
+  Navigation,
+  Info
+} from 'lucide-react';
+import { motion } from 'framer-motion';
+import { OfficeMasterHookReturn } from '../interface/interface';
+
 const { Option } = Select;
 const { TextArea } = Input;
 
-const OfficeMaster: React.FC = () => {
-  const {
-    data,
-    updateBranchNo,
-    updateName,
-    updateDivisionRO,
-    updateAddress,
-    updateCity
-  } = useOfficeMaster();
-
+const OfficeMaster: React.FC<OfficeMasterHookReturn> = ({
+  data,
+  updateBranchNo,
+  updateName,
+  updateDivisionRO,
+  updateAddress,
+  updateCity
+}) => {
   return (
-    <Card 
-      className="border border-slate-200 shadow-sm"
-      style={{ 
-        borderRadius: '8px',
-        background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)'
-      }}
-      styles={{ body: { padding: '24px' } }}
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="space-y-3"
     >
-      <div className="space-y-6">
-        {/* Branch No */}
-        <Row gutter={[16, 8]} align="middle">
-          <Col xs={24} sm={6} md={4}>
-            <Text className="text-pink-600 font-semibold text-sm">
-              BRANCH NO
-            </Text>
-          </Col>
-          <Col xs={24} sm={12} md={8}>
-            <Input
-              value={data.branchNo}
-              onChange={(e) => updateBranchNo(e.target.value)}
-              placeholder="Enter branch number"
-              size="large"
-              style={{ borderRadius: '6px' }}
-            />
-          </Col>
-        </Row>
+      {/* Primary Office Attributes */}
+      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
+          <Building2 size={12} className="text-indigo-600" />
+          <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest leading-none">Office Schema</span>
+        </div>
 
-        {/* Name */}
-        <Row gutter={[16, 8]} align="middle">
-          <Col xs={24} sm={6} md={4}>
-            <Text className="text-pink-600 font-semibold text-sm">
-              NAME
-            </Text>
-          </Col>
-          <Col xs={24} sm={18} md={20}>
-            <Input
-              value={data.name}
-              onChange={(e) => updateName(e.target.value)}
-              placeholder="Enter office name"
-              size="large"
-              style={{ borderRadius: '6px' }}
-            />
-          </Col>
-        </Row>
+        <div className="p-4 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-1">
+              <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Branch Number</label>
+              <div className="relative group">
+                <Hash size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                <Input
+                  value={data.branchNo}
+                  onChange={(e) => updateBranchNo(e.target.value)}
+                  placeholder="AUTO-GEN"
+                  className="h-8 pl-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-indigo-600 focus:bg-white"
+                />
+              </div>
+            </div>
+            <div className="md:col-span-2 space-y-1">
+              <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Official Office Name</label>
+              <div className="relative group">
+                <Building2 size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                <Input
+                  value={data.name}
+                  onChange={(e) => updateName(e.target.value)}
+                  placeholder="Enter branch name..."
+                  className="h-8 pl-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white"
+                />
+              </div>
+            </div>
+          </div>
 
-        {/* Division/RO */}
-        <Row gutter={[16, 8]} align="middle">
-          <Col xs={24} sm={6} md={4}>
-            <Text className="text-pink-600 font-semibold text-sm">
-              DIVISION/RO
-            </Text>
-          </Col>
-          <Col xs={20} sm={16} md={18}>
-            <Select
-              value={data.divisionRO}
-              onChange={(value) => updateDivisionRO(value)}
-              placeholder="Select division/RO"
-              className="w-full"
-              size="large"
-              suffixIcon={<DownOutlined className="text-slate-400" />}
-            >
-              <Option value="Division 1">Division 1</Option>
-              <Option value="Division 2">Division 2</Option>
-              <Option value="Regional Office 1">Regional Office 1</Option>
-              <Option value="Regional Office 2">Regional Office 2</Option>
-            </Select>
-          </Col>
-          <Col xs={4} sm={2} md={2}>
-            <Button 
-              icon={<MoreOutlined />}
-              size="large"
-              style={{ 
-                borderRadius: '6px',
-                borderColor: '#cbd5e1',
-                color: '#475569'
-              }}
-            />
-          </Col>
-        </Row>
-
-        {/* Address */}
-        <Row gutter={[16, 8]} align="top">
-          <Col xs={24} sm={6} md={4}>
-            <Text className="text-pink-600 font-semibold text-sm">
-              ADDRESS:
-            </Text>
-          </Col>
-          <Col xs={24} sm={18} md={20}>
-            <TextArea
-              value={data.address}
-              onChange={(e) => updateAddress(e.target.value)}
-              placeholder="Enter complete address"
-              rows={5}
-              style={{ borderRadius: '6px' }}
-            />
-          </Col>
-        </Row>
-
-        {/* City */}
-        <Row gutter={[16, 8]} align="middle">
-          <Col xs={24} sm={6} md={4}>
-            <Text className="text-pink-600 font-semibold text-sm">
-              CITY
-            </Text>
-          </Col>
-          <Col xs={24} sm={12} md={10}>
-            <Input
-              value={data.city}
-              onChange={(e) => updateCity(e.target.value)}
-              placeholder="Enter city name"
-              size="large"
-              style={{ borderRadius: '6px' }}
-            />
-          </Col>
-        </Row>
-
-        {/* Note */}
-        <div className="mt-8">
-          <Alert
-            message="Note: For The New Branch, Branch No Should Left Blank."
-            type="info"
-            showIcon
-            className="border-blue-200 bg-blue-50"
-            style={{ borderRadius: '6px' }}
-          />
+          <div className="space-y-1">
+            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Division / Regional Authority</label>
+            <div className="relative group">
+              <Layers size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors z-10" />
+              <Select
+                value={data.divisionRO}
+                onChange={(value) => updateDivisionRO(value)}
+                placeholder="Select authority level..."
+                className="w-full h-8 compact-master-select pl-8"
+              >
+                <Option value="Division 1">Division 1</Option>
+                <Option value="Division 2">Division 2</Option>
+                <Option value="Regional Office 1">Regional Office 1</Option>
+              </Select>
+            </div>
+          </div>
         </div>
       </div>
-    </Card>
+
+      {/* Geolocation Registry */}
+      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-2">
+        <div className="p-4 border-b md:border-b-0 md:border-r border-slate-100 space-y-1">
+          <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-2">
+            <MapPin size={12} className="text-indigo-600" /> Physical Address
+          </label>
+          <TextArea
+            value={data.address}
+            onChange={(e) => updateAddress(e.target.value)}
+            placeholder="Full street address..."
+            rows={3}
+            className="bg-slate-50 border-slate-100 rounded-lg text-[10px] font-bold p-2 resize-none focus:bg-white"
+          />
+        </div>
+        <div className="p-4 space-y-3 flex flex-col justify-center">
+          <div className="space-y-1">
+            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">City / Municipality</label>
+            <div className="relative group">
+              <Navigation size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+              <Input
+                value={data.city}
+                onChange={(e) => updateCity(e.target.value)}
+                placeholder="Search city..."
+                className="h-8 pl-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white"
+              />
+            </div>
+          </div>
+
+          <div className="bg-indigo-50/50 p-2.5 rounded-lg border border-indigo-100 flex items-center gap-2.5">
+            <Info size={14} className="text-indigo-500 shrink-0" />
+            <p className="text-[8px] font-bold text-indigo-600 leading-tight">For new branches, leave Branch No blank. The system will auto-allocate a unique identifier upon commit.</p>
+          </div>
+        </div>
+      </div>
+    </motion.div>
   );
 };
 

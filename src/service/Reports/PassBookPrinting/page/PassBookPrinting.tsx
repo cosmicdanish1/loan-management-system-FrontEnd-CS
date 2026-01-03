@@ -159,92 +159,9 @@ const PassBookPrinting: React.FC = () => {
       return;
     }
 
-    const printContent = `
-      <html>
-        <head>
-          <title>Pass Book - ${passBookData.memberDetails.memberName}</title>
-          <style>
-            body { font-family: 'Courier New', monospace; margin: 0; padding: 20px; background: white; font-size: 12px; }
-            .passbook { border: 2px solid #000; padding: 15px; background: white; }
-            .header { text-align: center; margin-bottom: 20px; border-bottom: 1px solid #000; padding-bottom: 10px; }
-            .org-name { font-size: 16px; font-weight: bold; margin-bottom: 5px; }
-            .member-info { margin-bottom: 15px; }
-            .info-row { display: flex; justify-content: space-between; margin-bottom: 3px; }
-            .transactions-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-            .transactions-table th, .transactions-table td { border: 1px solid #000; padding: 4px; text-align: left; font-size: 10px; }
-            .transactions-table th { background-color: #f0f0f0; font-weight: bold; }
-            .amount { text-align: right; }
-            .footer { margin-top: 20px; text-align: center; font-size: 10px; }
-            @media print { body { margin: 0; padding: 10px; } }
-          </style>
-        </head>
-        <body>
-          <div class="passbook">
-            <div class="header">
-              <div class="org-name">EMPLOYEE COOPERATIVE CREDIT SOCIETY LTD.</div>
-              <div>PASS BOOK</div>
-            </div>
-            
-            <div class="member-info">
-              <div class="info-row">
-                <span><strong>Member No:</strong> ${passBookData.memberDetails.memberNo}</span>
-                <span><strong>Account No:</strong> ${selectedAccountData.accountNo}</span>
-              </div>
-              <div class="info-row">
-                <span><strong>Name:</strong> ${passBookData.memberDetails.memberName}</span>
-                <span><strong>Account Type:</strong> ${selectedAccountData.accountType}</span>
-              </div>
-              <div class="info-row">
-                <span><strong>Address:</strong> ${passBookData.memberDetails.address}</span>
-                <span><strong>Current Balance:</strong> ₹${selectedAccountData.currentBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-              </div>
-            </div>
-
-            <table class="transactions-table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Particulars</th>
-                  <th>Vch. No</th>
-                  <th>Debit</th>
-                  <th>Credit</th>
-                  <th>Balance</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${selectedAccountData.transactions.map(transaction => `
-                  <tr>
-                    <td>${dayjs(transaction.transactionDate).format('DD/MM/YY')}</td>
-                    <td>${transaction.narration}</td>
-                    <td>${transaction.voucherNo}</td>
-                    <td class="amount">${transaction.transactionType === 'DR' ? transaction.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 }) : ''}</td>
-                    <td class="amount">${transaction.transactionType === 'CR' ? transaction.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 }) : ''}</td>
-                    <td class="amount">${transaction.runningBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-
-            <div class="footer">
-              <p>This is a computer generated passbook. Generated on ${dayjs().format('DD-MMM-YYYY HH:mm')}</p>
-            </div>
-          </div>
-        </body>
-      </html>
-    `;
-
-    // Create a blob and download as HTML file for printing
-    const blob = new Blob([printContent], { type: 'text/html' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `passbook_${passBookData.memberDetails.memberNo}_${selectedAccountData.accountNo}.html`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    
-    message.success('PassBook HTML file downloaded. Open it in browser to print.');
+    // Simple direct print like other reports
+    window.print();
+    message.success('Print dialog opened');
   };
 
   const transactionColumns = [
@@ -296,10 +213,88 @@ const PassBookPrinting: React.FC = () => {
 
   return (
     <div className="h-screen flex flex-col bg-white overflow-hidden p-2">
-      <div className="max-w-[1200px] mx-auto w-full flex flex-col h-full space-y-2">
+      <style>
+        {`
+          @media print {
+            @page { 
+              size: A4 portrait; 
+              margin: 0.5in; 
+            }
+            body { 
+              font-family: 'Courier New', monospace !important; 
+              font-size: 11px !important; 
+              line-height: 1.2 !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              background: white !important;
+            }
+            .no-print, .ant-layout-header, .ant-layout-sider, nav, .print-hide {
+              display: none !important;
+            }
+            .print-content {
+              display: block !important;
+              width: 100% !important;
+              height: auto !important;
+              overflow: visible !important;
+              background: white !important;
+              padding: 20px !important;
+            }
+            .passbook-print { 
+              border: 2px solid #000 !important; 
+              padding: 15px !important; 
+              background: white !important; 
+              max-width: 100% !important;
+              page-break-inside: avoid !important;
+            }
+            .passbook-header { 
+              text-align: center !important; 
+              margin-bottom: 20px !important; 
+              border-bottom: 1px solid #000 !important; 
+              padding-bottom: 10px !important; 
+            }
+            .passbook-org-name { 
+              font-size: 14px !important; 
+              font-weight: bold !important; 
+              margin-bottom: 5px !important; 
+            }
+            .passbook-member-info { 
+              margin-bottom: 15px !important; 
+            }
+            .passbook-info-row { 
+              display: flex !important; 
+              justify-content: space-between !important; 
+              margin-bottom: 3px !important; 
+            }
+            .passbook-transactions-table { 
+              width: 100% !important; 
+              border-collapse: collapse !important; 
+              margin-top: 10px !important; 
+            }
+            .passbook-transactions-table th, .passbook-transactions-table td { 
+              border: 1px solid #000 !important; 
+              padding: 3px !important; 
+              text-align: left !important; 
+              font-size: 9px !important; 
+            }
+            .passbook-transactions-table th { 
+              background-color: #f0f0f0 !important; 
+              font-weight: bold !important; 
+            }
+            .passbook-amount { 
+              text-align: right !important; 
+            }
+            .passbook-footer { 
+              margin-top: 20px !important; 
+              text-align: center !important; 
+              font-size: 8px !important; 
+            }
+          }
+        `}
+      </style>
 
+      <div className="max-w-[1200px] mx-auto w-full flex flex-col h-full space-y-2">
         {/* Header */}
-        <div className="bg-white px-4 py-2 rounded-lg border border-slate-100 shadow-sm flex justify-between items-center">
+        <div className="bg-white px-4 py-2 rounded-lg border border-slate-100 shadow-sm flex justify-between items-center no-print">
           <div className="flex items-center space-x-3">
             <div className="bg-teal-50 p-2 rounded-lg">
               <BookOutlined className="text-teal-600 text-xl" />
@@ -313,7 +308,7 @@ const PassBookPrinting: React.FC = () => {
         </div>
 
         {/* Control Panel */}
-        <Card className="border border-slate-100 shadow-md rounded-lg" styles={{ body: { padding: '12px' } }}>
+        <Card className="border border-slate-100 shadow-md rounded-lg no-print" styles={{ body: { padding: '12px' } }}>
           <Row gutter={[16, 12]} align="bottom">
             <Col xs={24} sm={12} md={5} lg={5}>
               <div className="space-y-1">
@@ -449,7 +444,7 @@ const PassBookPrinting: React.FC = () => {
         </Card>
 
         {/* Content Area */}
-        <div className="flex-1 overflow-auto bg-white rounded-lg border border-slate-100 shadow-sm">
+        <div className="flex-1 overflow-auto bg-white rounded-lg border border-slate-100 shadow-sm no-print">
           {passBookData ? (
             <div className="h-full flex flex-col">
               <div className="px-4 py-2 bg-slate-50 border-b flex justify-between items-center">
@@ -574,6 +569,66 @@ const PassBookPrinting: React.FC = () => {
           )}
         </div>
       </div>
+      
+      {/* Hidden print content */}
+      {passBookData && selectedAccountData && (
+        <div className="print-content" style={{ display: 'none' }}>
+          <div className="passbook-print">
+            <div className="passbook-header">
+              <div className="passbook-org-name">EMPLOYEE COOPERATIVE CREDIT SOCIETY LTD.</div>
+              <div>PASS BOOK</div>
+            </div>
+            
+            <div className="passbook-member-info">
+              <div className="passbook-info-row">
+                <span><strong>Member No:</strong> {passBookData.memberDetails.memberNo}</span>
+                <span><strong>Account No:</strong> {selectedAccountData.accountNo}</span>
+              </div>
+              <div className="passbook-info-row">
+                <span><strong>Name:</strong> {passBookData.memberDetails.memberName}</span>
+                <span><strong>Account Type:</strong> {selectedAccountData.accountType}</span>
+              </div>
+              <div className="passbook-info-row">
+                <span><strong>Address:</strong> {passBookData.memberDetails.address}</span>
+                <span><strong>Current Balance:</strong> ₹{selectedAccountData.currentBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+              </div>
+            </div>
+
+            <table className="passbook-transactions-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Particulars</th>
+                  <th>Vch. No</th>
+                  <th>Debit</th>
+                  <th>Credit</th>
+                  <th>Balance</th>
+                </tr>
+              </thead>
+              <tbody>
+                {selectedAccountData.transactions.map((transaction, index) => (
+                  <tr key={index}>
+                    <td>{dayjs(transaction.transactionDate).format('DD/MM/YY')}</td>
+                    <td>{transaction.narration}</td>
+                    <td>{transaction.voucherNo}</td>
+                    <td className="passbook-amount">
+                      {transaction.transactionType === 'DR' ? '₹' + transaction.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 }) : ''}
+                    </td>
+                    <td className="passbook-amount">
+                      {transaction.transactionType === 'CR' ? '₹' + transaction.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 }) : ''}
+                    </td>
+                    <td className="passbook-amount">₹{transaction.runningBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div className="passbook-footer">
+              <p>This is a computer generated passbook. Generated on {dayjs().format('DD-MMM-YYYY HH:mm')}</p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

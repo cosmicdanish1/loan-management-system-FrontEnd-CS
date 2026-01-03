@@ -175,6 +175,7 @@ const SettingsPage = lazy(() => import('../components/settings/SettingsPage'));
 // Lazy load Analytics components
 const FullScreenAnalytics = lazy(() => import('../service/Administration/FullScreenAnalytics/page/FullScreenAnalytics'));
 const AnalyticsDashboard = lazy(() => import('../service/Administration/AnalyticsDashboard/page/AnalyticsDashboard'));
+const MyProfile = lazy(() => import('../service/Administration/Security/MyProfile/page/MyProfile'));
 
 // Lazy load Transaction components
 const Saving = lazy(() => import('../service/Transaction/Saving/page/Saving'));
@@ -344,7 +345,7 @@ const App: React.FC = () => {
                 {/* Analytics Routes */}
                 <Route path="/analytics-dashboard" element={<AnalyticsDashboard />} />
                 <Route path="/analytics-realtime" element={<FullScreenAnalytics />} />
-
+                <Route path="/my-profile" element={<MyProfile />} />
                 {/* Masters Routes */}
                 <Route path="/masters/member" element={<MemberMaster />} />
                 <Route path="/masters/signature-scanning" element={<SignatureScanning />} />

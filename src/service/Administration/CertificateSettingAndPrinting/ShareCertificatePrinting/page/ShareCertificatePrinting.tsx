@@ -1,18 +1,30 @@
-import React, { useState } from 'react';
-import { Card, Input, DatePicker, Button, Row, Col, Typography, Space } from 'antd';
-import { 
-  PrinterOutlined, 
-  UserOutlined, 
-  CalendarOutlined, 
-  DollarOutlined,
-  FileTextOutlined,
-  ClearOutlined,
-  CloseOutlined,
-  ShareAltOutlined
-} from '@ant-design/icons';
-import dayjs from 'dayjs';
+// page/ShareCertificatePrinting.tsx
 
-const { Title, Text } = Typography;
+import React, { useState } from 'react';
+import {
+  ConfigProvider,
+  Input,
+  DatePicker
+} from 'antd';
+import {
+  Printer,
+  User,
+  Building2,
+  Calendar,
+  DollarSign,
+  RotateCcw,
+  X,
+  Hash,
+  ShieldCheck,
+  Building,
+  Share2,
+  Database,
+  ArrowRightLeft,
+  Layout,
+  CheckCircle2
+} from 'lucide-react';
+import { motion } from 'framer-motion';
+import dayjs from 'dayjs';
 
 interface ShareCertificateForm {
   memberNo: string;
@@ -66,323 +78,292 @@ const ShareCertificatePrinting: React.FC = () => {
   };
 
   const handleExit = () => {
-    console.log('Exiting share certificate printing');
-    // Add exit logic here
+    if (window.electron?.ipcRenderer) {
+      window.electron.ipcRenderer.send('close-window');
+    }
   };
 
   return (
-    <div className="h-screen bg-white flex flex-col overflow-auto">
-      <div className="max-w-6xl mx-auto w-full flex flex-col h-full">
-        <Card
-          className="shadow-lg border-0 rounded overflow-hidden flex-1 flex flex-col"
-          styles={{ body: { padding: 0, display: 'flex', flexDirection: 'column', flex: 1 } }}
-        >
-          {/* Content Area */}
-          <div className="bg-white p-3 flex-1 overflow-auto">
-            {/* Form Section */}
-            <Card 
-              className="mb-3 border border-slate-200 shadow-sm"
-              style={{ 
-                borderRadius: '6px',
-                background: '#f8fafc'
-              }}
-              styles={{ body: { padding: '12px' } }}
-            >
-              <div className="mb-3">
-                <Text className="text-pink-600 font-semibold text-base">Certificate Details</Text>
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#6366f1',
+          borderRadius: 10,
+        },
+      }}
+    >
+      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden">
+
+        {/* Balanced Premium Header */}
+        <div className="bg-slate-900 px-4 py-3 flex items-center justify-between z-10 shrink-0 shadow-lg">
+          <div className="flex items-center gap-3">
+            <div className="bg-indigo-600 p-2 rounded-xl text-white shadow-lg shadow-indigo-500/20">
+              <Share2 size={18} />
+            </div>
+            <div>
+              <h1 className="text-sm font-black text-white tracking-tight leading-none uppercase">Share Ledger Registry</h1>
+              <div className="flex items-center gap-1.5 mt-1 text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">
+                <Database size={10} className="text-indigo-400" /> Capital Allocation Terminal v4.0
               </div>
-              
-              <Row gutter={[16, 12]}>
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
-                      <UserOutlined className="text-pink-600" />
-                      Member No.
-                    </Text>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={handleCancel}
+              className="h-9 px-4 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[10px] font-black transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest border border-white/5"
+            >
+              <RotateCcw size={14} /> Purge
+            </button>
+            <button
+              onClick={handlePrint}
+              className="h-9 px-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[10px] font-black shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest"
+            >
+              <Printer size={14} /> Execute
+            </button>
+            <div className="h-4 w-px bg-slate-700 mx-1" />
+            <button
+              onClick={handleExit}
+              className="h-9 px-4 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white rounded-lg text-[10px) font-black transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest border border-rose-500/10"
+            >
+              <X size={14} /> Exit
+            </button>
+          </div>
+        </div>
+
+        {/* Workspace - Balanced Layout */}
+        <div className="flex-1 overflow-hidden flex flex-col md:flex-row p-4 gap-4">
+
+          {/* Form Side */}
+          <div className="md:w-[42%] overflow-auto space-y-4 pr-1 scrollbar-thin scrollbar-thumb-slate-200">
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden text-slate-900">
+              <div className="bg-slate-50/50 border-b border-slate-100 px-5 py-3.5 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <Database size={16} className="text-indigo-600" />
+                  <h2 className="text-[11px] font-black text-slate-700 uppercase tracking-widest">Registry Schema</h2>
+                </div>
+                <div className="flex items-center gap-1.5 bg-emerald-50 text-emerald-600 px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider border border-emerald-100">
+                  <CheckCircle2 size={10} /> Active
+                </div>
+              </div>
+
+              <div className="p-6 space-y-5">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Member Reference</label>
+                  <div className="relative group">
+                    <User size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
                     <Input
                       value={form.memberNo}
                       onChange={(e) => updateField('memberNo', e.target.value)}
-                      placeholder="Enter member number"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
+                      className="h-11 pl-11 bg-slate-50 border-slate-100 rounded-xl text-sm font-bold text-slate-800 focus:bg-white focus:border-indigo-500 transition-all shadow-inner"
+                      placeholder="MBR-0000X"
                     />
                   </div>
-                </Col>
+                </div>
 
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
-                      <CalendarOutlined className="text-pink-600" />
-                      Transaction Date
-                    </Text>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Transaction Date</label>
                     <DatePicker
                       value={form.transactionDate ? dayjs(form.transactionDate) : null}
                       onChange={(date) => updateField('transactionDate', date ? date.format('YYYY-MM-DD') : '')}
-                      placeholder="Select transaction date"
-                      className="w-full"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
                       format="DD-MMM-YYYY"
+                      className="w-full h-11 bg-slate-50 border-slate-100 rounded-xl font-bold text-sm hover:border-indigo-400"
                     />
                   </div>
-                </Col>
-
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
-                      <CalendarOutlined className="text-pink-600" />
-                      Certificate Date
-                    </Text>
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Certificate Date</label>
                     <DatePicker
                       value={form.certificateDate ? dayjs(form.certificateDate) : null}
                       onChange={(date) => updateField('certificateDate', date ? date.format('YYYY-MM-DD') : '')}
-                      placeholder="Select certificate date"
-                      className="w-full"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
                       format="DD-MMM-YYYY"
+                      className="w-full h-11 bg-slate-50 border-slate-100 rounded-xl font-bold text-sm hover:border-indigo-400"
                     />
                   </div>
-                </Col>
+                </div>
 
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm flex items-center gap-2">
-                      <DollarOutlined className="text-pink-600" />
-                      Share Amount
-                    </Text>
-                    <Input
-                      type="number"
-                      value={form.shareAmount}
-                      onChange={(e) => updateField('shareAmount', parseFloat(e.target.value) || 0)}
-                      placeholder="Enter share amount"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
-                    />
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Capital Amount</label>
+                    <div className="relative group">
+                      <DollarSign size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                      <Input
+                        type="number"
+                        value={form.shareAmount}
+                        onChange={(e) => updateField('shareAmount', parseFloat(e.target.value) || 0)}
+                        className="h-11 pl-11 bg-slate-50 border-slate-100 rounded-xl text-base font-bold text-slate-800 focus:bg-white transition-all shadow-inner"
+                      />
+                    </div>
                   </div>
-                </Col>
-
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm">Share Value</Text>
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Unit Face Value</label>
                     <Input
                       type="number"
                       value={form.shareValue}
                       onChange={(e) => updateField('shareValue', parseFloat(e.target.value) || 0)}
-                      placeholder="Enter share value"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
+                      className="h-11 bg-slate-50 border-slate-100 rounded-xl text-sm font-bold text-slate-800 px-4 text-center"
                     />
                   </div>
-                </Col>
+                </div>
 
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm">No of Shares</Text>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Share Quantity</label>
                     <Input
                       type="number"
                       value={form.noOfShares}
                       onChange={(e) => updateField('noOfShares', parseFloat(e.target.value) || 0)}
-                      placeholder="Enter number of shares"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
+                      className="h-11 bg-slate-50 border-slate-100 rounded-xl text-sm font-bold text-slate-800 px-4 text-center"
                     />
                   </div>
-                </Col>
-
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm">Certificate No.</Text>
-                    <Input
-                      value={form.certificateNo}
-                      onChange={(e) => updateField('certificateNo', e.target.value)}
-                      placeholder="Enter certificate number"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
-                    />
-                  </div>
-                </Col>
-
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm">Dist From No.</Text>
-                    <Input
-                      value={form.distFromNo}
-                      onChange={(e) => updateField('distFromNo', e.target.value)}
-                      placeholder="Enter distribution from number"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
-                    />
-                  </div>
-                </Col>
-
-                <Col xs={24} sm={12} md={8}>
-                  <div className="space-y-2">
-                    <Text className="text-pink-600 font-semibold text-sm">Dist UpTo No.</Text>
-                    <Input
-                      value={form.distUptoNo}
-                      onChange={(e) => updateField('distUptoNo', e.target.value)}
-                      placeholder="Enter distribution upto number"
-                      size="large"
-                      style={{ borderRadius: '6px' }}
-                    />
-                  </div>
-                </Col>
-              </Row>
-            </Card>
-
-            {/* Certificate Preview */}
-            <Card 
-              className="mb-4 border border-slate-200 shadow-sm"
-              style={{ 
-                borderRadius: '6px',
-                background: '#f8fafc'
-              }}
-              styles={{ body: { padding: '12px' } }}
-            >
-              <div className="mb-3">
-                <Text className="text-pink-600 font-semibold text-base flex items-center gap-2">
-                  <FileTextOutlined className="text-pink-600" />
-                  Certificate Preview
-                </Text>
-              </div>
-              
-              <div className="bg-white p-6 rounded border border-gray-200 min-h-80 shadow-sm">
-                <div className="text-center mb-4">
-                  <Title level={3} className="text-blue-800 mb-2">
-                    SHARE CERTIFICATE
-                  </Title>
-                  <Text className="text-gray-600 text-base">
-                    Cooperative Credit Society Limited
-                  </Text>
-                </div>
-
-                <div className="space-y-3 text-base">
-                  <div className="flex justify-between">
-                    <span className="font-semibold">Certificate No:</span>
-                    <span>{form.certificateNo || '___________'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold">Member No:</span>
-                    <span>{form.memberNo || '___________'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold">Transaction Date:</span>
-                    <span>{form.transactionDate ? dayjs(form.transactionDate).format('DD-MMM-YYYY') : '___________'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold">Certificate Date:</span>
-                    <span>{form.certificateDate ? dayjs(form.certificateDate).format('DD-MMM-YYYY') : '___________'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold">Share Amount:</span>
-                    <span>₹{form.shareAmount || '___________'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold">Share Value:</span>
-                    <span>₹{form.shareValue || '___________'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold">No of Shares:</span>
-                    <span>{form.noOfShares || '___________'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold">Distribution Range:</span>
-                    <span>{form.distFromNo || '___'} to {form.distUptoNo || '___'}</span>
-                  </div>
-                </div>
-
-                <div className="mt-6 pt-4 border-t border-gray-200">
-                  <div className="flex justify-between">
-                    <div className="text-center">
-                      <div className="border-t border-gray-400 w-32 mb-2"></div>
-                      <Text className="text-sm text-gray-600">Member Signature</Text>
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Certificate #</label>
+                    <div className="relative group">
+                      <Hash size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300 transition-colors" />
+                      <Input
+                        value={form.certificateNo}
+                        onChange={(e) => updateField('certificateNo', e.target.value)}
+                        className="h-11 pl-11 bg-slate-50 border-slate-100 rounded-xl text-sm font-mono font-black text-indigo-600 shadow-inner"
+                      />
                     </div>
-                    <div className="text-center">
-                      <div className="border-t border-gray-400 w-32 mb-2"></div>
-                      <Text className="text-sm text-gray-600">Authorized Signature</Text>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-slate-100 border-dashed">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Seq From</label>
+                      <Input
+                        value={form.distFromNo}
+                        onChange={(e) => updateField('distFromNo', e.target.value)}
+                        className="h-10 bg-slate-50 border-slate-200 rounded-lg text-xs font-bold text-slate-600 px-4"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Seq Upto</label>
+                      <Input
+                        value={form.distUptoNo}
+                        onChange={(e) => updateField('distUptoNo', e.target.value)}
+                        className="h-10 bg-slate-50 border-slate-200 rounded-lg text-xs font-bold text-slate-600 px-4"
+                      />
                     </div>
                   </div>
                 </div>
               </div>
-            </Card>
+            </div>
 
-            {/* Action Buttons */}
-            <Row justify="center" className="mt-4">
-              <Col>
-                <Space size="middle" wrap>
-                  <Button
-                    type="primary"
-                    onClick={handlePrint}
-                    icon={<PrinterOutlined />}
-                    className="font-semibold shadow"
-                    style={{ 
-                      background: '#3b82f6',
-                      borderColor: '#3b82f6',
-                      borderRadius: '6px',
-                      minWidth: '120px'
-                    }}
-                  >
-                    Print Certificate
-                  </Button>
-                  <Button
-                    onClick={handleCancel}
-                    icon={<ClearOutlined />}
-                    className="font-semibold"
-                    style={{ 
-                      borderRadius: '6px',
-                      minWidth: '120px',
-                      borderColor: '#f59e0b',
-                      color: '#f59e0b'
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    onClick={handleExit}
-                    icon={<CloseOutlined />}
-                    danger
-                    className="font-semibold"
-                    style={{ 
-                      borderRadius: '6px',
-                      minWidth: '120px'
-                    }}
-                  >
-                    Exit
-                  </Button>
-                </Space>
-              </Col>
-            </Row>
-          </div>
-
-          {/* Status Bar */}
-          <div className="bg-gray-50 px-3 py-2 border-t border-gray-200">
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-2">
-              <div className="flex flex-wrap items-center gap-3 text-sm">
-                <span className="text-gray-600">
-                  Member: <span className="font-semibold text-gray-800">
-                    {form.memberNo || 'Not Entered'}
-                  </span>
-                </span>
-                <span className="text-gray-600">
-                  Certificate: <span className="font-semibold text-gray-800">
-                    {form.certificateNo || 'Not Entered'}
-                  </span>
-                </span>
-                <span className="text-gray-600">
-                  Shares: <span className="font-semibold text-gray-800">
-                    {form.noOfShares || '0'}
-                  </span>
-                </span>
+            <div className="bg-slate-900 rounded-2xl p-5 flex items-center gap-4 shadow-xl">
+              <div className="bg-white/10 p-3 rounded-xl text-white">
+                <ShieldCheck size={20} />
               </div>
-              <div className="text-gray-500 text-xs">
-                Share Certificate Printing System
+              <div>
+                <h3 className="text-white font-black uppercase tracking-widest text-[11px]">Secure Asset Link</h3>
+                <p className="text-slate-400 text-[10px] mt-0.5 font-medium leading-relaxed uppercase tracking-tighter opacity-80">Encryption layer active over registry terminal.</p>
               </div>
             </div>
           </div>
-        </Card>
+
+          {/* Preview Side */}
+          <div className="md:w-[58%] flex-1 flex flex-col items-center justify-center p-8 bg-slate-200/40 rounded-[2rem] border-2 border-white shadow-inner overflow-hidden relative">
+
+            <div className="absolute top-6 left-8 flex items-center gap-3">
+              <Layout size={18} className="text-indigo-400" />
+              <span className="text-[10px] font-black text-slate-500 uppercase tracking-[0.3em]">Document Manifest Preview</span>
+            </div>
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="w-full max-w-md bg-white shadow-2xl rounded-sm overflow-hidden p-12 border-[10px] border-double border-slate-900 relative print:shadow-none print:border-none"
+            >
+              <div className="absolute inset-2 border-[1px] border-slate-100 pointer-events-none opacity-50" />
+
+              <div className="relative z-10 text-slate-900">
+                <div className="text-center mb-8 pb-8 border-b border-slate-100">
+                  <div className="bg-slate-900 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 text-white shadow-xl">
+                    <Building size={24} />
+                  </div>
+                  <h1 className="text-xl font-black text-slate-900 tracking-[0.2em] uppercase mb-1">Share Certificate</h1>
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Trust Cooperative Society Ltd</p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-y-8 gap-x-10 text-[11px]">
+                  <div className="col-span-2 flex justify-between items-end border-b border-slate-100 pb-3">
+                    <div className="space-y-1">
+                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Serial Number</span>
+                      <p className="font-mono text-lg font-black text-slate-900">{form.certificateNo || 'SH-REF-000'}</p>
+                    </div>
+                    <div className="text-right space-y-1">
+                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Member Ref</span>
+                      <p className="font-black text-indigo-600 italic text-sm">{form.memberNo || '—— ——'}</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-6">
+                    <div className="space-y-1">
+                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Total Capital</span>
+                      <p className="text-2xl font-black text-slate-900 tracking-tighter">₹ {form.shareAmount.toLocaleString()}</p>
+                    </div>
+                    <div className="flex gap-6">
+                      <div className="space-y-1">
+                        <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Units</span>
+                        <p className="font-black text-slate-900 text-base">{form.noOfShares}</p>
+                      </div>
+                      <div className="space-y-1">
+                        <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">FV</span>
+                        <p className="font-black text-slate-900 text-base">₹ {form.shareValue}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-6 pl-8 border-l border-slate-50">
+                    <div className="space-y-1">
+                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Allocation</span>
+                      <div className="flex items-center gap-2 font-black text-indigo-600 text-sm">
+                        {form.distFromNo || '000'} <ArrowRightLeft size={12} /> {form.distUptoNo || '000'}
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Certified On</span>
+                      <p className="font-black text-slate-900 uppercase text-xs">{form.certificateDate ? dayjs(form.certificateDate).format('DD MMM YYYY') : 'PENDING'}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-16 flex justify-between px-4">
+                  <div className="text-center space-y-2">
+                    <div className="w-32 h-px bg-slate-200" />
+                    <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Official Seal</span>
+                  </div>
+                  <div className="text-center space-y-2">
+                    <div className="w-32 h-px bg-slate-900" />
+                    <span className="text-[8px] font-black text-slate-900 uppercase tracking-widest underline decoration-indigo-200 underline-offset-8">Managing Director</span>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+
+        {/* Status Bar */}
+        <div className="px-6 py-3 bg-white border-t border-slate-200 flex items-center justify-between shadow-inner shrink-0">
+          <div className="flex items-center gap-2.5">
+            <Building2 size={12} className="text-slate-400" />
+            <div className="flex items-center gap-3">
+              <span className="text-[10px] font-black text-slate-800 uppercase tracking-tight">Trust Ledger v4.2</span>
+              <div className="w-px h-3 bg-slate-200" />
+              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none text-indigo-500">Authorized Terminal</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-2 text-indigo-600">
+              <ShieldCheck size={14} />
+              <span className="text-[9px] font-black uppercase tracking-widest">TLS_ENC_READY</span>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+    </ConfigProvider>
   );
 };
 

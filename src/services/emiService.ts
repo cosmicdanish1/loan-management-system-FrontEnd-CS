@@ -1,12 +1,5 @@
 import { apiService } from './api';
 
-export interface MemberLookupData {
-  memberNo: string;
-  name: string;
-  basicPay: string;
-  officeName: string;
-}
-
 export interface LoanData {
   loanCaseNo: string;
   loanType: string;
@@ -54,93 +47,6 @@ export interface SearchMemberLoansResponse {
 }
 
 class EMIService {
-  // Mock data for testing when backend is not available
-  private getMockMembers(searchTerm: string): MemberLookupData[] {
-    const mockMembers: MemberLookupData[] = [
-      { memberNo: '12345', name: 'John Doe', basicPay: '50000', officeName: 'Head Office' },
-      { memberNo: '12346', name: 'Jane Smith', basicPay: '45000', officeName: 'Branch Office' },
-      { memberNo: '12347', name: 'Mike Johnson', basicPay: '55000', officeName: 'Regional Office' },
-      { memberNo: '12348', name: 'Sarah Wilson', basicPay: '48000', officeName: 'Head Office' },
-      { memberNo: '12349', name: 'David Brown', basicPay: '52000', officeName: 'Branch Office' },
-    ];
-    
-    return mockMembers.filter(member => 
-      member.memberNo.includes(searchTerm) || 
-      member.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  }
-
-  private getMockLoans(memberNo: string): SearchMemberLoansResponse {
-    const mockActiveLoans: LoanData[] = [
-      {
-        loanCaseNo: 'LN240001',
-        loanType: 'ALN',
-        loanAmount: 300000,
-        rate: 12,
-        noOfInstallments: 80,
-        installmentAmount: 4500,
-        balance: 250000,
-        purpose: 'Personal Loan',
-        paymentDate: '2024-01-15',
-        memberName: 'John Doe',
-        memberNumber: memberNo,
-        officeName: 'Head Office',
-        basicPay: 50000,
-      },
-      {
-        loanCaseNo: 'LN240002',
-        loanType: 'RLN',
-        loanAmount: 150000,
-        rate: 10,
-        noOfInstallments: 60,
-        installmentAmount: 3000,
-        balance: 120000,
-        purpose: 'Home Renovation',
-        paymentDate: '2024-03-01',
-        memberName: 'John Doe',
-        memberNumber: memberNo,
-        officeName: 'Head Office',
-        basicPay: 50000,
-      }
-    ];
-
-    return {
-      activeLoans: mockActiveLoans,
-      pendingLoans: [],
-    };
-  }
-
-  /**
-   * Search for members by member number or name
-   */
-  async searchMembers(searchTerm: string): Promise<MemberLookupData[]> {
-    try {
-      const response = await apiService.getMembers({
-        search: searchTerm,
-        limit: 10,
-      });
-      
-      if (!response.success || !response.data) {
-        // Fallback to mock data if API fails
-        console.warn('API failed, using mock data for member search');
-        return this.getMockMembers(searchTerm);
-      }
-      
-      // Transform the response to match our interface
-      const members = response.data.data || response.data;
-      return members.map((member: any) => ({
-        memberNo: member.memberNumber || member.mbno,
-        name: member.fullName || member.name,
-        basicPay: member.basicPay?.toString() || '0',
-        officeName: member.officeName || `${member.officeno || 'N/A'}`,
-      }));
-    } catch (error) {
-      console.error('Error searching members, using mock data:', error);
-      // Fallback to mock data
-      return this.getMockMembers(searchTerm);
-    }
-  }
-
   /**
    * Get all loans for a member from both loan_master and loan_pending
    */
@@ -152,9 +58,8 @@ class EMIService {
       });
       
       if (!response.success || !response.data) {
-        // Fallback to mock data if API fails
-        console.warn('API failed, using mock data for member loans');
-        return this.getMockLoans(memberNumber);
+        console.warn('Loan search API returned no data');
+        return { activeLoans: [], pendingLoans: [] };
       }
       
       return {
@@ -162,9 +67,8 @@ class EMIService {
         pendingLoans: response.data.pendingLoans || [],
       };
     } catch (error) {
-      console.error('Error fetching member loans, using mock data:', error);
-      // Fallback to mock data
-      return this.getMockLoans(memberNumber);
+      console.error('Error fetching member loans:', error);
+      return { activeLoans: [], pendingLoans: [] };
     }
   }
 

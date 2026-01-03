@@ -1,7 +1,17 @@
-import React from 'react';
-import { X, Calendar, Lock } from 'lucide-react';
+// page/TransferEntriesForClosing.tsx
 
-// Main Component - Transfer Entries For Closing
+import React from 'react';
+import {
+  X,
+  Calendar,
+  Lock,
+  ShieldCheck,
+  ChevronRight,
+  Database,
+  Building2
+} from 'lucide-react';
+import { ConfigProvider } from 'antd';
+
 const TransferEntriesForClosing = () => {
   const [code, setCode] = React.useState('');
   const [isLoading, setIsLoading] = React.useState(false);
@@ -12,10 +22,7 @@ const TransferEntriesForClosing = () => {
     setIsLoading(true);
     try {
       console.log('Processing financial year code:', code);
-
-      // Simulate API call for transfer entries
       await new Promise(resolve => setTimeout(resolve, 1500));
-
       alert(`Transfer entries initiated for Financial Year: ${code}`);
       setCode('');
     } catch (error) {
@@ -39,72 +46,128 @@ const TransferEntriesForClosing = () => {
   };
 
   return (
-    <div className="h-screen bg-white flex flex-col">
-      {/* Custom Title Bar */}
-      <div 
-        className="bg-slate-50 px-3 py-2 flex justify-between items-center border-b border-slate-200 shadow-sm"
-        style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
-      >
-        <div className="flex items-center gap-2">
-          <Calendar className="w-4 h-4 text-slate-600" />
-          <h2 className="text-slate-800 font-bold text-sm">
-            Financial Year
-          </h2>
-        </div>
-        <button
-          onClick={handleClose}
-          className="text-slate-600 hover:text-white hover:bg-red-500 p-1 rounded transition-colors"
-          style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-          aria-label="Close"
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#6366f1',
+          borderRadius: 6,
+        },
+      }}
+    >
+      <div className="h-screen flex flex-col bg-white font-sans selection:bg-indigo-100 overflow-hidden">
+
+        {/* Sleek Minimal Header */}
+        <div
+          className="bg-slate-900 px-4 py-3 flex items-center justify-between z-10"
+          style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
         >
-          <X className="w-4 h-4" />
-        </button>
-      </div>
-
-      {/* Content */}
-      <div className="p-3 bg-white">
-        <div className="mb-3">
-          <label className="flex items-center gap-2 text-slate-700 text-sm font-semibold mb-2">
-            <Lock className="w-4 h-4" />
-            Enter Code to Open
-          </label>
-
-          <input
-            type="text"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            onKeyDown={handleInputKeyDown}
-            className="w-full px-3 py-2 border border-slate-300 rounded bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
-            placeholder="Enter financial year code"
-            autoFocus
-            disabled={isLoading}
-          />
-        </div>
-
-        {/* Buttons */}
-        <div className="flex justify-end gap-2">
-          <button
-            onClick={handleSubmit}
-            disabled={!code.trim() || isLoading}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-semibold text-sm rounded shadow transition-colors disabled:cursor-not-allowed min-w-[80px] flex items-center justify-center"
-          >
-            {isLoading ? (
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-            ) : (
-              'OK'
-            )}
-          </button>
-
+          <div className="flex items-center gap-3">
+            <div className="bg-indigo-500/20 p-2 rounded-lg text-indigo-400">
+              <Calendar size={18} />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-white tracking-tight leading-none uppercase">
+                Financial Year
+              </h2>
+              <div className="flex items-center gap-2 mt-1">
+                <p className="text-[10px] font-medium text-slate-400 uppercase tracking-widest leading-none">
+                  System Ledger Transit
+                </p>
+              </div>
+            </div>
+          </div>
           <button
             onClick={handleClose}
-            disabled={isLoading}
-            className="px-4 py-2 bg-gray-600 hover:bg-gray-700 disabled:bg-gray-400 text-white font-semibold text-sm rounded shadow transition-colors disabled:cursor-not-allowed min-w-[80px]"
+            className="text-slate-400 hover:text-white hover:bg-white/10 p-1.5 rounded-lg transition-all"
+            style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
           >
-            Cancel
+            <X size={18} />
           </button>
         </div>
+
+        {/* Ultra-Clean Input Section */}
+        <div className="flex-1 flex flex-col p-6 bg-slate-50/50">
+          <div className="max-w-md w-full mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2 px-1">
+                  <Lock size={12} className="text-indigo-500" />
+                  Enter Code to Open
+                </label>
+
+                <div className="relative group">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Database size={16} className="text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                  </div>
+                  <input
+                    type="text"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    onKeyDown={handleInputKeyDown}
+                    className="w-full h-12 bg-white border border-slate-200 rounded-xl pl-12 pr-4 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-sm uppercase placeholder:normal-case placeholder:font-normal"
+                    placeholder="Enter financial year code"
+                    autoFocus
+                    disabled={isLoading}
+                  />
+                </div>
+              </div>
+
+              {/* Status Indicator */}
+              <div className="flex items-center justify-between px-1">
+                <div className="flex items-center gap-2">
+                  <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">System Ready for transit</span>
+                </div>
+                {code && (
+                  <span className="text-[10px] font-black text-indigo-500 uppercase">Input Detected</span>
+                )}
+              </div>
+            </div>
+
+            {/* Action Group */}
+            <div className="flex gap-3 pt-2">
+              <button
+                onClick={handleClose}
+                disabled={isLoading}
+                className="flex-1 h-11 bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold rounded-xl text-xs transition-all flex items-center justify-center"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSubmit}
+                disabled={!code.trim() || isLoading}
+                className="flex-[2] h-11 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold rounded-xl text-xs shadow-lg shadow-indigo-100 transition-all flex items-center justify-center gap-2 transform active:scale-95 disabled:cursor-not-allowed group"
+              >
+                {isLoading ? (
+                  <div className="flex items-center gap-2">
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    <span className="uppercase tracking-widest text-[10px]">Processing</span>
+                  </div>
+                ) : (
+                  <>
+                    <span className="uppercase tracking-widest">OK</span>
+                    <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform" />
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Minimal Entity Footer */}
+        <div className="px-6 py-4 bg-white border-t border-slate-100 flex items-center justify-between opacity-60">
+          <div className="flex items-center gap-2">
+            <Building2 size={12} className="text-slate-400" />
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Trust Nagpur - Financial Systems</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <ShieldCheck size={12} className="text-emerald-500" />
+            <span className="text-[9px] font-medium text-slate-400 uppercase tracking-tighter">Verified Protocol</span>
+          </div>
+        </div>
       </div>
-    </div>
+    </ConfigProvider>
   );
 };
 

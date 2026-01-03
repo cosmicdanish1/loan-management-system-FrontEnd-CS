@@ -1,11 +1,45 @@
+// page/RoleManagement.tsx
+
 import React from 'react';
-import { MoreHorizontal, Save, RotateCcw, CheckSquare, Square } from 'lucide-react';
+import {
+  MoreHorizontal,
+  Save,
+  RotateCcw,
+  CheckSquare,
+  Square,
+  ShieldCheck,
+  UserCheck,
+  LayoutGrid,
+  ShieldAlert,
+  ChevronRight,
+  Database,
+  Building2,
+  LucideIcon,
+  CheckCircle2,
+  Lock,
+  Menu
+} from 'lucide-react';
 import { useDefaultRights } from '../hook/useDefaultRights';
 import type { MenuRight } from '../interface/types';
+import { ConfigProvider, Tooltip } from 'antd';
 
 interface RoleManagementProps {
   className?: string;
 }
+
+const MetricBadge: React.FC<{ icon: LucideIcon, label: string, value: string, colorClass: string }> = ({
+  icon: Icon, label, value, colorClass
+}) => (
+  <div className="bg-white border border-slate-100 rounded-lg p-2 shadow-sm flex items-center gap-2 transition-all hover:shadow-md border-b-2 group">
+    <div className={`p-1.5 rounded-md ${colorClass} group-hover:scale-105 transition-transform`}>
+      <Icon size={14} />
+    </div>
+    <div className="min-w-0">
+      <p className="text-[9px] font-bold text-slate-400 uppercase tracking-tight leading-none mb-0.5 whitespace-nowrap overflow-hidden text-ellipsis">{label}</p>
+      <p className="text-xs font-black text-slate-800 leading-none">{value}</p>
+    </div>
+  </div>
+);
 
 const RoleManagement: React.FC<RoleManagementProps> = ({
   className = ''
@@ -23,12 +57,12 @@ const RoleManagement: React.FC<RoleManagementProps> = ({
   } = useDefaultRights();
 
   const userLevels = [
-    { value: '', label: 'Select User Level' },
-    { value: 'admin', label: 'Admin' },
-    { value: 'manager', label: 'Manager' },
-    { value: 'supervisor', label: 'Supervisor' },
-    { value: 'user', label: 'User' },
-    { value: 'guest', label: 'Guest' }
+    { value: '', label: 'Select Control Level' },
+    { value: 'admin', label: 'Global Administrator' },
+    { value: 'manager', label: 'Executive Manager' },
+    { value: 'supervisor', label: 'System Supervisor' },
+    { value: 'user', label: 'Standard User' },
+    { value: 'guest', label: 'Guest Observer' }
   ];
 
   const handleSelectAll = () => {
@@ -41,165 +75,231 @@ const RoleManagement: React.FC<RoleManagementProps> = ({
 
   const handleSave = () => {
     if (!selectedUserLevel) {
-      alert('Please select a user level first.');
+      alert('Action Required: Please assign a user level to finalize rights.');
       return;
     }
     saveDefaultRights();
   };
 
   const handleMoreOptions = () => {
-    console.log('More options clicked');
-    // Additional options functionality would go here
+    console.log('Advanced Analytics Console Initiated');
   };
 
   return (
-    <div className={`h-screen bg-white flex flex-col overflow-auto ${className}`}>
-      {/* Main Content Area */}
-      <div className="flex-1 p-3 overflow-auto">
-        <div className="max-w-6xl mx-auto">
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#4f46e5', // indigo-600
+          borderRadius: 8,
+        },
+      }}
+    >
+      <div className={`h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 ${className} overflow-hidden`}>
 
-          {/* User Level Selection Section */}
-          <div className="border border-slate-200 rounded p-3 mb-3 bg-slate-50 shadow-sm">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-
-              {/* User Level Label and Dropdown */}
-              <div className="flex items-center gap-3 flex-1">
-                <label className="text-purple-700 font-semibold text-sm min-w-fit">
-                  User Level
-                </label>
-                <select
-                  value={selectedUserLevel}
-                  onChange={(e) => updateUserLevel(e.target.value)}
-                  className="flex-1 px-3 py-2 bg-blue-600 text-white font-medium border border-blue-700 rounded focus:outline-none focus:ring-2 focus:ring-blue-400 text-sm"
-                >
-                  {userLevels.map((level) => (
-                    <option key={level.value} value={level.value} className="bg-blue-600 text-white">
-                      {level.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* More Options Button */}
-              <button
-                onClick={handleMoreOptions}
-                className="flex items-center justify-center w-10 h-10 bg-slate-200 hover:bg-slate-300 border border-slate-300 rounded transition-colors"
-                title="More options"
-              >
-                <MoreHorizontal className="w-5 h-5 text-slate-700" />
-              </button>
+        {/* Compact Control Header */}
+        <div className="bg-white border-b border-slate-200 px-3 py-1.5 flex items-center justify-between gap-2 z-10 shadow-sm transition-all">
+          <div className="flex items-center gap-2">
+            <div className="bg-indigo-600 p-1.5 rounded-lg text-white shadow-md shadow-indigo-100 ring-2 ring-indigo-50">
+              <ShieldCheck size={16} />
             </div>
-          </div>
-
-          {/* Menu Description Section */}
-          <div className="border border-slate-200 rounded bg-white shadow-sm overflow-hidden">
-
-            {/* Menu Description Header */}
-            <div className="bg-slate-50 border-b border-slate-200 p-2">
-              <div className="flex items-center justify-between">
-                <h2 className="text-slate-700 font-semibold text-sm">
-                  Menu Description
-                </h2>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-600 hidden sm:inline">
-                    {getSelectedRightsCount()} of {getTotalRightsCount()} selected
-                  </span>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={handleSelectAll}
-                      className="flex items-center gap-1 px-2 py-1 bg-green-100 hover:bg-green-200 text-green-700 rounded text-xs transition-colors"
-                      title="Select All"
-                    >
-                      <CheckSquare className="w-3 h-3" />
-                      <span className="hidden sm:inline">All</span>
-                    </button>
-                    <button
-                      onClick={handleDeselectAll}
-                      className="flex items-center gap-1 px-2 py-1 bg-red-100 hover:bg-red-200 text-red-700 rounded text-xs transition-colors"
-                      title="Deselect All"
-                    >
-                      <Square className="w-3 h-3" />
-                      <span className="hidden sm:inline">None</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Rights List */}
-            <div className="max-h-64 overflow-y-auto bg-white">
-              <div className="divide-y divide-slate-100">
-                {formData.menuRights.map((right: MenuRight) => (
-                  <div
-                    key={right.id}
-                    className="flex items-center gap-2 p-2 hover:bg-slate-50 cursor-pointer transition-colors"
-                    onClick={() => toggleMenuRight(right.id)}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={right.isSelected}
-                      onChange={() => toggleMenuRight(right.id)}
-                      disabled={!right.isEnabled}
-                      className="w-4 h-4 text-blue-600 border border-slate-300 rounded focus:ring-blue-500 focus:ring-2 cursor-pointer"
-                    />
-                    <span className="text-sm font-semibold text-blue-600 min-w-fit">
-                      {right.code}
-                    </span>
-                    <span className="text-sm text-slate-700 flex-1">
-                      {right.description}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Status Footer */}
-            <div className="bg-slate-50 border-t border-slate-200 p-2">
-              <div className="flex items-center justify-between text-xs text-slate-600">
-                <span>
-                  {getSelectedRightsCount()} rights selected
-                </span>
-                <span>
-                  Total: {getTotalRightsCount()} available
-                </span>
+            <div>
+              <h1 className="text-sm font-black text-slate-800 tracking-tight leading-tight uppercase">Role Governance</h1>
+              <div className="flex items-center gap-1.5 text-[8px] font-bold text-slate-500 uppercase tracking-widest leading-none">
+                <Building2 size={8} className="text-indigo-500" /> Default Access Matrix
               </div>
             </div>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row justify-center items-center gap-3 mt-3 pt-3 border-t border-slate-200">
+          <div className="flex items-center gap-1.5">
             <button
               onClick={resetForm}
-              className="flex items-center gap-2 w-full sm:w-auto px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white font-medium rounded shadow transition-colors text-sm"
+              className="px-2 py-1 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1.5 group"
             >
-              <RotateCcw className="w-4 h-4" />
-              Reset Form
+              <RotateCcw size={12} className="group-hover:-rotate-90 transition-transform" />
+              Reset
             </button>
             <button
               onClick={handleSave}
               disabled={!selectedUserLevel}
-              className="flex items-center gap-2 w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-medium rounded shadow transition-colors disabled:cursor-not-allowed text-sm"
+              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-lg text-[10px] font-black shadow-md shadow-indigo-100 transition-all flex items-center gap-1.5 transform active:scale-95 disabled:cursor-not-allowed uppercase"
             >
-              <Save className="w-4 h-4" />
-              Save Rights
+              <Save size={14} />
+              Authorize Rights
             </button>
           </div>
+        </div>
 
-          {/* Status Information */}
-          {selectedUserLevel && (
-            <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded shadow-sm">
-              <div className="text-sm text-blue-800 space-y-1">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
-                  <span><strong>User Level:</strong> {selectedUserLevel.toUpperCase()}</span>
-                  <span><strong>Selected:</strong> {getSelectedRightsCount()} rights</span>
-                  <span><strong>Available:</strong> {getTotalRightsCount()} total</span>
+        <div className="flex-1 overflow-auto px-3 py-2 space-y-2">
+          <div className="max-w-7xl mx-auto space-y-2">
+
+            {/* Ultra-Compact Summary Metrics */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 animate-in fade-in slide-in-from-top-2 duration-300">
+              <MetricBadge
+                icon={LayoutGrid}
+                label="Total Subsystems"
+                value={`${getTotalRightsCount()} Active`}
+                colorClass="bg-indigo-50 text-indigo-600 border-indigo-400"
+              />
+              <MetricBadge
+                icon={UserCheck}
+                label="Selected"
+                value={`${getSelectedRightsCount()} Units`}
+                colorClass="bg-emerald-50 text-emerald-600 border-emerald-400"
+              />
+              <MetricBadge
+                icon={ShieldAlert}
+                label="Restricted"
+                value={`${getTotalRightsCount() - getSelectedRightsCount()} Revoked`}
+                colorClass="bg-rose-50 text-rose-600 border-rose-400"
+              />
+              <MetricBadge
+                icon={CheckCircle2}
+                label="Control Status"
+                value={selectedUserLevel ? 'Active Policy' : 'No Policy'}
+                colorClass="bg-blue-50 text-blue-600 border-blue-400"
+              />
+            </div>
+
+            {/* Tight Level Selection */}
+            <div className="bg-white border border-slate-200 rounded-xl p-2 shadow-sm flex items-center gap-3 animate-in fade-in slide-in-from-left-2 duration-400">
+              <div className="flex-1 space-y-0.5">
+                <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5 ml-1">
+                  <Lock size={10} className="text-indigo-500" /> Control Hierarchy
+                </label>
+                <div className="relative group">
+                  <select
+                    value={selectedUserLevel}
+                    onChange={(e) => updateUserLevel(e.target.value)}
+                    className="w-full h-8 bg-slate-50 border border-slate-200 rounded-lg px-3 text-[11px] font-bold text-indigo-600 outline-none focus:ring-1 focus:ring-indigo-500 focus:bg-white transition-all cursor-pointer hover:bg-slate-100 appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2020%2020%22%3E%3Cpath%20stroke%3D%22%236366f1%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%222%22%20d%3D%22m6%208%204%204%204-4%22%2F%3E%3C%2Fsvg%3E')] bg-[length:1rem_1rem] bg-[right_0.5rem_center] bg-no-repeat pr-8"
+                  >
+                    {userLevels.map((level) => (
+                      <option key={level.value} value={level.value} className="bg-white text-slate-800 font-bold">
+                        {level.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <button
+                onClick={handleMoreOptions}
+                className="h-8 w-8 flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-500 rounded-lg transition-all self-end shadow-inner"
+              >
+                <MoreHorizontal size={14} />
+              </button>
+            </div>
+
+            {/* Permissions Master Matrix - High Density */}
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-lg flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-500 overflow-hidden">
+              <div className="bg-slate-50 border-b border-slate-100 px-3 py-1.5 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="bg-white p-1.5 rounded-lg shadow-sm text-indigo-600 ring-1 ring-slate-200">
+                    <Menu size={14} />
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-black text-slate-800 tracking-tight uppercase">
+                      Subsystem Matrix
+                    </h3>
+                    <p className="text-[8px] text-slate-400 font-bold uppercase tracking-widest flex items-center gap-1 leading-none mt-0.5">
+                      <Database size={8} /> Modular Grid
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="hidden sm:flex items-center gap-1 px-2 py-0.5 bg-white border border-slate-200 rounded-full text-[8px] font-black text-slate-500">
+                    <div className="w-1 h-1 bg-indigo-500 rounded-full animate-pulse"></div>
+                    DYNAMIC
+                  </div>
+                  <div className="flex gap-1.5">
+                    <Tooltip title="All" placement="top">
+                      <button
+                        onClick={handleSelectAll}
+                        className="w-7 h-7 bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded-lg transition-all flex items-center justify-center shadow-sm border border-emerald-100"
+                      >
+                        <CheckSquare size={14} />
+                      </button>
+                    </Tooltip>
+                    <Tooltip title="None" placement="top">
+                      <button
+                        onClick={handleDeselectAll}
+                        className="w-7 h-7 bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white rounded-lg transition-all flex items-center justify-center shadow-sm border border-rose-100"
+                      >
+                        <Square size={14} />
+                      </button>
+                    </Tooltip>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-auto max-h-[calc(100vh-280px)]">
+                <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-[1px] bg-slate-100">
+                  {formData.menuRights.map((right: MenuRight) => (
+                    <div
+                      key={right.id}
+                      onClick={() => toggleMenuRight(right.id)}
+                      className={`group p-2.5 flex items-center gap-2.5 cursor-pointer transition-all relative overflow-hidden bg-white ${right.isSelected
+                          ? 'bg-indigo-50/50 hover:bg-indigo-100/40'
+                          : 'hover:bg-slate-50'
+                        }`}
+                    >
+                      {right.isSelected && (
+                        <div className="absolute top-0 left-0 w-0.5 h-full bg-indigo-500"></div>
+                      )}
+
+                      <div className={`w-4 h-4 rounded border flex items-center justify-center transition-all ${right.isSelected
+                          ? 'bg-indigo-600 border-indigo-600 text-white'
+                          : 'border-slate-300 bg-white group-hover:border-indigo-400 shadow-inner'
+                        }`}>
+                        {right.isSelected && <CheckSquare size={10} strokeWidth={4} />}
+                      </div>
+
+                      <div className="flex-1 min-w-0 space-y-0.5">
+                        <div className="flex items-center justify-between">
+                          <span className={`text-[7px] font-black uppercase tracking-tighter leading-none ${right.isSelected ? 'text-indigo-600' : 'text-slate-400'
+                            }`}>
+                            ID {right.code}
+                          </span>
+                        </div>
+                        <h4 className={`text-[10px] font-bold transition-colors leading-tight truncate ${right.isSelected ? 'text-indigo-900' : 'text-slate-600 group-hover:text-slate-900'
+                          }`}>
+                          {right.description}
+                        </h4>
+                      </div>
+                      <ChevronRight size={10} className={`transition-all shrink-0 ${right.isSelected ? 'text-indigo-300 opacity-100' : 'opacity-0'
+                        }`} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Minimal Policy Footer */}
+              <div className="bg-slate-900 px-4 py-2 text-white relative flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2">
+                  <div className="bg-white/10 p-1 rounded-md">
+                    <ShieldCheck size={12} className="text-indigo-400" />
+                  </div>
+                  <p className="text-[9px] text-slate-400 font-bold leading-none">
+                    Syncing <span className="text-white">{selectedUserLevel || 'Global'}</span> Policy
+                  </p>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[8px] font-black text-slate-500 uppercase tracking-tighter leading-none">GRANTED</span>
+                    <span className="text-sm font-black text-emerald-400 leading-none">{getSelectedRightsCount()}</span>
+                  </div>
+                  <div className="w-px h-6 bg-slate-800"></div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[8px] font-black text-slate-500 uppercase tracking-tighter leading-none">TOTAL</span>
+                    <span className="text-sm font-black text-white leading-none">{getTotalRightsCount()}</span>
+                  </div>
                 </div>
               </div>
             </div>
-          )}
+
+          </div>
         </div>
       </div>
-    </div>
+    </ConfigProvider>
   );
 };
 

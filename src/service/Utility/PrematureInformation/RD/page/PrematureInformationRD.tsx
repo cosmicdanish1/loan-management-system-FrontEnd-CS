@@ -1,221 +1,499 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { 
+  Calculator, 
+  User, 
+  AlertCircle, 
+  CheckCircle, 
+  RefreshCw,
+  X,
+  Search
+} from 'lucide-react';
+import dayjs from 'dayjs';
+import { apiService } from '../../../../../services/api';
+import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
+
+interface MemberData {
+  memberNo: string;
+  name: string;
+  basicPay: number;
+  officeName: string;
+}
+
+interface RDAccountData {
+  accountNumber: string;
+  memberId: string;
+  monthlyInstallment: number;
+  interestRate: number;
+  startDate: string;
+  maturityDate: string;
+  tenureMonths: number;
+  maturityAmount: number;
+  totalDeposited: number;
+  installmentsPaid: number;
+  status: string;
+}
+
+interface PrematureCalculation {
+  duration: number;
+  applicableInterestRate: number;
+  balance: number;
+  product: number;
+  interest: number;
+  total: number;
+  penalty: number;
+}
 
 const PrematureInformationRD: React.FC = () => {
-  const [formData, setFormData] = useState({
-    memberNo: '',
-    accountNo: '',
-    fromDate: '19-06-2001',
-    toDate: '01-04-2015',
-    interestRate: '',
-    installmentAmount: '',
-    name: '',
-    duration: '',
-    applicableInterestRate: '0.00',
-    balance: '0.00',
-    product: '0.00',
-    interest: '0.00',
-    total: '0.00'
-  });
+  const [memberNo, setMemberNo] = useState('');
+  const [selectedMember, setSelectedMember] = useState<MemberData | null>(null);
+  const [rdAccounts, setRdAccounts] = useState<RDAccountData[]>([]);
+  const [selectedAccount, setSelectedAccount] = useState<RDAccountData | null>(null);
+  const [calculationResult, setCalculationResult] = useState<PrematureCalculation | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showMemberLookup, setShowMemberLookup] = useState(false);
 
-  const updateField = (field: string, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }));
+  // Handle member selection
+  const handleMemberSelect = async (member: any) => {
+    const memberData: MemberData = {
+      memberNo: member.memberNo,
+      name: member.memberName || member.name,
+      basicPay: parseFloat(member.basicPay || '0'),
+      officeName: member.officeName || ''
+    };
+    
+    setSelectedMember(memberData);
+    setMemberNo(member.memberNo);
+    setShowMemberLookup(false);
+    
+    await fetchRDAccounts(member.memberNo);
+  };
+
+  // Handle member number input
+  const handleMemberNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/[^0-9]/g, '');
+    setMemberNo(value);
+    
+    if (!value) {
+      resetData();
+    }
+  };
+
+  // Handle member number validation
+  const handleMemberNumberBlur = async () => {
+    if (memberNo && !selectedMember) {
+      await validateMember(memberNo);
+    }
+  };
+
+  // Handle Enter key press
+  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && memberNo.trim()) {
+      validateMember(memberNo);
+    }
+  };
+
+  // Validate member
+  const validateMember = async (memberNumber: string) => {
+    setLoading(true);
+    setError(null);
+    
+    try {
+      const response = await apiService.validateMember(memberNumber);
+      if (response.success && response.data) {
+        const memberInfo = response.data.data || response.data;
+        if (memberInfo.exists) {
+          const memberData: MemberData = {
+            memberNo: memberNumber,
+            name: memberInfo.memberName || '',
+            basicPay: parseFloat(memberInfo.basicPay || '0'),
+            officeName: memberInfo.officeName || ''
+          };
+          
+          setSelectedMember(memberData);
+          await fetchRDAccounts(memberNumber);
+        } else {
+          setError('Member not found. Please check the member number.');
+          resetData();
+        }
+      }
+    } catch (error) {
+      console.error('Error validating member:', error);
+      setError('Failed to validate member. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fetch RD accounts
+  const fetchRDAccounts = async (memberNumber: string) => {
+    setLoading(true);
+    setError(null);
+    console.log('🔍 Fetching RD accounts for member:', memberNumber);
+    
+    try {
+      const response = await apiService.searchRDAccounts(memberNumber);
+      console.log('📊 RD API Response:', response);
+      
+      if (response.success && response.data && response.data.length > 0) {
+        console.log('✅ RD accounts found:', response.data.length);
+        // Convert string values to numbers for proper handling
+        const processedAccounts = response.data.map(account => ({
+          ...account,
+          monthlyInstallment: parseFloat(account.monthlyInstallment || '0'),
+          interestRate: parseFloat(account.interestRate || '0'),
+          maturityAmount: parseFloat(account.maturityAmount || '0'),
+          totalDeposited: parseFloat(account.totalDeposited || '0'),
+          installmentsPaid: parseInt(account.installmentsPaid || '0'),
+          tenureMonths: parseInt(account.tenureMonths || '0')
+        }));
+        setRdAccounts(processedAccounts);
+        setError(null);
+      } else {
+        console.log('❌ No RD accounts in response');
+        setRdAccounts([]);
+        setError('No RD accounts found for this member.');
+      }
+    } catch (error) {
+      console.error('❌ Error fetching RD accounts:', error);
+      setError('Failed to fetch RD accounts. Please try again.');
+      setRdAccounts([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle account selection
+  const handleAccountSelect = (accountNo: string) => {
+    const account = rdAccounts.find(acc => acc.accountNumber === accountNo);
+    if (account) {
+      setSelectedAccount(account);
+      setCalculationResult(null);
+      setError(null);
+    }
+  };
+
+  // Calculate premature withdrawal
+  const calculatePremature = async () => {
+    if (!selectedAccount) {
+      setError('Please select an RD account first.');
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    
+    try {
+      const startDate = dayjs(selectedAccount.startDate);
+      const currentDate = dayjs();
+      
+      const monthsCompleted = currentDate.diff(startDate, 'month', true);
+      
+      // Calculate premature penalty (1% reduction)
+      const originalRate = selectedAccount.interestRate;
+      const prematureRate = Math.max(0, originalRate - 1.0);
+      const penalty = originalRate - prematureRate;
+      
+      // Calculate amounts
+      const estimatedInstallmentsPaid = Math.floor(monthsCompleted);
+      const totalDeposited = selectedAccount.monthlyInstallment * estimatedInstallmentsPaid;
+      const timeInYears = monthsCompleted / 12;
+      
+      // Simple interest calculation
+      const interestEarned = (totalDeposited * prematureRate * timeInYears) / 100;
+      const totalAmount = totalDeposited + interestEarned;
+      
+      const calculation: PrematureCalculation = {
+        duration: Math.floor(monthsCompleted),
+        applicableInterestRate: prematureRate,
+        balance: totalDeposited,
+        product: totalDeposited,
+        interest: interestEarned,
+        total: totalAmount,
+        penalty: penalty
+      };
+      
+      setCalculationResult(calculation);
+      
+    } catch (error) {
+      console.error('Error calculating premature withdrawal:', error);
+      setError('Failed to calculate premature withdrawal. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Reset all data
+  const resetData = () => {
+    setSelectedMember(null);
+    setRdAccounts([]);
+    setSelectedAccount(null);
+    setCalculationResult(null);
+    setError(null);
+  };
+
+  // Reset form
+  const resetForm = () => {
+    setMemberNo('');
+    resetData();
+  };
+
+  // Listen for member selection from lookup window
+  useEffect(() => {
+    if (window.electronAPI) {
+      const handleMemberSelected = (_event: any, memberData: any) => {
+        handleMemberSelect(memberData);
+      };
+
+      window.electronAPI.ipcRenderer?.on('member-selected', handleMemberSelected);
+
+      return () => {
+        window.electronAPI.ipcRenderer?.removeAllListeners('member-selected');
+      };
+    }
+  }, []);
+
+  // Format currency
+  const formatCurrency = (amount: number): string => {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      minimumFractionDigits: 2,
+    }).format(amount);
   };
 
   return (
-    <div className="h-screen bg-white flex flex-col overflow-auto">
-      <div className="p-3 bg-white max-w-4xl mx-auto w-full">
+    <div className="h-screen bg-gray-50 flex flex-col overflow-hidden">
+      {/* Compact Header */}
+      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 shadow-sm">
+        <div className="flex items-center gap-2">
+          <Calculator className="w-5 h-5 text-white" />
+          <h1 className="text-lg font-semibold text-white">RD Premature Information</h1>
+        </div>
+      </div>
 
-            {/* Account Details Section */}
-            <div className="border border-slate-200 rounded p-4 mb-4 bg-white shadow-sm">
-              <h2 className="text-slate-700 font-semibold text-sm mb-3 border-b border-slate-200 pb-2">
-                Account Details
-              </h2>
+      {/* Error Alert */}
+      {error && (
+        <div className="bg-red-50 border-l-4 border-red-400 p-2 mx-4 mt-2">
+          <div className="flex items-center">
+            <AlertCircle className="w-4 h-4 text-red-400 mr-2" />
+            <p className="text-sm text-red-700">{error}</p>
+          </div>
+        </div>
+      )}
 
-              <div className="space-y-3">
-                <div className="flex items-center gap-3">
-                  <label className="text-slate-700 font-medium text-sm min-w-[140px] text-right">
-                    Member No.
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.memberNo}
-                    onChange={(e) => updateField('memberNo', e.target.value)}
-                    className="flex-1 px-3 py-2 border border-slate-300 rounded bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
-                  />
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <label className="text-slate-700 font-medium text-sm min-w-[140px] text-right">
-                    Account No.
-                  </label>
-                  <select
-                    value={formData.accountNo}
-                    onChange={(e) => updateField('accountNo', e.target.value)}
-                    className="flex-1 px-3 py-2 border border-slate-300 rounded bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
-                  >
-                    <option value="">Select Account</option>
-                    <option value="RD001">RD001</option>
-                    <option value="RD002">RD002</option>
-                  </select>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <label className="text-slate-700 font-medium text-sm min-w-[140px] text-right">
-                    From Date
-                  </label>
-                  <select
-                    value={formData.fromDate}
-                    onChange={(e) => updateField('fromDate', e.target.value)}
-                    className="flex-1 px-3 py-2 border border-slate-300 rounded bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
-                  >
-                    <option value="19-06-2001">19-06-2001</option>
-                  </select>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <label className="text-slate-700 font-medium text-sm min-w-[140px] text-right">
-                    To Date
-                  </label>
-                  <select
-                    value={formData.toDate}
-                    onChange={(e) => updateField('toDate', e.target.value)}
-                    className="flex-1 px-3 py-2 border border-slate-300 rounded bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
-                  >
-                    <option value="01-04-2015">01-04-2015</option>
-                  </select>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <label className="text-slate-700 font-medium text-sm min-w-[140px] text-right">
-                    Interest Rate
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.interestRate}
-                    onChange={(e) => updateField('interestRate', e.target.value)}
-                    className="flex-1 px-3 py-2 border border-slate-300 rounded bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
-                  />
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <label className="text-slate-700 font-medium text-sm min-w-[140px] text-right">
-                    Installment Amount
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.installmentAmount}
-                    onChange={(e) => updateField('installmentAmount', e.target.value)}
-                    className="flex-1 px-3 py-2 border border-slate-300 rounded bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
-                  />
-                </div>
+      {/* Main Content - Single Row Layout */}
+      <div className="flex-1 p-4 overflow-hidden">
+        <div className="grid grid-cols-12 gap-4 h-full">
+          
+          {/* Member Selection - 4 columns */}
+          <div className="col-span-4 bg-white rounded-lg shadow border">
+            <div className="bg-blue-600 px-3 py-2 rounded-t-lg">
+              <div className="flex items-center gap-2">
+                <User className="w-4 h-4 text-white" />
+                <h2 className="text-sm font-medium text-white">Member</h2>
               </div>
             </div>
-
-            {/* Premature Details Section */}
-            <div className="border border-slate-200 rounded p-4 mb-4 bg-white shadow-sm">
-              <h2 className="text-slate-700 font-semibold text-sm mb-3 border-b border-slate-200 pb-2">
-                Premature Details
-              </h2>
-
-              <div className="space-y-3">
-                <div className="flex items-center gap-3">
-                  <label className="text-slate-700 font-medium text-sm min-w-[200px] text-right">
-                    Duration
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.duration}
-                    onChange={(e) => updateField('duration', e.target.value)}
-                    className="flex-1 max-w-md px-3 py-2 border border-slate-300 rounded bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
-                  />
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <label className="text-slate-700 font-medium text-sm min-w-[200px] text-right">
-                    Applicable Interest Rate
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.applicableInterestRate}
-                    readOnly
-                    className="flex-1 max-w-md px-3 py-2 border border-slate-300 rounded bg-slate-50 text-red-600 font-semibold text-sm text-right"
-                  />
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <label className="text-slate-700 font-medium text-sm min-w-[200px] text-right">
-                    Balance
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.balance}
-                    readOnly
-                    className="flex-1 max-w-md px-3 py-2 border border-slate-300 rounded bg-slate-50 text-red-600 font-semibold text-sm text-right"
-                  />
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <label className="text-slate-700 font-medium text-sm min-w-[200px] text-right">
-                    Product
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.product}
-                    readOnly
-                    className="flex-1 max-w-md px-3 py-2 border border-slate-300 rounded bg-slate-50 text-red-600 font-semibold text-sm text-right"
-                  />
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <label className="text-slate-700 font-medium text-sm min-w-[200px] text-right">
-                    Interest
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.interest}
-                    readOnly
-                    className="flex-1 max-w-md px-3 py-2 border border-slate-300 rounded bg-slate-50 text-red-600 font-semibold text-sm text-right"
-                  />
-                </div>
-
-                <div className="flex items-center gap-3 pt-2 border-t border-slate-200">
-                  <label className="text-slate-700 font-bold text-sm min-w-[200px] text-right">
-                    Total (Balance+Interest)
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.total}
-                    readOnly
-                    className="flex-1 max-w-md px-3 py-2 border border-slate-300 rounded bg-slate-100 text-red-600 font-bold text-sm text-right"
-                  />
-                </div>
+            
+            <div className="p-3 space-y-3">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={memberNo}
+                  onChange={handleMemberNumberChange}
+                  onBlur={handleMemberNumberBlur}
+                  onKeyDown={handleKeyPress}
+                  placeholder="Member Number"
+                  className="flex-1 px-2 py-1 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-blue-500"
+                />
+                <button
+                  onClick={() => setShowMemberLookup(true)}
+                  className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
+                >
+                  <Search className="w-4 h-4" />
+                </button>
               </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row justify-center items-center gap-3 pt-4">
-              <button className="flex items-center gap-2 w-full sm:w-auto min-w-[120px] px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded shadow transition-colors text-sm justify-center">
-                Calculate
-              </button>
-              <button className="flex items-center gap-2 w-full sm:w-auto min-w-[120px] px-6 py-2 bg-gray-600 hover:bg-gray-700 text-white font-medium rounded shadow transition-colors text-sm justify-center">
-                Cancel
-              </button>
-              <button className="flex items-center gap-2 w-full sm:w-auto min-w-[120px] px-6 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded shadow transition-colors text-sm justify-center">
-                Exit
-              </button>
-            </div>
-
-            {/* Info Section */}
-            <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded">
-              <p className="text-blue-800 text-sm">
-                <strong>Note:</strong> This tool calculates premature withdrawal information for Recurring Deposit accounts.
-                Enter the required details and click Calculate to get the premature withdrawal amount.
-              </p>
+              
+              {selectedMember && (
+                <div className="bg-blue-50 rounded p-2 border border-blue-200">
+                  <p className="font-medium text-blue-900 text-sm">{selectedMember.name}</p>
+                  <p className="text-xs text-blue-700">No: {selectedMember.memberNo}</p>
+                  <p className="text-xs text-blue-600">Pay: {formatCurrency(selectedMember.basicPay)}</p>
+                </div>
+              )}
             </div>
           </div>
+
+          {/* Account Selection - 4 columns */}
+          <div className="col-span-4 bg-white rounded-lg shadow border">
+            <div className="bg-green-600 px-3 py-2 rounded-t-lg">
+              <div className="flex items-center gap-2">
+                <Calculator className="w-4 h-4 text-white" />
+                <h2 className="text-sm font-medium text-white">RD Account</h2>
+              </div>
+            </div>
+            
+            <div className="p-3 space-y-3">
+              {selectedMember && rdAccounts.length > 0 ? (
+                <>
+                  <select
+                    value={selectedAccount?.accountNumber || ''}
+                    onChange={(e) => handleAccountSelect(e.target.value)}
+                    className="w-full px-2 py-1 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-green-500"
+                  >
+                    <option value="">Select Account</option>
+                    {rdAccounts.map((account) => (
+                      <option key={account.accountNumber} value={account.accountNumber}>
+                        {account.accountNumber} - ₹{account.monthlyInstallment}/m
+                      </option>
+                    ))}
+                  </select>
+                  
+                  {selectedAccount && (
+                    <div className="bg-green-50 rounded p-2 border border-green-200 text-xs">
+                      <div className="grid grid-cols-2 gap-1">
+                        <div>
+                          <span className="text-green-600">Start:</span>
+                          <p className="text-green-900">{dayjs(selectedAccount.startDate).format('DD/MM/YY')}</p>
+                        </div>
+                        <div>
+                          <span className="text-green-600">Rate:</span>
+                          <p className="text-green-900">{selectedAccount.interestRate}%</p>
+                        </div>
+                        <div>
+                          <span className="text-green-600">Monthly:</span>
+                          <p className="text-green-900">₹{selectedAccount.monthlyInstallment}</p>
+                        </div>
+                        <div>
+                          <span className="text-green-600">Maturity:</span>
+                          <p className="text-green-900">{dayjs(selectedAccount.maturityDate).format('DD/MM/YY')}</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="text-center py-4 text-gray-500 text-sm">
+                  {selectedMember ? 'No RD accounts found' : 'Select member first'}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Results & Actions - 4 columns */}
+          <div className="col-span-4 space-y-4">
+            
+            {/* Action Buttons */}
+            <div className="bg-white rounded-lg shadow border">
+              <div className="bg-orange-600 px-3 py-2 rounded-t-lg">
+                <h2 className="text-sm font-medium text-white">Actions</h2>
+              </div>
+              <div className="p-3 space-y-2">
+                <button
+                  onClick={calculatePremature}
+                  disabled={!selectedAccount || loading}
+                  className="w-full px-4 py-2 bg-orange-600 text-white rounded hover:bg-orange-700 disabled:opacity-50 text-sm flex items-center justify-center gap-2"
+                >
+                  {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Calculator className="w-4 h-4" />}
+                  {loading ? 'Calculating...' : 'Calculate'}
+                </button>
+                
+                <button
+                  onClick={resetForm}
+                  className="w-full px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 text-sm flex items-center justify-center gap-2"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  Reset
+                </button>
+              </div>
+            </div>
+
+            {/* Results */}
+            {calculationResult && (
+              <div className="bg-white rounded-lg shadow border">
+                <div className="bg-green-600 px-3 py-2 rounded-t-lg">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle className="w-4 h-4 text-white" />
+                    <h2 className="text-sm font-medium text-white">Results</h2>
+                  </div>
+                </div>
+                
+                <div className="p-3 space-y-2">
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="bg-blue-50 rounded p-2 text-center">
+                      <p className="text-blue-600 font-medium">Duration</p>
+                      <p className="text-blue-900 font-bold">{calculationResult.duration}m</p>
+                    </div>
+                    <div className="bg-red-50 rounded p-2 text-center">
+                      <p className="text-red-600 font-medium">Penalty</p>
+                      <p className="text-red-900 font-bold">{calculationResult.penalty.toFixed(1)}%</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1 text-xs">
+                    <div className="flex justify-between py-1 border-b border-gray-100">
+                      <span className="text-gray-600">Deposited</span>
+                      <span className="font-semibold text-blue-600">{formatCurrency(calculationResult.balance)}</span>
+                    </div>
+                    
+                    <div className="flex justify-between py-1 border-b border-gray-100">
+                      <span className="text-gray-600">Rate</span>
+                      <span className="font-semibold text-orange-600">{calculationResult.applicableInterestRate.toFixed(2)}%</span>
+                    </div>
+                    
+                    <div className="flex justify-between py-1 border-b border-gray-100">
+                      <span className="text-gray-600">Interest</span>
+                      <span className="font-semibold text-green-600">{formatCurrency(calculationResult.interest)}</span>
+                    </div>
+                    
+                    <div className="flex justify-between py-2 bg-green-50 rounded px-2 border-2 border-green-200">
+                      <span className="font-semibold text-green-800">Total</span>
+                      <span className="font-bold text-green-800">{formatCurrency(calculationResult.total)}</span>
+                    </div>
+                  </div>
+
+                  <div className="bg-yellow-50 border border-yellow-200 rounded p-2">
+                    <div className="flex items-start gap-1">
+                      <AlertCircle className="w-3 h-3 text-yellow-600 flex-shrink-0 mt-0.5" />
+                      <div className="text-xs text-yellow-800">
+                        <p className="font-medium">Premature Withdrawal</p>
+                        <p>Rate reduced by {calculationResult.penalty.toFixed(2)}% penalty.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Member Lookup Modal */}
+      {showMemberLookup && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl h-4/5 flex flex-col">
+            <div className="flex items-center justify-between p-4 border-b">
+              <div className="flex items-center gap-2">
+                <User className="w-5 h-5 text-blue-600" />
+                <h2 className="text-lg font-semibold">Select Member</h2>
+              </div>
+              <button
+                onClick={() => setShowMemberLookup(false)}
+                className="text-gray-400 hover:text-gray-600 p-1 rounded hover:bg-gray-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-hidden">
+              <MemberLookup
+                isModal={true}
+                onSelect={handleMemberSelect}
+                onClose={() => setShowMemberLookup(false)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

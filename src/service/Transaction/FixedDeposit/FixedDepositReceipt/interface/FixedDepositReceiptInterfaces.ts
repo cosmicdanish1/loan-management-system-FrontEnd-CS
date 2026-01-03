@@ -1,0 +1,49 @@
+// interface/FixedDepositReceiptInterfaces.ts
+
+export interface NomineeEntry {
+    key: string;
+    name: string;
+    address: string;
+    age: number;
+    relation: string;
+}
+
+export interface FixedDepositData {
+    memberNo: string;
+    referenceMemberNo: string;
+    prefix: string;
+    firstName: string;
+    middleName: string;
+    lastName: string;
+    fdHeadName: string;
+    isModify: boolean;
+    isAdjustment: boolean;
+    isRenewal: boolean;
+    certificateNo: string;
+    rate: string;
+    depositPeriod: string;
+    intCalculationMethod: string;
+    depositAmount: string;
+    maturityAmount: string;
+    depositDate: any; // Using any for dayjs object to match state
+    depositUnit: string;
+    maturityDate: any; // Using any for dayjs object to match state
+    modeOfPayment: string;
+    intAmount: string;
+    paymentMode: string;
+    chequeDate: any; // Using any for dayjs object to match state
+    chequeNo: string;
+    bankName: string;
+    customerBankName: string;
+}
+
+export interface FixedDepositHookReturn {
+    formData: FixedDepositData;
+    nomineeData: NomineeEntry[];
+    bankBalance: number;
+    updateField: (field: keyof FixedDepositData, value: any) => void;
+    handleSave: () => void;
+    handlePrint: () => void;
+    handleReset: () => void;
+    handleExit: () => void;
+}
