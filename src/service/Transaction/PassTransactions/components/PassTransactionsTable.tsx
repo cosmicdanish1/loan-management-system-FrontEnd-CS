@@ -1,66 +1,195 @@
 // components/PassTransactionsTable.tsx
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
     ConfigProvider,
     Table,
-    Button
+    Button,
+    Input,
+    Tag,
+    Space,
+    Tooltip
 } from 'antd';
 import {
-    FileText,
     RotateCcw,
-    Download,
     X,
     ShieldCheck,
     Building2,
-    Table as TableIcon
+    Table as TableIcon,
+    Search,
+    CheckCircle2,
+    Eye
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { PassTransactionsHookReturn } from '../interface/PassTransactionsInterfaces';
+import { PassTransactionsHookReturn, TransactionEntry } from '../interface/PassTransactionsInterfaces';
+import dayjs from 'dayjs';
 
 const PassTransactionsTable: React.FC<PassTransactionsHookReturn> = ({
     transactionData,
+    isLoading,
     handleRefresh,
-    handleExport,
+    handlePass,
     handleExit,
 }) => {
+    const [searchText, setSearchText] = useState('');
+
+    const filteredData = transactionData.filter(item =>
+        item.voucherNo.toLowerCase().includes(searchText.toLowerCase()) ||
+        item.memberName.toLowerCase().includes(searchText.toLowerCase()) ||
+        (item.loanCaseNo || '').toLowerCase().includes(searchText.toLowerCase())
+    );
 
     const columns = [
-        { title: 'Tr. No.', dataIndex: 'trNo', key: 'trNo', width: 80, fixed: 'left' as const },
-        { title: 'Voucher', dataIndex: 'vchrNo', key: 'vchrNo', width: 90 },
-        { title: 'Member ID', dataIndex: 'mbNo', key: 'mbNo', width: 90 },
-        { title: 'Beneficiary Name', dataIndex: 'name', key: 'name', width: 180 },
-        { title: 'Accounts', dataIndex: 'noOfAcc', key: 'noOfAcc', width: 80, align: 'center' as const },
-        { title: 'Head', dataIndex: 'head', key: 'head', width: 100 },
-        { title: 'Type', dataIndex: 'transType', key: 'transType', width: 80 },
         {
-            title: 'Amount',
-            dataIndex: 'transAmount',
-            key: 'transAmount',
-            width: 110,
-            align: 'right' as const,
-            render: (val: string) => <span className="font-bold text-slate-700">{val}</span>
+            title: 'Tr. No.',
+            dataIndex: 'trNo',
+            key: 'trNo',
+            width: 80,
+            fixed: 'left' as const,
+            render: (text: string) => <span className="text-slate-400"># {text || '-'}</span>
         },
-        { title: 'V.Type', dataIndex: 'vchrTyp', key: 'vchrTyp', width: 80 },
-        { title: 'Inst. No.', dataIndex: 'chequeNo', key: 'chequeNo', width: 100 },
-        { title: 'Inst. Date', dataIndex: 'chequeDate', key: 'chequeDate', width: 100 },
-        { title: 'Bank', dataIndex: 'bankName', key: 'bankName', width: 140 },
         {
-            title: 'Status',
+            title: 'Vchr No.',
+            dataIndex: 'voucherNo',
+            key: 'voucherNo',
+            width: 120,
+            fixed: 'left' as const,
+            render: (text: string) => <span className="font-black text-indigo-600 tracking-tight">{text}</span>
+        },
+        {
+            title: 'MB No.',
+            dataIndex: 'memberNo',
+            key: 'memberNo',
+            width: 100,
+            render: (text: string) => <span className="font-bold text-slate-600">{text}</span>
+        },
+        {
+            title: 'Name',
+            dataIndex: 'memberName',
+            key: 'memberName',
+            width: 200,
+            render: (text: string) => <span className="font-bold text-slate-800 uppercase text-[10px]">{text}</span>
+        },
+        {
+            title: 'No.Of Acc',
+            dataIndex: 'noOfAcc',
+            key: 'noOfAcc',
+            width: 90,
+            align: 'center' as const
+        },
+        {
+            title: 'Head',
+            dataIndex: 'head',
+            key: 'head',
+            width: 150,
+            render: (text: string) => <span className="text-indigo-600 font-bold">{text}</span>
+        },
+        {
+            title: 'Trans Type',
+            dataIndex: 'transType',
+            key: 'transType',
+            width: 100,
+            render: (text: string) => (
+                <Tag color={text === 'Payment' ? 'volcano' : 'cyan'} className="text-[9px] font-black uppercase">
+                    {text}
+                </Tag>
+            )
+        },
+        {
+            title: 'Trans Amount',
+            dataIndex: 'amount',
+            key: 'amount',
+            width: 130,
+            align: 'right' as const,
+            render: (val: number) => <span className="font-black text-slate-800">₹ {val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+        },
+        {
+            title: 'Vchr Typ',
+            dataIndex: 'vchrType',
+            key: 'vchrType',
+            width: 100,
+            render: (text: string) => <span className="text-[9px] font-black uppercase text-slate-500">{text}</span>
+        },
+        {
+            title: 'Cheque No.',
+            dataIndex: 'chequeNo',
+            key: 'chequeNo',
+            width: 110
+        },
+        {
+            title: 'Cheque Date',
+            dataIndex: 'chequeDate',
+            key: 'chequeDate',
+            width: 110,
+            render: (date: string) => date ? dayjs(date).format('DD/MM/YYYY') : '-'
+        },
+        {
+            title: 'Cheque Amount',
+            dataIndex: 'chequeAmount',
+            key: 'chequeAmount',
+            width: 130,
+            align: 'right' as const,
+            render: (val: number) => val ? <span className="font-bold text-slate-700">₹ {val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span> : '-'
+        },
+        {
+            title: 'Bank Name',
+            dataIndex: 'bankName',
+            key: 'bankName',
+            width: 180
+        },
+        {
+            title: 'Pass Flag',
             dataIndex: 'passFlag',
             key: 'passFlag',
-            width: 90,
+            width: 100,
             align: 'center' as const,
-            render: (val: string) => <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-600 text-[9px] font-bold border border-emerald-100">{val || 'Pending'}</span>
+            render: (text: string) => (
+                <Tag className="bg-amber-50 text-amber-600 border-amber-100 text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full">
+                    {text || 'Pending'}
+                </Tag>
+            )
         },
-        { title: 'Remarks', dataIndex: 'narration', key: 'narration', width: 200 },
+        {
+            title: 'Narration',
+            dataIndex: 'narration',
+            key: 'narration',
+            width: 250
+        },
+        {
+            title: 'Action',
+            key: 'action',
+            width: 120,
+            fixed: 'right' as const,
+            align: 'center' as const,
+            render: (_: any, record: TransactionEntry) => (
+                <Space size="middle">
+                    <Tooltip title="View Details">
+                        <Button
+                            type="text"
+                            size="small"
+                            icon={<Eye size={14} className="text-slate-400" />}
+                            className="hover:bg-slate-100"
+                        />
+                    </Tooltip>
+                    <Button
+                        type="primary"
+                        size="small"
+                        icon={<CheckCircle2 size={12} />}
+                        onClick={() => handlePass(record.voucherNo)}
+                        className="bg-emerald-500 hover:bg-emerald-600 border-0 flex items-center gap-1 text-[10px] font-black uppercase tracking-widest h-7 px-3 rounded-lg pulse-safe"
+                    >
+                        Pass
+                    </Button>
+                </Space>
+            )
+        }
     ];
 
     return (
         <ConfigProvider
             theme={{
                 token: {
-                    colorPrimary: '#6366f1', // Indigo primary
+                    colorPrimary: '#6366f1',
                     borderRadius: 8,
                 },
             }}
@@ -68,63 +197,80 @@ const PassTransactionsTable: React.FC<PassTransactionsHookReturn> = ({
             <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden text-slate-900">
 
                 {/* Compact Admin Header */}
-                <div className="bg-slate-900 px-4 py-2 flex items-center justify-between z-10 shrink-0 shadow-lg border-b border-white/5">
-                    <div className="flex items-center gap-2.5">
-                        <div className="bg-indigo-500 p-1.5 rounded-lg text-white shadow-lg shadow-indigo-500/20">
-                            <FileText size={16} />
+                <div className="bg-slate-900 px-5 py-3 flex items-center justify-between z-10 shrink-0 shadow-xl border-b border-white/5">
+                    <div className="flex items-center gap-4">
+                        <div className="bg-gradient-to-br from-indigo-500 to-violet-600 p-2 rounded-xl text-white shadow-lg shadow-indigo-500/20">
+                            <ShieldCheck size={20} />
                         </div>
                         <div>
-                            <h1 className="text-[11px] font-black text-white tracking-tight leading-none uppercase">Transaction Ledger</h1>
-                            <div className="flex items-center gap-1.5 mt-0.5 text-[7px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
-                                <ShieldCheck size={8} className="text-indigo-400" /> Digital Passbook Record
+                            <h1 className="text-sm font-black text-white tracking-tight leading-none uppercase">Pass Transactions</h1>
+                            <div className="flex items-center gap-1.5 mt-1 text-[8px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
+                                <Building2 size={8} className="text-indigo-400" /> Voucher Authorization Portal
                             </div>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                        <button onClick={handleRefresh} className="h-7 px-3 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
-                            <RotateCcw size={12} /> Refresh
+                    <div className="flex items-center gap-3">
+                        <div className="relative group mr-4">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 group-hover:text-indigo-400 transition-colors" size={14} />
+                            <Input
+                                placeholder="Search Vouchers, Members, Cases..."
+                                className="h-9 w-64 bg-white/5 border-white/10 text-white pl-10 text-[11px] font-bold rounded-xl placeholder:text-slate-600 focus:bg-white/10 transition-all border-0 focus:ring-1 focus:ring-indigo-500"
+                                value={searchText}
+                                onChange={e => setSearchText(e.target.value)}
+                            />
+                        </div>
+
+                        <button onClick={handleRefresh} className="h-9 px-4 bg-white/5 hover:bg-white/10 text-white rounded-xl text-[10px] font-black transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest border border-white/5">
+                            <RotateCcw size={14} className={isLoading ? 'animate-spin' : ''} /> Refresh
                         </button>
-                        <button onClick={handleExport} className="h-7 px-4 bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg shadow-indigo-500/20">
-                            <Download size={12} /> Export Data
-                        </button>
-                        <div className="h-4 w-px bg-slate-700 mx-1" />
-                        <button onClick={handleExit} className="h-7 px-3 bg-rose-600/10 hover:bg-rose-600 text-rose-500 hover:text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
-                            <X size={12} /> Exit
+
+                        <div className="h-6 w-px bg-slate-700 mx-2" />
+
+                        <button onClick={handleExit} className="h-9 px-4 bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white rounded-xl text-[10px] font-black transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest">
+                            <X size={14} /> Exit
                         </button>
                     </div>
                 </div>
 
                 {/* Workspace */}
-                <div className="flex-1 overflow-auto p-3 bg-slate-50/50">
+                <div className="flex-1 overflow-auto p-4 lg:p-6 bg-slate-50/50">
                     <motion.div
-                        initial={{ opacity: 0, scale: 0.99 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col h-full"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col h-full"
                     >
-                        <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center justify-between shrink-0">
-                            <div className="flex items-center gap-2">
-                                <TableIcon size={12} className="text-indigo-600" />
-                                <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Master Transaction Registry</span>
+                        <div className="bg-slate-50 px-5 py-3 border-b border-slate-200 flex items-center justify-between shrink-0">
+                            <div className="flex items-center gap-3">
+                                <div className="bg-white p-1.5 rounded-lg border border-slate-200">
+                                    <TableIcon size={14} className="text-indigo-600" />
+                                </div>
+                                <span className="text-[10px] font-black text-slate-700 uppercase tracking-widest">Pending Voucher Registry</span>
                             </div>
-                            <span className="text-[9px] font-bold text-slate-400 text-[7px] bg-white border border-slate-200 rounded px-1.5 py-0.5">
-                                {transactionData.length} RECORDS FOUND
-                            </span>
+                            <div className="flex items-center gap-4">
+                                <div className="flex items-center gap-2">
+                                    <div className="w-2 h-2 rounded-full bg-amber-400 shadow-sm animate-pulse"></div>
+                                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{filteredData.length} Awaiting Authorization</span>
+                                </div>
+                            </div>
                         </div>
 
-                        <div className="flex-1 overflow-auto p-0">
+                        <div className="flex-1 overflow-auto p-0 border-0">
                             <Table
                                 columns={columns}
-                                dataSource={transactionData}
+                                dataSource={filteredData}
                                 pagination={false}
-                                className="premium-monitor-table"
-                                size="small"
-                                scroll={{ x: 1500, y: 'calc(100vh - 140px)' }}
+                                loading={isLoading}
+                                className="pass-transaction-table"
+                                size="middle"
+                                scroll={{ x: 1200, y: 'calc(100vh - 220px)' }}
                                 locale={{
                                     emptyText: (
-                                        <div className="flex flex-col items-center justify-center text-slate-300 py-20 opacity-50">
-                                            <FileText size={48} className="mb-2" />
-                                            <span className="text-xs font-bold uppercase tracking-widest">No Transactions Found</span>
+                                        <div className="flex flex-col items-center justify-center text-slate-300 py-32 opacity-80">
+                                            <div className="bg-slate-50 p-6 rounded-full mb-4">
+                                                <CheckCircle2 size={48} className="text-slate-200" />
+                                            </div>
+                                            <span className="text-xs font-black uppercase tracking-widest text-slate-400">All caught up! No pending transactions.</span>
                                         </div>
                                     )
                                 }}
@@ -133,47 +279,55 @@ const PassTransactionsTable: React.FC<PassTransactionsHookReturn> = ({
                     </motion.div>
                 </div>
 
-                {/* Global Footer Metadata */}
-                <div className="px-5 py-2 bg-white border-t border-slate-100 flex items-center justify-between opacity-60 shrink-0">
-                    <div className="flex items-center gap-3">
-                        <Building2 size={11} className="text-slate-400" />
-                        <div className="flex items-center gap-3">
-                            <span className="text-[10px] font-black text-slate-800 uppercase tracking-tight leading-none">Accounts Dept</span>
-                            <div className="w-px h-3 bg-slate-200" />
-                            <span className="text-[8px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
-                                View: READ-ONLY
-                            </span>
+                {/* Metadata Footer */}
+                <div className="px-6 py-3 bg-white border-t border-slate-200 flex items-center justify-between shrink-0">
+                    <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-2 px-3 py-1 bg-slate-50 rounded-lg border border-slate-100">
+                            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Dept:</span>
+                            <span className="text-[10px] font-bold text-slate-700">Accounts & Audit</span>
                         </div>
                     </div>
-                    <div className="flex items-center gap-1.5 text-indigo-500 text-[8px] font-black uppercase tracking-widest">
-                        <ShieldCheck size={12} /> Encrypted
+                    <div className="flex items-center gap-2 text-indigo-500 bg-indigo-50 px-4 py-1.5 rounded-full border border-indigo-100">
+                        <ShieldCheck size={14} />
+                        <span className="text-[9px] font-black uppercase tracking-widest italic">Secure Authorization Layer Active</span>
                     </div>
                 </div>
 
             </div>
 
             <style>{`
-        .premium-monitor-table .ant-table-thead > tr > th {
-          background: #f8fafc !important;
-          color: #64748b !important;
-          font-size: 8px !important;
-          font-weight: 900 !important;
-          text-transform: uppercase !important;
-          letter-spacing: 0.1em !important;
-          border-bottom: 1px solid #f1f5f9 !important;
-          padding: 8px 12px !important;
-        }
+                .pass-transaction-table .ant-table-thead > tr > th {
+                    background: #f8fafc !important;
+                    color: #64748b !important;
+                    font-size: 9px !important;
+                    font-weight: 900 !important;
+                    text-transform: uppercase !important;
+                    letter-spacing: 0.1em !important;
+                    border-bottom: 2px solid #f1f5f9 !important;
+                    padding: 12px 16px !important;
+                }
 
-        .premium-monitor-table .ant-table-tbody > tr > td {
-          padding: 6px 12px !important;
-          border-bottom: 1px solid #f8fafc !important;
-          font-size: 10px !important;
-        }
+                .pass-transaction-table .ant-table-tbody > tr > td {
+                    padding: 10px 16px !important;
+                    border-bottom: 1px solid #f8fafc !important;
+                    font-size: 11px !important;
+                    font-weight: 500 !important;
+                }
 
-        .premium-monitor-table .ant-table-tbody > tr:hover > td {
-           background: #f1f5f9 !important;
-        }
-      `}</style>
+                .pass-transaction-table .ant-table-tbody > tr:hover > td {
+                    background: #f1f5f9/30 !important;
+                }
+                
+                .pass-transaction-table .ant-table-cell-fix-left,
+                .pass-transaction-table .ant-table-cell-fix-right {
+                    background: white !important;
+                }
+
+                .pass-transaction-table .ant-table-row:hover .ant-table-cell-fix-left,
+                .pass-transaction-table .ant-table-row:hover .ant-table-cell-fix-right {
+                    background: #f8fafc !important;
+                }
+            `}</style>
         </ConfigProvider>
     );
 };

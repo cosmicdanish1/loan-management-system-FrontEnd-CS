@@ -2,41 +2,25 @@
 
 import React from 'react';
 import {
-    ConfigProvider,
     Input,
     Select,
-    Radio,
     DatePicker,
-    Table,
     Modal,
-    Button
+    Button,
+    ConfigProvider
 } from 'antd';
 import {
-    Banknote,
     RotateCcw,
     Save,
     X,
-    ShieldCheck,
-    Building2,
-    Calendar,
-    CreditCard,
-    User,
-    Wallet,
-    Briefcase,
-    FileText,
-    BadgePercent,
-    TrendingUp,
-    Gavel,
-    CheckCircle,
-    AlertOctagon,
-    Scale
 } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { LoanPaymentHookReturn, ModalData } from '../interface/LoanPaymentInterfaces';
+
+import { LoanPaymentHookReturn } from '../interface/LoanPaymentInterfaces';
+
 import dayjs from 'dayjs';
 
 const { Option } = Select;
-const { TextArea } = Input;
+
 
 const LoanPaymentForm: React.FC<LoanPaymentHookReturn> = ({
     formData,
@@ -44,10 +28,7 @@ const LoanPaymentForm: React.FC<LoanPaymentHookReturn> = ({
     loanCases,
     isLoadingCases,
     actualAmount,
-    bankBalance,
     totalReceipt,
-    totalPayment,
-    data,
     updateField,
     updateModalField,
     handleLoanCaseChange,
@@ -56,449 +37,532 @@ const LoanPaymentForm: React.FC<LoanPaymentHookReturn> = ({
     handleModalSave,
     handleSave,
     handleReset,
-    handleExit,
+    data,
+    headList,
+    addVoucherEntry,
+    updateVoucherEntry,
+    removeVoucherEntry,
 }) => {
-
-    // Columns for the mini-ledger if needed in future
-    const columns = [
-        {
-            title: 'Ref',
-            dataIndex: 'srNo',
-            width: '10%'
-        }
-    ];
 
     return (
         <ConfigProvider
             theme={{
                 token: {
-                    colorPrimary: '#e11d48', // Rose primary for Loan Liability/Payment
+                    colorPrimary: '#6366f1', // indigo-500
                     borderRadius: 8,
                 },
             }}
         >
-            <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-rose-100 overflow-hidden text-slate-900">
+            <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden text-slate-800">
 
-                {/* Compact Admin Header */}
-                <div className="bg-slate-900 px-4 py-2 flex items-center justify-between z-10 shrink-0 shadow-lg border-b border-white/5">
-                    <div className="flex items-center gap-2.5">
-                        <div className="bg-rose-600 p-1.5 rounded-lg text-white shadow-lg shadow-rose-600/20">
-                            <Gavel size={16} />
+                {/* Premium Header */}
+                <div className="bg-white border-b border-slate-200 px-5 py-0 flex items-center justify-between sticky top-0 z-10 shadow-sm transition-all duration-300 shrink-0">
+                    <div className="flex items-center gap-4">
+                        <div className="bg-gradient-to-br from-indigo-600 to-violet-600 p-1 rounded-xl text-white shadow-lg shadow-indigo-100 ring-2 ring-indigo-50">
+                            {/* Icon placeholder if import missing */}
+                            <span className="font-bold text-lg">Loan Payment</span>
                         </div>
                         <div>
-                            <h1 className="text-[11px] font-black text-white tracking-tight leading-none uppercase">Loan Disbursement Console</h1>
-                            <div className="flex items-center gap-1.5 mt-0.5 text-[7px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
-                                <ShieldCheck size={8} className="text-rose-400" /> Credit Fulfillment Unit
+
+                            <div className="flex items-center gap-2 mt-1.5 opacity-70">
+                                <span className="bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-widest border border-indigo-100">Credit Fulfillment Unit</span>
+                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                                    Secure Transaction
+                                </span>
                             </div>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                        <button onClick={handleReset} className="h-7 px-3 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
-                            <RotateCcw size={12} /> Reset
+                    <div className="flex items-center gap-3">
+                        <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-lg border border-slate-100 mr-2">
+                            <div className="flex flex-col items-end">
+                                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Voucher Date</span>
+                                <span className="text-xs font-bold text-slate-700 leading-none mt-0.5">{dayjs().format('DD MMM YYYY')}</span>
+                            </div>
+                            <div className="h-6 w-px bg-slate-200 mx-1"></div>
+                        </div>
+
+                        <button
+                            onClick={handleReset}
+                            className="p-2.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all active:scale-95"
+                            title="Reset Form"
+                        >
+                            <RotateCcw size={18} strokeWidth={2} />
                         </button>
-                        <button onClick={handleSave} className="h-7 px-4 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg shadow-rose-600/20">
-                            <Save size={12} /> Disburse Loan
-                        </button>
-                        <div className="h-4 w-px bg-slate-700 mx-1" />
-                        <button onClick={handleExit} className="h-7 px-3 bg-indigo-600/10 hover:bg-indigo-600 text-indigo-500 hover:text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
-                            <X size={12} /> Exit
+
+                        <div className="h-8 w-px bg-slate-100 mx-1"></div>
+
+                        <button
+                            onClick={handleSave}
+                            className="group flex items-center gap-2 px-6 py-2.5 bg-indigo-600 text-white rounded-xl font-black text-xs uppercase tracking-widest shadow-lg shadow-indigo-200 hover:bg-indigo-700 hover:shadow-indigo-300 transition-all hover:translate-y-[-1px] active:translate-y-[0px]"
+                        >
+                            <Save size={16} className="group-hover:scale-110 transition-transform" />
+                            <span>Save</span>
                         </button>
                     </div>
                 </div>
 
-                {/* Workspace */}
-                <div className="flex-1 overflow-auto p-3 bg-slate-50/50">
-                    <div className="max-w-7xl mx-auto space-y-3 pb-4">
+                {/* Main Workspace */}
+                <div className="flex-1 overflow-auto p-3 lg:p-4 bg-slate-50/50">
+                    <div className="max-w-7xl mx-auto space-y-3">
 
-                        {/* Case Selection & Control */}
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+                        {/* Top Section: Quick Stats & Filters */}
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-                            {/* Selection Panel */}
-                            <motion.div
-                                initial={{ opacity: 0, scale: 0.95 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                className="lg:col-span-12 xl:col-span-8 bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col"
-                            >
-                                <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2 shrink-0">
-                                    <Briefcase size={12} className="text-rose-600" />
-                                    <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Case Identification</span>
-                                </div>
-                                <div className="p-3 flex gap-4 items-center">
-                                    <div className="flex-1 space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Active Loan Case</label>
+                            {/* Loan Selection Card */}
+                            <div className="lg:col-span-8 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm hover:shadow-md transition-shadow">
+
+                                <div className="flex flex-col sm:flex-row gap-3 items-end">
+                                    <div className="flex-1 w-full space-y-1">
+                                        <label className="text-[10px] font-black text-black uppercase tracking-widest">Select Pending Application / Loan Case No</label>
                                         <Select
                                             showSearch
                                             value={formData.loanCaseNo}
                                             onChange={handleLoanCaseChange}
                                             loading={isLoadingCases}
-                                            className="w-full h-9 custom-select-premium"
-                                            placeholder="Select Pending Case..."
+                                            className="w-full h-9 custom-select-premium font-bold"
+                                            placeholder="Search by ID or Name..."
                                             optionFilterProp="children"
+                                            suffixIcon={<span className="text-slate-400">🔍</span>}
                                         >
                                             {loanCases.map(loan => (
                                                 <Option key={loan.loanCaseNo} value={loan.loanCaseNo}>
-                                                    {loan.loanCaseNo} - {loan.memberName} ({loan.loanType})
+                                                    <div className="flex items-center justify-between py-1">
+                                                        <span className="font-bold text-slate-700">{loan.loanCaseNo}</span>
+                                                        <span className="text-xs text-slate-500 font-medium">{loan.memberName}</span>
+                                                    </div>
                                                 </Option>
                                             ))}
                                         </Select>
                                     </div>
-
-                                    {/* Sanction Trigger Button */}
-                                    <div className="pt-4">
-                                        <button
-                                            onClick={openSanctionWindow}
-                                            className={`h-9 px-4 rounded-lg text-[10px] font-black uppercase tracking-wider flex items-center gap-2 transition-all transform active:scale-95 ${formData.sanctionLoanAmount ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : 'bg-rose-600 text-white shadow-lg shadow-rose-600/20 hover:bg-rose-500'}`}
-                                        >
-                                            {formData.sanctionLoanAmount ? <CheckCircle size={14} /> : <Scale size={14} />}
-                                            {formData.sanctionLoanAmount ? 'Sanction Approved' : 'Launch Sanction Protocol'}
-                                        </button>
-                                    </div>
+                                    <button
+                                        onClick={openSanctionWindow}
+                                        className={`h-9 px-4 bg-indigo-600 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-2 transition-all border shrink-0 ${formData.sanctionLoanAmount
+                                            ? 'bg-indigo-600 text-emerald-600 border-emerald-200 '
+                                            : 'bg-indigo-600 text-white border-rose-200 hover:bg-indigo-400 text-black'
+                                            }`}
+                                    >
+                                        {formData.sanctionLoanAmount ? 'Sanction Approved' : 'Sanction Loan Amount'}
+                                    </button>
                                 </div>
-                            </motion.div>
+                            </div>
 
-                            {/* Sanction Status Monitor */}
-                            <motion.div
-                                initial={{ opacity: 0, x: 5 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: 0.1 }}
-                                className="lg:col-span-12 xl:col-span-4 bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden"
-                            >
-                                <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2 shrink-0">
-                                    <BadgePercent size={12} className="text-indigo-600" />
-                                    <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Sanction Status</span>
-                                </div>
-                                <div className="p-3 grid grid-cols-2 gap-3 h-full">
-                                    <div className="bg-slate-50 rounded-lg p-2 border border-slate-100">
-                                        <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">Installments</span>
-                                        <div className="text-lg font-black text-slate-700">{formData.noOfInstallments || '-'}</div>
+                            {/* Status Card */}
+                            <div className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+                                <div className="relative z-10 flex flex-col justify-between h-full">
+                                    <div className="flex items-center gap-2 mb-1.5 text-indigo-600">
+                                        <h3 className="text-xs font-black uppercase tracking-widest text-slate-800">Sanction Specs</h3>
                                     </div>
-                                    <div className={`rounded-lg p-2 border flex flex-col justify-center ${formData.sanctionLoanAmount ? 'bg-emerald-50 border-emerald-100' : 'bg-slate-50 border-slate-100'}`}>
-                                        <span className={`text-[8px] font-black uppercase tracking-widest block mb-0.5 ${formData.sanctionLoanAmount ? 'text-emerald-500' : 'text-slate-400'}`}>Sanction Limit</span>
-                                        <div className={`text-xl font-black ${formData.sanctionLoanAmount ? 'text-emerald-600' : 'text-slate-300'}`}>
-                                            ₹{formData.sanctionLoanAmount || '0.00'}
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">Limit</span>
+                                            <div className="text-lg font-black text-slate-800 tracking-tight">
+                                                ₹ {formData.sanctionLoanAmount || '0.00'}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">Terms</span>
+                                            <div className="text-lg font-black text-slate-800 tracking-tight flex items-baseline gap-1">
+                                                {formData.noOfInstallments || '0'} <span className="text-[10px] text-slate-400 font-bold uppercase">Inst.</span>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                            </motion.div>
+                            </div>
                         </div>
 
-                        {/* Member Identity Matrix */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 5 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.2 }}
-                            className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden"
-                        >
-                            <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
-                                <User size={12} className="text-indigo-600" />
-                                <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Borrower Identity</span>
+                        {/* Middle Section: Member & Loan Details */}
+                        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm hover:shadow-md transition-shadow">
+                            <div className="flex items-center gap-2 mb-3 text-indigo-600 border-b border-slate-100 pb-2">
+                                <h3 className="text-xs font-black uppercase tracking-widest text-slate-800">Member Details</h3>
                             </div>
-                            <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-6">
-                                <div className="space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Member Name</label>
+
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                                <div className="md:col-span-1 space-y-1">
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Member No</label>
+                                    <Input value={formData.memberNo} readOnly className="h-9 bg-slate-50 border-slate-200 rounded-lg text-xs font-bold text-slate-700" />
+                                </div>
+                                <div className="md:col-span-2 space-y-1">
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Full Name</label>
+                                    <Input value={formData.memberName} readOnly className="h-9 bg-slate-50 border-slate-200 rounded-lg text-xs font-bold text-slate-700" />
+                                </div>
+                                <div className="md:col-span-1 space-y-1">
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Loan Type</label>
+                                    <div className="h-9 bg-indigo-50 border border-indigo-100 rounded-lg flex items-center px-3 text-xs font-black text-indigo-700">
+                                        {modalData.loanType || 'N/A'}
+                                    </div>
+                                </div>
+
+                                <div className="md:col-span-1 space-y-1">
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Department / Office</label>
+                                    <Input value={formData.officeNo} readOnly className="h-9 bg-slate-50 border-slate-200 rounded-lg text-xs font-bold text-slate-700" />
+                                </div>
+                                <div className="md:col-span-1 space-y-1">
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Sanction Amount</label>
+                                    <Input value={formData.sanctionLoanAmount || '0'} readOnly className="h-9 bg-slate-50 border-slate-200 rounded-lg text-xs font-bold text-emerald-600" />
+                                </div>
+                                <div className="md:col-span-1 space-y-1">
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Account Head</label>
+                                    <Input value={formData.hName || 'LOAN DISBURSEMENT'} readOnly className="h-9 bg-slate-50 border-slate-200 rounded-lg text-xs font-bold text-slate-700" />
+                                </div>
+                                <div className="md:col-span-1 space-y-1">
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Installment Amt.</label>
                                     <Input
-                                        value={formData.memberName}
+                                        value={formData.sanctionLoanAmount ? (parseFloat(formData.sanctionLoanAmount) / (parseInt(formData.noOfInstallments) || 1)).toFixed(2) : '0'}
                                         readOnly
-                                        className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 inset-shadow-input"
+                                        className="h-9 bg-slate-50 border-slate-200 rounded-lg text-xs font-bold text-slate-700"
                                     />
                                 </div>
-                                <div className="space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Office / Dept</label>
-                                    <Input
-                                        value={formData.officeNo}
-                                        onChange={(e) => updateField('officeNo', e.target.value)}
-                                        className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 inset-shadow-input"
-                                    />
-                                </div>
-                                <div className="space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Applied Amount</label>
-                                    <div className="h-8 flex items-center px-3 bg-indigo-50 border border-indigo-100 rounded-lg text-indigo-700 font-black text-sm">
-                                        ₹{formData.sanctionAmount || '0.00'}
-                                    </div>
+                            </div>
+                        </div>
+
+                        {/* Bottom Section: Payment Logic */}
+                        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm hover:shadow-md transition-shadow">
+                            <div className="flex items-center justify-between mb-3 border-b border-slate-100 pb-2">
+                                <div className="flex items-center gap-2 text-indigo-600">
+                                    <h3 className="text-xs font-black uppercase tracking-widest text-slate-800">Mode Of Payment</h3>
                                 </div>
                             </div>
-                        </motion.div>
 
-                        {/* Disbursement Section */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 5 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.3 }}
-                            className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden"
-                        >
-                            <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
-                                <Wallet size={12} className="text-rose-600" />
-                                <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Disbursement Channel</span>
-                            </div>
-                            <div className="p-4 grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
 
-                                {/* Payment Mode Selector */}
-                                <div className="lg:col-span-1 space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Instrument Type</label>
-                                    <div className="h-8 bg-slate-50 border border-slate-200 rounded-lg p-1 flex items-center">
-                                        <Radio.Group
-                                            value={formData.paymentMode}
-                                            onChange={(e) => updateField('paymentMode', e.target.value)}
-                                            className="flex w-full"
+                                {/* Radio Selector */}
+                                <div className="lg:col-span-3 space-y-2">
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Select Mode</label>
+                                    <div className="bg-slate-50 p-1 rounded-xl border border-slate-200 flex flex-col gap-1">
+                                        <div
+                                            className={`flex items-center gap-2 p-2 rounded-lg cursor-pointer transition-all border ${formData.paymentMode === 'cash' ? 'bg-white shadow-sm border-indigo-100' : 'border-transparent hover:bg-white/50'}`}
+                                            onClick={() => updateField('paymentMode', 'cash')}
                                         >
-                                            <Radio value="cash" className="flex-1 text-[10px] font-bold text-slate-600 hover:text-rose-600 transition-colors justify-center">CASH</Radio>
-                                            <Radio value="bank" className="flex-1 text-[10px] font-bold text-slate-600 hover:text-rose-600 transition-colors justify-center">BANK</Radio>
-                                        </Radio.Group>
+                                            <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center ${formData.paymentMode === 'cash' ? 'border-indigo-600' : 'border-slate-300'}`}>
+                                                {formData.paymentMode === 'cash' && <div className="w-1.5 h-1.5 rounded-full bg-indigo-600" />}
+                                            </div>
+                                            <span className={`text-[10px] font-black uppercase tracking-wider ${formData.paymentMode === 'cash' ? 'text-indigo-700' : 'text-slate-500'}`}>Cash Payment</span>
+                                        </div>
+                                        <div
+                                            className={`flex items-center gap-2 p-2 rounded-lg cursor-pointer transition-all border ${formData.paymentMode === 'bank' ? 'bg-white shadow-sm border-indigo-100' : 'border-transparent hover:bg-white/50'}`}
+                                            onClick={() => updateField('paymentMode', 'bank')}
+                                        >
+                                            <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center ${formData.paymentMode === 'bank' ? 'border-indigo-600' : 'border-slate-300'}`}>
+                                                {formData.paymentMode === 'bank' && <div className="w-1.5 h-1.5 rounded-full bg-indigo-600" />}
+                                            </div>
+                                            <span className={`text-[10px] font-black uppercase tracking-wider ${formData.paymentMode === 'bank' ? 'text-indigo-700' : 'text-slate-500'}`}>Bank Transfer</span>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-2 mt-2">
+                                        <div>
+                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">Actual Amount</label>
+                                            <div className="h-9 bg-slate-50 border border-slate-200 rounded-lg flex items-center px-2 text-xs font-bold text-slate-700">
+                                                ₹ {actualAmount > 0 ? actualAmount.toFixed(2) : (formData.sanctionLoanAmount || '0.00')}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">Bank Bal</label>
+                                            <div className="h-9 bg-slate-50 border border-slate-200 rounded-lg flex items-center px-2 text-xs font-bold text-slate-700">
+                                                ₹ 0.00
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
 
-                                {/* Live Financials */}
-                                <div className="lg:col-span-3 grid grid-cols-2 gap-4">
-                                    <div className="px-4 py-2 bg-indigo-50 rounded-lg border border-indigo-100 flex items-center justify-between">
-                                        <div>
-                                            <div className="text-[8px] font-black text-indigo-400 uppercase tracking-widest mb-0.5">Net Payable</div>
-                                            <div className="text-xl font-black text-indigo-700 tracking-tight leading-none">₹{actualAmount.toFixed(2)}</div>
-                                        </div>
-                                        <Banknote size={20} className="text-indigo-200" />
-                                    </div>
-                                    <div className="px-4 py-2 bg-emerald-50 rounded-lg border border-emerald-100 flex items-center justify-between">
-                                        <div>
-                                            <div className="text-[8px] font-black text-emerald-400 uppercase tracking-widest mb-0.5">Bank Liquidity</div>
-                                            <div className="text-xl font-black text-emerald-700 tracking-tight leading-none">₹{bankBalance.toFixed(2)}</div>
-                                        </div>
-                                        <TrendingUp size={20} className="text-emerald-200" />
-                                    </div>
-                                </div>
-
-                                {/* Bank Details (Conditional) */}
-                                {formData.paymentMode === 'bank' && (
-                                    <div className="lg:col-span-4 grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100 animate-in fade-in slide-in-from-top-2 duration-300">
+                                {/* Dynamic Fields */}
+                                <div className="lg:col-span-9 grid grid-cols-1 md:grid-cols-3 gap-3">
+                                    {formData.paymentMode === 'bank' ? (
+                                        <>
+                                            <div className="space-y-1">
+                                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Source Bank</label>
+                                                <Select
+                                                    value={formData.bankName}
+                                                    onChange={(val) => updateField('bankName', val)}
+                                                    className="w-full h-9 custom-select-premium font-bold"
+                                                    placeholder="Select Institutional Bank"
+                                                >
+                                                    <Option value="sbi">State Bank of India</Option>
+                                                    <Option value="hdfc">HDFC Bank</Option>
+                                                    <Option value="icici">ICICI Bank</Option>
+                                                </Select>
+                                            </div>
+                                            <div className="space-y-1">
+                                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Cheque / Ref No.</label>
+                                                <Input
+                                                    value={formData.chequeNo}
+                                                    onChange={(e) => updateField('chequeNo', e.target.value)}
+                                                    className="h-9 bg-slate-50 border-slate-200 rounded-lg text-xs font-bold text-slate-700 font-mono"
+                                                    placeholder="000000"
+                                                />
+                                            </div>
+                                            <div className="space-y-1">
+                                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Date</label>
+                                                <DatePicker
+                                                    value={formData.chequeDate ? dayjs(formData.chequeDate) : null}
+                                                    onChange={(date) => updateField('chequeDate', date)}
+                                                    className="w-full h-9 bg-slate-50 border-slate-200 rounded-lg font-bold"
+                                                    format="DD-MMM-YYYY"
+                                                />
+                                            </div>
+                                        </>
+                                    ) : (
                                         <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Instrument Date</label>
+                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Payment Date</label>
                                             <DatePicker
                                                 value={formData.chequeDate ? dayjs(formData.chequeDate) : null}
                                                 onChange={(date) => updateField('chequeDate', date)}
-                                                className="w-full h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold"
+                                                className="w-full h-9 bg-slate-50 border-slate-200 rounded-lg font-bold"
                                                 format="DD-MMM-YYYY"
                                             />
                                         </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Cheque / Ref No.</label>
-                                            <Input
-                                                value={formData.chequeNo}
-                                                onChange={(e) => updateField('chequeNo', e.target.value)}
-                                                placeholder="CHQ-000000"
-                                                className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-slate-700 inset-shadow-input"
-                                            />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Originating Bank</label>
-                                            <Select
-                                                value={formData.bankName}
-                                                onChange={(val) => updateField('bankName', val)}
-                                                className="w-full h-8 custom-select-premium"
-                                                placeholder="Select Bank"
-                                            >
-                                                <Option value="sbi">State Bank of India</Option>
-                                                <Option value="hdfc">HDFC Bank</Option>
-                                                <Option value="icici">ICICI Bank</Option>
-                                            </Select>
-                                        </div>
+                                    )}
+
+                                    <div className="md:col-span-3 space-y-1 mt-1">
+                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Administrator Narration</label>
+                                        <Input.TextArea
+                                            value={formData.narration}
+                                            onChange={(e) => updateField('narration', e.target.value)}
+                                            rows={1}
+                                            className="bg-slate-50 border-slate-200 rounded-lg text-xs font-medium text-slate-600 resize-none py-2"
+                                            placeholder="Enter transaction remarks..."
+                                        />
                                     </div>
-                                )}
+                                </div>
                             </div>
-                        </motion.div>
-
-                        {/* Narration */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 5 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.4 }}
-                            className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden"
-                        >
-                            <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
-                                <FileText size={12} className="text-indigo-600" />
-                                <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Administrative Remarks</span>
-                            </div>
-                            <div className="p-1">
-                                <TextArea
-                                    value={formData.narration}
-                                    onChange={(e) => updateField('narration', e.target.value)}
-                                    placeholder="Enter narration details..."
-                                    rows={2}
-                                    className="bg-white border-none text-[11px] font-bold p-3 resize-none focus:shadow-none inset-shadow-input rounded-lg"
-                                />
-                            </div>
-                        </motion.div>
-
-                    </div>
-                </div>
-
-                {/* Global Footer Metadata */}
-                <div className="px-5 py-2 bg-white border-t border-slate-100 flex items-center justify-between opacity-60 shrink-0">
-                    <div className="flex items-center gap-3">
-                        <Building2 size={11} className="text-slate-400" />
-                        <div className="flex items-center gap-3">
-                            <span className="text-[10px] font-black text-slate-800 uppercase tracking-tight leading-none">Credit Division</span>
-                            <div className="w-px h-3 bg-slate-200" />
-                            <span className="text-[8px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
-                                Status: {formData.sanctionLoanAmount ? 'SANCTIONED' : 'PENDING'}
-                            </span>
                         </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-rose-500 text-[8px] font-black uppercase tracking-widest">
-                        <ShieldCheck size={12} /> Encrypted Fulfillment
+
+                        {/* Transaction Breakdown Grid */}
+                        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm flex flex-col">
+                            <div className="flex justify-between items-center p-2 bg-slate-50 border-b border-slate-200">
+                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-2">Breakdown</span>
+                                <Button
+                                    size="small"
+                                    type="dashed"
+                                    onClick={addVoucherEntry}
+                                    className="text-[10px] font-bold text-indigo-600 border-indigo-200 bg-indigo-50"
+                                >
+                                    + Add Deduction
+                                </Button>
+                            </div>
+                            <table className="w-full text-left border-collapse">
+                                <thead>
+                                    <tr className="bg-slate-50/50 border-b border-slate-100">
+                                        <th className="py-2.5 px-3 text-[9px] font-black text-slate-400 uppercase tracking-widest w-12 text-center">Sr</th>
+                                        <th className="py-2.5 px-3 text-[9px] font-black text-slate-400 uppercase tracking-widest w-32">Code</th>
+                                        <th className="py-2.5 px-3 text-[9px] font-black text-slate-400 uppercase tracking-widest">Name</th>
+                                        <th className="py-2.5 px-3 text-[9px] font-black text-slate-400 uppercase tracking-widest w-20">Type</th>
+                                        <th className="py-2.5 px-3 text-[9px] font-black text-slate-400 uppercase tracking-widest text-right w-32">Amount</th>
+                                        <th className="py-2.5 px-3 w-8"></th>
+                                    </tr>
+                                </thead>
+                                <tbody className="text-xs font-bold text-slate-700">
+                                    {data && data.length > 0 ? (
+                                        data.map((entry, index) => (
+                                            <tr key={index} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/50 group">
+                                                <td className="py-1 px-3 text-center text-slate-400">{index + 1}</td>
+                                                <td className="py-1 px-1">
+                                                    {index === 0 ? (
+                                                        <div className="px-2 py-1.5 text-slate-700 bg-slate-100 rounded border border-transparent">{entry.code}</div>
+                                                    ) : (
+                                                        <Select
+                                                            showSearch
+                                                            value={entry.code}
+                                                            onChange={(val) => updateVoucherEntry(index, 'code', val)}
+                                                            className="w-full text-xs"
+                                                            placeholder="Select"
+                                                            optionFilterProp="children"
+                                                            filterOption={(input, option) =>
+                                                                (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+                                                            }
+                                                            options={headList.map(h => ({ value: h.code, label: `${h.code} - ${h.name}` }))}
+                                                        />
+                                                    )}
+                                                </td>
+                                                <td className="py-1 px-1">
+                                                    {index === 0 ? (
+                                                        <div className="px-3 py-1.5 text-slate-600 truncate max-w-[200px]" title={entry.name}>
+                                                            {entry.name}
+                                                        </div>
+                                                    ) : (
+                                                        <Select
+                                                            showSearch
+                                                            value={entry.code}
+                                                            onChange={(val) => updateVoucherEntry(index, 'code', val)}
+                                                            className="w-full text-xs"
+                                                            placeholder="Select Name"
+                                                            optionFilterProp="children"
+                                                            filterOption={(input, option) =>
+                                                                (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+                                                            }
+                                                            options={headList.map(h => ({ value: h.code, label: `${h.name} [${h.code}]` }))}
+                                                        />
+                                                    )}
+                                                </td>
+                                                <td className="py-1 px-1">
+                                                    {index === 0 ? (
+                                                        <div className={`px-2 py-1.5 ${entry.rp === 'Payment' ? 'text-rose-600' : 'text-emerald-600'}`}>
+                                                            {entry.rp}
+                                                        </div>
+                                                    ) : (
+                                                        <Select
+                                                            value={entry.rp}
+                                                            onChange={(val) => updateVoucherEntry(index, 'rp', val)}
+                                                            className={`w-full text-xs ${entry.rp === 'Payment' ? 'text-rose-600' : 'text-emerald-600'}`}
+                                                            options={[
+                                                                { value: 'Receipt', label: 'Receipt' },
+                                                                { value: 'Payment', label: 'Payment' }
+                                                            ]}
+                                                        />
+                                                    )}
+                                                </td>
+                                                <td className="py-1 px-1">
+                                                    {index === 0 ? (
+                                                        <div className="px-2 py-1.5 text-right text-rose-600 bg-rose-50 rounded border border-transparent">
+                                                            {entry.amount.toFixed(2)}
+                                                        </div>
+                                                    ) : (
+                                                        <Input
+                                                            type="number"
+                                                            value={entry.amount}
+                                                            onChange={(e) => updateVoucherEntry(index, 'amount', e.target.value)}
+                                                            className="text-right text-xs font-bold h-8 border-slate-200 focus:border-indigo-500"
+                                                        />
+                                                    )}
+                                                </td>
+                                                <td className="py-1 px-1 text-center">
+                                                    {index > 0 && (
+                                                        <button
+                                                            onClick={() => removeVoucherEntry(index)}
+                                                            className="p-1 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded transition-colors opacity-0 group-hover:opacity-100"
+                                                        >
+                                                            <X size={14} />
+                                                        </button>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        ))
+                                    ) : (
+                                        <tr>
+                                            <td colSpan={6} className="py-8 text-center text-slate-400 font-medium">
+                                                No transaction details. Select a loan case to start.
+                                            </td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {/* Footer Totals */}
+                        <div className="grid grid-cols-2 gap-4 pb-4">
+                            <div className="bg-white border border-slate-200 p-3 rounded-2xl flex justify-between items-center shadow-sm">
+                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Receipts</span>
+                                <span className="text-xl font-black text-slate-800 tracking-tight">₹ {totalReceipt.toFixed(2)}</span>
+                            </div>
+                            <div className="bg-gradient-to-r from-rose-50 to-white border border-rose-100 p-3 rounded-2xl flex justify-between items-center shadow-sm">
+                                <span className="text-[10px] font-black text-rose-400 uppercase tracking-widest">Net Disbursable</span>
+                                <span className="text-xl font-black text-rose-600 tracking-tight">
+                                    ₹ {actualAmount > 0 ? actualAmount.toFixed(2) : (formData.sanctionLoanAmount || '0.00')}
+                                </span>
+                            </div>
+                        </div>
+
                     </div>
                 </div>
 
-                {/* Sanction Modal - Styled as a Premium Dialog */}
+                {/* Sanction Modal */}
                 <Modal
+                    title={<span className="text-base font-black uppercase text-slate-700 tracking-tight">Sanction Authorization</span>}
                     open={modalData.isOpen}
                     onCancel={closeModal}
                     footer={null}
-                    width={900}
-                    centered
+                    width={800}
                     className="premium-modal"
-                    closeIcon={<div className="bg-rose-50 text-rose-500 rounded-full p-1 hover:bg-rose-100 transition-colors"><X size={16} /></div>}
+                    centered
                 >
-                    <div className="p-1">
-                        <div className="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
-                            <div className="bg-rose-600 p-2 rounded-lg text-white shadow-lg shadow-rose-600/20">
-                                <Scale size={20} />
+                    <div className="p-2">
+                        <div className="grid grid-cols-2 gap-4 bg-slate-50 p-5 rounded-xl border border-slate-100 mb-6">
+                            <div className="flex flex-col">
+                                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Applicant</span>
+                                <span className="font-bold text-slate-700">{modalData.memberName}</span>
                             </div>
-                            <div>
-                                <h2 className="text-lg font-black text-slate-800 tracking-tight">Sanction Authorization</h2>
-                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Loan Case: {modalData.loanCaseNo}</p>
+                            <div className="flex flex-col">
+                                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Applied For</span>
+                                <span className="font-bold text-indigo-600">₹ {modalData.appliedAmount}</span>
+                            </div>
+                            <div className="flex flex-col">
+                                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Basic Salary</span>
+                                <span className="font-bold text-slate-700">₹ {modalData.basicPay}</span>
+                            </div>
+                            <div className="flex flex-col">
+                                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Share Capital</span>
+                                <span className="font-bold text-emerald-600">₹ {modalData.shareAmount}</span>
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-6">
-                            {/* Read Only Context */}
-                            <div className="col-span-2 space-y-4">
-                                <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-3">
-                                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2"><User size={10} /> Applicant Profile</span>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div>
-                                            <div className="text-[10px] font-bold text-slate-500">Name</div>
-                                            <div className="text-xs font-black text-slate-800">{modalData.memberName}</div>
-                                        </div>
-                                        <div>
-                                            <div className="text-[10px] font-bold text-slate-500">Applied</div>
-                                            <div className="text-xs font-black text-indigo-600">₹{modalData.appliedAmount}</div>
-                                        </div>
-                                        <div>
-                                            <div className="text-[10px] font-bold text-slate-500">Net Pay</div>
-                                            <div className="text-xs font-black text-slate-800">₹{modalData.basicPay}</div>
-                                        </div>
-                                        <div>
-                                            <div className="text-[10px] font-bold text-slate-500">Share Capital</div>
-                                            <div className="text-xs font-black text-emerald-600">₹{modalData.shareAmount}</div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="bg-indigo-50/50 p-4 rounded-xl border border-indigo-100 space-y-3">
-                                    <span className="text-[9px] font-black text-indigo-400 uppercase tracking-widest flex items-center gap-2"><Briefcase size={10} /> Surety Details</span>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div className="space-y-2">
-                                            <span className="text-[9px] font-black text-indigo-300 uppercase">Surety 01</span>
-                                            <Input value={modalData.surety1Name} readOnly className="h-7 text-[10px] font-bold bg-white border-indigo-100" />
-                                            <Input value={modalData.surety1Office} readOnly className="h-7 text-[10px] font-bold bg-white border-indigo-100" />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <span className="text-[9px] font-black text-indigo-300 uppercase">Surety 02</span>
-                                            <Input value={modalData.surety2Name} readOnly className="h-7 text-[10px] font-bold bg-white border-indigo-100" />
-                                            <Input value={modalData.surety2Office} readOnly className="h-7 text-[10px] font-bold bg-white border-indigo-100" />
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Action Panel */}
-                            <div className="col-span-1 bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col gap-4">
-                                <span className="text-[9px] font-black text-rose-500 uppercase tracking-widest border-b border-rose-100 pb-2">Approval Parameters</span>
-
-                                <div className="space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Sanction Amount</label>
+                        <div className="grid grid-cols-2 gap-6 bg-white rounded-xl">
+                            <div className="space-y-4">
+                                <div className="space-y-1.5">
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Approved Sanction Amt.</label>
                                     <Input
                                         value={modalData.sanctionedAmount}
                                         onChange={(e) => updateModalField('sanctionedAmount', e.target.value)}
-                                        className="h-9 font-black text-lg text-emerald-600 border-slate-200"
+                                        className="h-10 font-bold text-emerald-600 border-emerald-200"
                                     />
                                 </div>
-
-                                <div className="space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Interest Rate %</label>
-                                    <div className="flex gap-2">
-                                        <Input
-                                            value={modalData.rate}
-                                            onChange={(e) => updateModalField('rate', e.target.value)}
-                                            placeholder="Norm"
-                                            className="h-8 font-bold text-slate-700 border-slate-200"
-                                        />
-                                        <Input
-                                            value={modalData.penalRate}
-                                            onChange={(e) => updateModalField('penalRate', e.target.value)}
-                                            placeholder="Penal"
-                                            className="h-8 font-bold text-rose-600 border-slate-200"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Installments</label>
+                                <div className="space-y-1.5">
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Installments</label>
                                     <Input
                                         value={modalData.noOfInstallments}
                                         onChange={(e) => updateModalField('noOfInstallments', e.target.value)}
-                                        className="h-8 font-bold text-slate-700 border-slate-200"
+                                        className="h-10 font-bold"
                                     />
                                 </div>
-
-                                <div className="mt-auto pt-4 border-t border-slate-100">
-                                    <Button
-                                        type="primary"
-                                        onClick={handleModalSave}
-                                        className="w-full bg-rose-600 hover:bg-rose-500 h-9 rounded-lg font-black uppercase tracking-widest shadow-lg shadow-rose-600/20 border-none"
-                                    >
-                                        Confirm Sanction
-                                    </Button>
+                            </div>
+                            <div className="space-y-4">
+                                <div className="space-y-1.5">
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Base Interest Rate (%)</label>
+                                    <Input
+                                        value={modalData.rate}
+                                        onChange={(e) => updateModalField('rate', e.target.value)}
+                                        className="h-10 font-bold text-indigo-600 border-indigo-200"
+                                    />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Penal Interest Rate (%)</label>
+                                    <Input
+                                        value={modalData.penalRate}
+                                        onChange={(e) => updateModalField('penalRate', e.target.value)}
+                                        className="h-10 font-bold text-rose-500 border-rose-200"
+                                    />
                                 </div>
                             </div>
+                        </div>
+
+                        <div className="flex justify-end gap-3 mt-8 pt-4 border-t border-slate-50">
+                            <Button onClick={closeModal} className="h-10 px-6 rounded-lg font-bold text-slate-500 hover:text-slate-700">
+                                Cancel
+                            </Button>
+                            <Button
+                                type="primary"
+                                onClick={handleModalSave}
+                                className="h-10 px-8 bg-indigo-600 hover:bg-indigo-500 rounded-lg font-black uppercase tracking-widest shadow-lg shadow-indigo-200 border-none"
+                            >
+                                Confirm Sanction
+                            </Button>
                         </div>
                     </div>
                 </Modal>
 
+                <style>{`
+                    .custom-select-premium .ant-select-selector {
+                        border-radius: 0.5rem !important;
+                        border-color: #e2e8f0 !important;
+                        background-color: #f8fafc !important;
+                    }
+                    .custom-select-premium .ant-select-selection-item {
+                        font-weight: 700 !important;
+                        color: #334155 !important;
+                    }
+                `}</style>
             </div>
-
-            <style>{`
-        .inset-shadow-input {
-          box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.04) !important;
-        }
-        
-        .ant-input:focus, .ant-picker-focused, .ant-select-focused .ant-select-selector {
-          box-shadow: none !important;
-          border-color: #e11d48 !important;
-        }
-
-        .custom-select-premium .ant-select-selector {
-           background-color: #f8fafc !important;
-           border: 1px solid #f1f5f9 !important;
-           height: 36px !important;
-           padding: 0 12px !important;
-           display: flex !important;
-           align-items: center !important;
-           border-radius: 8px !important;
-           font-weight: 700 !important;
-           font-size: 11px !important;
-           color: #334155 !important;
-           box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.04) !important;
-        }
-
-        .ant-radio-wrapper {
-           margin-right: 0 !important;
-           display: flex !important;
-           align-items: center !important;
-           justify-content: center !important;
-        }
-      `}</style>
         </ConfigProvider>
     );
 };
-
 export default LoanPaymentForm;

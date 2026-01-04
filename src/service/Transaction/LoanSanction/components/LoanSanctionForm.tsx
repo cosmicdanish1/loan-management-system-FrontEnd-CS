@@ -77,10 +77,7 @@ const LoanSanctionForm: React.FC<LoanSanctionHookReturn> = ({
                         </div>
                         <div className="h-4 w-px bg-slate-700 mx-1" />
                         <button onClick={handleSanctionSave} disabled={!selectedLoanCase || isSaving} className="h-7 px-4 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg shadow-emerald-600/20">
-                            <CheckCircle size={12} /> {isSaving ? 'Processing...' : 'Authorize Sanction'}
-                        </button>
-                        <button onClick={handleExit} className="h-7 px-3 bg-rose-600/10 hover:bg-rose-600 text-rose-500 hover:text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
-                            <X size={12} /> Close
+                            <CheckCircle size={12} /> {isSaving ? 'Processing...' : 'Sanction'}
                         </button>
                     </div>
                 </div>
@@ -97,7 +94,7 @@ const LoanSanctionForm: React.FC<LoanSanctionHookReturn> = ({
                         >
                             <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
                                 <FileText size={12} className="text-emerald-600" />
-                                <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Application Queue</span>
+                                <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Loan Case No</span>
                             </div>
                             <div className="p-3">
                                 <Select
@@ -138,26 +135,48 @@ const LoanSanctionForm: React.FC<LoanSanctionHookReturn> = ({
                                             </div>
                                         </div>
 
-                                        <div className="p-4 grid grid-cols-2 md:grid-cols-3 gap-6">
+                                        <div className="p-4 grid grid-cols-2 md:grid-cols-4 gap-6">
                                             <div className="space-y-1">
-                                                <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Member ID</span>
+                                                <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Member No</span>
                                                 <div className="text-xs font-bold text-slate-700">{loanDetails.memberNo}</div>
                                             </div>
                                             <div className="space-y-1">
+                                                <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Application Date</span>
+                                                <div className="text-xs font-bold text-slate-700">
+                                                    {dayjs(loanDetails.applicationDate).isValid()
+                                                        ? dayjs(loanDetails.applicationDate).format('DD-MM-YYYY')
+                                                        : '-'}
+                                                </div>
+                                            </div>
+                                            <div className="space-y-1 md:col-span-2">
                                                 <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Full Name</span>
                                                 <div className="text-xs font-bold text-slate-800">{loanDetails.memberName}</div>
                                             </div>
                                             <div className="space-y-1">
+                                                <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Form No.</span>
+                                                <div className="text-xs font-bold text-slate-600">{loanDetails.formNumber}</div>
+                                            </div>
+
+                                            <div className="space-y-1 md:col-span-2">
                                                 <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Office / Dept</span>
                                                 <div className="text-xs font-bold text-slate-600 truncate">{loanDetails.officeNo} - {loanDetails.officeName}</div>
                                             </div>
                                             <div className="space-y-1">
-                                                <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Applied Amount</span>
-                                                <div className="text-sm font-black text-emerald-600">{formatCurrency(loanDetails.appliedAmount)}</div>
+                                                <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Purpose</span>
+                                                <div className="text-xs font-bold text-slate-600 truncate">{loanDetails.purpose}</div>
                                             </div>
+                                            <div className="space-y-1">
+                                                <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Share Amount</span>
+                                                <div className="text-xs font-bold text-emerald-600">{formatCurrency(loanDetails.shareAmount)}</div>
+                                            </div>
+
                                             <div className="space-y-1">
                                                 <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Basic Pay</span>
                                                 <div className="text-xs font-bold text-slate-600">{formatCurrency(loanDetails.basicPay)}</div>
+                                            </div>
+                                            <div className="space-y-1">
+                                                <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Applied Amount</span>
+                                                <div className="text-sm font-black text-emerald-600">{formatCurrency(loanDetails.appliedAmount)}</div>
                                             </div>
                                             <div className="space-y-1">
                                                 <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Existing Balance</span>
@@ -167,51 +186,86 @@ const LoanSanctionForm: React.FC<LoanSanctionHookReturn> = ({
                                     </div>
 
                                     {/* Surety Matrix */}
-                                    {(loanDetails.surety1Gr || loanDetails.surety2Gr) && (
-                                        <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-                                            <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
-                                                <Users size={12} className="text-orange-600" />
-                                                <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Surety Obligations</span>
+                                    {/* Surety Matrix - Always Visible */}
+                                    <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+                                        <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
+                                            <Users size={12} className="text-orange-600" />
+                                            <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Surety Obligations</span>
+                                        </div>
+                                        <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            {/* Surety 1 */}
+                                            <div className="p-3 bg-orange-50/50 rounded-lg border border-orange-100 flex flex-col gap-1">
+                                                <div className="flex justify-between items-start">
+                                                    <span className="text-[9px] font-black text-orange-400 uppercase tracking-widest">Surety 01</span>
+                                                    <span className="text-[10px] font-mono font-bold text-orange-700">{loanDetails.surety1Gr || '-'}</span>
+                                                </div>
+                                                <div className="text-xs font-bold text-slate-700 truncate min-h-[1rem]">{loanDetails.surety1Name || '-'}</div>
+                                                <div className="text-[10px] text-slate-500 truncate min-h-[1rem]">{loanDetails.surety1Office || '-'}</div>
+                                                <div className="mt-2 pt-2 border-t border-orange-200/50 flex justify-between">
+                                                    <span className="text-[8px] font-bold text-slate-400 uppercase">Loan Bal</span>
+                                                    <span className="text-[10px] font-bold text-rose-600">{loanDetails.surety1LoanBalance ? formatCurrency(loanDetails.surety1LoanBalance) : '-'}</span>
+                                                </div>
                                             </div>
-                                            <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                {loanDetails.surety1Gr && (
-                                                    <div className="p-3 bg-orange-50/50 rounded-lg border border-orange-100 flex flex-col gap-1">
-                                                        <div className="flex justify-between items-start">
-                                                            <span className="text-[9px] font-black text-orange-400 uppercase tracking-widest">Surety 01</span>
-                                                            <span className="text-[10px] font-mono font-bold text-orange-700">{loanDetails.surety1Gr}</span>
-                                                        </div>
-                                                        <div className="text-xs font-bold text-slate-700 truncate">{loanDetails.surety1Name}</div>
-                                                        <div className="text-[10px] text-slate-500 truncate">{loanDetails.surety1Office}</div>
-                                                    </div>
-                                                )}
-                                                {loanDetails.surety2Gr && (
-                                                    <div className="p-3 bg-orange-50/50 rounded-lg border border-orange-100 flex flex-col gap-1">
-                                                        <div className="flex justify-between items-start">
-                                                            <span className="text-[9px] font-black text-orange-400 uppercase tracking-widest">Surety 02</span>
-                                                            <span className="text-[10px] font-mono font-bold text-orange-700">{loanDetails.surety2Gr}</span>
-                                                        </div>
-                                                        <div className="text-xs font-bold text-slate-700 truncate">{loanDetails.surety2Name}</div>
-                                                        <div className="text-[10px] text-slate-500 truncate">{loanDetails.surety2Office}</div>
-                                                    </div>
-                                                )}
+
+                                            {/* Surety 2 */}
+                                            <div className="p-3 bg-orange-50/50 rounded-lg border border-orange-100 flex flex-col gap-1">
+                                                <div className="flex justify-between items-start">
+                                                    <span className="text-[9px] font-black text-orange-400 uppercase tracking-widest">Surety 02</span>
+                                                    <span className="text-[10px] font-mono font-bold text-orange-700">{loanDetails.surety2Gr || '-'}</span>
+                                                </div>
+                                                <div className="text-xs font-bold text-slate-700 truncate min-h-[1rem]">{loanDetails.surety2Name || '-'}</div>
+                                                <div className="text-[10px] text-slate-500 truncate min-h-[1rem]">{loanDetails.surety2Office || '-'}</div>
+                                                <div className="mt-2 pt-2 border-t border-orange-200/50 flex justify-between">
+                                                    <span className="text-[8px] font-bold text-slate-400 uppercase">Loan Bal</span>
+                                                    <span className="text-[10px] font-bold text-rose-600">{loanDetails.surety2LoanBalance ? formatCurrency(loanDetails.surety2LoanBalance) : '-'}</span>
+                                                </div>
                                             </div>
                                         </div>
-                                    )}
+                                    </div>
                                 </motion.div>
 
                                 {/* Right Column: Sanction Controls */}
                                 <motion.div
                                     initial={{ opacity: 0, x: 5 }}
                                     animate={{ opacity: 1, x: 0 }}
-                                    className="lg:col-span-4"
+                                    className="lg:col-span-4 space-y-3"
                                 >
-                                    <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden h-full flex flex-col">
+                                    {/* Rules Card */}
+                                    <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+                                        <div className="grid grid-cols-2 bg-purple-50 border-b border-purple-100">
+                                            <div className="px-3 py-1 text-[11px] font-bold text-purple-700 border-r border-purple-100">Rules</div>
+                                            <div className="px-3 py-1 text-[11px] font-bold text-purple-700 text-right">Amount</div>
+                                        </div>
+                                        <div className="grid grid-cols-2 border-b border-slate-100 last:border-0 bg-emerald-50/50">
+                                            <div className="px-3 py-1 flex items-center gap-1.5 border-r border-slate-100">
+                                                <input type="checkbox" className="w-3 h-3 rounded-[2px] border-slate-400 text-emerald-600 focus:ring-emerald-500 cursor-pointer accent-emerald-600" />
+                                                <span className="text-[10px] font-bold text-amber-800">Shares Balance</span>
+                                            </div>
+                                            <div className="px-3 py-1 text-[10px] font-mono font-bold text-rose-600 text-right">
+                                                {formatCurrency(loanDetails.shareAmount).replace('₹', '')}
+                                            </div>
+                                        </div>
+                                        <div className="grid grid-cols-2 bg-white">
+                                            <div className="px-3 py-1 flex items-center gap-1.5 border-r border-slate-100">
+                                                <input type="checkbox" className="w-3 h-3 rounded-[2px] border-slate-400 text-emerald-600 focus:ring-emerald-500 cursor-pointer accent-emerald-600" />
+                                                <span className="text-[10px] font-bold text-fuchsia-700">10 % Of Loan Amount</span>
+                                            </div>
+                                            <div className="px-3 py-1 text-[10px] font-mono font-bold text-rose-600 text-right">
+                                                {formatCurrency((parseFloat(loanDetails.appliedAmount) || 0) * 0.10).replace('₹', '')}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Approval Parameters (Existing) */}
+                                    <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col">
                                         <div className="bg-emerald-600 px-4 py-2 border-b border-emerald-700 flex items-center gap-2 shrink-0">
                                             <Scale size={14} className="text-emerald-100" />
                                             <span className="text-[10px] font-black text-white uppercase tracking-widest">Approval Parameters</span>
                                         </div>
 
-                                        <div className="p-4 flex-1 space-y-5">
+                                        <div className="p-4 flex-1 space-y-4">
+
+
                                             {/* Amount */}
                                             <div className="space-y-1">
                                                 <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Sanction Amount</label>
@@ -226,7 +280,7 @@ const LoanSanctionForm: React.FC<LoanSanctionHookReturn> = ({
                                             </div>
 
                                             {/* Terms */}
-                                            <div className="grid grid-cols-2 gap-4">
+                                            <div className="grid grid-cols-2 gap-3">
                                                 <div className="space-y-1">
                                                     <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Installments</label>
                                                     <Input
@@ -247,13 +301,13 @@ const LoanSanctionForm: React.FC<LoanSanctionHookReturn> = ({
                                             </div>
 
                                             {/* Dates & Penalty */}
-                                            <div className="grid grid-cols-2 gap-4">
+                                            <div className="grid grid-cols-2 gap-3">
                                                 <div className="space-y-1">
                                                     <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Sanction Date</label>
                                                     <Input
                                                         value={sanctionDetails.sanctionDate}
-                                                        onChange={(e) => updateSanctionField('sanctionDate', e.target.value)}
-                                                        className="h-8 font-bold text-slate-700"
+                                                        readOnly
+                                                        className="h-8 font-bold text-slate-500 bg-slate-50"
                                                         placeholder="DD-MM-YYYY"
                                                     />
                                                 </div>
@@ -268,15 +322,25 @@ const LoanSanctionForm: React.FC<LoanSanctionHookReturn> = ({
                                                 </div>
                                             </div>
 
-                                            {/* Summary Box */}
-                                            <div className="mt-4 pt-4 border-t border-slate-100 bg-slate-50 rounded-lg p-3 space-y-2">
-                                                <div className="flex justify-between items-center">
-                                                    <span className="text-[9px] font-bold text-slate-500 uppercase">Monthly EMI</span>
-                                                    <span className="text-sm font-black text-slate-800">{formatCurrency(sanctionDetails.installmentAmount)}</span>
+                                            {/* Installment & Interest Inputs (Previously Summary) */}
+                                            <div className="pt-2 border-t border-slate-100 flex flex-col gap-3">
+                                                <div className="space-y-1">
+                                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Installment Amt</label>
+                                                    <Input
+                                                        value={sanctionDetails.installmentAmount}
+                                                        onChange={(e) => updateSanctionField('installmentAmount', e.target.value)}
+                                                        className="h-9 font-bold text-slate-800 border-slate-200"
+                                                        prefix={<span className="text-[10px] text-slate-400 mr-1">₹</span>}
+                                                    />
                                                 </div>
-                                                <div className="flex justify-between items-center">
-                                                    <span className="text-[9px] font-bold text-slate-500 uppercase">Total Interest</span>
-                                                    <span className="text-sm font-black text-emerald-600">{sanctionDetails.interestAmount ? formatCurrency(sanctionDetails.interestAmount) : '-'}</span>
+                                                <div className="space-y-1">
+                                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Total Interest</label>
+                                                    <Input
+                                                        value={sanctionDetails.interestAmount}
+                                                        onChange={(e) => updateSanctionField('interestAmount', e.target.value)}
+                                                        className="h-9 font-bold text-emerald-600 border-emerald-100 bg-emerald-50/20"
+                                                        prefix={<span className="text-[10px] text-slate-400 mr-1">₹</span>}
+                                                    />
                                                 </div>
                                             </div>
                                         </div>
@@ -284,6 +348,7 @@ const LoanSanctionForm: React.FC<LoanSanctionHookReturn> = ({
                                 </motion.div>
                             </div>
                         )}
+
 
                     </div>
                 </div>

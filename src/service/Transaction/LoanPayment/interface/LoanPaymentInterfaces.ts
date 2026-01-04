@@ -103,6 +103,10 @@ export interface LoanPaymentHookReturn {
     data: PaymentEntry[];
     updateField: (field: keyof LoanPaymentData, value: any) => void;
     updateModalField: (field: keyof ModalData, value: any) => void;
+    headList: { code: string; name: string }[];
+    addVoucherEntry: () => void;
+    updateVoucherEntry: (index: number, field: keyof PaymentEntry, value: any) => void;
+    removeVoucherEntry: (index: number) => void;
     handleLoanCaseChange: (caseNo: string) => void;
     openSanctionWindow: () => void;
     closeModal: () => void;

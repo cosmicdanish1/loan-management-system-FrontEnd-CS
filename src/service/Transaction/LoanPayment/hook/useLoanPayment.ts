@@ -66,22 +66,103 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
 
     const [loanCases, setLoanCases] = useState<LoanCase[]>([]);
     const [isLoadingCases, setIsLoadingCases] = useState(false);
-    const [actualAmount] = useState(0);
+    const [actualAmount, setActualAmount] = useState(0);
     const [bankBalance] = useState(0);
-    const [totalReceipt] = useState(0);
-    const [totalPayment] = useState(0);
-    const data: PaymentEntry[] = []; // Placeholder for payment entries if needed
+    const [totalReceipt, setTotalReceipt] = useState(0);
+    const [totalPayment, setTotalPayment] = useState(0);
+    const [voucherEntries, setVoucherEntries] = useState<PaymentEntry[]>([]);
+    const [headList, setHeadList] = useState<{ code: string; name: string }[]>([]);
 
-    // Fetch pending loans on mount
+    // Calculate totals whenever voucherEntries or Sanction Amount changes
+    useEffect(() => {
+        const sanctionAmt = parseFloat(formData.sanctionLoanAmount) || 0;
+
+        let receipts = 0;
+        let payments = 0;
+
+        voucherEntries.forEach(entry => {
+            if (entry.rp === 'Receipt') {
+                receipts += entry.amount || 0;
+            } else if (entry.rp === 'Payment') {
+                payments += entry.amount || 0;
+            }
+        });
+
+        setTotalReceipt(receipts);
+        setActualAmount(sanctionAmt - receipts);
+        setTotalPayment(payments);
+    }, [voucherEntries, formData.sanctionLoanAmount]);
+
+    // Fetch pending loans and head list on mount
     useEffect(() => {
         fetchPendingLoans();
+        fetchHeadList();
+    }, []);
+
+    const fetchHeadList = async () => {
+        try {
+            const response = await fetch('http://localhost:3001/api/v1/report/head-list');
+            if (response.ok) {
+                const result = await response.json();
+                const heads = Array.isArray(result) ? result : (result.data || []);
+                setHeadList(Array.isArray(heads) ? heads : []);
+            } else {
+                setHeadList([]);
+            }
+        } catch (error) {
+            console.error('Error fetching head list:', error);
+            setHeadList([]);
+        }
+    };
+
+    const addVoucherEntry = useCallback(() => {
+        setVoucherEntries(prev => {
+            const nextSrNo = (prev.length + 1).toString();
+            const newEntry: PaymentEntry = {
+                key: Date.now().toString(),
+                srNo: nextSrNo,
+                code: '',
+                name: '',
+                rp: 'Receipt',
+                amount: 0
+            };
+            return [...prev, newEntry];
+        });
+    }, []);
+
+    const updateVoucherEntry = useCallback((index: number, field: keyof PaymentEntry, value: any) => {
+        setVoucherEntries(prev => {
+            const newEntries: PaymentEntry[] = [...prev];
+            const entry: PaymentEntry = { ...newEntries[index] } as PaymentEntry;
+
+            if (field === 'code') {
+                entry.code = value;
+                // Auto-fill name
+                const head = headList.find(h => h.code === value);
+                if (head) {
+                    entry.name = head.name;
+                }
+            } else if (field === 'amount') {
+                entry.amount = parseFloat(value) || 0;
+            } else {
+                (entry as any)[field] = value;
+            }
+
+            const updatedEntries = [...newEntries];
+            updatedEntries[index] = entry;
+            return updatedEntries;
+        });
+    }, [headList]);
+
+    const removeVoucherEntry = useCallback((index: number) => {
+        setVoucherEntries(prev => prev.filter((_, i) => i !== index));
     }, []);
 
     const fetchPendingLoans = async () => {
         setIsLoadingCases(true);
         try {
-            console.log('Fetching pending loans...');
-            const response = await fetch('http://localhost:3001/api/v1/members/loans/pending');
+            console.log('Fetching sanctioned loans for disbursement...');
+            const response = await fetch('http://localhost:3001/api/v1/members/loans/sanctioned');
             if (response.ok) {
                 const result = await response.json();
                 const loans = Array.isArray(result) ? result : (result.data || []);
@@ -109,12 +190,20 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
     const handleLoanCaseChange = async (caseNo: string) => {
         updateField('loanCaseNo', caseNo);
 
-        if (!caseNo) return;
+        if (!caseNo) {
+            handleReset();
+            return;
+        }
 
         try {
             const response = await fetch(`http://localhost:3001/api/v1/members/loans/case/${caseNo}`);
             if (response.ok) {
-                const loanData = await response.json();
+                const result = await response.json();
+                const loanData = result.data; // Unwrap data
+
+                if (!loanData) return;
+
+                const sancAmt = loanData.sanctionedAmount || loanData.appliedAmount || '0';
 
                 // Update form data
                 setFormData(prev => ({
@@ -122,8 +211,12 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
                     memberNo: loanData.memberNo,
                     memberName: loanData.memberName,
                     sanctionAmount: loanData.appliedAmount,
-                    officeNo: loanData.officeNo,
+                    sanctionLoanAmount: sancAmt,
+                    noOfInstallments: loanData.noOfInstallments,
+                    officeNo: loanData.officeName || loanData.officeNo, // Use name for display
                     subDivision: loanData.subDivision,
+                    hCode: loanData.hCode,
+                    hName: loanData.hName,
                 }));
 
                 // Update modal data
@@ -146,7 +239,7 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
                     penalRate: loanData.penalRate,
                     noOfInstallments: loanData.noOfInstallments,
                     installmentAmount: loanData.installmentAmount,
-                    sanctionedAmount: loanData.sanctionedAmount || loanData.appliedAmount,
+                    sanctionedAmount: sancAmt,
                     sanctionDate: loanData.sanctionDate || '',
                     surety1Gr: loanData.surety1Gr || '0',
                     surety1Name: loanData.surety1Name || '',
@@ -158,12 +251,22 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
                     surety2LoanBalance: loanData.surety2LoanBalance || '0',
                 }));
 
-            } else {
-                alert('Failed to load loan details');
+                // Populate Voucher Entries
+                const amount = parseFloat(sancAmt);
+                const newEntries: PaymentEntry[] = [
+                    {
+                        key: '1',
+                        srNo: '1',
+                        code: loanData.hCode || 'A1047',
+                        name: loanData.hName || 'LOAN ACCOUNT',
+                        rp: 'Payment',
+                        amount: amount
+                    }
+                ];
+                setVoucherEntries(newEntries);
             }
         } catch (error) {
-            console.error('Error loading loan details:', error);
-            alert('Error loading loan details. Please try again.');
+            console.error('Error fetching loan case details:', error);
         }
     };
 
@@ -240,12 +343,13 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
 
             const voucherData = {
                 loanCaseNo: formData.loanCaseNo,
-                amount: parseFloat(formData.sanctionLoanAmount),
                 paymentMode: formData.paymentMode.toUpperCase(),
-                chequeNo: formData.paymentMode === 'bank' ? formData.chequeNo : null,
-                bankName: formData.paymentMode === 'bank' ? formData.bankName : null,
-                chequeDate: formData.paymentMode === 'bank' ? formData.chequeDate?.format('YYYY-MM-DD') : null,
+                actualAmount: actualAmount || parseFloat(formData.sanctionLoanAmount),
+                bankName: formData.bankName,
+                chequeNo: formData.chequeNo,
+                chequeDate: formData.chequeDate ? formData.chequeDate.format('YYYY-MM-DD') : null,
                 narration: formData.narration || `Loan disbursement for case ${formData.loanCaseNo}`,
+                breakdown: voucherEntries, // Added breakdown
                 createdBy: 'admin'
             };
 
@@ -261,21 +365,22 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
             }
 
             const result = await response.json();
+            const vNo = result.voucherNo || result.data?.voucherNo;
 
-            if (window.confirm(`Voucher Generated Successfully! Voucher No: ${result.voucherNo}. Print now?`)) {
-                // Print Logic Placeholder
-            }
+            alert(`✅ Voucher Generated Successfully!\n\nVoucher No: ${vNo}\n\nPlease proceed to 'Transaction Passing' window to post this transaction.`);
 
+            // Redirect or Refresh
             fetchPendingLoans();
+            handleReset(true); // Reset without confirm
 
         } catch (error: any) {
             console.error('Error saving voucher:', error);
-            alert(`Failed to generate voucher. Error: ${error.message}`);
+            alert(`❌ Failed to generate voucher. Error: ${error.message}`);
         }
     };
 
-    const handleReset = useCallback(() => {
-        if (window.confirm('Reset form?')) {
+    const handleReset = useCallback((skipConfirm = false) => {
+        if (skipConfirm || window.confirm('Reset form?')) {
             setFormData({
                 loanCaseNo: '',
                 memberNo: '',
@@ -311,9 +416,13 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
         bankBalance,
         totalReceipt,
         totalPayment,
-        data,
+        data: voucherEntries,
         updateField,
         updateModalField,
+        headList,
+        addVoucherEntry,
+        updateVoucherEntry,
+        removeVoucherEntry,
         handleLoanCaseChange,
         openSanctionWindow,
         closeModal,

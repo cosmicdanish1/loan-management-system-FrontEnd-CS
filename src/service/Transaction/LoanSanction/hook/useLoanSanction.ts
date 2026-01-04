@@ -143,35 +143,47 @@ export const useLoanSanction = (): LoanSanctionHookReturn => {
 
             if (response.ok) {
                 const data = await response.json();
-                console.log('✅ Loaded loan details:', data);
+                console.log('✅ Frontend Hook Received Data:', data);
 
-                setLoanDetails({
-                    loanCaseNo: data.loanCaseNo || caseNo,
-                    loanType: data.loanType || "",
-                    memberNo: data.memberNo || "",
-                    memberName: data.memberName || "",
-                    officeNo: data.officeNo || "",
-                    officeName: data.officeName || "",
-                    appliedAmount: data.appliedAmount || "",
-                    applicationDate: data.applicationDate || "",
-                    basicPay: data.basicPay || "",
-                    currentBalance: data.currentBalance || "0",
-                    shareAmount: data.shareAmount || "",
-                    purpose: data.purpose || "",
-                    formNumber: data.formNumber || "0",
-                    surety1Gr: data.surety1 || "",
-                    surety1Name: data.surety1Name || "",
-                    surety1Office: data.surety1Office || "",
-                    surety1LoanBalance: data.surety1LoanBalance || "0",
-                    surety2Gr: data.surety2 || "",
-                    surety2Name: data.surety2Name || "",
-                    surety2Office: data.surety2Office || "",
-                    surety2LoanBalance: data.surety2LoanBalance || "0",
-                });
+                // Handle potential response wrapping (common in some NestJS setups)
+                const details = data.data || data;
+
+                // DEBUG: specific check for structural issues
+                if (!details || (!details.loanCaseNo && !details.memberNo)) {
+                    console.error('⚠️ Received data seems empty or malformed:', details);
+                    message.error('Received empty details from server');
+                }
+
+                const mappedDetails: LoanDetails = {
+                    loanCaseNo: String(details.loanCaseNo || caseNo),
+                    loanType: String(details.loanType || ""),
+                    memberNo: String(details.memberNo || ""),
+                    memberName: String(details.memberName || ""),
+                    officeNo: String(details.officeNo || ""),
+                    officeName: String(details.officeName || ""),
+                    appliedAmount: String(details.appliedAmount || ""),
+                    applicationDate: String(details.applicationDate || ""),
+                    basicPay: String(details.basicPay || ""),
+                    currentBalance: String(details.currentBalance || "0"),
+                    shareAmount: String(details.shareAmount || ""),
+                    purpose: String(details.purpose || ""),
+                    formNumber: String(details.formNumber || "0"),
+                    surety1Gr: String(details.surety1 || ""),
+                    surety1Name: String(details.surety1Name || ""),
+                    surety1Office: String(details.surety1Office || ""),
+                    surety1LoanBalance: String(details.surety1LoanBalance || "0"),
+                    surety2Gr: String(details.surety2 || ""),
+                    surety2Name: String(details.surety2Name || ""),
+                    surety2Office: String(details.surety2Office || ""),
+                    surety2LoanBalance: String(details.surety2LoanBalance || "0"),
+                };
+
+                console.log('🔄 Setting Loan Details State:', mappedDetails);
+                setLoanDetails(mappedDetails);
 
                 setSanctionDetails(prev => ({
                     ...prev,
-                    sanctionedAmount: data.appliedAmount || "",
+                    sanctionedAmount: String(details.appliedAmount || ""),
                 }));
 
             } else {
