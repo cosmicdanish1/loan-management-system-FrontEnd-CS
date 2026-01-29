@@ -6,9 +6,10 @@ export interface JournalEntry {
     name: string;
     code: string;
     accountName: string;
-    debit: number;
-    credit: number;
+    debit: number | string;
+    credit: number | string;
     rdSdSrNo: string;
+    narration?: string;
 }
 
 export interface JournalTransferData {
@@ -23,7 +24,11 @@ export interface JournalTransferHookReturn {
     totalDebit: number;
     totalCredit: number;
     data: JournalEntry[];
+    isLoading: boolean;
     updateField: (field: keyof JournalTransferData, value: any) => void;
+    updateRow: (key: string, field: keyof JournalEntry, value: any) => void;
+    addRow: () => void;
+    removeRow: (key: string) => void;
     handleSave: () => void;
     handleReset: () => void;
     handleExit: () => void;

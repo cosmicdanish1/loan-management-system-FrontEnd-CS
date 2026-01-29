@@ -8,6 +8,7 @@ import {
     VoucherPaymentHookReturn,
     PaymentEntry
 } from '../interface/VoucherPaymentInterfaces';
+import { API_ROUTES, API_BASE_URL } from '../../../../../services/apiVersionConfig';
 
 export const useVoucherPayment = (): VoucherPaymentHookReturn => {
     const [formData, setFormData] = useState<VoucherPaymentData>({
@@ -40,7 +41,8 @@ export const useVoucherPayment = (): VoucherPaymentHookReturn => {
         setIsLoadingVouchers(true);
         try {
             console.log('📋 Fetching pending vouchers for Pass Transaction...');
-            const response = await fetch('http://localhost:3001/api/v1/members/vouchers/pending');
+            const endpoint = API_ROUTES.transactions.pendingVouchers();
+            const response = await fetch(`${API_BASE_URL}${endpoint}`);
             if (response.ok) {
                 const vouchers = await response.json();
                 setPendingVouchers(Array.isArray(vouchers) ? vouchers : []);
@@ -72,7 +74,8 @@ export const useVoucherPayment = (): VoucherPaymentHookReturn => {
         try {
             console.log(`🔒 Posting transaction for voucher: ${selectedVoucher.voucherNo}`);
 
-            const response = await fetch(`http://localhost:3001/api/v1/members/vouchers/pass/${selectedVoucher.voucherNo}`, {
+            const endpoint = API_ROUTES.transactions.passTransaction(selectedVoucher.voucherNo);
+            const response = await fetch(`${API_BASE_URL}${endpoint}`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

@@ -3,6 +3,7 @@ import { Search, Save, RotateCcw } from 'lucide-react';
 import { useMemberForm } from '../Hook/useMemberForm';
 import { Modal } from 'antd';
 import MemberLookup from '../../../../components/shared/MemberLookup/MemberLookup';
+import { API_BASE_URL } from '../../../../services/apiVersionConfig';
 
 const MemberMaster: React.FC = () => {
   const { formData, handleInputChange, resetForm, setFormValues } = useMemberForm();
@@ -129,7 +130,7 @@ const MemberMaster: React.FC = () => {
         console.log('🆕 Creating new member - generating member number...');
 
         try {
-          const generateResponse = await fetch('http://localhost:3001/api/v1/members/generate/member-number');
+          const generateResponse = await fetch(`${API_BASE_URL}/members/generate/member-number`);
           if (generateResponse.ok) {
             const responseData = await generateResponse.json();
             console.log('🔍 Full API response:', responseData);
@@ -159,7 +160,7 @@ const MemberMaster: React.FC = () => {
 
       console.log('💾 Saving member data:', memberDataToSave);
 
-      const response = await fetch('http://localhost:3001/api/v1/members/save-member', {
+      const response = await fetch(`${API_BASE_URL}/members`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -230,7 +231,7 @@ const MemberMaster: React.FC = () => {
       showNotification('info', `Loading member details for ${memberNo}...`);
 
       // Fetch full member details
-      const response = await fetch(`http://localhost:3001/api/v1/members/details/${memberNo}`);
+      const response = await fetch(`${API_BASE_URL}/members/details/${memberNo}`);
 
       console.log('📡 Response status:', response.status);
 

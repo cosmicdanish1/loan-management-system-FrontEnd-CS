@@ -1,10 +1,12 @@
 // hook/usePassTransactions.ts
 
 import { useState, useCallback, useEffect } from 'react';
+import { message, Modal } from 'antd';
 import {
     TransactionEntry,
     PassTransactionsHookReturn
 } from '../interface/PassTransactionsInterfaces';
+import { apiService } from '../../../../services/api';
 
 export const usePassTransactions = (): PassTransactionsHookReturn => {
     const [transactionData, setTransactionData] = useState<TransactionEntry[]>([]);
@@ -13,18 +15,16 @@ export const usePassTransactions = (): PassTransactionsHookReturn => {
     const fetchPendingVouchers = useCallback(async () => {
         setIsLoading(true);
         try {
-            const response = await fetch('http://localhost:3001/api/v1/members/vouchers/pending');
-            if (response.ok) {
-                const result = await response.json();
-                // If the backend wraps it in { data: [...] }
-                const data = result.data || result;
-                setTransactionData(data.map((item: any, index: number) => ({
+            const response = await apiService.getPendingVouchers();
+            if (response.success && response.data) {
+                setTransactionData(response.data.map((item: any, index: number) => ({
                     ...item,
                     key: item.voucherNo || index.toString()
                 })));
             }
         } catch (error) {
             console.error('Error fetching pending vouchers:', error);
+            message.error('Failed to load pending vouchers');
         } finally {
             setIsLoading(false);
         }
@@ -39,31 +39,30 @@ export const usePassTransactions = (): PassTransactionsHookReturn => {
     }, [fetchPendingVouchers]);
 
     const handlePass = async (voucherNo: string) => {
-        if (!window.confirm(`Are you sure you want to PASS voucher ${voucherNo}? This action is irreversible.`)) {
-            return;
-        }
-
-        try {
-            const response = await fetch(`http://localhost:3001/api/v1/members/vouchers/pass/${voucherNo}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ postedBy: 'admin' })
-            });
-
-            if (response.ok) {
-                alert(`✅ Voucher ${voucherNo} passed and posted successfully!`);
-                fetchPendingVouchers();
-            } else {
-                const error = await response.text();
-                alert(`❌ Failed to pass voucher: ${error}`);
+        Modal.confirm({
+            title: 'Confirm Pass Transaction',
+            content: `Are you sure you want to PASS voucher ${voucherNo}? This action will permanently post the transaction to the ledger and activate the loan.`,
+            okText: 'Pass Voucher',
+            okType: 'danger',
+            cancelText: 'Cancel',
+            onOk: async () => {
+                try {
+                    const response = await apiService.passTransaction(voucherNo);
+                    if (response.success) {
+                        message.success(`Voucher ${voucherNo} passed and posted successfully!`);
+                        fetchPendingVouchers();
+                    } else {
+                        message.error(response.message || `Failed to pass voucher: ${voucherNo}`);
+                    }
+                } catch (error: any) {
+                    message.error(`Error: ${error.message}`);
+                }
             }
-        } catch (error: any) {
-            alert(`❌ Error: ${error.message}`);
-        }
+        });
     };
 
     const handleExport = useCallback(() => {
-        console.log('Exporting transactions...');
+        message.info('Export functionality coming soon');
     }, []);
 
     const handleExit = useCallback(() => {

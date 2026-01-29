@@ -32,7 +32,8 @@ const validInvokeChannels = [
   'get-app-version',
   'open-external',
   'get-window-states',
-  'print-content'
+  'print-content',
+  'show-message-box'
 ];
 
 // Validate IPC channel names
@@ -165,12 +166,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
   resetWindowStates: () => secureIpcRenderer.send('reset-window-states'),
   getWindowStates: () => secureIpcRenderer.invoke('get-window-states'),
 
-  // Printing
   printContent: (htmlContent: string) => {
     if (typeof htmlContent === 'string') {
       return secureIpcRenderer.invoke('print-content', htmlContent);
     }
     return Promise.reject(new Error('Invalid HTML content provided'));
+  },
+
+  // Native Dialogs
+  showMessageBox: (options: any) => {
+    return secureIpcRenderer.invoke('show-message-box', options);
   },
 
   // Generic send method for settings and other features

@@ -6,7 +6,8 @@ import {
     Table,
     Select,
     Progress,
-    Badge
+    Badge,
+    Radio
 } from 'antd';
 import {
     UploadCloud,
@@ -18,7 +19,8 @@ import {
     Play,
     ShieldCheck,
     Building2,
-    FileText
+    Coins,
+    PiggyBank
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ImportDemandListHookReturn } from '../interface/ImportDemandListInterfaces';
@@ -79,10 +81,10 @@ const ImportDemandListForm: React.FC<ImportDemandListHookReturn> = ({
             dataIndex: 'status',
             align: 'center' as const,
             width: '15%',
-            render: (status: string, record: any) => (
+            render: (status: string) => (
                 <span className={`px-2 py-0.5 rounded text-[9px] font-bold border uppercase tracking-wider flex items-center justify-center gap-1 ${status === 'Valid'
-                        ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
-                        : 'bg-rose-50 text-rose-600 border-rose-100'
+                    ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
+                    : 'bg-rose-50 text-rose-600 border-rose-100'
                     }`}>
                     {status === 'Valid' ? <CheckCircle2 size={10} /> : <AlertCircle size={10} />}
                     {status}
@@ -149,7 +151,7 @@ const ImportDemandListForm: React.FC<ImportDemandListHookReturn> = ({
                                 size="small"
                                 bordered={false}
                             >
-                                {['January', 'February', 'March', 'April', 'May', 'June', 'July'].map(m => (
+                                {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map(m => (
                                     <Option key={m} value={m}>{m}</Option>
                                 ))}
                             </Select>
@@ -160,12 +162,38 @@ const ImportDemandListForm: React.FC<ImportDemandListHookReturn> = ({
                                 size="small"
                                 bordered={false}
                             >
-                                <Option value="2025">2025</Option>
-                                <Option value="2026">2026</Option>
+                                {Array.from({ length: 60 }, (_, i) => 2000 + i).map(year => (
+                                    <Option key={year} value={year.toString()}>{year}</Option>
+                                ))}
                             </Select>
                         </div>
 
                         <div className="h-4 w-px bg-slate-200" />
+
+                        <div className="flex items-center gap-3">
+                            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Import Type:</span>
+                            <Radio.Group
+                                value={importConfig.importType}
+                                onChange={(e) => updateConfig('importType', e.target.value)}
+                                size="small"
+                                className="custom-radio-group"
+                            >
+                                <Radio.Button value="LOAN_SHARES" className="rounded-l-lg px-3">
+                                    <div className="flex items-center gap-1.5">
+                                        <Coins size={12} className={importConfig.importType === 'LOAN_SHARES' ? 'text-sky-500' : 'text-slate-400'} />
+                                        <span className="text-[10px] font-bold">Loan / Shares</span>
+                                    </div>
+                                </Radio.Button>
+                                <Radio.Button value="RD_COLLECTION" className="rounded-r-lg px-3">
+                                    <div className="flex items-center gap-1.5">
+                                        <PiggyBank size={12} className={importConfig.importType === 'RD_COLLECTION' ? 'text-sky-500' : 'text-slate-400'} />
+                                        <span className="text-[10px] font-bold">RD Collection</span>
+                                    </div>
+                                </Radio.Button>
+                            </Radio.Group>
+                        </div>
+
+                        <div className="flex-1" />
 
                         <div className="flex items-center gap-2">
                             <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Format:</span>
@@ -183,38 +211,70 @@ const ImportDemandListForm: React.FC<ImportDemandListHookReturn> = ({
                                     initial={{ opacity: 0, scale: 0.95 }}
                                     animate={{ opacity: 1, scale: 1 }}
                                     exit={{ opacity: 0, scale: 1.05 }}
-                                    className="absolute inset-0 flex items-center justify-center"
+                                    className="absolute inset-0 flex items-center justify-center p-4"
                                 >
                                     <div
-                                        onClick={triggerFileSelect}
                                         className={`
-                                   w-full max-w-lg h-64 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center cursor-pointer transition-all group
-                                   ${isUploading ? 'border-sky-400 bg-sky-50' : 'border-slate-300 hover:border-sky-400 hover:bg-slate-50'}
+                                   w-full max-w-2xl bg-white border-2 border-dashed rounded-3xl flex flex-col items-center justify-center p-12 transition-all group shadow-sm
+                                   ${isUploading ? 'border-sky-400 bg-sky-50/30' : 'border-slate-200 hover:border-sky-400 hover:bg-slate-50'}
                                 `}
                                     >
-                                        <input type="file" ref={fileInputRef} className="hidden" accept=".xlsx,.csv" onChange={onFileChange} />
+                                        <input type="file" ref={fileInputRef} className="hidden" accept=".xlsx,.xls,.csv" onChange={onFileChange} />
 
                                         {isUploading ? (
-                                            <div className="w-full max-w-xs space-y-4 text-center">
-                                                <div className="w-16 h-16 bg-sky-100 rounded-full flex items-center justify-center mx-auto animate-bounce">
-                                                    <UploadCloud size={32} className="text-sky-500" />
+                                            <div className="w-full max-w-xs space-y-6 text-center">
+                                                <div className="relative">
+                                                    <div className="w-20 h-20 bg-sky-100 rounded-3xl flex items-center justify-center mx-auto rotate-12 group-hover:rotate-0 transition-transform duration-500">
+                                                        <UploadCloud size={40} className="text-sky-500" />
+                                                    </div>
+                                                    <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-white rounded-full shadow-lg flex items-center justify-center text-sky-500 font-black text-[10px] animate-pulse">
+                                                        {uploadProgress}%
+                                                    </div>
                                                 </div>
                                                 <div>
-                                                    <div className="text-sm font-bold text-slate-700">Uploading Demand List...</div>
-                                                    <div className="text-xs text-slate-400 mt-1">{importConfig.file?.name}</div>
+                                                    <div className="text-sm font-black text-slate-800 uppercase tracking-tight">Validating Archive...</div>
+                                                    <div className="text-[10px] font-bold text-slate-400 mt-1 truncate px-4">{importConfig.file?.name}</div>
                                                 </div>
-                                                <Progress percent={uploadProgress} size="small" status="active" strokeColor="#0ea5e9" />
+                                                <Progress
+                                                    percent={uploadProgress}
+                                                    size="small"
+                                                    status="active"
+                                                    strokeColor={{
+                                                        '0%': '#0ea5e9',
+                                                        '100%': '#38bdf8',
+                                                    }}
+                                                    showInfo={false}
+                                                />
                                             </div>
                                         ) : (
-                                            <>
-                                                <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center group-hover:bg-sky-100 transition-colors mb-4">
-                                                    <FileSpreadsheet size={32} className="text-slate-400 group-hover:text-sky-500 transition-colors" />
+                                            <div className="text-center space-y-8">
+                                                <div className="relative flex justify-center">
+                                                    <div className="w-24 h-24 bg-slate-50 rounded-[2.5rem] flex items-center justify-center group-hover:bg-sky-50 group-hover:scale-110 transition-all duration-500 shadow-inner">
+                                                        <FileSpreadsheet size={48} className="text-slate-300 group-hover:text-sky-500 transition-colors" />
+                                                    </div>
                                                 </div>
-                                                <div className="text-center space-y-1">
-                                                    <h3 className="text-sm font-black text-slate-700 uppercase tracking-wide">Drop Demand File Here</h3>
-                                                    <p className="text-[10px] font-bold text-slate-400">or click to browse local directory</p>
+
+                                                <div className="space-y-4">
+                                                    <div className="space-y-2">
+                                                        <h3 className="text-lg font-black text-slate-800 uppercase tracking-tight">Ready for {importConfig.importType === 'LOAN_SHARES' ? 'Loan / Shares' : 'RD Collection'} Data</h3>
+                                                        <p className="text-[11px] font-bold text-slate-400 max-w-xs mx-auto leading-relaxed uppercase tracking-wider">
+                                                            Ensure your excel file contains the required columns for {importConfig.importType.replace('_', ' ')}
+                                                        </p>
+                                                    </div>
+
+                                                    <button
+                                                        onClick={triggerFileSelect}
+                                                        className="px-8 py-3 bg-slate-900 hover:bg-sky-500 text-white rounded-2xl text-[11px] font-black transition-all flex items-center gap-3 mx-auto shadow-xl shadow-slate-900/10 hover:shadow-sky-500/30 group/btn uppercase tracking-widest active:scale-95"
+                                                    >
+                                                        <UploadCloud size={16} className="group-hover/btn:scale-125 transition-transform" />
+                                                        Select Excel File
+                                                    </button>
                                                 </div>
-                                            </>
+
+                                                <div className="pt-4">
+                                                    <p className="text-[9px] font-black text-slate-300 uppercase tracking-[0.3em]">Drop Zone Protected</p>
+                                                </div>
+                                            </div>
                                         )}
                                     </div>
                                 </motion.div>
@@ -229,16 +289,22 @@ const ImportDemandListForm: React.FC<ImportDemandListHookReturn> = ({
                                 >
                                     <div className="bg-slate-50 px-4 py-2 border-b border-slate-100 flex items-center justify-between shrink-0">
                                         <div className="flex items-center gap-2">
-                                            <FileText size={14} className="text-slate-500" />
+                                            <div className={`p-1 rounded ${importConfig.importType === 'LOAN_SHARES' ? 'bg-amber-100 text-amber-600' : 'bg-sky-100 text-sky-600'}`}>
+                                                {importConfig.importType === 'LOAN_SHARES' ? <Coins size={12} /> : <PiggyBank size={12} />}
+                                            </div>
                                             <span className="text-[10px] font-black text-slate-700 uppercase tracking-widest">
-                                                Data Preview: {importConfig.file?.name}
+                                                {importConfig.importType === 'LOAN_SHARES' ? 'LOAN / SHARES' : 'RD COLLECTION'} - PREVIEW
+                                            </span>
+                                            <div className="h-3 w-px bg-slate-200 mx-2" />
+                                            <span className="text-[9px] font-bold text-slate-400 truncate max-w-[200px]">
+                                                {importConfig.file?.name}
                                             </span>
                                         </div>
                                         <div className="flex items-center gap-3">
-                                            <span className="text-[9px] font-bold text-slate-400">{previewData.length} ROWS EXTRACTED</span>
+                                            <span className="text-[9px] font-bold text-slate-400 tracking-tighter uppercase">{previewData.length} Records Detected</span>
                                             {previewData.some(d => d.status === 'Error') && (
-                                                <span className="text-[9px] font-bold text-rose-500 flex items-center gap-1">
-                                                    <AlertCircle size={10} /> {previewData.filter(d => d.status === 'Error').length} ERRORS
+                                                <span className="bg-rose-50 text-rose-500 px-2 py-0.5 rounded text-[8px] font-black flex items-center gap-1 border border-rose-100">
+                                                    <AlertCircle size={10} /> {previewData.filter(d => d.status === 'Error').length} FAILURES
                                                 </span>
                                             )}
                                         </div>
@@ -256,21 +322,30 @@ const ImportDemandListForm: React.FC<ImportDemandListHookReturn> = ({
                                     </div>
 
                                     {currentStep === 2 && (
-                                        <div className="absolute inset-0 bg-white/80 backdrop-blur-sm flex items-center justify-center z-20">
+                                        <div className="absolute inset-0 bg-white/80 backdrop-blur-sm flex items-center justify-center z-20 p-4">
                                             <motion.div
                                                 initial={{ scale: 0.5, opacity: 0 }}
                                                 animate={{ scale: 1, opacity: 1 }}
-                                                className="bg-white p-8 rounded-2xl shadow-2xl border border-slate-100 text-center space-y-4 max-w-sm w-full"
+                                                className="bg-white p-8 rounded-3xl shadow-2xl border border-slate-100 text-center space-y-6 max-w-sm w-full"
                                             >
-                                                <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto text-emerald-500">
-                                                    <CheckCircle2 size={40} />
+                                                <div className="relative">
+                                                    <div className="w-20 h-20 bg-emerald-50 rounded-[2rem] flex items-center justify-center mx-auto text-emerald-500 border-2 border-emerald-100">
+                                                        <CheckCircle2 size={40} />
+                                                    </div>
+                                                    <motion.div
+                                                        animate={{ scale: [1, 1.2, 1], opacity: [0, 1, 0] }}
+                                                        transition={{ repeat: Infinity, duration: 2 }}
+                                                        className="absolute inset-0 bg-emerald-400/20 rounded-full"
+                                                    />
                                                 </div>
                                                 <div>
-                                                    <h2 className="text-xl font-black text-slate-800 tracking-tight">Import Successful</h2>
-                                                    <p className="text-xs text-slate-400 mt-1 font-medium">Demand list has been processed and posted to the ledger.</p>
+                                                    <h2 className="text-xl font-black text-slate-800 tracking-tight uppercase">Import Verified</h2>
+                                                    <p className="text-[11px] text-slate-500 mt-2 font-bold uppercase tracking-wider leading-relaxed">
+                                                        The {importConfig.importType.replace('_', ' ')} demand list has been successfully processed and committed to the core database.
+                                                    </p>
                                                 </div>
-                                                <button onClick={handleReset} className="w-full py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-slate-800 transition-all">
-                                                    Start New Import
+                                                <button onClick={handleReset} className="w-full py-3 bg-slate-900 hover:bg-sky-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl shadow-slate-900/10 hover:shadow-sky-500/30">
+                                                    Initialize New Import
                                                 </button>
                                             </motion.div>
                                         </div>
@@ -278,9 +353,17 @@ const ImportDemandListForm: React.FC<ImportDemandListHookReturn> = ({
 
                                     {isUploading && currentStep === 1 && (
                                         <div className="absolute inset-0 bg-white/80 backdrop-blur-sm flex items-center justify-center z-20">
-                                            <div className="w-64 space-y-2 text-center">
-                                                <div className="text-xs font-bold text-slate-700">Processing Records...</div>
-                                                <Progress percent={uploadProgress} size="small" strokeColor="#0ea5e9" showInfo={false} />
+                                            <div className="w-64 space-y-4 text-center p-6 bg-white rounded-3xl shadow-2xl border border-slate-100">
+                                                <div className="text-[10px] font-black text-slate-700 uppercase tracking-widest">Analyzing Records...</div>
+                                                <Progress
+                                                    percent={uploadProgress}
+                                                    size="small"
+                                                    strokeColor="#0ea5e9"
+                                                    showInfo={false}
+                                                    strokeWidth={6}
+                                                    trailColor="#f1f5f9"
+                                                />
+                                                <div className="text-[8px] font-bold text-slate-400 uppercase tracking-tighter">Consistency Check in Progress</div>
                                             </div>
                                         </div>
                                     )}
@@ -298,12 +381,14 @@ const ImportDemandListForm: React.FC<ImportDemandListHookReturn> = ({
                             <span className="text-[10px] font-black text-slate-800 uppercase tracking-tight leading-none">Data Wing</span>
                             <div className="w-px h-3 bg-slate-200" />
                             <span className="text-[8px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
-                                System: BULK LOADER
+                                Loader: Core Processing Unit
                             </span>
                         </div>
                     </div>
-                    <div className="flex items-center gap-1.5 text-sky-500 text-[8px] font-black uppercase tracking-widest">
-                        <ShieldCheck size={12} /> Secure Tunnel
+                    <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-1.5 text-slate-400 text-[8px] font-black uppercase tracking-widest">
+                            <ShieldCheck size={12} className="text-sky-500" /> Encrypted Transaction Terminal
+                        </div>
                     </div>
                 </div>
 
@@ -311,26 +396,49 @@ const ImportDemandListForm: React.FC<ImportDemandListHookReturn> = ({
 
             <style>{`
         .custom-select-compact .ant-select-selector {
-           font-weight: 700 !important;
-           color: #334155 !important;
+           font-weight: 800 !important;
+           color: #0f172a !important;
            font-size: 11px !important;
+           text-transform: uppercase !important;
+        }
+
+        .custom-radio-group .ant-radio-button-wrapper {
+            background: #f8fafc;
+            border-color: #e2e8f0;
+            color: #64748b;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .custom-radio-group .ant-radio-button-wrapper-checked {
+            background: #fff !important;
+            border-color: #0ea5e9 !important;
+            color: #0ea5e9 !important;
+            box-shadow: 0 4px 12px -4px rgba(14, 165, 233, 0.2);
+        }
+
+        .custom-radio-group .ant-radio-button-wrapper:hover {
+            color: #0ea5e9;
         }
 
         .premium-monitor-table .ant-table-thead > tr > th {
           background: #f8fafc !important;
           color: #64748b !important;
-          font-size: 8px !important;
+          font-size: 9px !important;
           font-weight: 900 !important;
           text-transform: uppercase !important;
           letter-spacing: 0.1em !important;
-          border-bottom: 1px solid #f1f5f9 !important;
-          padding: 8px 12px !important;
+          border-bottom: 2px solid #f1f5f9 !important;
+          padding: 12px 16px !important;
         }
 
         .premium-monitor-table .ant-table-tbody > tr > td {
-          padding: 6px 12px !important;
-          border-bottom: 1px solid #f8fafc !important;
-          font-size: 10px !important;
+          padding: 10px 16px !important;
+          border-bottom: 1px solid #f1f5f9 !important;
+          font-size: 11px !important;
+        }
+
+        .premium-monitor-table .ant-table-row:hover > td {
+            background: #f0f9ff !important;
         }
       `}</style>
         </ConfigProvider>

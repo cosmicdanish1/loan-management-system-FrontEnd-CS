@@ -1,11 +1,9 @@
 // components/MemberBalanceTransferForm.tsx
 
-import React, { useRef, useEffect } from 'react';
+import React, { useRef } from 'react';
 import {
     ConfigProvider,
-    Input,
     Select,
-    Button
 } from 'antd';
 import {
     ArrowRightLeft,
@@ -17,7 +15,6 @@ import {
     Users,
     ChevronLeft,
     ChevronRight,
-    User,
     ChevronsLeft,
     ChevronsRight,
     MoreHorizontal,
@@ -27,7 +24,7 @@ import {
     CheckCircle,
     AlertCircle
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
     MemberBalanceTransferHookReturn,
     MemberBalance,
@@ -44,6 +41,8 @@ const MemberBalanceTransferForm: React.FC<MemberBalanceTransferHookReturn> = ({
     updateBalance,
     resetForm,
     handleExit,
+    handleSave,
+    isLoading
 }) => {
     const containerRef = useRef<HTMLDivElement>(null);
 
@@ -91,8 +90,13 @@ const MemberBalanceTransferForm: React.FC<MemberBalanceTransferHookReturn> = ({
                         <button onClick={resetForm} className="h-7 px-3 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
                             <RotateCcw size={12} /> Reset
                         </button>
-                        <button className="h-7 px-4 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg shadow-sky-600/20">
-                            <Save size={12} /> Update Balance
+                        <button
+                            onClick={handleSave}
+                            disabled={isLoading}
+                            className={`h-7 px-4 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg shadow-sky-600/20 ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        >
+                            {isLoading ? <RotateCcw size={12} className="animate-spin" /> : <Save size={12} />}
+                            {isLoading ? 'Updating...' : 'Update Balance'}
                         </button>
                         <button onClick={handleExit} className="h-7 px-3 bg-rose-600/10 hover:bg-rose-600 text-rose-500 hover:text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
                             <X size={12} /> Exit

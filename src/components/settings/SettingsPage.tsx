@@ -59,6 +59,8 @@ interface AppSettings {
   notifications: boolean;
   syncAcrossWindows: boolean;
   soundEffects: boolean;
+  inactivityLogout: boolean;
+  inactivityTimeoutMinutes: number;
 }
 
 const defaultSettings: AppSettings = {
@@ -80,7 +82,9 @@ const defaultSettings: AppSettings = {
 
   notifications: true,
   syncAcrossWindows: true,
-  soundEffects: true
+  soundEffects: true,
+  inactivityLogout: true,
+  inactivityTimeoutMinutes: 60
 };
 
 // Preset Palettes
@@ -285,8 +289,8 @@ const SettingsPage: React.FC = () => {
                     key={mode}
                     onClick={() => setSettings(prev => ({ ...prev, themeMode: mode as any }))}
                     className={`flex-1 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-widest transition-all ${settings.themeMode === mode
-                        ? 'bg-white text-indigo-600 shadow-sm'
-                        : 'text-slate-400 hover:text-slate-600'
+                      ? 'bg-white text-indigo-600 shadow-sm'
+                      : 'text-slate-400 hover:text-slate-600'
                       }`}
                   >
                     {mode}
@@ -364,8 +368,8 @@ const SettingsPage: React.FC = () => {
                   tooltip={{ formatter: null }}
                   value={settings.fontSize === 'small' ? 0 : settings.fontSize === 'medium' ? 1 : 2}
                   onChange={(v) => {
-                    const sizes: ('small' | 'medium' | 'large')[] = ['small', 'medium', 'large'];
-                    setSettings(prev => ({ ...prev, fontSize: sizes[v] }));
+                    const sizes: AppSettings['fontSize'][] = ['small', 'medium', 'large'];
+                    setSettings(prev => ({ ...prev, fontSize: sizes[v] as AppSettings['fontSize'] }));
                   }}
                   marks={{ 0: 'A', 1: 'AA', 2: 'AAA' }}
                 />
@@ -381,8 +385,8 @@ const SettingsPage: React.FC = () => {
                     key={d}
                     onClick={() => setSettings(prev => ({ ...prev, density: d as any }))}
                     className={`cursor-pointer border rounded-xl p-3 flex flex-col items-center gap-2 transition-all ${settings.density === d
-                        ? 'border-indigo-500 bg-indigo-50/50 ring-1 ring-indigo-500'
-                        : 'border-slate-200 hover:border-slate-300'
+                      ? 'border-indigo-500 bg-indigo-50/50 ring-1 ring-indigo-500'
+                      : 'border-slate-200 hover:border-slate-300'
                       }`}
                   >
                     <div className={`w-full bg-white border border-slate-200 rounded-md ${d === 'compact' ? 'space-y-1 p-1' : 'space-y-2 p-2'}`}>
@@ -433,8 +437,8 @@ const SettingsPage: React.FC = () => {
                     key={mode}
                     onClick={() => setSettings(prev => ({ ...prev, backgroundType: mode as any }))}
                     className={`flex-1 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest border transition-all ${settings.backgroundType === mode
-                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-200'
-                        : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-white'
+                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-200'
+                      : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-white'
                       }`}
                   >
                     {mode}
@@ -567,6 +571,36 @@ const SettingsPage: React.FC = () => {
             onChange={(c) => setSettings(prev => ({ ...prev, soundEffects: c }))}
           />
         </div>
+
+        <div className="flex flex-col p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="space-y-1">
+              <span className="text-xs font-bold text-slate-700 block">Inactivity Auto-Logout</span>
+              <span className="text-[10px] text-slate-400 block">Logout if no mouse or keyboard activity is detected</span>
+            </div>
+            <Switch
+              checked={settings.inactivityLogout}
+              onChange={(c) => setSettings(prev => ({ ...prev, inactivityLogout: c }))}
+            />
+          </div>
+
+          {settings.inactivityLogout && (
+            <div className="space-y-2 animate-in fade-in duration-300">
+              <div className="flex justify-between items-center">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Timeout (Minutes)</label>
+                <Badge count={`${settings.inactivityTimeoutMinutes}m`} color={settings.accentColor} />
+              </div>
+              <Slider
+                min={5}
+                max={480}
+                step={5}
+                value={settings.inactivityTimeoutMinutes}
+                onChange={(v) => setSettings(prev => ({ ...prev, inactivityTimeoutMinutes: v }))}
+                marks={{ 5: '5m', 60: '1h', 240: '4h', 480: '8h' }}
+              />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -683,8 +717,8 @@ const SettingsPage: React.FC = () => {
             <button
               onClick={handleDeveloperModeToggle}
               className={`h-9 px-4 rounded-lg text-[10px] font-black uppercase tracking-widest flex items-center gap-2 transition-all ${isDeveloperMode
-                  ? 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20'
-                  : 'bg-white/5 text-slate-400 hover:bg-white/10 border border-white/5'
+                ? 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20'
+                : 'bg-white/5 text-slate-400 hover:bg-white/10 border border-white/5'
                 }`}
             >
               {isDeveloperMode ? <Unlock size={14} /> : <Lock size={14} />}
@@ -720,8 +754,8 @@ const SettingsPage: React.FC = () => {
               <button
                 onClick={() => setActiveTab('appearance')}
                 className={`w-full text-left px-4 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-3 transition-all ${activeTab === 'appearance'
-                    ? 'bg-slate-50 text-indigo-600 shadow-sm ring-1 ring-slate-100'
-                    : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'
+                  ? 'bg-slate-50 text-indigo-600 shadow-sm ring-1 ring-slate-100'
+                  : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'
                   }`}
                 style={activeTab === 'appearance' ? { color: settings.accentColor } : {}}
               >
@@ -730,8 +764,8 @@ const SettingsPage: React.FC = () => {
               <button
                 onClick={() => setActiveTab('system')}
                 className={`w-full text-left px-4 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-3 transition-all ${activeTab === 'system'
-                    ? 'bg-slate-50 text-indigo-600 shadow-sm ring-1 ring-slate-100'
-                    : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'
+                  ? 'bg-slate-50 text-indigo-600 shadow-sm ring-1 ring-slate-100'
+                  : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'
                   }`}
                 style={activeTab === 'system' ? { color: settings.accentColor } : {}}
               >
@@ -747,8 +781,8 @@ const SettingsPage: React.FC = () => {
                   <button
                     onClick={() => setActiveTab('developer')}
                     className={`w-full text-left px-4 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-3 transition-all ${activeTab === 'developer'
-                        ? 'bg-emerald-50 text-emerald-600 shadow-sm ring-1 ring-emerald-100'
-                        : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'
+                      ? 'bg-emerald-50 text-emerald-600 shadow-sm ring-1 ring-emerald-100'
+                      : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'
                       }`}
                   >
                     <Code size={16} /> Developer

@@ -11,60 +11,84 @@ import {
   Clock,
   ArrowRight
 } from 'lucide-react';
-import { ConfigProvider } from 'antd';
+import { ConfigProvider, App, Spin } from 'antd';
+import { apiService } from '../../../../../services/api';
 
-const FinancialYearClosing = () => {
-  const startDate = '01-Apr-2015';
-  const endDate = '31-Mar-2016';
+const FinancialYearClosingContent = () => {
+  const { message } = App.useApp();
+  const [startDate, setStartDate] = React.useState<string>('Loading...');
+  const [endDate, setEndDate] = React.useState<string>('Loading...');
+  const [isLoading, setIsLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    const fetchCurrentYear = async () => {
+      try {
+        const response = await apiService.getCurrentFinancialYear();
+        if (response.success && response.data) {
+          const fy = response.data;
+          setStartDate(new Date(fy.startDate).toLocaleDateString('en-GB', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+          }).replace(/ /g, '-'));
+          setEndDate(new Date(fy.endDate).toLocaleDateString('en-GB', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+          }).replace(/ /g, '-'));
+        } else {
+          message.error('Fiscal Error: Unable to determine currently active financial year.');
+        }
+      } catch (error) {
+        message.error('System Connectivity Error: Identity server unreachable.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchCurrentYear();
+  }, []);
 
   const handleClose = () => {
     if (window.electron?.ipcRenderer) {
       window.electron.ipcRenderer.send('close-window');
     }
   };
-
   return (
-    <ConfigProvider
-      theme={{
-        token: {
-          colorPrimary: '#6366f1',
-          borderRadius: 6,
-        },
-      }}
-    >
-      <div className="h-screen flex flex-col bg-white font-sans selection:bg-indigo-100 overflow-hidden">
+    <div className="h-screen flex flex-col bg-white font-sans selection:bg-indigo-100 overflow-hidden">
 
-        {/* Sleek Minimal Header */}
-        <div
-          className="bg-slate-900 px-4 py-3 flex items-center justify-between z-10"
-          style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
-        >
-          <div className="flex items-center gap-3">
-            <div className="bg-indigo-500/20 p-2 rounded-lg text-indigo-400">
-              <TrendingDown size={18} />
-            </div>
-            <div>
-              <h1 className="text-sm font-bold text-white tracking-tight leading-none uppercase">
-                Year Ending
-              </h1>
-              <div className="flex items-center gap-2 mt-1">
-                <p className="text-[10px] font-medium text-slate-400 uppercase tracking-widest leading-none">
-                  Fiscal Period Finalization
-                </p>
-              </div>
+      {/* Sleek Minimal Header */}
+      <div
+        className="bg-slate-900 px-4 py-3 flex items-center justify-between z-10"
+        style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
+      >
+        <div className="flex items-center gap-3">
+          <div className="bg-indigo-500/20 p-2 rounded-lg text-indigo-400">
+            <TrendingDown size={18} />
+          </div>
+          <div>
+            <h1 className="text-sm font-bold text-white tracking-tight leading-none uppercase">
+              Year Ending
+            </h1>
+            <div className="flex items-center gap-2 mt-1">
+              <p className="text-[10px] font-medium text-slate-400 uppercase tracking-widest leading-none">
+                Fiscal Period Finalization
+              </p>
             </div>
           </div>
-          <button
-            onClick={handleClose}
-            className="text-slate-400 hover:text-white hover:bg-white/10 p-1.5 rounded-lg transition-all"
-            style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-          >
-            <X size={18} />
-          </button>
         </div>
+        <button
+          onClick={handleClose}
+          className="text-slate-400 hover:text-white hover:bg-white/10 p-1.5 rounded-lg transition-all"
+          style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+        >
+          <X size={18} />
+        </button>
+      </div>
 
-        {/* Ultra-Clean Content Area */}
-        <div className="flex-1 flex flex-col p-6 bg-slate-50/50 justify-center">
+      {/* Ultra-Clean Content Area */}
+      <div className="flex-1 flex flex-col p-6 bg-slate-50/50 justify-center relative">
+        <Spin spinning={isLoading} tip="Loading Fiscal Matrix...">
           <div className="max-w-md w-full mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
 
             <div className="bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
@@ -146,22 +170,37 @@ const FinancialYearClosing = () => {
             </div>
 
           </div>
-        </div>
+        </Spin>
+      </div>
 
-        {/* Minimal Entity Footer */}
-        <div className="px-6 py-4 bg-white border-t border-slate-100 flex items-center justify-between opacity-60">
-          <div className="flex items-center gap-2">
-            <Building2 size={12} className="text-slate-400" />
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Trust Nagpur - Financial Systems</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <ShieldCheck size={12} className="text-emerald-500" />
-            <span className="text-[9px] font-medium text-slate-400 uppercase tracking-tighter">Verified Protocol</span>
-          </div>
+      {/* Minimal Entity Footer */}
+      <div className="px-6 py-4 bg-white border-t border-slate-100 flex items-center justify-between opacity-60">
+        <div className="flex items-center gap-2">
+          <Building2 size={12} className="text-slate-400" />
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Trust Nagpur - Financial Systems</span>
+        </div>
+        <div className="flex items-center gap-3">
+          <ShieldCheck size={12} className="text-emerald-500" />
+          <span className="text-[9px] font-medium text-slate-400 uppercase tracking-tighter">Verified Protocol</span>
         </div>
       </div>
-    </ConfigProvider>
+    </div>
   );
 };
+
+const FinancialYearClosing = () => (
+  <ConfigProvider
+    theme={{
+      token: {
+        colorPrimary: '#6366f1',
+        borderRadius: 6,
+      },
+    }}
+  >
+    <App>
+      <FinancialYearClosingContent />
+    </App>
+  </ConfigProvider>
+);
 
 export default FinancialYearClosing;

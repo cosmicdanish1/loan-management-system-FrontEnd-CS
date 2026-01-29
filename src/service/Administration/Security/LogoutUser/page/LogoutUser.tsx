@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import {
   LogOut,
-  Users,
   X,
   Calendar,
   Clock,
@@ -11,12 +10,12 @@ import {
   UserX,
   Search,
   Activity,
-  CheckCircle2,
   Building2,
   Lock,
   UserCircle2
 } from 'lucide-react';
-import { ConfigProvider, Tooltip } from 'antd';
+import { ConfigProvider, message, Modal, Table, Button, Badge } from 'antd';
+import { apiService } from '../../../../../services/api';
 
 interface LogoutUserProps {
   className?: string;
@@ -38,6 +37,8 @@ const LogoutUser: React.FC<LogoutUserProps> = ({
   });
 
   const [isLoading, setIsLoading] = useState(false);
+  const [activeSessions, setActiveSessions] = useState<any[]>([]);
+  const [isMatrixVisible, setIsMatrixVisible] = useState(false);
 
   const updateField = (field: keyof FormData, value: string) => {
     setFormData(prev => ({
@@ -48,17 +49,25 @@ const LogoutUser: React.FC<LogoutUserProps> = ({
 
   const handleLogout = async () => {
     if (!formData.userName.trim()) {
-      alert('Security Policy: A valid username is required to terminate an active session.');
+      message.warning('Security Policy: A valid username is required to terminate an active session.');
       return;
     }
 
     setIsLoading(true);
     try {
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      alert(`Session Termination Successful: User "${formData.userName}" has been logged out.`);
-      handleClear();
+      const response = await apiService.forceLogoutUser(formData.userName);
+      if (response.success) {
+        message.success(`Session Termination Successful: User "${formData.userName}" has been logged out.`);
+        handleClear();
+        // Refresh session list if matrix is open
+        if (isMatrixVisible) {
+          handleShowUsers();
+        }
+      } else {
+        message.error(`Termination Failed: ${response.error || 'Identity verification mismatch'}`);
+      }
     } catch (error) {
-      alert('System Error: Session termination failed. Please re-authenticate.');
+      message.error('System Error: Session termination failed. Please re-authenticate.');
     } finally {
       setIsLoading(false);
     }
@@ -67,10 +76,15 @@ const LogoutUser: React.FC<LogoutUserProps> = ({
   const handleShowUsers = async () => {
     setIsLoading(true);
     try {
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      alert('Active session matrix initialized.');
+      const response = await apiService.getActiveSessions();
+      if (response.success && response.data) {
+        setActiveSessions(response.data);
+        setIsMatrixVisible(true);
+      } else {
+        message.error('Matrix Error: Failed to fetch active sessions.');
+      }
     } catch (error) {
-      alert('Matrix Error: Failed to fetch active sessions.');
+      message.error('Matrix Error: Identity server unreachable.');
     } finally {
       setIsLoading(false);
     }
@@ -233,6 +247,80 @@ const LogoutUser: React.FC<LogoutUserProps> = ({
 
           </div>
         </div>
+
+        {/* Active Session Matrix Modal */}
+        <Modal
+          title={
+            <div className="flex items-center gap-2 text-slate-800">
+              <Activity size={18} className="text-rose-600" />
+              <span className="text-sm font-black uppercase tracking-tight">Active Identity Matrix</span>
+            </div>
+          }
+          open={isMatrixVisible}
+          onCancel={() => setIsMatrixVisible(false)}
+          footer={null}
+          width={700}
+          className="premium-modal"
+        >
+          <Table
+            dataSource={activeSessions}
+            rowKey="userId"
+            pagination={{ pageSize: 5 }}
+            size="small"
+            className="mt-4"
+            columns={[
+              {
+                title: 'IDENTITY',
+                dataIndex: 'username',
+                render: (val) => (
+                  <div className="flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-600 border border-slate-200 uppercase">
+                      {val.charAt(0)}
+                    </div>
+                    <span className="text-[11px] font-black text-slate-700 uppercase tracking-tight">{val}</span>
+                  </div>
+                )
+              },
+              {
+                title: 'ROLE',
+                dataIndex: 'role',
+                render: (val) => <Badge status="processing" text={<span className="text-[10px] font-bold text-indigo-600 uppercase italic opacity-70 underline decoration-indigo-200">{val || 'MEMBER'}</span>} />
+              },
+              {
+                title: 'LOGIN DATE',
+                dataIndex: 'loginDate',
+                render: (val) => <span className="text-[10px] font-bold text-slate-500">{val ? new Date(val).toLocaleDateString() : 'N/A'}</span>
+              },
+              {
+                title: 'START TIME',
+                dataIndex: 'loginTime',
+                render: (val) => <span className="text-[10px] font-bold text-amber-600 font-mono italic">{val}</span>
+              },
+              {
+                title: 'ACTION',
+                render: (_, record) => (
+                  <Button
+                    type="primary"
+                    danger
+                    size="small"
+                    className="text-[9px] font-black uppercase h-7 shadow-sm shadow-rose-100"
+                    onClick={() => {
+                      updateField('userName', record.username);
+                      if (record.loginDate) {
+                        const date = new Date(record.loginDate);
+                        updateField('loginDate', date.toISOString().split('T')[0]);
+                      }
+                      updateField('loginTime', record.loginTime || '');
+                      setIsMatrixVisible(false);
+                    }}
+                  >
+                    SELECT
+                  </Button>
+                )
+              }
+            ]}
+          />
+        </Modal>
       </div>
     </ConfigProvider>
   );

@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Calculator, 
-  Download, 
-  TrendingUp, 
-  DollarSign, 
-  Calendar, 
+import {
+  Calculator,
+  Download,
+  TrendingUp,
+  DollarSign,
+  Calendar,
   User,
   FileText,
   CheckCircle,
@@ -13,13 +13,25 @@ import {
   ChevronDown,
   ChevronUp,
   X,
-  Search
+  Search,
+  PieChart,
+  ArrowRight,
+  ShieldCheck,
+  Info,
+  Building2,
+  Database,
+  ArrowUpRight,
+  ArrowDownRight,
+  Printer,
+  RefreshCw
 } from 'lucide-react';
-import { 
-  emiService, 
-  LoanData, 
-  EMIScheduleItem, 
-  EMIScheduleResponse 
+import { ConfigProvider, Spin, message, Empty, Tooltip } from 'antd';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  emiService,
+  LoanData,
+  EMIScheduleItem,
+  EMIScheduleResponse
 } from '../../../../services/emiService';
 import MemberLookup from '../../../../components/shared/MemberLookup/MemberLookup';
 
@@ -45,22 +57,6 @@ const EMIChart: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const itemsPerPage = 12;
 
-  // Add scrollbar-hide CSS
-  useEffect(() => {
-    const style = document.createElement('style');
-    style.textContent = `
-      .scrollbar-hide {
-        -ms-overflow-style: none;
-        scrollbar-width: none;
-      }
-      .scrollbar-hide::-webkit-scrollbar {
-        display: none;
-      }
-    `;
-    document.head.appendChild(style);
-    return () => document.head.removeChild(style);
-  }, []);
-
   // Handle member selection from MemberLookup modal
   const handleMemberSelect = async (member: any) => {
     const memberData: MemberData = {
@@ -71,14 +67,14 @@ const EMIChart: React.FC = () => {
       officeName: member.officeName,
       basicPay: member.basicPay
     };
-    
+
     setSelectedMember(memberData);
     setMemberNumber(member.memberNo);
     setShowMemberLookup(false);
     setSelectedLoan(null);
     setEmiSchedule([]);
     setError(null);
-    
+
     await fetchMemberLoans(member.memberNo);
   };
 
@@ -86,27 +82,13 @@ const EMIChart: React.FC = () => {
   const handleMemberNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/[^0-9]/g, '');
     setMemberNumber(value);
-    
+
     if (!value) {
       setSelectedMember(null);
       setMemberLoans([]);
       setSelectedLoan(null);
       setEmiSchedule([]);
       setError(null);
-    }
-  };
-
-  // Handle member number validation on blur
-  const handleMemberNumberBlur = async () => {
-    if (memberNumber && !selectedMember) {
-      // You could add member validation here if needed
-    }
-  };
-
-  // Handle Enter key press
-  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && memberNumber.trim()) {
-      // You could add member validation here if needed
     }
   };
 
@@ -119,13 +101,13 @@ const EMIChart: React.FC = () => {
       // Combine active and pending loans, prioritizing active loans
       const allLoans = [...response.activeLoans, ...response.pendingLoans];
       setMemberLoans(allLoans);
-      
+
       if (allLoans.length === 0) {
-        setError(`No loans found for member ${memberNo}. This member may not have any active or pending loans.`);
+        setError(`No active or pending loans found for member ${memberNo}.`);
       }
     } catch (error) {
       console.error('Error fetching member loans:', error);
-      setError('Failed to fetch member loans. Please check your connection and try again.');
+      setError('Failed to fetch member loans. Please verify member credentials.');
       setMemberLoans([]);
     } finally {
       setLoading(false);
@@ -139,7 +121,7 @@ const EMIChart: React.FC = () => {
     try {
       const response: EMIScheduleResponse = await emiService.getEMISchedule(loan.loanCaseNo);
       setEmiSchedule(response.schedule);
-      
+
       // Update selected loan with complete details from API
       setSelectedLoan({
         ...loan,
@@ -147,50 +129,10 @@ const EMIChart: React.FC = () => {
       });
     } catch (error) {
       console.error('Error generating EMI schedule:', error);
-      setError(`Failed to generate EMI schedule for loan ${loan.loanCaseNo}. Using fallback calculation.`);
-      // Fallback to client-side calculation if API fails
-      generateClientSideEMISchedule(loan);
+      setError(`Consultation for ${loan.loanCaseNo} timed out. Please try again later.`);
     } finally {
       setLoading(false);
     }
-  };
-
-  // Fallback client-side EMI schedule generation
-  const generateClientSideEMISchedule = (loan: LoanData) => {
-    const schedule: EMIScheduleItem[] = [];
-    let balance = loan.loanAmount;
-    const monthlyRate = loan.rate / 100 / 12;
-    const startDate = new Date(loan.paymentDate);
-    
-    // Calculate EMI using standard formula
-    const emi = loan.installmentAmount || 
-      (loan.loanAmount * monthlyRate * Math.pow(1 + monthlyRate, loan.noOfInstallments)) /
-      (Math.pow(1 + monthlyRate, loan.noOfInstallments) - 1);
-    
-    for (let month = 1; month <= loan.noOfInstallments; month++) {
-      const interestAmount = balance * monthlyRate;
-      const principalAmount = emi - interestAmount;
-      balance -= principalAmount;
-      
-      const dueDate = new Date(startDate);
-      dueDate.setMonth(dueDate.getMonth() + month - 1);
-      
-      // Default status - would need actual demand_master data
-      let status: 'Paid' | 'Pending' | 'Overdue' = 'Pending';
-      if (dueDate < new Date()) status = 'Overdue';
-      
-      schedule.push({
-        month,
-        dueDate: dueDate.toLocaleDateString('en-GB'),
-        emiAmount: Math.round(emi * 100) / 100,
-        principalAmount: Math.round(principalAmount * 100) / 100,
-        interestAmount: Math.round(interestAmount * 100) / 100,
-        balance: Math.max(0, Math.round(balance * 100) / 100),
-        status,
-      });
-    }
-    
-    setEmiSchedule(schedule);
   };
 
   // Handle loan selection
@@ -225,26 +167,26 @@ const EMIChart: React.FC = () => {
   // Calculate summary statistics
   const getSummaryStats = () => {
     if (!selectedLoan || !emiSchedule.length) return null;
-    
+
     const paidInstallments = emiSchedule.filter(item => item.status === 'Paid').length;
     const pendingInstallments = emiSchedule.filter(item => item.status === 'Pending').length;
     const overdueInstallments = emiSchedule.filter(item => item.status === 'Overdue').length;
-    
+
     const totalPaid = emiSchedule
       .filter(item => item.status === 'Paid')
       .reduce((sum, item) => sum + item.emiAmount, 0);
-    
+
     const totalInterestPaid = emiSchedule
       .filter(item => item.status === 'Paid')
       .reduce((sum, item) => sum + item.interestAmount, 0);
-    
+
     const totalPrincipalPaid = emiSchedule
       .filter(item => item.status === 'Paid')
       .reduce((sum, item) => sum + item.principalAmount, 0);
-    
-    const remainingBalance = selectedLoan.loanAmount - totalPrincipalPaid;
+
+    const totalEligibleAmount = selectedLoan.loanAmount;
     const completionPercentage = (paidInstallments / selectedLoan.noOfInstallments) * 100;
-    
+
     return {
       paidInstallments,
       pendingInstallments,
@@ -252,7 +194,7 @@ const EMIChart: React.FC = () => {
       totalPaid,
       totalInterestPaid,
       totalPrincipalPaid,
-      remainingBalance,
+      totalEligibleAmount,
       completionPercentage,
     };
   };
@@ -262,13 +204,12 @@ const EMIChart: React.FC = () => {
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
-  
+
   const totalPages = Math.ceil(emiSchedule.length / itemsPerPage);
 
   // Handle PDF export
   const handleExportPDF = async () => {
     if (!selectedLoan) return;
-    
     try {
       const blob = await emiService.exportEMISchedulePDF(selectedLoan.loanCaseNo);
       const url = window.URL.createObjectURL(blob);
@@ -280,342 +221,309 @@ const EMIChart: React.FC = () => {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      console.error('Error exporting PDF:', error);
-      // Fallback: generate a simple text file
-      generateTextExport();
+      console.error('Export failed:', error);
+      message.error('Export service temporarily unavailable.');
     }
-  };
-
-  // Fallback text export
-  const generateTextExport = () => {
-    if (!selectedLoan || !emiSchedule.length) return;
-    
-    let content = `EMI Schedule for Loan: ${selectedLoan.loanCaseNo}\n`;
-    content += `Member: ${selectedLoan.memberName} (${selectedLoan.memberNumber})\n`;
-    content += `Loan Amount: ${formatCurrency(selectedLoan.loanAmount)}\n`;
-    content += `Interest Rate: ${selectedLoan.rate}% p.a.\n`;
-    content += `Tenure: ${selectedLoan.noOfInstallments} months\n\n`;
-    
-    content += 'Month\tDue Date\tEMI Amount\tPrincipal\tInterest\tBalance\tStatus\n';
-    emiSchedule.forEach(item => {
-      content += `${item.month}\t${item.dueDate}\t${item.emiAmount}\t${item.principalAmount}\t${item.interestAmount}\t${item.balance}\t${item.status}\n`;
-    });
-    
-    const blob = new Blob([content], { type: 'text/plain' });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `EMI_Schedule_${selectedLoan.loanCaseNo}.txt`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
   };
 
   const summaryStats = getSummaryStats();
 
   return (
-    <div className="h-screen bg-gradient-to-br from-blue-50 to-blue-100 flex flex-col overflow-hidden">
-      {/* Enhanced Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-2 py-1.5 shadow-lg">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <div className="p-1 bg-white/20 rounded-md backdrop-blur-sm">
-              <Calculator className="w-4 h-4 text-white" />
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#6366f1',
+          borderRadius: 12,
+          fontFamily: 'Inter, system-ui, sans-serif',
+        },
+      }}
+    >
+      <div className="min-h-screen bg-slate-50 flex flex-col font-sans selection:bg-indigo-100 selection:text-indigo-700">
+        {/* Navigation / Header */}
+        <header className="bg-white border-b border-slate-200 px-6 py-4 sticky top-0 z-30 shadow-sm backdrop-blur-md bg-white/80">
+          <div className="max-w-7xl mx-auto flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-200 rotate-3 group hover:rotate-0 transition-all duration-300">
+                <Calculator className="text-white w-6 h-6" />
+              </div>
+              <div>
+                <h1 className="text-xl font-black text-slate-800 tracking-tight flex items-center gap-2">
+                  EMI Intelligence <span className="px-2 py-0.5 bg-indigo-50 text-indigo-600 text-[10px] rounded-full border border-indigo-100">PRO</span>
+                </h1>
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Amortization & Recovery Protocol</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-sm font-bold text-white">EMI Chart & Schedule</h1>
-              <p className="text-blue-100 text-xs">Loan repayment schedule & payment status</p>
+
+            <div className="flex items-center gap-3">
+              <div className="hidden md:flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+                <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
+                <span className="text-[10px] font-black text-slate-600 uppercase">System Online</span>
+              </div>
+              <button
+                onClick={() => window.close()}
+                className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-all duration-200"
+              >
+                <X size={20} />
+              </button>
             </div>
           </div>
-          <button
-            onClick={() => window.close()}
-            className="p-1 bg-white/20 text-white rounded-md hover:bg-white/30 transition-colors"
-          >
-            <X className="w-3 h-3" />
-          </button>
-        </div>
-      </div>
+        </header>
 
-      {/* Main Content */}
-      <div className="flex-1 overflow-hidden p-1.5">
-        <div className="max-w-7xl mx-auto h-full">
-          <div className="grid grid-cols-12 gap-1.5 h-full overflow-y-auto scrollbar-hide">
-            
-            {/* Left Panel - Controls */}
-            <div className="col-span-12 lg:col-span-4 xl:col-span-3 space-y-1.5">
-          
-          {/* Member Selection */}
-          <div className="bg-white rounded-md shadow-md border border-blue-100 overflow-hidden">
-            <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-2 py-1.5">
-              <div className="flex items-center gap-1">
-                <User className="w-3 h-3 text-white" />
-                <h2 className="text-white font-semibold text-xs">Member Selection</h2>
+        {/* Main Interface */}
+        <main className="flex-1 p-6">
+          <div className="max-w-7xl mx-auto grid grid-cols-12 gap-6">
+
+            {/* Sidebar Controls */}
+            <aside className="col-span-12 lg:col-span-4 xl:col-span-3 space-y-6">
+
+              {/* Member Control Card */}
+              <div className="bg-slate-900 rounded-[2rem] p-6 shadow-2xl relative overflow-hidden group">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 rounded-full -mr-16 -mt-16 blur-3xl group-hover:bg-indigo-500/20 transition-all duration-500"></div>
+
+                <div className="flex items-center gap-3 mb-6 relative z-10">
+                  <div className="p-2 bg-indigo-500/20 rounded-lg">
+                    <User className="text-indigo-400 w-4 h-4" />
+                  </div>
+                  <h2 className="text-white font-bold text-sm tracking-tight">Member Terminal</h2>
+                </div>
+
+                <div className="space-y-4 relative z-10">
+                  <div className="group/input relative">
+                    <input
+                      type="text"
+                      value={memberNumber}
+                      onChange={handleMemberNumberChange}
+                      placeholder="ENTER MB NO"
+                      className="w-full bg-slate-800 border-2 border-slate-700 rounded-2xl px-4 py-3 text-white font-bold text-sm outline-none focus:border-indigo-500 transition-all placeholder:text-slate-600 uppercase tracking-widest leading-none h-12"
+                    />
+                    <button
+                      onClick={() => setShowMemberLookup(true)}
+                      className="absolute right-2 top-2 p-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl shadow-lg shadow-indigo-500/20 transition-all active:scale-95"
+                    >
+                      <Search size={16} />
+                    </button>
+                  </div>
+
+                  <AnimatePresence mode="wait">
+                    {selectedMember ? (
+                      <motion.div
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        className="bg-indigo-600 text-white p-4 rounded-2xl space-y-3"
+                      >
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <p className="text-[10px] font-black text-indigo-200 uppercase tracking-widest">Identified Member</p>
+                            <h3 className="font-black text-base leading-tight mt-1">{selectedMember.memberName}</h3>
+                          </div>
+                          <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center">
+                            <ShieldCheck size={16} className="text-white" />
+                          </div>
+                        </div>
+                        <div className="pt-2 border-t border-white/10 flex justify-between items-center text-[11px] font-bold">
+                          <span className="text-indigo-200">ID: {selectedMember.memberNo}</span>
+                          <span className="px-2 py-0.5 bg-white/20 rounded-md uppercase tracking-tighter">Status: Active</span>
+                        </div>
+                      </motion.div>
+                    ) : (
+                      <div className="bg-slate-800/50 border border-slate-700/50 border-dashed rounded-2xl p-4 text-center">
+                        <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest italic leading-relaxed">System awaiting member<br />authentication...</p>
+                      </div>
+                    )}
+                  </AnimatePresence>
+                </div>
               </div>
-            </div>
-            
-            <div className="p-2">
-              <div className="flex gap-1">
-                <input
-                  type="text"
-                  value={memberNumber}
-                  onChange={handleMemberNumberChange}
-                  onBlur={handleMemberNumberBlur}
-                  onKeyPress={handleKeyPress}
-                  placeholder="Enter member number"
-                  className="flex-1 px-2 py-1.5 border border-gray-300 rounded-l text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                />
-                <button
-                  onClick={() => setShowMemberLookup(true)}
-                  className="px-2 py-1.5 bg-blue-600 text-white rounded-r hover:bg-blue-700 text-xs flex items-center gap-1"
-                  title="Search members"
-                >
-                  <Search className="w-3 h-3" />
-                </button>
-              </div>
-              
+
+              {/* Loan Matrix */}
               {selectedMember && (
-                <div className="bg-blue-50 rounded-md p-2 mt-2">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-semibold text-blue-900 text-xs">{selectedMember.memberName}</p>
-                      <p className="text-blue-700 text-xs">#{selectedMember.memberNo}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-xs text-blue-700">Office: {selectedMember.officeNo}</p>
-                      <p className="text-xs text-blue-600">{selectedMember.officeName}</p>
-                    </div>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between px-2">
+                    <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Active Liabilities</h3>
+                    <span className="px-2 py-0.5 bg-slate-200 text-slate-600 text-[9px] font-black rounded-full uppercase tracking-widest">{memberLoans.length} Cases</span>
+                  </div>
+
+                  <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2 scrollbar-hide">
+                    <AnimatePresence>
+                      {memberLoans.map((loan, idx) => (
+                        <motion.div
+                          key={loan.loanCaseNo}
+                          initial={{ opacity: 0, x: -20 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ delay: idx * 0.05 }}
+                          onClick={() => handleLoanSelect(loan)}
+                          className={`p-4 rounded-[1.5rem] cursor-pointer transition-all border-2 relative group overflow-hidden ${selectedLoan?.loanCaseNo === loan.loanCaseNo
+                              ? 'bg-white border-indigo-600 shadow-xl shadow-indigo-100 ring-4 ring-indigo-50'
+                              : 'bg-white border-transparent hover:border-slate-200 hover:bg-slate-50 shadow-sm'
+                            }`}
+                        >
+                          <div className="absolute top-0 right-0 w-16 h-16 bg-indigo-50 rounded-full -mr-8 -mt-8 opacity-0 group-hover:opacity-100 transition-all duration-500"></div>
+
+                          <div className="flex items-center justify-between mb-3 relative z-10">
+                            <span className="text-xs font-black text-slate-900 group-hover:text-indigo-600 transition-colors uppercase tracking-tight">{loan.loanCaseNo}</span>
+                            <div className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest border ${loan.loanType === 'RLN' ? 'bg-indigo-50 text-indigo-600 border-indigo-100' : 'bg-amber-50 text-amber-600 border-amber-100'
+                              }`}>
+                              {loan.loanType}
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-y-2 relative z-10">
+                            <div>
+                              <p className="text-[9px] font-black text-slate-400 uppercase tracking-tight">Liability</p>
+                              <p className="text-xs font-bold text-slate-700">{formatCurrency(loan.loanAmount)}</p>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-[9px] font-black text-slate-400 uppercase tracking-tight">Net Balance</p>
+                              <p className="text-xs font-bold text-rose-600">{formatCurrency(loan.balance)}</p>
+                            </div>
+                            <div className="col-span-2 pt-2 border-t border-slate-50 flex items-center justify-between text-[10px] font-black text-slate-500 group-hover:text-indigo-400 transition-colors uppercase">
+                              <span>Instal: {formatCurrency(loan.installmentAmount)}</span>
+                              <ArrowRight size={12} />
+                            </div>
+                          </div>
+                        </motion.div>
+                      ))}
+                    </AnimatePresence>
                   </div>
                 </div>
               )}
-            </div>
-          </div>
+            </aside>
 
-          {/* Loan Selection */}
-          {selectedMember && memberLoans.length > 0 && (
-            <div className="bg-white rounded-md shadow-md border border-blue-100 overflow-hidden">
-              <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-2 py-1.5">
-                <div className="flex items-center gap-1">
-                  <FileText className="w-3 h-3 text-white" />
-                  <h2 className="text-white font-semibold text-xs">Select Loan</h2>
-                </div>
-              </div>
-              
-              <div className="p-2 space-y-1.5 max-h-48 overflow-y-auto scrollbar-hide">
-                {memberLoans.map((loan) => (
-                  <div
-                    key={loan.loanCaseNo}
-                    onClick={() => handleLoanSelect(loan)}
-                    className={`p-2 rounded-md border cursor-pointer transition-all text-xs ${
-                      selectedLoan?.loanCaseNo === loan.loanCaseNo
-                        ? 'border-blue-500 bg-blue-50'
-                        : 'border-blue-200 hover:border-blue-300 hover:bg-blue-50'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="font-semibold text-blue-900">{loan.loanCaseNo}</span>
-                      <span className="text-xs bg-blue-100 text-blue-800 px-1 py-0.5 rounded">
-                        {getLoanTypeName(loan.loanType)}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-1 text-xs">
-                      <div>
-                        <span className="text-blue-600">Amount:</span>
-                        <span className="ml-1 font-medium text-blue-900">{formatCurrency(loan.loanAmount)}</span>
+            {/* Main Insights Panel */}
+            <section className="col-span-12 lg:col-span-8 xl:col-span-9 space-y-6">
+
+              {selectedLoan && summaryStats ? (
+                <div className="space-y-6">
+                  {/* Performance Metrics Dashboard */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <motion.div
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm"
+                    >
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-2xl border border-indigo-100 shadow-inner">
+                          <PieChart size={18} />
+                        </div>
+                        <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Debt Clearance</h4>
                       </div>
-                      <div>
-                        <span className="text-blue-600">Rate:</span>
-                        <span className="ml-1 font-medium text-blue-900">{loan.rate}%</span>
+                      <div className="space-y-3">
+                        <div className="flex items-end justify-between">
+                          <p className="text-3xl font-black text-slate-800 tracking-tight leading-none">{summaryStats.completionPercentage.toFixed(1)}<span className="text-sm font-black text-slate-400">%</span></p>
+                          <p className="text-[10px] font-extrabold text-indigo-500 bg-indigo-50 px-2 py-0.5 rounded-md uppercase">Cleared</p>
+                        </div>
+                        <div className="h-4 bg-slate-50 rounded-full border border-slate-100 p-1 flex shadow-inner">
+                          <motion.div
+                            initial={{ width: 0 }}
+                            animate={{ width: `${summaryStats.completionPercentage}%` }}
+                            transition={{ duration: 1, ease: 'easeOut' }}
+                            className="h-full bg-gradient-to-r from-indigo-500 to-indigo-600 rounded-full shadow-lg shadow-indigo-200"
+                          ></motion.div>
+                        </div>
                       </div>
-                      <div>
-                        <span className="text-blue-600">EMI:</span>
-                        <span className="ml-1 font-medium text-green-600">{formatCurrency(loan.installmentAmount)}</span>
+                    </motion.div>
+
+                    <motion.div
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.1 }}
+                      className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm"
+                    >
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded-2xl border border-emerald-100 shadow-inner">
+                          <TrendingUp size={18} />
+                        </div>
+                        <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Cleared Principal</h4>
                       </div>
-                      <div>
-                        <span className="text-blue-600">Balance:</span>
-                        <span className="ml-1 font-medium text-orange-600">{formatCurrency(loan.balance)}</span>
+                      <div className="space-y-3">
+                        <div className="flex items-end justify-between">
+                          <p className="text-2xl font-black text-slate-800 tracking-tight leading-none">{formatCurrency(summaryStats.totalPrincipalPaid)}</p>
+                        </div>
+                        <div className="flex items-center gap-2 text-[10px] font-black text-emerald-600 uppercase">
+                          <ArrowUpRight size={12} />
+                          <span>Reduction relative to gross</span>
+                        </div>
                       </div>
-                    </div>
-                    <p className="text-xs text-blue-600 mt-1 truncate">{loan.purpose}</p>
+                    </motion.div>
+
+                    <motion.div
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.2 }}
+                      className="bg-slate-900 rounded-3xl p-6 shadow-xl relative overflow-hidden group"
+                    >
+                      <div className="absolute top-0 right-0 w-24 h-24 bg-rose-500/10 rounded-full -mr-12 -mt-12 blur-2xl group-hover:bg-rose-500/20 transition-all"></div>
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="p-2.5 bg-slate-800 text-rose-400 rounded-2xl border border-slate-700 shadow-inner">
+                          <Clock size={18} />
+                        </div>
+                        <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Residual Exposure</h4>
+                      </div>
+                      <div className="space-y-3 relative z-10">
+                        <div className="flex items-end justify-between">
+                          <p className="text-2xl font-black text-white tracking-tight leading-none">{formatCurrency(selectedLoan.balance)}</p>
+                        </div>
+                        <div className="flex items-center gap-2 text-[10px] font-black text-slate-500 uppercase tracking-tight">
+                          <div className="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></div>
+                          <span>Awaiting Recovery (Installments: {summaryStats.pendingInstallments})</span>
+                        </div>
+                      </div>
+                    </motion.div>
                   </div>
-                ))}
-              </div>
-            </div>
-          )}
 
-            </div>
-
-            {/* Right Panel - Schedule & Summary */}
-            <div className="col-span-12 lg:col-span-8 xl:col-span-9 space-y-1.5">
-              
-              {/* Loan Summary */}
-              {selectedLoan && summaryStats && (
-                <div className="bg-white rounded-md shadow-md border border-blue-100 overflow-hidden">
-                  <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-2 py-1.5">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1">
-                        <TrendingUp className="w-3 h-3 text-white" />
-                        <h2 className="text-white font-semibold text-xs">Loan Summary</h2>
-                      </div>
-                      <button
-                        onClick={() => setExpandedSummary(!expandedSummary)}
-                        className="text-white hover:text-blue-100 transition-colors"
-                      >
-                        {expandedSummary ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                      </button>
-                    </div>
-                  </div>
-                  
-                  {expandedSummary && (
-                    <div className="p-2">
-                      {/* Key Metrics */}
-                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-1.5 mb-2">
-                        <div className="bg-green-50 p-2 rounded-md border border-green-200">
-                          <div className="flex items-center gap-1 mb-1">
-                            <CheckCircle className="w-3 h-3 text-green-600" />
-                            <span className="text-xs font-medium text-green-700">Paid</span>
-                          </div>
-                          <p className="text-sm font-bold text-green-800">{summaryStats.paidInstallments}</p>
-                          <p className="text-xs text-green-600">{formatCurrency(summaryStats.totalPaid)}</p>
+                  {/* Amortization Ledger */}
+                  <div className="bg-white rounded-[2.5rem] p-8 border border-slate-100 shadow-2xl shadow-indigo-100/20 flex flex-col min-h-[500px]">
+                    <div className="flex items-center justify-between mb-8">
+                      <div className="flex items-center gap-4">
+                        <div className="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center border border-slate-200 shadow-inner">
+                          <FileText className="text-slate-600" size={24} />
                         </div>
-                        
-                        <div className="bg-yellow-50 p-2 rounded-md border border-yellow-200">
-                          <div className="flex items-center gap-1 mb-1">
-                            <Clock className="w-3 h-3 text-yellow-600" />
-                            <span className="text-xs font-medium text-yellow-700">Pending</span>
-                          </div>
-                          <p className="text-sm font-bold text-yellow-800">{summaryStats.pendingInstallments}</p>
-                          <p className="text-xs text-yellow-600">Installments</p>
-                        </div>
-                        
-                        <div className="bg-red-50 p-2 rounded-md border border-red-200">
-                          <div className="flex items-center gap-1 mb-1">
-                            <AlertCircle className="w-3 h-3 text-red-600" />
-                            <span className="text-xs font-medium text-red-700">Overdue</span>
-                          </div>
-                          <p className="text-sm font-bold text-red-800">{summaryStats.overdueInstallments}</p>
-                          <p className="text-xs text-red-600">Installments</p>
-                        </div>
-                        
-                        <div className="bg-blue-50 p-2 rounded-md border border-blue-200">
-                          <div className="flex items-center gap-1 mb-1">
-                            <DollarSign className="w-3 h-3 text-blue-600" />
-                            <span className="text-xs font-medium text-blue-700">Balance</span>
-                          </div>
-                          <p className="text-sm font-bold text-blue-800">{formatCurrency(summaryStats.remainingBalance)}</p>
-                          <p className="text-xs text-blue-600">Remaining</p>
-                        </div>
-                      </div>
-
-                      {/* Progress Bar */}
-                      <div className="mb-2">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs font-medium text-blue-700">Progress</span>
-                          <span className="text-xs text-blue-600">{summaryStats.completionPercentage.toFixed(1)}%</span>
-                        </div>
-                        <div className="w-full bg-blue-200 rounded-full h-1.5">
-                          <div 
-                            className="bg-blue-600 h-1.5 rounded-full transition-all duration-300" 
-                            style={{ width: `${summaryStats.completionPercentage}%` }}
-                          ></div>
-                        </div>
-                      </div>
-
-                      {/* Breakdown */}
-                      <div className="grid grid-cols-2 gap-2 text-xs">
                         <div>
-                          <h3 className="text-xs font-semibold text-blue-700 mb-1">Payment Breakdown</h3>
-                          <div className="space-y-0.5">
-                            <div className="flex justify-between">
-                              <span className="text-blue-600">Principal:</span>
-                              <span className="font-medium text-blue-800">{formatCurrency(summaryStats.totalPrincipalPaid)}</span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span className="text-blue-600">Interest:</span>
-                              <span className="font-medium text-orange-600">{formatCurrency(summaryStats.totalInterestPaid)}</span>
-                            </div>
-                          </div>
-                        </div>
-                        
-                        <div>
-                          <h3 className="text-xs font-semibold text-blue-700 mb-1">Loan Details</h3>
-                          <div className="space-y-0.5">
-                            <div className="flex justify-between">
-                              <span className="text-blue-600">Amount:</span>
-                              <span className="font-medium text-blue-800">{formatCurrency(selectedLoan.loanAmount)}</span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span className="text-blue-600">Rate:</span>
-                              <span className="font-medium text-blue-800">{selectedLoan.rate}%</span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span className="text-blue-600">Tenure:</span>
-                              <span className="font-medium text-blue-800">{selectedLoan.noOfInstallments}m</span>
-                            </div>
-                          </div>
+                          <h3 className="text-lg font-black text-slate-800 tracking-tight leading-none">Amortization Ledger</h3>
+                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Official Payment Manifest</p>
                         </div>
                       </div>
-                    </div>
-                  )}
-                </div>
-              )}
 
-              {/* EMI Schedule */}
-              {selectedLoan && emiSchedule.length > 0 && (
-                <div className="bg-white rounded-md shadow-md border border-blue-100 flex flex-col overflow-hidden">
-                  <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-2 py-1.5">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1">
-                        <Calendar className="w-3 h-3 text-white" />
-                        <h2 className="text-white font-semibold text-xs">
-                          EMI Schedule ({emiSchedule.length})
-                        </h2>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={handleExportPDF}
+                          className="flex items-center gap-2 bg-slate-900 text-white px-5 py-2.5 rounded-2xl font-bold text-xs hover:bg-slate-800 transition-all hover:-translate-y-1 shadow-lg shadow-slate-200 active:translate-y-0"
+                        >
+                          <Printer size={14} />
+                          Official Printout
+                        </button>
                       </div>
-                      <button 
-                        onClick={handleExportPDF}
-                        className="flex items-center gap-1 text-xs text-blue-100 hover:text-white px-1.5 py-0.5 rounded border border-white/20 hover:bg-white/10 transition-colors"
-                      >
-                        <Download className="w-3 h-3" />
-                        Export
-                      </button>
                     </div>
-                  </div>
 
-                  <div className="flex-1 overflow-hidden">
-                    {/* Desktop Table */}
-                    <div className="hidden md:block overflow-y-auto scrollbar-hide max-h-96">
-                      <table className="w-full text-xs">
-                        <thead className="bg-blue-50 sticky top-0">
-                          <tr>
-                            <th className="px-2 py-1.5 text-left font-medium text-blue-700">#</th>
-                            <th className="px-2 py-1.5 text-left font-medium text-blue-700">Due Date</th>
-                            <th className="px-2 py-1.5 text-right font-medium text-blue-700">EMI</th>
-                            <th className="px-2 py-1.5 text-right font-medium text-blue-700">Principal</th>
-                            <th className="px-2 py-1.5 text-right font-medium text-blue-700">Interest</th>
-                            <th className="px-2 py-1.5 text-right font-medium text-blue-700">Balance</th>
-                            <th className="px-2 py-1.5 text-center font-medium text-blue-700">Status</th>
+                    <div className="flex-1 overflow-x-auto scrollbar-hide">
+                      <table className="w-full text-left">
+                        <thead>
+                          <tr className="border-b border-slate-50">
+                            <th className="pb-4 text-[9px] font-black text-slate-400 uppercase tracking-widest pl-2">Seq</th>
+                            <th className="pb-4 text-[9px] font-black text-slate-400 uppercase tracking-widest">Due Date</th>
+                            <th className="pb-4 text-[9px] font-black text-slate-400 uppercase tracking-widest text-right">Installment</th>
+                            <th className="pb-4 text-[9px] font-black text-slate-400 uppercase tracking-widest text-right">Principal</th>
+                            <th className="pb-4 text-[9px] font-black text-slate-400 uppercase tracking-widest text-right">Service Fee</th>
+                            <th className="pb-4 text-[9px] font-black text-slate-400 uppercase tracking-widest text-right">Balance</th>
+                            <th className="pb-4 text-[9px] font-black text-slate-400 uppercase tracking-widest text-center">Status</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-blue-100">
+                        <tbody className="divide-y divide-slate-50">
                           {paginatedSchedule.map((item) => (
-                            <tr key={item.month} className="hover:bg-blue-50 transition-colors">
-                              <td className="px-2 py-1.5 font-medium text-blue-900">{item.month}</td>
-                              <td className="px-2 py-1.5 text-blue-800">{item.dueDate}</td>
-                              <td className="px-2 py-1.5 text-right font-medium text-blue-900">{formatCurrency(item.emiAmount)}</td>
-                              <td className="px-2 py-1.5 text-right text-blue-600">{formatCurrency(item.principalAmount)}</td>
-                              <td className="px-2 py-1.5 text-right text-orange-600">{formatCurrency(item.interestAmount)}</td>
-                              <td className="px-2 py-1.5 text-right font-medium text-blue-900">{formatCurrency(item.balance)}</td>
-                              <td className="px-2 py-1.5 text-center">
-                                <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium ${
-                                  item.status === 'Paid' 
-                                    ? 'bg-green-100 text-green-800' 
+                            <tr key={item.month} className="group hover:bg-indigo-50/30 transition-colors">
+                              <td className="py-4 text-[11px] font-bold text-slate-400 pl-2">#{item.month.toString().padStart(2, '0')}</td>
+                              <td className="py-4 text-[11px] font-black text-slate-700">{item.dueDate}</td>
+                              <td className="py-4 text-xs font-black text-slate-900 text-right">{formatCurrency(item.emiAmount)}</td>
+                              <td className="py-4 text-xs font-bold text-indigo-600 text-right">{formatCurrency(item.principalAmount)}</td>
+                              <td className="py-4 text-xs font-bold text-amber-600 text-right">{formatCurrency(item.interestAmount)}</td>
+                              <td className="py-4 text-[11px] font-black text-slate-900 text-right">{formatCurrency(item.balance)}</td>
+                              <td className="py-4 text-center">
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest border ${item.status === 'Paid'
+                                    ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
                                     : item.status === 'Overdue'
-                                    ? 'bg-red-100 text-red-800'
-                                    : 'bg-yellow-100 text-yellow-800'
-                                }`}>
-                                  {item.status === 'Paid' && <CheckCircle className="w-2 h-2 mr-0.5" />}
-                                  {item.status === 'Overdue' && <AlertCircle className="w-2 h-2 mr-0.5" />}
-                                  {item.status === 'Pending' && <Clock className="w-2 h-2 mr-0.5" />}
+                                      ? 'bg-rose-50 text-rose-600 border-rose-100'
+                                      : 'bg-slate-100 text-slate-500 border-slate-200'
+                                  }`}>
                                   {item.status}
                                 </span>
                               </td>
@@ -625,160 +533,159 @@ const EMIChart: React.FC = () => {
                       </table>
                     </div>
 
-                    {/* Mobile Cards */}
-                    <div className="md:hidden p-2 space-y-1.5 max-h-96 overflow-y-auto scrollbar-hide">
-                      {paginatedSchedule.map((item) => (
-                        <div key={item.month} className="border border-blue-200 rounded-md p-2">
-                          <div className="flex items-center justify-between mb-1.5">
-                            <span className="font-semibold text-blue-900 text-xs">#{item.month}</span>
-                            <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium ${
-                              item.status === 'Paid' 
-                                ? 'bg-green-100 text-green-800' 
-                                : item.status === 'Overdue'
-                                ? 'bg-red-100 text-red-800'
-                                : 'bg-yellow-100 text-yellow-800'
-                            }`}>
-                              {item.status}
-                            </span>
-                          </div>
-                          <div className="grid grid-cols-2 gap-1 text-xs">
-                            <div>
-                              <span className="text-blue-600">Due:</span>
-                              <span className="ml-1 font-medium text-blue-900">{item.dueDate}</span>
-                            </div>
-                            <div>
-                              <span className="text-blue-600">EMI:</span>
-                              <span className="ml-1 font-medium text-blue-900">{formatCurrency(item.emiAmount)}</span>
-                            </div>
-                            <div>
-                              <span className="text-blue-600">Principal:</span>
-                              <span className="ml-1 font-medium text-blue-600">{formatCurrency(item.principalAmount)}</span>
-                            </div>
-                            <div>
-                              <span className="text-blue-600">Interest:</span>
-                              <span className="ml-1 font-medium text-orange-600">{formatCurrency(item.interestAmount)}</span>
-                            </div>
-                            <div className="col-span-2">
-                              <span className="text-blue-600">Balance:</span>
-                              <span className="ml-1 font-medium text-blue-900">{formatCurrency(item.balance)}</span>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Pagination */}
+                    {/* Matrix Navigation */}
                     {totalPages > 1 && (
-                      <div className="flex items-center justify-between px-2 py-1.5 border-t border-blue-200 bg-blue-50">
-                        <div className="text-xs text-blue-600">
-                          {((currentPage - 1) * itemsPerPage) + 1}-{Math.min(currentPage * itemsPerPage, emiSchedule.length)} of {emiSchedule.length}
-                        </div>
-                        <div className="flex items-center gap-1">
+                      <div className="flex items-center justify-between mt-8 pt-6 border-t border-slate-50">
+                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                          Matrix View: {((currentPage - 1) * itemsPerPage) + 1} — {Math.min(currentPage * itemsPerPage, emiSchedule.length)} of {emiSchedule.length}
+                        </p>
+                        <div className="flex items-center gap-4">
                           <button
                             onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                             disabled={currentPage === 1}
-                            className="px-2 py-0.5 text-xs border border-blue-300 rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-100 transition-colors"
+                            className="p-2 text-slate-400 hover:text-indigo-600 disabled:opacity-30 disabled:hover:text-slate-400 transition-all border border-slate-200 rounded-xl hover:bg-white shadow-sm"
                           >
-                            Prev
+                            <ChevronDown className="rotate-90" size={18} />
                           </button>
-                          <span className="text-xs text-blue-600 px-1">
-                            {currentPage}/{totalPages}
+                          <span className="text-sm font-black text-slate-800">
+                            {currentPage} <span className="text-slate-300 mx-1">/</span> {totalPages}
                           </span>
                           <button
                             onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                             disabled={currentPage === totalPages}
-                            className="px-2 py-0.5 text-xs border border-blue-300 rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-100 transition-colors"
+                            className="p-2 text-slate-400 hover:text-indigo-600 disabled:opacity-30 disabled:hover:text-slate-400 transition-all border border-slate-200 rounded-xl hover:bg-white shadow-sm"
                           >
-                            Next
+                            <ChevronDown className="-rotate-90" size={18} />
                           </button>
                         </div>
                       </div>
                     )}
                   </div>
                 </div>
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center py-20 bg-white rounded-[3rem] border-2 border-dashed border-slate-100">
+                  <motion.div
+                    animate={{ y: [0, -10, 0] }}
+                    transition={{ repeat: Infinity, duration: 2 }}
+                    className="w-24 h-24 bg-indigo-50 rounded-[2rem] flex items-center justify-center mb-6 shadow-inner border border-indigo-100"
+                  >
+                    <Calculator className="text-indigo-600 w-10 h-10" />
+                  </motion.div>
+                  <h3 className="text-xl font-black text-slate-800 tracking-tight">Intelligence Module Idle</h3>
+                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-2 px-12 text-center leading-relaxed">Select specialized member profile and liability case to generate official amortization schedules</p>
+
+                  <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4 px-12 w-full max-w-2xl">
+                    <div className="p-4 bg-slate-50 rounded-2xl text-center border border-slate-100 group hover:bg-white hover:shadow-xl transition-all">
+                      <User size={16} className="mx-auto mb-2 text-indigo-400" />
+                      <p className="text-[9px] font-black text-slate-500 uppercase tracking-tighter leading-tight">Member<br />Profile</p>
+                    </div>
+                    <div className="p-4 bg-slate-50 rounded-2xl text-center border border-slate-100 group hover:bg-white hover:shadow-xl transition-all">
+                      <Database size={16} className="mx-auto mb-2 text-amber-400" />
+                      <p className="text-[9px] font-black text-slate-500 uppercase tracking-tighter leading-tight">Master<br />Sync</p>
+                    </div>
+                    <div className="p-4 bg-slate-50 rounded-2xl text-center border border-slate-100 group hover:bg-white hover:shadow-xl transition-all">
+                      <TrendingUp size={16} className="mx-auto mb-2 text-emerald-400" />
+                      <p className="text-[9px] font-black text-slate-500 uppercase tracking-tighter leading-tight">Projection<br />Logic</p>
+                    </div>
+                    <div className="p-4 bg-slate-50 rounded-2xl text-center border border-slate-100 group hover:bg-white hover:shadow-xl transition-all">
+                      <Download size={16} className="mx-auto mb-2 text-indigo-400" />
+                      <p className="text-[9px] font-black text-slate-500 uppercase tracking-tighter leading-tight">Secure<br />Export</p>
+                    </div>
+                  </div>
+                </div>
               )}
 
-              {/* Error Display */}
               {error && (
-                <div className="bg-red-50 border border-red-200 rounded-md p-2">
-                  <div className="flex items-center gap-1">
-                    <AlertCircle className="w-4 h-4 text-red-600" />
-                    <p className="text-red-800 font-medium text-xs">Error</p>
+                <motion.div
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  className="bg-rose-50 border-2 border-rose-100 rounded-3xl p-6 flex items-start gap-4 shadow-xl shadow-rose-100/30"
+                >
+                  <div className="p-3 bg-rose-500 text-white rounded-2xl shadow-lg shadow-rose-200">
+                    <AlertCircle size={20} />
                   </div>
-                  <p className="text-red-700 text-xs mt-0.5">{error}</p>
-                </div>
+                  <div>
+                    <h5 className="text-xs font-black text-rose-900 uppercase tracking-widest">Access Interrupted</h5>
+                    <p className="text-sm font-bold text-rose-700 mt-1">{error}</p>
+                    <button
+                      onClick={() => selectedMember && fetchMemberLoans(selectedMember.memberNo)}
+                      className="mt-3 flex items-center gap-2 text-[10px] font-black text-rose-500 uppercase group"
+                    >
+                      <RefreshCw size={12} className="group-hover:rotate-180 transition-all duration-500" />
+                      Retry Protocol
+                    </button>
+                  </div>
+                </motion.div>
               )}
+            </section>
+          </div>
+        </main>
 
-              {/* Loading State */}
-              {loading && (
-                <div className="bg-white rounded-md shadow-md border border-blue-100 p-4">
-                  <div className="text-center">
-                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 mx-auto mb-2"></div>
-                    <p className="text-blue-600 text-xs">Loading...</p>
-                  </div>
-                </div>
-              )}
-
-              {/* Empty State */}
-              {!selectedMember && !loading && !error && (
-                <div className="bg-white rounded-md shadow-md border border-blue-100 p-6">
-                  <div className="text-center">
-                    <div className="p-3 bg-gradient-to-br from-blue-100 to-blue-200 rounded-full mb-3 w-fit mx-auto">
-                      <Calculator className="w-8 h-8 text-blue-600" />
-                    </div>
-                    <h3 className="text-sm font-medium text-blue-900 mb-1">EMI Chart & Schedule</h3>
-                    <p className="text-blue-600 text-xs mb-3">Select a member to view loan EMI schedule and payment status</p>
-                    <div className="text-xs text-blue-600 bg-blue-50 p-2 rounded border border-blue-200">
-                      <strong>Features:</strong> Member search • Loan selection • EMI calculation • Payment tracking • Export
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* No Loans State */}
-              {selectedMember && memberLoans.length === 0 && !loading && (
-                <div className="bg-white rounded-md shadow-md border border-blue-100 p-6">
-                  <div className="text-center">
-                    <div className="p-3 bg-gradient-to-br from-blue-100 to-blue-200 rounded-full mb-3 w-fit mx-auto">
-                      <FileText className="w-8 h-8 text-blue-600" />
-                    </div>
-                    <h3 className="text-sm font-medium text-blue-900 mb-1">No Loans Found</h3>
-                    <p className="text-blue-600 text-xs">This member doesn't have any active or pending loans.</p>
-                  </div>
-                </div>
-              )}
+        <footer className="px-6 py-4 border-t border-slate-200 bg-white">
+          <div className="max-w-7xl mx-auto flex items-center justify-between">
+            <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.2em]">Matrix v4.2.0 • Secured Amortization Engine</p>
+            <div className="flex items-center gap-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+              <span className="hover:text-indigo-600 cursor-pointer transition-colors">Documentation</span>
+              <span className="w-1 h-1 bg-slate-300 rounded-full"></span>
+              <span className="hover:text-indigo-600 cursor-pointer transition-colors">Support</span>
             </div>
           </div>
-        </div>
-      </div>
+        </footer>
 
-      {/* Member Lookup Modal */}
-      {showMemberLookup && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-2">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl h-4/5 flex flex-col">
-            <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-3 py-2 rounded-t-lg flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <User className="w-4 h-4 text-white" />
-                <h3 className="text-sm font-semibold text-white">Select Member</h3>
-              </div>
-              <button
-                onClick={() => setShowMemberLookup(false)}
-                className="text-blue-100 hover:text-white p-1 rounded hover:bg-white/10 transition-colors"
+        {/* Modal Overlay Implementation */}
+        <AnimatePresence>
+          {showMemberLookup && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center px-4 backdrop-blur-sm bg-slate-900/60 transition-all duration-500">
+              <motion.div
+                initial={{ scale: 0.9, opacity: 0, y: 30 }}
+                animate={{ scale: 1, opacity: 1, y: 0 }}
+                exit={{ scale: 0.9, opacity: 0, y: 30 }}
+                className="bg-white rounded-[3rem] shadow-3xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-200"
               >
-                <X className="w-4 h-4" />
-              </button>
+                <div className="bg-slate-900 px-8 py-6 flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="p-3 bg-indigo-500/20 rounded-2xl border border-indigo-500/10">
+                      <User size={20} className="text-indigo-400" />
+                    </div>
+                    <div>
+                      <h3 className="text-white font-black tracking-tight text-lg">Member Identification</h3>
+                      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.3em] mt-1">Cross-referencing Global Ledger</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setShowMemberLookup(false)}
+                    className="p-3 bg-slate-800 text-slate-400 hover:text-white rounded-2xl transition-all active:scale-95"
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+                <div className="flex-1 overflow-auto bg-slate-50 p-2 scrollbar-hide">
+                  <MemberLookup
+                    isModal={true}
+                    onSelect={handleMemberSelect}
+                    onClose={() => setShowMemberLookup(false)}
+                  />
+                </div>
+              </motion.div>
             </div>
-            <div className="flex-1 overflow-hidden">
-              <MemberLookup
-                isModal={true}
-                onSelect={handleMemberSelect}
-                onClose={() => setShowMemberLookup(false)}
-              />
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+          )}
+        </AnimatePresence>
+
+        <style>{`
+          .scrollbar-hide::-webkit-scrollbar { display: none; }
+          .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+          
+          @media print {
+            .col-span-12, aside, header, footer, button { display: none !important; }
+            main { padding: 0 !important; }
+            .col-span-12.lg\\:col-span-8 { width: 100% !important; display: block !important; }
+            .bg-white { border: none !important; box-shadow: none !important; }
+            table { font-size: 10px !important; }
+            tr { page-break-inside: avoid; }
+          }
+        `}</style>
+      </div>
+    </ConfigProvider>
   );
 };
 

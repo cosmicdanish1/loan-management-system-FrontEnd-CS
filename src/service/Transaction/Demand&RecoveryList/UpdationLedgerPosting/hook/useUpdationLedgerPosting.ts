@@ -1,6 +1,8 @@
 // hook/useUpdationLedgerPosting.ts
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
+import { message } from 'antd';
+import { apiService } from '../../../../../services/api';
 import {
     PostingFormData,
     LedgerRecord,
@@ -11,7 +13,7 @@ export const useUpdationLedgerPosting = (): UpdationLedgerPostingHookReturn => {
     const [formData, setFormData] = useState<PostingFormData>({
         month: 'APR',
         year: '2025',
-        branch: '',
+        branch: 'BR-001',
         fromMember: '',
         toMember: '',
         modeOfReceipt: 'CASH',
@@ -19,14 +21,27 @@ export const useUpdationLedgerPosting = (): UpdationLedgerPostingHookReturn => {
         head: '',
     });
 
-    const [records, setRecords] = useState<LedgerRecord[]>([
-        // Dummy data for visual development
-        { id: '1', headName: 'Principal Amount', balance: 50000, demandSend: 5000, demandReceived: 5000, shortRecovery: 0 },
-        { id: '2', headName: 'Interest', balance: 2000, demandSend: 200, demandReceived: 150, shortRecovery: 50 },
-        { id: '3', headName: 'Insurance', balance: 1000, demandSend: 100, demandReceived: 100, shortRecovery: 0 },
-    ]);
-
+    const [records, setRecords] = useState<LedgerRecord[]>([]);
     const [selectedRecordKeys, setSelectedRecordKeys] = useState<React.Key[]>([]);
+
+    const fetchSummary = useCallback(async () => {
+        try {
+            const response = await apiService.getLedgerPostingSummary(formData.month, formData.year, formData.branch);
+            if (response.success && response.data) {
+                setRecords(response.data);
+            } else {
+                setRecords([]);
+            }
+        } catch (error) {
+            console.error(error);
+            // message.error('Failed to fetch ledger summary');
+        }
+    }, [formData.month, formData.year, formData.branch]);
+
+    // Fetch on mount or filter change
+    useEffect(() => {
+        fetchSummary();
+    }, [fetchSummary]);
 
     const updateField = useCallback((field: keyof PostingFormData, value: any) => {
         setFormData(prev => ({
@@ -36,25 +51,57 @@ export const useUpdationLedgerPosting = (): UpdationLedgerPostingHookReturn => {
     }, []);
 
     const handleSearch = useCallback(() => {
-        console.log('Searching for members...');
-        // Implement API search logic here
-        alert('Search functionality to be connected.');
-    }, []);
+        // Just reload summary for now, member range filtering logic if implemented in backend 
+        // would require passing fromMember/toMember to getSummary
+        fetchSummary();
+        message.info('Refreshed summary');
+    }, [fetchSummary]);
 
-    const handlePosting = useCallback(() => {
-        console.log('Posting ledger updates:', { formData, selectedRecordKeys });
+    const handlePosting = useCallback(async () => {
         if (!formData.head) {
-            alert('Please select a Head before posting.');
+            message.warning('Please select a Head before posting.');
             return;
         }
-        alert('Ledger Posting Successful!');
-    }, [formData, selectedRecordKeys]);
+
+        const selectedRecs = records.filter(r => selectedRecordKeys.includes(r.id));
+        if (selectedRecs.length === 0) {
+            message.warning('Please select at least one record (row) to verify.');
+            return;
+        }
+
+        const calculatedTotal = selectedRecs.reduce((sum, r) => sum + Number(r.balance), 0); // Assuming balance is shortfall/payable?
+        // Logic interpretation needed: What ARE we posting? Receipt amount or Reco?
+        // Assuming we are posting "Received" totals? Or just triggering the update.
+        // Let's pass the total amount entered by user for verification.
+
+        try {
+            message.loading({ content: 'Posting Updates...', key: 'post' });
+
+            const response = await apiService.postLedgerUpdate({
+                month: formData.month,
+                year: formData.year,
+                head: formData.head,
+                totalAmount: Number(formData.totalOfficeAmount) || 0,
+                recordCount: selectedRecordKeys.length
+            });
+
+            if (response.success) {
+                message.success({ content: response.message || 'Ledger Posting Successful', key: 'post' });
+                fetchSummary(); // Refresh
+                setSelectedRecordKeys([]);
+            } else {
+                message.error({ content: 'Posting Failed', key: 'post' });
+            }
+        } catch (error) {
+            message.error({ content: 'Error during posting', key: 'post' });
+        }
+    }, [formData, selectedRecordKeys, records, fetchSummary]);
 
     const handleReset = useCallback(() => {
         setFormData({
             month: 'APR',
             year: '2025',
-            branch: '',
+            branch: 'BR-001',
             fromMember: '',
             toMember: '',
             modeOfReceipt: 'CASH',

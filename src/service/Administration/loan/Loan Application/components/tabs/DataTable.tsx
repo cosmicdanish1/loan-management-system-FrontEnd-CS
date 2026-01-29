@@ -1,7 +1,7 @@
 // DataTable.tsx
 
 import React, { useState } from 'react';
-import { Trash2, Plus, Check, X } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useTableData } from '../../hooks/useTableData';
 import type { TableColumn } from '../../types/table';
 
@@ -89,7 +89,7 @@ function DataTable<T extends { id?: number } & Record<string, any>>({
   showAddButton = true
 }: DataTableProps<T>) {
   const { addRow, updateRow, deleteRow } = useTableData(data, onDataChange);
-  const [editingCell, setEditingCell] = useState<{id: number | null; field: keyof T | null}>({ id: null, field: null });
+  const [editingCell, setEditingCell] = useState<{ id: number | null; field: keyof T | null }>({ id: null, field: null });
   const [editValue, setEditValue] = useState<any>('');
 
   const handleCellClick = (id: number, field: keyof T) => {
@@ -121,7 +121,7 @@ function DataTable<T extends { id?: number } & Record<string, any>>({
     const rowId = row.id as number;
     const isEditing = editingCell.id === rowId && editingCell.field === column.key;
     const value = row[column.key as keyof T];
-    
+
     if (isEditing) {
       return (
         <Input
@@ -149,7 +149,7 @@ function DataTable<T extends { id?: number } & Record<string, any>>({
 
       default:
         return (
-          <div 
+          <div
             onClick={() => handleCellClick(rowId, column.key)}
             className="min-h-[32px] p-2 hover:bg-blue-50 cursor-pointer w-full text-sm rounded transition-colors duration-150"
           >
@@ -166,7 +166,7 @@ function DataTable<T extends { id?: number } & Record<string, any>>({
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-gradient-to-r from-slate-50 to-slate-100 border-b border-slate-200">
-              <th 
+              <th
                 className="px-4 py-3 text-left font-semibold text-slate-700 border-r border-slate-200"
                 style={{ width: '80px' }}
               >
@@ -186,13 +186,12 @@ function DataTable<T extends { id?: number } & Record<string, any>>({
           </thead>
           <tbody>
             {data.map((row, index) => (
-              <tr 
-                key={row.id} 
-                className={`border-b border-slate-100 transition-colors duration-150 ${
-                  index === 0 
-                    ? 'bg-blue-50 border-blue-200' 
-                    : 'hover:bg-slate-50'
-                }`}
+              <tr
+                key={row.id}
+                className={`border-b border-slate-100 transition-colors duration-150 ${index === 0
+                  ? 'bg-blue-50 border-blue-200'
+                  : 'hover:bg-slate-50'
+                  }`}
               >
                 <td className="px-4 py-3 text-center border-r border-slate-100 font-medium text-slate-600">
                   {index + 1}
@@ -219,6 +218,17 @@ function DataTable<T extends { id?: number } & Record<string, any>>({
           </tbody>
         </table>
       </div>
+      {showAddButton && (
+        <div className="mt-4">
+          <Button
+            onClick={() => addRow({} as any)}
+            className="w-full border-dashed border-2 border-slate-300 bg-transparent text-slate-500 hover:bg-slate-50 hover:text-slate-700"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Add New Row
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

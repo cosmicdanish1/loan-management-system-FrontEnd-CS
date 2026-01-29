@@ -10,6 +10,7 @@ interface LoanDetailsTabProps {
   memberLoanCases?: any[];
   isLoadingLoanCases?: boolean;
   onLoanDetailsChange: (field: keyof LoanDetails, value: string) => void;
+  onLookup?: (field: 'memberNo' | 'surety1' | 'surety2') => void;
 }
 
 const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
@@ -17,7 +18,8 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
   selectedMember,
   memberLoanCases = [],
   isLoadingLoanCases = false,
-  onLoanDetailsChange
+  onLoanDetailsChange,
+  onLookup
 }) => {
   const [lastSpaceTime, setLastSpaceTime] = React.useState<number>(0);
 
@@ -121,7 +123,10 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
             value={loanDetails.memberNo}
             onChange={handleMemberNoChange}
             onKeyDown={handleMemberNoKeyDown}
-            onClick={handleMemberNoClick}
+            onClick={() => {
+              onLookup?.('memberNo');
+              handleMemberNoClick();
+            }}
             placeholder="Search MBNo (Click or F2)"
             required
           />
@@ -242,6 +247,39 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
             onChange={(value: string) => onLoanDetailsChange('reason', value)}
             required
           />
+
+          {/* Guarantors Section */}
+          <div className="pt-4 border-t border-slate-200 mt-4">
+            <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Guarantors Information</h4>
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-tight">Guarantor 01</label>
+                  <button
+                    onClick={() => {
+                      onLookup?.('surety1');
+                      handleMemberLookup();
+                    }}
+                    className="text-[10px] font-bold text-blue-600 hover:text-blue-700"
+                  >
+                    Lookup
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value={loanDetails.surety1}
+                  onChange={(e) => onLoanDetailsChange('surety1', e.target.value)}
+                  className="w-full px-2 py-1.5 border border-slate-200 rounded bg-white text-xs font-bold text-slate-700 shadow-inner focus:border-blue-500 outline-none"
+                  placeholder="MBNO"
+                />
+                {loanDetails.surety1Name && (
+                  <p className="text-[10px] font-bold text-indigo-600 mt-0.5 truncate bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-100">
+                    {loanDetails.surety1Name}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 

@@ -33,4 +33,6 @@ export interface MemberBalanceTransferHookReturn {
     updateBalance: (category: keyof MemberBalance, field: keyof BalanceDetails, value: string) => void;
     resetForm: () => void;
     handleExit: () => void;
+    handleSave: () => void;
+    isLoading?: boolean;
 }

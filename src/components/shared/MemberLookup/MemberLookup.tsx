@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Input, Table, Badge, Button, Empty, message, Typography } from 'antd';
 import { SearchOutlined, UserOutlined, LoadingOutlined } from '@ant-design/icons';
+import { API_ROUTES, API_BASE_URL } from '../../../services/apiVersionConfig';
 
 const { Text } = Typography;
 
@@ -32,7 +33,8 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose, isModal 
         setIsLoading(true);
         setError(null);
         try {
-            const url = new URL('http://localhost:3001/api/v1/members/lookup');
+            const endpoint = API_ROUTES.members.lookup();
+            const url = new URL(`${API_BASE_URL}${endpoint}`);
             if (search.trim()) {
                 url.searchParams.append('search', search.trim());
             }

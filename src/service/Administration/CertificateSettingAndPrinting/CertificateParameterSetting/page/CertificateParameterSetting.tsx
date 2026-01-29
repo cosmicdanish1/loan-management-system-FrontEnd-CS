@@ -6,7 +6,11 @@ import {
   Input,
   Select,
   Table,
-  Checkbox
+  Checkbox,
+  message,
+  Modal,
+  List,
+  Tag
 } from 'antd';
 import {
   Settings,
@@ -21,6 +25,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import apiService from '../../../../../services/api';
 
 const { Option } = Select;
 
@@ -36,9 +41,11 @@ interface CertificateField {
 }
 
 interface CertificateParameterData {
+  id?: number;
   formatName: string;
   accountType: string;
   detailFormatName: string;
+  isDefault: boolean;
   fields: CertificateField[];
 }
 
@@ -46,16 +53,57 @@ const CertificateParameterSetting: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'format' | 'detail'>('format');
   const [data, setData] = useState<CertificateParameterData>({
     formatName: '',
-    accountType: 'Fixed Deposit - FD',
+    accountType: 'FIXED_DEPOSIT', // Standardize on backend values
     detailFormatName: '',
+    isDefault: true,
     fields: [
       { key: '1', name: 'Member Name', field: 'memberName', row: 1, col: 1, visible: true, inWo: '', length: 50 },
-      { key: '2', name: 'Certificate No', field: 'certificateNo', row: 2, col: 1, visible: true, inWo: '', length: 20 },
-      { key: '3', name: 'Deposit Amount', field: 'depositAmount', row: 3, col: 1, visible: true, inWo: '', length: 15 },
-      { key: '4', name: 'Interest Rate', field: 'interestRate', row: 4, col: 1, visible: true, inWo: '', length: 10 },
-      { key: '5', name: 'Maturity Date', field: 'maturityDate', row: 5, col: 1, visible: true, inWo: '', length: 12 }
+      { key: '2', name: 'Certificate No', field: 'certificateNo', row: 3, col: 1, visible: true, inWo: '', length: 20 },
+      { key: '3', name: 'Deposit Amount', field: 'depositAmount', row: 5, col: 1, visible: true, inWo: '', length: 15 },
+      { key: '4', name: 'Interest Rate', field: 'interestRate', row: 6, col: 1, visible: true, inWo: '', length: 10 },
+      { key: '5', name: 'Maturity Date', field: 'maturityDate', row: 7, col: 1, visible: true, inWo: '', length: 12 }
     ]
   });
+
+  const [loading, setLoading] = useState(false);
+  const [showFindModal, setShowFindModal] = useState(false);
+  const [templates, setTemplates] = useState<any[]>([]);
+
+  // Load default on mount
+  React.useEffect(() => {
+    loadDefaultTemplate();
+  }, []);
+
+  const loadDefaultTemplate = async () => {
+    try {
+      const resp = await apiService.getDefaultCertificateTemplate('FIXED_DEPOSIT');
+      if (resp.success && resp.data) {
+        mapBackendToFrontend(resp.data);
+      }
+    } catch (e) {
+      console.error('Failed to load default template', e);
+    }
+  };
+
+  const mapBackendToFrontend = (backendData: any) => {
+    setData({
+      id: backendData.id,
+      formatName: backendData.templateName,
+      accountType: backendData.accountType,
+      detailFormatName: '',
+      isDefault: backendData.isDefault,
+      fields: backendData.fields.map((f: any, idx: number) => ({
+        key: f.id?.toString() || (idx + 1).toString(),
+        name: f.label,
+        field: f.dataKey,
+        row: f.rowPos,
+        col: f.colPos,
+        visible: f.isVisible,
+        inWo: f.transformMode || '',
+        length: f.length || 0
+      }))
+    });
+  };
 
   const updateField = (field: keyof CertificateParameterData, value: any) => {
     setData(prev => ({ ...prev, [field]: value }));
@@ -68,8 +116,71 @@ const CertificateParameterSetting: React.FC = () => {
     }));
   };
 
-  const handleFind = () => console.log('Find certificate parameters');
-  const handleSave = () => console.log('Saving certificate parameters:', data);
+  const handleFind = async () => {
+    setLoading(true);
+    try {
+      const resp = await apiService.getCertificateTemplates();
+      if (resp.success) {
+        setTemplates(resp.data);
+        setShowFindModal(true);
+      }
+    } catch (e) {
+      message.error('Failed to fetch templates');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!data.formatName) {
+      message.warning('Please provide a format identity name');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const payload = {
+        templateName: data.formatName,
+        accountType: data.accountType,
+        isDefault: data.isDefault,
+        fields: data.fields.map(f => ({
+          label: f.name,
+          dataKey: f.field,
+          rowPos: f.row,
+          colPos: f.col,
+          isVisible: f.visible,
+          transformMode: f.inWo || 'NONE',
+          length: f.length
+        }))
+      };
+
+      let resp;
+      if (data.id) {
+        resp = await apiService.updateCertificateTemplate(data.id, payload);
+      } else {
+        resp = await apiService.createCertificateTemplate(payload);
+      }
+
+      if (resp.success) {
+        message.success('Certificate parameters saved successfully');
+        if (resp.data.id) {
+          setData(prev => ({ ...prev, id: resp.data.id }));
+        }
+      } else {
+        message.error(resp.message || 'Failed to save parameters');
+      }
+    } catch (e) {
+      message.error('Connection error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const selectTemplate = (template: any) => {
+    mapBackendToFrontend(template);
+    setShowFindModal(false);
+  };
+
   const handleExit = () => {
     if (window.electron?.ipcRenderer) {
       window.electron.ipcRenderer.send('close-window');
@@ -203,11 +314,11 @@ const CertificateParameterSetting: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <button onClick={handleFind} className="h-9 px-4 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[10px] font-black transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest border border-white/5">
-              <Search size={14} /> Find
+            <button onClick={handleFind} disabled={loading} className="h-9 px-4 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[10px] font-black transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest border border-white/5 disabled:opacity-50">
+              <Search size={14} /> {loading ? 'Loading...' : 'Find'}
             </button>
-            <button onClick={handleSave} className="h-9 px-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[10px] font-black shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest">
-              <Save size={14} /> Save
+            <button onClick={handleSave} disabled={loading} className="h-9 px-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[10px] font-black shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest disabled:opacity-50">
+              <Save size={14} /> {loading ? 'Saving...' : 'Save'}
             </button>
             <div className="h-4 w-px bg-slate-700 mx-1" />
             <button onClick={handleExit} className="h-9 px-4 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white rounded-lg text-[10px] font-black transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest border border-rose-500/10">
@@ -274,9 +385,17 @@ const CertificateParameterSetting: React.FC = () => {
                         onChange={(value) => updateField('accountType', value)}
                         className="w-full h-10 balanced-cert-select"
                       >
-                        <Option value="Fixed Deposit - FD">Fixed Deposit - FD</Option>
-                        <Option value="Savings Account - SA">Savings Account - SA</Option>
+                        <Option value="FIXED_DEPOSIT">Fixed Deposit - FD</Option>
+                        <Option value="RECURRING_DEPOSIT">Recurring Deposit - RD</Option>
+                        <Option value="SHARE">Share Certificate - SH</Option>
                       </Select>
+                      <div className="mt-4 flex items-center gap-2">
+                        <Checkbox
+                          checked={data.isDefault}
+                          onChange={e => updateField('isDefault', e.target.checked)}
+                        />
+                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Mark as Default for this type</span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -331,6 +450,38 @@ const CertificateParameterSetting: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <Modal
+        title={<span className="text-xs font-black uppercase tracking-widest">Select Certificate Template</span>}
+        open={showFindModal}
+        onCancel={() => setShowFindModal(false)}
+        footer={null}
+        width={500}
+        className="premium-modal"
+      >
+        <List
+          dataSource={templates}
+          renderItem={(t) => (
+            <List.Item
+              onClick={() => selectTemplate(t)}
+              className="cursor-pointer hover:bg-slate-50 p-4 rounded-xl transition-all border border-transparent hover:border-slate-100 mb-2 group"
+            >
+              <div className="flex items-center justify-between w-full">
+                <div className="flex items-center gap-3">
+                  <div className="bg-indigo-100 p-2 rounded-lg text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                    <FileText size={16} />
+                  </div>
+                  <div>
+                    <div className="text-[11px] font-black uppercase tracking-tight text-slate-700">{t.templateName}</div>
+                    <div className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{t.accountType}</div>
+                  </div>
+                </div>
+                {t.isDefault && <Tag color="indigo" className="text-[9px] font-black uppercase tracking-widest">Default</Tag>}
+              </div>
+            </List.Item>
+          )}
+        />
+      </Modal>
 
       <style>{`
         .balanced-cert-select .ant-select-selector {

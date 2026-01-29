@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../auth/context/AuthContext';
 import { Clock, AlertCircle } from 'lucide-react';
 
-const SESSION_TIMEOUT = 6 * 60 * 60 * 1000; // 6 hours
-const WARNING_TIME = 30 * 60 * 1000; // 30 minutes before expiry
+const SESSION_TIMEOUT = 100 * 365 * 24 * 60 * 60 * 1000; // 100 years (De-facto disabled)
+const WARNING_TIME = 0; // Disable warning
 
 export const SessionMonitor: React.FC = () => {
   const { isAuthenticated, logout } = useAuth();
@@ -40,7 +40,7 @@ export const SessionMonitor: React.FC = () => {
 
     // Update every minute
     const intervalId = setInterval(updateTimer, 60 * 1000);
-    
+
     // Update immediately
     updateTimer();
 

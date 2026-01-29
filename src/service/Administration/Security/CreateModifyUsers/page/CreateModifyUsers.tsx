@@ -1,6 +1,6 @@
 // page/CreateModifyUsers.tsx
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ChevronRight,
   ChevronsRight,
@@ -17,11 +17,13 @@ import {
   Fingerprint,
   UserCheck,
   Settings2,
-  LockKeyhole
+  LockKeyhole,
+  Search
 } from 'lucide-react';
 import { useUserManagement } from '../hook/useUserManagement';
 import type { UserLevel } from '../interface/types';
-import { ConfigProvider, Tooltip } from 'antd';
+import { ConfigProvider, Tooltip, Modal } from 'antd';
+import UserLookup from '@/components/shared/UserLookup/UserLookup';
 
 interface CreateModifyUsersProps {
   className?: string;
@@ -39,17 +41,28 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
     updateFormData,
     moveRights,
     moveAllRights,
-    validateForm,
-    resetForm
+    resetForm,
+    saveUser,
+    isUpdating,
+    fetchUser,
+    loadUser
   } = useUserManagement();
+
+  const [isLookupVisible, setIsLookupVisible] = useState(false);
 
   const userLevels: { value: UserLevel | '', label: string }[] = [
     { value: '', label: 'Select Level' },
-    { value: 'admin', label: 'Administrator' },
-    { value: 'manager', label: 'Executive Manager' },
-    { value: 'user', label: 'Standard User' },
-    { value: 'guest', label: 'Guest Observer' }
+    { value: 'system', label: 'SYSTEM' },
+    { value: 'administrator', label: 'ADMINISTRATOR' },
+    { value: 'branch_manager', label: 'BRANCH MANAGER' },
+    { value: 'officer', label: 'OFFICER' },
+    { value: 'passing_officer', label: 'PASSING OFFICER' },
+    { value: 'clerk', label: 'CLERK' },
+    { value: 'auditor', label: 'AUDITOR' },
+    { value: 'cashier', label: 'CASHIER' },
+    { value: 'user', label: 'USER' }
   ];
+
 
   const handleDefaultRightsSelection = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const selected = Array.from(e.target.selectedOptions, option => option.value);
@@ -77,14 +90,8 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
     }
   };
 
-  const handleSave = () => {
-    if (validateForm()) {
-      console.log('User Data:', formData);
-      alert('User identity synchronized successfully.');
-      resetForm();
-    } else {
-      alert('Validation Error: Please ensure passwords match and all fields are populated.');
-    }
+  const handleSave = async () => {
+    await saveUser();
   };
 
   return (
@@ -114,6 +121,13 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
 
           <div className="flex items-center gap-2">
             <button
+              onClick={() => setIsLookupVisible(true)}
+              className="px-4 py-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-xl text-xs font-black transition-all flex items-center gap-2 border border-indigo-100 shadow-sm"
+            >
+              <Search size={16} />
+              SEARCH IDENTITIES
+            </button>
+            <button
               onClick={resetForm}
               className="px-4 py-2 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-xl text-sm font-bold transition-all flex items-center gap-2 group"
             >
@@ -125,7 +139,7 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
               className="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-black shadow-lg shadow-indigo-100 transition-all flex items-center gap-2 transform active:scale-95"
             >
               <Save size={18} />
-              SYNC USER IDENTITY
+              {isUpdating ? 'UPDATE USER IDENTITY' : 'SYNC USER IDENTITY'}
             </button>
           </div>
         </div>
@@ -153,24 +167,34 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
                   <div className="space-y-4">
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2 ml-1">
-                        <Key size={12} className="text-indigo-500" /> Username / Login ID
+                        <Key size={12} className="text-indigo-500" /> User Name
                       </label>
-                      <div className="relative group">
-                        <User size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
-                        <input
-                          type="text"
-                          value={formData.userName}
-                          onChange={(e) => updateFormData('userName', e.target.value)}
-                          className="w-full h-11 bg-slate-50 border-2 border-slate-50 rounded-2xl pl-12 pr-4 text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all"
-                          placeholder="e.g. admin_pro_01"
-                        />
+                      <div className="flex gap-2 group">
+                        <div className="relative flex-1">
+                          <User size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                          <input
+                            type="text"
+                            value={formData.username}
+                            onChange={(e) => updateFormData('username', e.target.value)}
+                            onBlur={() => formData.username && fetchUser()}
+                            className="w-full h-11 bg-slate-50 border-2 border-slate-50 rounded-2xl pl-12 pr-4 text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all shadow-sm"
+                            placeholder="e.g. admin_pro_01"
+                          />
+                        </div>
+                        <button
+                          onClick={() => setIsLookupVisible(true)}
+                          className="h-11 px-4 bg-slate-900 border-2 border-slate-900 text-white rounded-2xl hover:bg-slate-800 transition-all flex items-center justify-center shadow-lg active:scale-95"
+                          title="Search Identities"
+                        >
+                          <Search size={18} />
+                        </button>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2 ml-1">
-                          <Lock size={12} className="text-rose-400" /> Security Key
+                          <Lock size={12} className="text-rose-400" /> Password
                         </label>
                         <div className="relative group">
                           <LockKeyhole size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-rose-500 transition-colors" />
@@ -179,13 +203,13 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
                             value={formData.password}
                             onChange={(e) => updateFormData('password', e.target.value)}
                             className="w-full h-11 bg-slate-50 border-2 border-slate-50 rounded-2xl pl-12 pr-4 text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-rose-400 focus:bg-white transition-all font-mono"
-                            placeholder="••••••••"
+                            placeholder={isUpdating ? '•••••••• (Leave blank to keep)' : '••••••••'}
                           />
                         </div>
                       </div>
                       <div className="space-y-1.5">
                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2 ml-1">
-                          <Shield size={12} className="text-emerald-400" /> Key Validation
+                          <Shield size={12} className="text-emerald-400" /> Confirm Password
                         </label>
                         <input
                           type="password"
@@ -203,7 +227,7 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2 ml-1">
-                        <ShieldAlert size={12} className="text-amber-500" /> Authorization Level
+                        <ShieldAlert size={12} className="text-amber-500" /> User Level
                       </label>
                       <select
                         value={formData.userLevel}
@@ -255,21 +279,21 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-11 gap-4 items-center">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
 
-                  {/* Default Permissions Pool */}
+                  {/* Available Permissions Pool */}
                   <div className="md:col-span-5 space-y-3">
                     <div className="flex items-center justify-between px-2">
                       <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Available Rights</label>
-                      <span className="text-[9px] font-black bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">{formData.defaultRights.length} POOL</span>
+                      <span className="text-[9px] font-black bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">{formData.availablePermissions.length} POOL</span>
                     </div>
                     <select
                       multiple
                       value={selectedDefaultRights}
                       onChange={handleDefaultRightsSelection}
-                      className="w-full h-80 px-2 py-3 bg-slate-50 border-2 border-slate-50 rounded-3xl text-xs font-bold text-slate-600 outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all scrollbar-thin overflow-y-auto"
+                      className="w-full h-72 px-2 py-3 bg-slate-50 border-2 border-slate-50 rounded-2xl text-xs font-bold text-slate-600 outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all scrollbar-thin overflow-y-auto"
                     >
-                      {formData.defaultRights.map((right: string, index: number) => (
+                      {formData.availablePermissions.map((right: string, index: number) => (
                         <option key={index} value={right} className="px-4 py-2 my-1 rounded-xl cursor-pointer hover:bg-slate-200 transition-colors checked:bg-indigo-600 checked:text-white">
                           {right}
                         </option>
@@ -278,7 +302,7 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
                   </div>
 
                   {/* Matrix Transfer Control Terminal */}
-                  <div className="md:col-span-1 flex md:flex-col items-center justify-center gap-2">
+                  <div className="md:col-span-2 flex md:flex-col items-center justify-center gap-2 pt-6">
                     <div className="bg-slate-50 p-2 rounded-2xl border border-slate-100 flex md:flex-col gap-2 shadow-inner">
                       <Tooltip title="Synchronize Selected" placement="right">
                         <button
@@ -292,7 +316,7 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
                       <Tooltip title="Synchronize All" placement="right">
                         <button
                           onClick={() => handleMoveAll('right')}
-                          disabled={formData.defaultRights.length === 0}
+                          disabled={formData.availablePermissions.length === 0}
                           className="w-10 h-10 bg-white hover:bg-indigo-600 hover:text-white text-indigo-500 border border-slate-200 rounded-xl shadow-sm disabled:opacity-30 transition-all flex items-center justify-center transform active:scale-90"
                         >
                           <ChevronsRight size={18} />
@@ -311,7 +335,7 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
                       <Tooltip title="Revoke All" placement="left">
                         <button
                           onClick={() => handleMoveAll('left')}
-                          disabled={formData.rightsAllot.length === 0}
+                          disabled={formData.assignedPermissions.length === 0}
                           className="w-10 h-10 bg-white hover:bg-rose-600 hover:text-white text-rose-500 border border-slate-200 rounded-xl shadow-sm disabled:opacity-30 transition-all flex items-center justify-center transform active:scale-90"
                         >
                           <ChevronsLeft size={18} />
@@ -324,15 +348,15 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
                   <div className="md:col-span-5 space-y-3">
                     <div className="flex items-center justify-between px-2">
                       <label className="text-[10px] font-black text-indigo-600 uppercase tracking-widest">Active Privileges</label>
-                      <span className="text-[9px] font-black bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full">{formData.rightsAllot.length} GRANTED</span>
+                      <span className="text-[9px] font-black bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full">{formData.assignedPermissions.length} GRANTED</span>
                     </div>
                     <select
                       multiple
                       value={selectedRightsAllot}
                       onChange={handleRightsAllotSelection}
-                      className="w-full h-80 px-2 py-3 bg-indigo-50/10 border-2 border-indigo-50/50 rounded-3xl text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-white transition-all scrollbar-thin overflow-y-auto"
+                      className="w-full h-72 px-2 py-3 bg-indigo-50/10 border-2 border-indigo-50/50 rounded-2xl text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-white transition-all scrollbar-thin overflow-y-auto"
                     >
-                      {formData.rightsAllot.map((right: string, index: number) => (
+                      {formData.assignedPermissions.map((right: string, index: number) => (
                         <option key={index} value={right} className="px-4 py-2 my-1 rounded-xl cursor-pointer hover:bg-indigo-100 transition-colors checked:bg-indigo-600 checked:text-white">
                           {right}
                         </option>
@@ -379,6 +403,28 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
 
           </div>
         </div>
+
+        {/* User Identity Lookup Modal */}
+        <Modal
+          open={isLookupVisible}
+          onCancel={() => setIsLookupVisible(false)}
+          footer={null}
+          width={900}
+          className="premium-modal p-0 overflow-hidden"
+          centered
+          styles={{ body: { padding: 0 } }}
+          destroyOnClose
+        >
+          <UserLookup
+            isModal={true}
+            onSelect={(user) => {
+              loadUser(user);
+              setIsLookupVisible(false);
+            }}
+            onClose={() => setIsLookupVisible(false)}
+          />
+        </Modal>
+
       </div>
     </ConfigProvider>
   );

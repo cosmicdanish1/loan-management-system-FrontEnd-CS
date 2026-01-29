@@ -1,5 +1,30 @@
 import React, { useState, useEffect } from 'react';
-import { FileText, User, AlertCircle, X, Search, RefreshCw, Calculator, TrendingUp, DollarSign, CreditCard } from 'lucide-react';
+import {
+  FileText,
+  User,
+  AlertCircle,
+  X,
+  Search,
+  RefreshCw,
+  Calculator,
+  TrendingUp,
+  DollarSign,
+  CreditCard,
+  Building2,
+  Database,
+  ArrowRight,
+  ShieldCheck,
+  Info,
+  Clock,
+  Printer,
+  ChevronRight,
+  PieChart,
+  ArrowUpRight,
+  ArrowDownRight
+} from 'lucide-react';
+import { ConfigProvider, Spin, message, Empty, Tooltip } from 'antd';
+import { motion, AnimatePresence } from 'framer-motion';
+import { API_ROUTES, API_BASE_URL } from '../../../../services/apiVersionConfig';
 
 interface BalanceItem {
   code: string;
@@ -109,7 +134,8 @@ const MemberBalance: React.FC = () => {
     try {
       console.log(`🔍 [FRONTEND] Searching for member: ${memberNoToSearch}`);
 
-      const response = await fetch(`http://localhost:3001/api/v1/members/balance/${memberNoToSearch}`);
+      const endpoint = API_ROUTES.members.balance(memberNoToSearch);
+      const response = await fetch(`${API_BASE_URL}${endpoint}`);
 
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -164,11 +190,11 @@ const MemberBalance: React.FC = () => {
       if (balanceData.balanceItems && balanceData.balanceItems.length > 0) {
         // Use the comprehensive balance items from the enhanced API
         balanceItems = balanceData.balanceItems.filter(item => item.balance !== 0);
-        
+
         // Update the balance data with calculated values from balance items
         const assets = balanceItems.filter(item => item.type === 'asset');
         const liabilities = balanceItems.filter(item => item.type === 'liability');
-        
+
         // Update specific balance fields based on balance items
         assets.forEach(item => {
           switch (item.code) {
@@ -186,7 +212,7 @@ const MemberBalance: React.FC = () => {
               break;
           }
         });
-        
+
         liabilities.forEach(item => {
           switch (item.code) {
             case 'RLN':
@@ -213,7 +239,7 @@ const MemberBalance: React.FC = () => {
 
         // Add non-zero balances
         balanceItems = items.filter(item => item.balance !== 0);
-        
+
         // If no balances found, add loan data if available
         if (balanceItems.length === 0 && parseFloat(balanceData.totalLoanBalance) > 0) {
           balanceItems.push({
@@ -267,350 +293,412 @@ const MemberBalance: React.FC = () => {
   }, []);
 
   return (
-    <div className="h-screen bg-gradient-to-br from-blue-50 to-blue-100 flex flex-col overflow-hidden">
-      {/* Enhanced Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-2 py-1.5 shadow-lg">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <div className="p-1 bg-white/20 rounded-md backdrop-blur-sm">
-              <Calculator className="w-4 h-4 text-white" />
-            </div>
-            <div>
-              <h1 className="text-sm font-bold text-white">Member Balance</h1>
-              <p className="text-blue-100 text-xs">Real-time balance inquiry</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-1">
-            <button
-              onClick={clearSearch}
-              className="px-2 py-1 bg-white/20 text-white rounded-md hover:bg-white/30 transition-all duration-200 backdrop-blur-sm flex items-center gap-1 text-xs"
-            >
-              <RefreshCw className="w-3 h-3" />
-              Clear
-            </button>
-            <button
-              onClick={() => window.close()}
-              className="p-1 bg-white/20 text-white rounded-md hover:bg-white/30 transition-colors"
-            >
-              <X className="w-3 h-3" />
-            </button>
-          </div>
-        </div>
-      </div>
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#4f46e5',
+          borderRadius: 12,
+        },
+      }}
+    >
+      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden">
+        <Spin spinning={isLoading} tip="Syncing Ledger..." size="large">
 
-      {/* Main Content */}
-      <div className="flex-1 overflow-hidden p-1.5">
-        <div className="max-w-6xl mx-auto h-full">
-          <div className="grid grid-cols-12 gap-1.5 h-full">
-            
-            {/* Left Panel - Search Controls */}
-            <div className="col-span-12 lg:col-span-4 xl:col-span-3 space-y-1.5">
-              
-              {/* Member Search Section */}
-              <div className="bg-white rounded-md shadow-md border border-blue-100 overflow-hidden">
-                <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-2 py-1.5">
-                  <div className="flex items-center gap-1">
-                    <Search className="w-3 h-3 text-white" />
-                    <h2 className="text-white font-semibold text-xs">Member Search</h2>
-                  </div>
+          {/* Header */}
+          <div className="bg-white border-b border-slate-200 px-4 py-2.5 flex items-center justify-between z-10 shadow-sm shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="bg-indigo-600 p-2 rounded-xl text-white shadow-lg shadow-indigo-100 ring-2 ring-indigo-50">
+                <Calculator size={18} />
+              </div>
+              <div>
+                <h1 className="text-sm font-black text-slate-800 tracking-tight leading-none uppercase">Member Liquidity Analyzer</h1>
+                <div className="flex items-center gap-1.5 mt-1 text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">
+                  <Database size={10} className="text-indigo-500" /> Real-time Financial Recon
                 </div>
-                
-                <div className="p-2 space-y-1.5">
-                  <div className="relative">
-                    <input
-                      type="text"
-                      value={memberNumber}
-                      onChange={(e) => handleMemberNoChange(e.target.value)}
-                      onKeyDown={handleMemberNoKeyDown}
-                      onClick={handleMemberNoClick}
-                      placeholder="Enter member number"
-                      className="w-full px-2 py-1.5 pl-6 pr-6 border border-blue-200 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs transition-all"
-                    />
-                    <User className="w-3 h-3 text-blue-400 absolute left-2 top-1/2 transform -translate-y-1/2" />
-                    {memberNumber && (
-                      <button
-                        onClick={clearSearch}
-                        className="absolute right-2 top-1/2 transform -translate-y-1/2 text-blue-400 hover:text-blue-600 transition-colors"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
+              </div>
+            </div>
 
-                  <div className="grid grid-cols-2 gap-1">
-                    <button
-                      onClick={handleMemberLookup}
-                      className="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs transition-colors shadow-sm flex items-center gap-1"
-                    >
-                      <Search className="w-3 h-3" />
-                      Lookup
-                    </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={clearSearch}
+                className="h-9 px-4 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-[10px] font-black transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest"
+              >
+                <RefreshCw size={14} />
+                Reset Inquiry
+              </button>
+              <button
+                onClick={() => window.close()}
+                className="w-9 h-9 flex items-center justify-center bg-slate-50 text-slate-400 hover:bg-red-50 hover:text-red-500 rounded-xl transition-all active:scale-95"
+              >
+                <X size={18} />
+              </button>
+            </div>
+          </div>
+
+          {/* Main Content Area */}
+          <div className="flex-1 overflow-hidden relative p-4 lg:p-6">
+            <div className="max-w-7xl mx-auto h-full grid grid-cols-12 gap-6">
+
+              {/* Sidebar - Context & Discovery */}
+              <div className="col-span-12 lg:col-span-4 xl:col-span-3 space-y-4 overflow-y-auto scrollbar-hide pr-2">
+
+                {/* Search Discovery Card */}
+                <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden hover:border-indigo-300 transition-all shadow-sm">
+                  <div className="bg-slate-50 border-b border-slate-100 px-3 py-2 flex items-center gap-2">
+                    <Search size={12} className="text-indigo-500" />
+                    <h3 className="text-[10px] font-black text-slate-700 tracking-widest uppercase">Member Lookup</h3>
+                  </div>
+                  <div className="p-4 space-y-4">
+                    <div className="relative">
+                      <input
+                        type="text"
+                        value={memberNumber}
+                        onChange={(e) => handleMemberNoChange(e.target.value)}
+                        onKeyDown={handleMemberNoKeyDown}
+                        onClick={handleMemberNoClick}
+                        className="w-full h-10 pl-10 pr-10 bg-slate-50 border border-slate-100 rounded-xl text-xs font-bold text-slate-700 outline-none focus:bg-white focus:border-indigo-500 transition-all shadow-inner tracking-tight"
+                        placeholder="MEMBER UNIT ID..."
+                      />
+                      <User size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+
+                      <button
+                        onClick={handleMemberLookup}
+                        className="absolute right-1 top-1 w-8 h-8 bg-indigo-600 text-white rounded-lg flex items-center justify-center hover:bg-indigo-700 transition-colors shadow-sm active:scale-90"
+                      >
+                        <Search size={12} />
+                      </button>
+                    </div>
+
                     <button
                       onClick={() => handleSearch()}
                       disabled={!memberNumber.trim() || isLoading}
-                      className="px-2 py-1 bg-green-600 hover:bg-green-700 disabled:bg-gray-300 text-white rounded text-xs transition-colors shadow-sm flex items-center gap-1"
+                      className="w-full h-10 bg-slate-900 hover:bg-indigo-600 disabled:bg-slate-200 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-lg shadow-slate-100 flex items-center justify-center gap-2 transform active:scale-[0.98]"
                     >
-                      <Calculator className="w-3 h-3" />
-                      Search
+                      <Database size={14} />
+                      Scan Financial State
                     </button>
                   </div>
+                </div>
 
-                  {/* Search Status */}
-                  <div className="flex items-center gap-1">
-                    {isLoading && (
-                      <>
-                        <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-600"></div>
-                        <span className="text-xs text-blue-600">Loading...</span>
-                      </>
-                    )}
-                    {error && (
-                      <>
-                        <AlertCircle className="w-3 h-3 text-red-500" />
-                        <span className="text-xs text-red-600">{error}</span>
-                      </>
-                    )}
-                  </div>
+                {/* Member Profile Intelligence */}
+                <AnimatePresence>
+                  {memberData && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm"
+                    >
+                      <div className="bg-indigo-900 px-4 py-4 flex items-center gap-3">
+                        <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center text-white border border-white/10 backdrop-blur-sm">
+                          <User size={20} />
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="text-[11px] font-black text-white uppercase truncate">{memberData.memberName}</h4>
+                          <span className="text-[9px] font-bold text-indigo-300 uppercase tracking-widest italic">{memberData.memberNo}</span>
+                        </div>
+                      </div>
+                      <div className="p-4 space-y-3">
+                        <div className="flex items-center justify-between text-[10px]">
+                          <span className="font-bold text-slate-400 uppercase">Operational Status</span>
+                          <span className={`px-2 py-0.5 rounded-full font-black uppercase tracking-tighter ${memberData.isActive ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-red-50 text-red-600 border border-red-100'}`}>
+                            {memberData.isActive ? 'Active Node' : 'Suspended'}
+                          </span>
+                        </div>
+                        <div className="h-px bg-slate-50" />
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2">
+                            <Building2 size={12} className="text-slate-400" />
+                            <span className="text-[10px] font-bold text-slate-600 uppercase truncate">{memberData.officeName}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <DollarSign size={12} className="text-emerald-500" />
+                            <span className="text-[10px] font-black text-slate-800">
+                              ₹{parseFloat(memberData.basicPay).toLocaleString('en-IN', { minimumFractionDigits: 0 })} Basic Payload
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Intelligence Metrics Card */}
+                <AnimatePresence>
+                  {balances.length > 0 && (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      className="bg-indigo-50 border border-indigo-100 rounded-2xl p-4 space-y-4 shadow-sm"
+                    >
+                      <div className="flex items-center gap-2 mb-2">
+                        <PieChart size={12} className="text-indigo-600" />
+                        <h3 className="text-[10px] font-black text-indigo-900 tracking-widest uppercase">Position Summary</h3>
+                      </div>
+
+                      <div className="space-y-3">
+                        <div className="bg-white/50 p-2.5 rounded-xl border border-indigo-100/50">
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-[9px] font-black text-slate-400 uppercase">Gross Assets</span>
+                            <ArrowUpRight size={14} className="text-emerald-500" />
+                          </div>
+                          <span className="text-sm font-black text-emerald-600">
+                            ₹{getTotalAssets().toLocaleString('en-IN')}
+                          </span>
+                        </div>
+
+                        <div className="bg-white/50 p-2.5 rounded-xl border border-indigo-100/50">
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-[9px] font-black text-slate-400 uppercase">Gross Liabilities</span>
+                            <ArrowDownRight size={14} className="text-red-500" />
+                          </div>
+                          <span className="text-sm font-black text-red-600">
+                            ₹{getTotalLiabilities().toLocaleString('en-IN')}
+                          </span>
+                        </div>
+
+                        <div className={`p-3 rounded-xl border shadow-sm ${getTotalBalance() >= 0 ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-red-600 text-white border-red-700'}`}>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-[9px] font-black text-white/60 uppercase">Net Liquidity</span>
+                            <ShieldCheck size={14} className="text-white/60" />
+                          </div>
+                          <div className="flex items-baseline gap-1">
+                            <span className="text-lg font-black tracking-tight">
+                              ₹{Math.abs(getTotalBalance()).toLocaleString('en-IN')}
+                            </span>
+                            <span className="text-[9px] font-bold opacity-70 italic">{getTotalBalance() >= 0 ? 'Surplus' : 'Deficit'}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Audit Capsule */}
+                <div className="bg-white/50 border border-dashed border-slate-200 rounded-2xl p-4 flex items-start gap-3">
+                  <Info size={14} className="text-slate-400 mt-0.5" />
+                  <p className="text-[9px] text-slate-400 font-bold leading-relaxed uppercase tracking-tight">
+                    Financial data is sourced from live transaction streams. Balances include accrued interest where applicable.
+                  </p>
                 </div>
               </div>
 
-              {/* Member Info Card */}
-              {memberData && (
-                <div className="bg-white rounded-md shadow-md border border-blue-100 overflow-hidden">
-                  <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-2 py-1.5">
-                    <div className="flex items-center gap-1">
-                      <User className="w-3 h-3 text-white" />
-                      <h2 className="text-white font-semibold text-xs">Member Details</h2>
+              {/* Main Workspace - Financial Ledger */}
+              <div className="col-span-12 lg:col-span-8 xl:col-span-9 bg-white rounded-[2rem] border border-slate-200 shadow-xl overflow-hidden flex flex-col relative">
+
+                <div className="bg-slate-900 px-6 py-4 flex items-center justify-between border-b border-slate-800">
+                  <div className="flex items-center gap-3">
+                    <FileText className="w-4 h-4 text-indigo-400" />
+                    <div>
+                      <h2 className="text-[11px] font-black text-white tracking-widest uppercase leading-none">Global Ledger Stream</h2>
+                      {memberData && (
+                        <p className="text-[9px] font-bold text-indigo-300 uppercase tracking-widest mt-1 italic">Snapshot as of {memberData.balanceDate}</p>
+                      )}
                     </div>
                   </div>
-                  
-                  <div className="p-2 space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h3 className="font-semibold text-blue-900 text-xs">{memberData.memberName}</h3>
-                        <p className="text-blue-600 text-xs">#{memberData.memberNo}</p>
-                      </div>
-                      <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${
-                        memberData.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                      }`}>
-                        {memberData.isActive ? 'Active' : 'Inactive'}
-                      </span>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 gap-1 text-xs">
-                      <div className="flex justify-between">
-                        <span className="text-blue-600">Office:</span>
-                        <span className="font-medium text-blue-900">{memberData.officeName}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-blue-600">Basic Pay:</span>
-                        <span className="font-medium text-green-600">₹{parseFloat(memberData.basicPay).toLocaleString('en-IN')}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Balance Summary */}
-              {balances.length > 0 && (
-                <div className="bg-white rounded-md shadow-md border border-blue-100 overflow-hidden">
-                  <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-2 py-1.5">
-                    <div className="flex items-center gap-1">
-                      <TrendingUp className="w-3 h-3 text-white" />
-                      <h2 className="text-white font-semibold text-xs">Balance Summary</h2>
-                    </div>
-                  </div>
-                  
-                  <div className="p-2 space-y-1.5">
-                    <div className="grid grid-cols-1 gap-1 text-xs">
-                      <div className="flex justify-between">
-                        <span className="text-green-600 flex items-center gap-1">
-                          <DollarSign className="w-3 h-3" />
-                          Assets:
-                        </span>
-                        <span className="font-semibold text-green-600">
-                          ₹{getTotalAssets().toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-red-600 flex items-center gap-1">
-                          <CreditCard className="w-3 h-3" />
-                          Liabilities:
-                        </span>
-                        <span className="font-semibold text-red-600">
-                          ₹{getTotalLiabilities().toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                        </span>
-                      </div>
-                      <div className="flex justify-between pt-1 border-t border-blue-200">
-                        <span className="text-blue-800 font-semibold">Net Balance:</span>
-                        <span className={`font-bold ${getTotalBalance() >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                          ₹{Math.abs(getTotalBalance()).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                          {getTotalBalance() < 0 ? ' Dr' : ''}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Right Panel - Balance Details */}
-            <div className="col-span-12 lg:col-span-8 xl:col-span-9">
-              <div className="bg-white rounded-md shadow-md border border-blue-100 h-full flex flex-col overflow-hidden">
-                
-                {/* Balance Header */}
-                <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-2 py-1.5">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1">
-                      <FileText className="w-3 h-3 text-white" />
-                      <h2 className="text-white font-semibold text-xs">
-                        {balances.length > 0 ? `Balance Details (${balances.length})` : 'Balance Details'}
-                      </h2>
-                    </div>
-                    {memberData && (
-                      <button
-                        onClick={() => window.print()}
-                        className="px-2 py-1 bg-white/20 text-white rounded text-xs hover:bg-white/30 transition-colors flex items-center gap-1"
-                      >
-                        <FileText className="w-3 h-3" />
-                        Print
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Balance Content */}
-                <div className="flex-1 overflow-y-auto">
-                  {balances.length > 0 ? (
-                    <div className="divide-y divide-blue-100">
-                      {/* Table Header */}
-                      <div className="bg-blue-50 px-2 py-1.5">
-                        <div className="grid grid-cols-12 gap-2 text-xs font-semibold text-blue-800">
-                          <div className="col-span-2">Code</div>
-                          <div className="col-span-6">Account Head</div>
-                          <div className="col-span-2 text-center">Type</div>
-                          <div className="col-span-2 text-right">Balance</div>
-                        </div>
-                      </div>
-
-                      {/* Balance Items */}
-                      {balances.map((item, index) => (
-                        <div
-                          key={index}
-                          className="px-2 py-1.5 hover:bg-blue-50 transition-colors"
-                        >
-                          <div className="grid grid-cols-12 gap-2 text-xs">
-                            <div className="col-span-2">
-                              <span className="font-mono font-semibold text-blue-800 bg-blue-100 px-1 py-0.5 rounded">
-                                {item.code}
-                              </span>
-                            </div>
-                            <div className="col-span-6">
-                              <span className="text-blue-900 font-medium">{item.headName}</span>
-                            </div>
-                            <div className="col-span-2 text-center">
-                              <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${
-                                item.type === 'asset' 
-                                  ? 'bg-green-100 text-green-800' 
-                                  : 'bg-red-100 text-red-800'
-                              }`}>
-                                {item.type === 'asset' ? 'Asset' : 'Liability'}
-                              </span>
-                            </div>
-                            <div className="col-span-2 text-right">
-                              <span className={`font-semibold ${
-                                item.balance >= 0 ? 'text-green-600' : 'text-red-600'
-                              }`}>
-                                ₹{Math.abs(item.balance).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                                {item.balance < 0 ? ' Dr' : ''}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-
-                      {/* Summary Footer */}
-                      <div className="bg-blue-50 px-2 py-2">
-                        <div className="grid grid-cols-2 gap-2 text-xs">
-                          <div className="flex justify-between">
-                            <span className="text-green-700 font-semibold">Total Assets:</span>
-                            <span className="font-bold text-green-700">
-                              ₹{getTotalAssets().toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-red-700 font-semibold">Total Liabilities:</span>
-                            <span className="font-bold text-red-700">
-                              ₹{getTotalLiabilities().toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="border-t border-blue-200 mt-1.5 pt-1.5">
-                          <div className="flex justify-between items-center">
-                            <span className="font-bold text-blue-800 text-sm">Net Balance:</span>
-                            <span className={`font-bold text-sm ${
-                              getTotalBalance() >= 0 ? 'text-green-700' : 'text-red-700'
-                            }`}>
-                              ₹{Math.abs(getTotalBalance()).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                              {getTotalBalance() < 0 ? ' (Deficit)' : ' (Surplus)'}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ) : isSearched && !isLoading ? (
-                    <div className="flex flex-col items-center justify-center h-full text-center p-4">
-                      <div className="p-3 bg-gradient-to-br from-blue-100 to-blue-200 rounded-full mb-3">
-                        <Calculator className="w-8 h-8 text-blue-600" />
-                      </div>
-                      <h3 className="text-blue-900 font-semibold text-sm mb-1">
-                        {error ? 'No Balance Data' : 'No Active Balances'}
-                      </h3>
-                      <p className="text-blue-600 text-xs mb-3">
-                        {error ? 'Unable to retrieve balance information' : 'All account balances are zero'}
-                      </p>
-                      <button
-                        onClick={clearSearch}
-                        className="px-3 py-1.5 bg-blue-600 text-white rounded-md text-xs hover:bg-blue-700 transition-colors"
-                      >
-                        Search Another Member
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center justify-center h-full text-center p-4">
-                      <div className="p-3 bg-gradient-to-br from-blue-100 to-blue-200 rounded-full mb-3">
-                        <Calculator className="w-8 h-8 text-blue-600" />
-                      </div>
-                      <h3 className="text-blue-900 font-semibold text-sm mb-1">Member Balance Inquiry</h3>
-                      <p className="text-blue-600 text-xs mb-3">
-                        Enter a member number to view detailed balance information
-                      </p>
-                      <div className="grid grid-cols-1 gap-2 text-xs max-w-xs">
-                        <div className="bg-blue-50 p-2 rounded border border-blue-200">
-                          <strong className="text-blue-800">Features:</strong>
-                          <br />• Real-time balance inquiry
-                          <br />• Asset & liability breakdown
-                          <br />• Printable balance report
-                        </div>
-                      </div>
-                    </div>
+                  {balances.length > 0 && (
+                    <button
+                      onClick={() => window.print()}
+                      className="px-4 py-1.5 bg-white/5 hover:bg-white/10 text-white rounded-xl text-[9px] font-black uppercase tracking-widest border border-white/5 transition-all flex items-center gap-2 group"
+                    >
+                      <Printer size={12} className="text-indigo-400 group-hover:scale-110 transition-transform" />
+                      Generate Statement
+                    </button>
                   )}
                 </div>
+
+                <div className="flex-1 overflow-y-auto scrollbar-hide">
+                  <AnimatePresence mode="wait">
+                    {balances.length > 0 ? (
+                      <motion.div
+                        key="ledger-content"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        className="p-6"
+                      >
+                        <table className="w-full text-left border-separate border-spacing-y-2">
+                          <thead>
+                            <tr>
+                              <th className="px-5 pb-3 text-[9px] font-black text-slate-400 uppercase tracking-widest">Descriptor</th>
+                              <th className="px-5 pb-3 text-[9px] font-black text-slate-400 uppercase tracking-widest">Account Structure</th>
+                              <th className="px-5 pb-3 text-[9px] font-black text-slate-400 uppercase tracking-widest text-center">Class</th>
+                              <th className="px-5 pb-3 text-[9px] font-black text-slate-400 uppercase tracking-widest text-right">Available Balance</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {balances.map((item, index) => (
+                              <motion.tr
+                                key={item.code}
+                                initial={{ opacity: 0, x: -10 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{ delay: index * 0.05 }}
+                                className="group bg-slate-50/50 hover:bg-white border-y border-transparent hover:border-indigo-100 hover:shadow-lg hover:shadow-indigo-50/50 transition-all cursor-default"
+                              >
+                                <td className="px-5 py-4 rounded-l-2xl border-l border-y border-transparent group-hover:border-indigo-100">
+                                  <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center border border-slate-100 group-hover:border-indigo-200 transition-colors shadow-sm">
+                                    <span className="text-[10px] font-black text-indigo-600 font-mono">{item.code}</span>
+                                  </div>
+                                </td>
+                                <td className="px-5 py-4 border-y border-transparent group-hover:border-indigo-100">
+                                  <div className="flex flex-col">
+                                    <span className="text-xs font-black text-slate-700 uppercase tracking-tight group-hover:text-indigo-700 transition-colors">{item.headName}</span>
+                                    <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Reference_Node_{item.code}</span>
+                                  </div>
+                                </td>
+                                <td className="px-5 py-4 border-y border-transparent group-hover:border-indigo-100 text-center">
+                                  <span className={`px-2.5 py-1 rounded-full text-[8px] font-black uppercase tracking-widest border transition-colors ${item.type === 'asset'
+                                    ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
+                                    : 'bg-red-50 text-red-600 border-red-100'}`}>
+                                    {item.type}
+                                  </span>
+                                </td>
+                                <td className="px-5 py-4 rounded-r-2xl border-r border-y border-transparent group-hover:border-indigo-100 text-right">
+                                  <div className="flex flex-col items-end">
+                                    <span className={`text-sm font-black tracking-tight ${item.balance >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                                      ₹{Math.abs(item.balance).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                                      {item.balance < 0 && <span className="text-[10px] ml-1 opacity-60">Dr</span>}
+                                    </span>
+                                    <div className="w-8 h-1 bg-slate-100 rounded-full mt-1 overflow-hidden">
+                                      <motion.div
+                                        initial={{ width: 0 }}
+                                        animate={{ width: '100%' }}
+                                        className={`h-full ${item.balance >= 0 ? 'bg-emerald-400' : 'bg-red-400'}`}
+                                      />
+                                    </div>
+                                  </div>
+                                </td>
+                              </motion.tr>
+                            ))}
+                          </tbody>
+                        </table>
+
+                        {/* Net Position Breakdown */}
+                        <div className="mt-8 pt-6 border-t border-slate-100 flex items-center justify-end gap-12 px-5">
+                          <div className="text-right">
+                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] block mb-1">Aggregate Interest Shield</label>
+                            <span className="text-xs font-bold text-slate-600">Dynamic Calculation Active</span>
+                          </div>
+                          <div className="text-right border-l border-slate-100 pl-12 py-1">
+                            <label className="text-[9px] font-black text-indigo-600 uppercase tracking-[0.2em] block mb-1">Final Clearance Position</label>
+                            <div className="flex items-baseline gap-2 justify-end">
+                              <span className={`text-xl font-black tracking-tighter ${getTotalBalance() >= 0 ? 'text-indigo-600' : 'text-red-600'}`}>
+                                ₹{Math.abs(getTotalBalance()).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                              </span>
+                              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{getTotalBalance() >= 0 ? 'CR' : 'DR'}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </motion.div>
+                    ) : isSearched && !isLoading ? (
+                      <motion.div
+                        key="no-data"
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        className="h-full flex flex-col items-center justify-center text-center p-12"
+                      >
+                        <div className="relative mb-6">
+                          <div className="absolute inset-0 bg-red-600 blur-3xl opacity-10 animate-pulse rounded-full" />
+                          <div className="bg-white p-6 rounded-[2.5rem] shadow-2xl relative border border-slate-100">
+                            <Calculator className="w-12 h-12 text-slate-200" />
+                            <AlertCircle className="w-5 h-5 text-red-400 absolute bottom-2 right-2" />
+                          </div>
+                        </div>
+                        <h3 className="text-lg font-black text-slate-800 uppercase tracking-tighter mb-2">Zero Value Resonance</h3>
+                        <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest max-w-xs leading-relaxed">
+                          {error ? 'The system encountered an error decyphering this member unit.' : 'All account heads for this member are currently at absolute zero.'}
+                        </p>
+                        <button
+                          onClick={clearSearch}
+                          className="mt-8 px-6 py-2.5 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all active:scale-95"
+                        >
+                          Select Another Unit
+                        </button>
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="ready-state"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        className="h-full flex flex-col items-center justify-center text-center p-12"
+                      >
+                        <motion.div
+                          animate={{ rotate: [0, 2, -2, 0], scale: [1, 1.02, 1] }}
+                          transition={{ repeat: Infinity, duration: 6 }}
+                          className="mb-8 p-10 bg-slate-50 rounded-[3rem] border border-slate-100 relative"
+                        >
+                          <Calculator className="w-24 h-24 text-slate-200" />
+                          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+                            <ShieldCheck className="w-10 h-10 text-indigo-200 opacity-50" />
+                          </div>
+                        </motion.div>
+                        <h3 className="text-xl font-black text-slate-800 uppercase tracking-[0.2em] mb-3">Sync Member Ledger</h3>
+                        <p className="text-[11px] text-slate-400 font-black uppercase tracking-widest max-w-md leading-relaxed">
+                          Ledger streams are standing by. <br />Broadcasting a <span className="text-indigo-600">Member Unit ID</span> will initialize real-time balance discovery and liquidity analysis.
+                        </p>
+
+                        <div className="grid grid-cols-2 gap-4 mt-12 max-w-xl w-full">
+                          <div className="bg-slate-50 p-5 rounded-3xl border border-slate-100 text-left hover:border-indigo-200 transition-all group">
+                            <div className="bg-white w-10 h-10 rounded-xl flex items-center justify-center mb-3 shadow-sm group-hover:bg-indigo-600 group-hover:text-white transition-all text-indigo-500">
+                              <TrendingUp size={18} />
+                            </div>
+                            <h4 className="text-[10px] font-black text-slate-800 uppercase tracking-widest mb-1">Exposure Analysis</h4>
+                            <p className="text-[9px] text-slate-500 font-bold uppercase tracking-tight">Real-time tracking of asset/liability ratio and net clearance position.</p>
+                          </div>
+                          <div className="bg-slate-50 p-5 rounded-3xl border border-slate-100 text-left hover:border-indigo-200 transition-all group">
+                            <div className="bg-white w-10 h-10 rounded-xl flex items-center justify-center mb-3 shadow-sm group-hover:bg-indigo-600 group-hover:text-white transition-all text-indigo-500">
+                              <Printer size={18} />
+                            </div>
+                            <h4 className="text-[10px] font-black text-slate-800 uppercase tracking-widest mb-1">Official Reporting</h4>
+                            <p className="text-[9px] text-slate-500 font-bold uppercase tracking-tight">Generate certified liquidity statements for member unit dossiers.</p>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                {/* Fixed Workspace Footer */}
+                <div className="px-6 py-4 bg-white/80 backdrop-blur-md border-t border-slate-100 flex items-center justify-between z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+                  <div className="flex items-center gap-4 text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                    <span className="flex items-center gap-1.5"><div className="w-1.5 h-1.5 bg-indigo-500 rounded-full animate-pulse" /> Recon Protocol Online</span>
+                    <div className="w-px h-3 bg-slate-200" />
+                    <span>Integrity: <span className="text-emerald-500">Verified</span></span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="text-[9px] font-black text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-100">
+                      RECON_V12.1_LIVE
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </div>
+        </Spin>
 
-      {/* Footer Info */}
-      {memberData && (
-        <div className="bg-blue-50 border-t border-blue-200 px-2 py-1">
-          <div className="flex justify-between items-center text-xs text-blue-600">
-            <span>Last Updated: {memberData.balanceDate}</span>
-            <span>Basic Pay: ₹{parseFloat(memberData.basicPay).toLocaleString('en-IN')}</span>
-          </div>
-        </div>
-      )}
-    </div>
+        <style>{`
+          .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+          }
+          .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+          }
+           @media print {
+            .h-screen { height: auto !important; overflow: visible !important; }
+            .overflow-hidden { overflow: visible !important; }
+            .col-span-12, .lg:col-span-4, .xl:col-span-3, .lg:col-span-8, .xl:col-span-9 { width: 100% !important; float: none !important; }
+            .shrink-0, button, .sidebar-controls, .z-20 { display: none !important; }
+            .bg-slate-50 { background-color: white !important; }
+            .bg-slate-900 { background-color: #0f172a !important; color-adjust: exact; }
+            .p-4, .p-6 { padding: 0 !important; }
+            .max-w-7xl { max-width: 100% !important; margin: 0 !important; }
+            .grid { display: block !important; }
+            .rounded-[2rem], .rounded-2xl { border-radius: 0 !important; }
+            .shadow-xl, .shadow-sm { shadow: none !important; }
+            .border { border: 1px solid #e2e8f0 !important; }
+          }
+        `}</style>
+      </div>
+    </ConfigProvider>
   );
 };
 

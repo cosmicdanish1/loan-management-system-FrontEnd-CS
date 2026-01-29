@@ -12,6 +12,8 @@ vi.mock('../../../service/Transaction/JournalTransferEntry/page/JournalTransferE
   default: () => <div data-testid="journal-transfer-entry" />
 }));
 
+import JournalTransferEntry from '../../../service/Transaction/JournalTransferEntry/page/JournalTransferEntry';
+
 // Import the hook directly for testing
 import { useJournalEntry } from '../../../service/Transaction/JournalTransferEntry/hooks/useJournalEntry';
 
@@ -128,7 +130,7 @@ describe('JournalTransferEntry Component', () => {
     });
 
     render(<JournalTransferEntry />);
-    
+
     // Simulate calling updateField directly since we're testing the hook's behavior
     updateField('voucherNo', 'JV-002');
     expect(updateField).toHaveBeenCalledWith('voucherNo', 'JV-002');
@@ -144,7 +146,7 @@ describe('JournalTransferEntry Component', () => {
     });
 
     render(<JournalTransferEntry />);
-    
+
     // Simulate calling updateRow directly
     updateRow('1', 'accountHead', 'Petty Cash');
     expect(updateRow).toHaveBeenCalledWith('1', 'accountHead', 'Petty Cash');
@@ -160,7 +162,7 @@ describe('JournalTransferEntry Component', () => {
     });
 
     render(<JournalTransferEntry />);
-    
+
     // Simulate calling addRow directly
     addRow();
     expect(addRow).toHaveBeenCalledTimes(1);
@@ -176,7 +178,7 @@ describe('JournalTransferEntry Component', () => {
     });
 
     render(<JournalTransferEntry />);
-    
+
     // Simulate calling removeRow directly
     removeRow('1');
     expect(removeRow).toHaveBeenCalledWith('1');
@@ -192,7 +194,7 @@ describe('JournalTransferEntry Component', () => {
     });
 
     render(<JournalTransferEntry />);
-    
+
     // Simulate form submission
     handleSubmit(new Event('submit') as unknown as React.FormEvent);
     expect(handleSubmit).toHaveBeenCalledTimes(1);
@@ -208,7 +210,7 @@ describe('JournalTransferEntry Component', () => {
     });
 
     render(<JournalTransferEntry />);
-    
+
     // Simulate form reset
     resetForm();
     expect(resetForm).toHaveBeenCalledTimes(1);

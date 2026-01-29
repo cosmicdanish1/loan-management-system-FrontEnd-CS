@@ -1,19 +1,41 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
+import dayjs from 'dayjs';
 import type { InterestCalculationData, MemberRecord } from '../types/types';
+import { API_BASE_URL } from '../../../../../services/apiVersionConfig';
+import { message } from 'antd';
 
 export const useInterestCalculation = () => {
   const [formData, setFormData] = useState<InterestCalculationData>({
-    calcInterestFor: '',
-    fromDate: '2001-12-26',
-    toDate: '2015-04-01',
+    calcInterestFor: 'all_members',
+    fromDate: dayjs().subtract(1, 'month').format('YYYY-MM-DD'),
+    toDate: dayjs().format('YYYY-MM-DD'),
     memberNo: '',
-    postDate: '2015-04-01',
+    memberName: '',
+    postDate: dayjs().format('YYYY-MM-DD'),
+    interestRate: 4.0, // Default 4%
   });
 
   const [memberRecords, setMemberRecords] = useState<MemberRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isLookupOpen, setIsLookupOpen] = useState(false);
 
-  const handleInputChange = useCallback((name: string, value: string) => {
+  // Fetch current interest rate on load
+  useEffect(() => {
+    const fetchCurrentRate = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/interest/current-rate`);
+        if (response.ok) {
+          const data = await response.json();
+          setFormData(prev => ({ ...prev, interestRate: data.rate }));
+        }
+      } catch (err) {
+        console.error('Error fetching interest rate:', err);
+      }
+    };
+    fetchCurrentRate();
+  }, []);
+
+  const handleInputChange = useCallback((name: string, value: any) => {
     setFormData(prev => ({
       ...prev,
       [name]: value
@@ -21,58 +43,114 @@ export const useInterestCalculation = () => {
   }, []);
 
   const handleMemberLookup = useCallback(() => {
-    console.log('Opening member lookup...');
-    // In a real application, this would open a member lookup dialog
+    setIsLookupOpen(true);
   }, []);
 
-  const handlePrintList = useCallback(() => {
-    console.log('Printing list with data:', formData);
-    setIsLoading(true);
-    
-    // Simulate API call to fetch member records
-    setTimeout(() => {
-      const mockData: MemberRecord[] = [
-        {
-          srNo: 1,
-          mbNo: 'MB001',
-          name: 'John Doe',
-          openBal: 10000,
-          debit: 2000,
-          credit: 500,
-          balance: 11500,
-          interest: 575
-        },
-        {
-          srNo: 2,
-          mbNo: 'MB002',
-          name: 'Jane Smith',
-          openBal: 15000,
-          debit: 3000,
-          credit: 1000,
-          balance: 17000,
-          interest: 850
-        }
-      ];
-      setMemberRecords(mockData);
+  const handleMemberSelect = useCallback((member: any) => {
+    const memberNo = member.memberNo || member.mbno || member.memberNumber || '';
+    const memberName = member.memberName || member.name || '';
+    setFormData(prev => ({
+      ...prev,
+      memberNo: memberNo,
+      memberName: memberName
+    }));
+    setIsLookupOpen(false);
+  }, []);
+
+  // Preview Interest List
+  const handlePrintList = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      setMemberRecords([]);
+
+      const payload = {
+        fromDate: formData.fromDate,
+        toDate: formData.toDate,
+        interestRate: Number(formData.interestRate || 4),
+        accountHead: 'A1001', // Standard savings code
+      };
+
+      const response = await fetch(`${API_BASE_URL}/interest/preview-calculation`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to fetch preview');
+      }
+
+      const data = await response.json();
+
+      // Map backend calculations to frontend MemberRecord structure
+      const records: MemberRecord[] = data.memberCalculations.map((calc: any, index: number) => ({
+        srNo: index + 1,
+        mbNo: calc.memberNumber,
+        name: calc.memberName,
+        openBal: calc.openingBalance,
+        debit: calc.totalDebit,
+        credit: calc.totalCredit,
+        balance: calc.closingBalance,
+        interest: calc.interestAmount
+      }));
+
+      setMemberRecords(records);
+      message.success(`Found ${records.length} records for preview`);
+    } catch (err: any) {
+      message.error(err.message || 'Error fetching interest preview');
+      console.error('Preview error:', err);
+    } finally {
       setIsLoading(false);
-    }, 1000);
+    }
   }, [formData]);
 
-  const handlePost = useCallback(() => {
-    console.log('Posting interest calculations...', {
-      formData,
-      memberRecords
-    });
-    // In a real application, this would post the calculations to the backend
-  }, [formData, memberRecords]);
+  // Post Transaction
+  const handlePost = useCallback(async () => {
+    try {
+      setIsLoading(true);
+
+      const payload = {
+        fromDate: formData.fromDate,
+        toDate: formData.toDate,
+        interestRate: Number(formData.interestRate || 4),
+        accountHead: 'A1001',
+        narration: `Interest posting for period ${formData.fromDate} to ${formData.toDate}`,
+      };
+
+      const response = await fetch(`${API_BASE_URL}/interest/update-saving-interest`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to post interest');
+      }
+
+      const data = await response.json();
+      message.success(`Successfully posted interest of ₹${data.totalInterestAmount} for ${data.totalMembers} members`);
+
+      // Clear data after successful post
+      setMemberRecords([]);
+    } catch (err: any) {
+      message.error(err.message || 'Error posting interest');
+      console.error('Post error:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [formData]);
 
   const resetForm = useCallback(() => {
     setFormData({
-      calcInterestFor: '',
-      fromDate: '2001-12-26',
-      toDate: '2015-04-01',
+      calcInterestFor: 'all_members',
+      fromDate: dayjs().subtract(1, 'month').format('YYYY-MM-DD'),
+      toDate: dayjs().format('YYYY-MM-DD'),
       memberNo: '',
-      postDate: '2015-04-01',
+      memberName: '',
+      postDate: dayjs().format('YYYY-MM-DD'),
+      interestRate: 4.0,
     });
     setMemberRecords([]);
   }, []);
@@ -86,5 +164,8 @@ export const useInterestCalculation = () => {
     handlePrintList,
     handlePost,
     resetForm,
+    isLookupOpen,
+    setIsLookupOpen,
+    handleMemberSelect
   };
 };

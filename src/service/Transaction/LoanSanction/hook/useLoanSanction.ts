@@ -9,6 +9,7 @@ import {
     SanctionDetails,
     LoanSanctionHookReturn
 } from '../interface/LoanSanctionInterfaces';
+import { API_ROUTES, API_BASE_URL } from '../../../../services/apiVersionConfig';
 
 export const useLoanSanction = (): LoanSanctionHookReturn => {
     const [loanCases, setLoanCases] = useState<LoanCase[]>([]);
@@ -76,7 +77,8 @@ export const useLoanSanction = (): LoanSanctionHookReturn => {
         setIsLoadingCases(true);
         try {
             console.log('🔍 Fetching pending loan cases for sanction...');
-            const response = await fetch('http://localhost:3001/api/v1/members/loans/pending');
+            const endpoint = API_ROUTES.loans.pending();
+            const response = await fetch(`${API_BASE_URL}${endpoint}`);
 
             if (response.ok) {
                 const result = await response.json();
@@ -139,7 +141,8 @@ export const useLoanSanction = (): LoanSanctionHookReturn => {
         setIsLoadingDetails(true);
         try {
             console.log(`📋 Loading details for loan case: ${caseNo}`);
-            const response = await fetch(`http://localhost:3001/api/v1/members/loans/case/${caseNo}`);
+            const endpoint = API_ROUTES.loans.caseDetails(caseNo);
+            const response = await fetch(`${API_BASE_URL}${endpoint}`);
 
             if (response.ok) {
                 const data = await response.json();
@@ -234,8 +237,9 @@ export const useLoanSanction = (): LoanSanctionHookReturn => {
 
             console.log('💾 Saving sanction data:', sanctionData);
 
+            const endpoint = API_ROUTES.loans.sanction(selectedLoanCase);
             const response = await fetch(
-                `http://localhost:3001/api/v1/members/loans/sanction/${selectedLoanCase}`,
+                `${API_BASE_URL}${endpoint}`,
                 {
                     method: 'PATCH',
                     headers: {

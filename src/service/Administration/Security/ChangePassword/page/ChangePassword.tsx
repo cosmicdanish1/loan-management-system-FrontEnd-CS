@@ -17,6 +17,7 @@ import {
   Database
 } from 'lucide-react';
 import { ConfigProvider, Tooltip } from 'antd';
+import { API_BASE_URL } from '../../../../../services/apiVersionConfig';
 
 interface ChangePasswordProps {
   className?: string;
@@ -93,7 +94,7 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({
     if (!validateForm()) return;
     setIsLoading(true);
     try {
-      const response = await fetch('http://localhost:3001/api/v1/auth/change-password', {
+      const response = await fetch(`${API_BASE_URL}/auth/change-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -201,7 +202,7 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({
                 </div>
               </div>
 
-              <div className="p-4 space-y-4">
+              <div className="p-1 space-y-2">
                 {/* User Name */}
                 <div className="space-y-1">
                   <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5 ml-1">
@@ -215,7 +216,7 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({
                       onChange={(e) => updateField('userName', e.target.value)}
                       className={`w-full h-10 bg-slate-50 border rounded-xl pl-10 pr-4 text-xs font-bold text-slate-700 outline-none focus:ring-1 focus:ring-indigo-500 focus:bg-white transition-all ${errors.userName ? 'border-rose-300' : 'border-slate-100'
                         }`}
-                      placeholder="e.g. sys_admin_01"
+                      placeholder="Md Bolt"
                     />
                   </div>
                   {errors.userName && <p className="text-[8px] font-bold text-rose-500 ml-1 uppercase">{errors.userName}</p>}
@@ -224,7 +225,7 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({
                 {/* Current Password */}
                 <div className="space-y-1">
                   <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5 ml-1">
-                    <Lock size={10} className="text-amber-500" /> Current Security Key
+                    <Lock size={10} className="text-amber-500" /> Password
                   </label>
                   <div className="relative group">
                     <input
@@ -255,7 +256,7 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({
                   <LockKeyhole size={16} />
                 </div>
                 <div>
-                  <h3 className="text-xs font-black text-slate-800 tracking-tight uppercase">New Key Allotment</h3>
+                  <h3 className="text-xs font-black text-slate-800 tracking-tight uppercase">New Password</h3>
                   <p className="text-[8px] text-slate-400 font-bold uppercase tracking-widest leading-none mt-0.5">Secure Updates</p>
                 </div>
               </div>
@@ -265,7 +266,7 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({
                   {/* New Password */}
                   <div className="space-y-1">
                     <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5 ml-1">
-                      <ShieldAlert size={10} className="text-rose-400" /> New Key
+                      <ShieldAlert size={10} className="text-rose-400" /> New Password
                     </label>
                     <div className="relative group">
                       <input
@@ -289,7 +290,7 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({
                   {/* Confirm Password */}
                   <div className="space-y-1">
                     <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5 ml-1">
-                      <ShieldCheck size={10} className="text-emerald-500" /> Validate
+                      <ShieldCheck size={10} className="text-emerald-500" /> Confirm Password
                     </label>
                     <div className="relative group">
                       <input
@@ -327,20 +328,7 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({
             </div>
 
             {/* Policy Snapshot Footer */}
-            <div className="bg-slate-900 rounded-2xl p-4 text-white relative overflow-hidden group">
-              <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/10 to-transparent pointer-events-none"></div>
-              <div className="relative z-10 flex items-start gap-3">
-                <div className="bg-white/10 p-2 rounded-xl h-fit">
-                  <CheckCircle2 size={16} className="text-emerald-400" />
-                </div>
-                <div className="space-y-1">
-                  <h4 className="text-[10px] font-black text-indigo-300 uppercase tracking-widest leading-none">Global Security Policy</h4>
-                  <p className="text-[9px] text-slate-400 font-semibold leading-relaxed">
-                    Account synchronization requires a minimum key entropy of 8 characters. Synchronization is encrypted and real-time across the <span className="text-white">Trust Nagpur</span> network.
-                  </p>
-                </div>
-              </div>
-            </div>
+          
 
           </div>
         </div>

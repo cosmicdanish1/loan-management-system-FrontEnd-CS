@@ -7,7 +7,7 @@ import {
     Select,
     Table,
     Radio,
-    Button
+    Spin
 } from 'antd';
 import {
     ArrowLeftRight,
@@ -18,11 +18,12 @@ import {
     Building2,
     FileText,
     BadgePercent,
-    Search,
+    Plus,
+    Trash2,
     BookOpen,
     Scale
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { JournalTransferHookReturn, JournalEntry } from '../interface/JournalTransferInterfaces';
 
 const { Option } = Select;
@@ -33,7 +34,11 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
     totalDebit,
     totalCredit,
     data,
+    isLoading,
     updateField,
+    updateRow,
+    addRow,
+    removeRow,
     handleSave,
     handleReset,
     handleExit,
@@ -41,56 +46,96 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
 
     const columns = [
         {
-            title: 'Associate',
+            title: <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">Associate No</span>,
             dataIndex: 'mbno',
             key: 'mbno',
-            width: '10%',
-            render: (text: string) => <span className="text-[10px] font-mono font-bold text-slate-700">{text}</span>
+            width: '12%',
+            render: (text: string, record: JournalEntry) => (
+                <Input
+                    variant="borderless"
+                    placeholder="Member No"
+                    className="text-[11px] font-mono font-bold text-slate-700 p-0"
+                    value={text}
+                    onChange={(e) => updateRow(record.key, 'mbno', e.target.value)}
+                />
+            )
         },
         {
-            title: 'Associate Name',
-            dataIndex: 'name',
-            key: 'name',
-            width: '20%',
-            render: (text: string) => <span className="text-[10px] font-bold text-slate-600 truncate block">{text}</span>
-        },
-        {
-            title: 'GL Code',
+            title: <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">GL Code</span>,
             dataIndex: 'code',
             key: 'code',
-            width: '10%',
-            render: (text: string) => <span className="text-[10px] font-mono font-medium text-slate-500">{text}</span>
+            width: '12%',
+            render: (text: string, record: JournalEntry) => (
+                <Input
+                    variant="borderless"
+                    placeholder="Head Code"
+                    className="text-[11px] font-mono font-bold text-slate-700 p-0"
+                    value={text}
+                    onChange={(e) => updateRow(record.key, 'code', e.target.value)}
+                />
+            )
         },
         {
-            title: 'Ledger Head',
-            dataIndex: 'accountName',
-            key: 'accountName',
-            width: '20%',
-            render: (text: string) => <span className="text-[10px] font-bold text-slate-600 truncate block">{text}</span>
-        },
-        {
-            title: 'Debit (Dr)',
+            title: <span className="text-[9px] font-black uppercase tracking-widest text-slate-500 text-right">Debit (Dr)</span>,
             dataIndex: 'debit',
             key: 'debit',
-            width: '12%',
+            width: '15%',
             align: 'right' as const,
-            render: (amount: number) => <span className="text-[10px] font-black text-rose-600">₹{amount.toFixed(2)}</span>
+            render: (val: string, record: JournalEntry) => (
+                <Input
+                    variant="borderless"
+                    placeholder="0.00"
+                    className="text-[11px] font-black text-rose-600 p-0 text-right"
+                    value={val}
+                    onChange={(e) => updateRow(record.key, 'debit', e.target.value)}
+                />
+            )
         },
         {
-            title: 'Credit (Cr)',
+            title: <span className="text-[9px] font-black uppercase tracking-widest text-slate-500 text-right">Credit (Cr)</span>,
             dataIndex: 'credit',
             key: 'credit',
-            width: '12%',
+            width: '15%',
             align: 'right' as const,
-            render: (amount: number) => <span className="text-[10px] font-black text-emerald-600">₹{amount.toFixed(2)}</span>
+            render: (val: string, record: JournalEntry) => (
+                <Input
+                    variant="borderless"
+                    placeholder="0.00"
+                    className="text-[11px] font-black text-emerald-600 p-0 text-right"
+                    value={val}
+                    onChange={(e) => updateRow(record.key, 'credit', e.target.value)}
+                />
+            )
         },
         {
-            title: 'Sub-Ref ID',
-            dataIndex: 'rdSdSrNo',
-            key: 'rdSdSrNo',
-            width: '10%',
-            render: (text: string) => <span className="text-[10px] font-mono font-medium text-slate-400">{text}</span>
+            title: <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">Row Narration</span>,
+            dataIndex: 'narration',
+            key: 'narration',
+            width: '38%',
+            render: (text: string, record: JournalEntry) => (
+                <Input
+                    variant="borderless"
+                    placeholder="Line narration..."
+                    className="text-[10px] font-bold text-slate-600 p-0"
+                    value={text}
+                    onChange={(e) => updateRow(record.key, 'narration', e.target.value)}
+                />
+            )
         },
+        {
+            title: '',
+            key: 'actions',
+            width: '8%',
+            align: 'center' as const,
+            render: (_: any, record: JournalEntry) => (
+                <button
+                    onClick={() => removeRow(record.key)}
+                    className="text-slate-300 hover:text-rose-500 transition-colors p-1"
+                >
+                    <Trash2 size={14} />
+                </button>
+            )
+        }
     ];
 
     const imbalance = totalDebit - totalCredit;
@@ -122,14 +167,29 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <button onClick={handleReset} className="h-7 px-3 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
+                        <button
+                            onClick={handleReset}
+                            disabled={isLoading}
+                            className="h-7 px-3 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest disabled:opacity-50"
+                        >
                             <RotateCcw size={12} /> Reset
                         </button>
-                        <button onClick={handleSave} className="h-7 px-4 bg-violet-600 hover:bg-violet-500 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg shadow-violet-600/20">
-                            <Save size={12} /> Post Entry
+                        <button
+                            onClick={handleSave}
+                            disabled={isLoading}
+                            className={`h-7 px-4 rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg ${isBalanced && totalDebit > 0
+                                    ? 'bg-violet-600 hover:bg-violet-500 text-white shadow-violet-600/20'
+                                    : 'bg-slate-700 text-slate-400 cursor-not-allowed'
+                                }`}
+                        >
+                            {isLoading ? <Spin size="small" className="invert" /> : <Save size={12} />}
+                            {isLoading ? 'Posting...' : 'Post Entry'}
                         </button>
                         <div className="h-4 w-px bg-slate-700 mx-1" />
-                        <button onClick={handleExit} className="h-7 px-3 bg-rose-600/10 hover:bg-rose-600 text-rose-500 hover:text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
+                        <button
+                            onClick={handleExit}
+                            className="h-7 px-3 bg-rose-600/10 hover:bg-rose-600 text-rose-500 hover:text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest"
+                        >
                             <X size={12} /> Exit
                         </button>
                     </div>
@@ -169,20 +229,14 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
                                     </div>
 
                                     <div className="space-y-1 w-full md:w-auto flex-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Voucher Reference</label>
+                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Instrument / Cheque Reference</label>
                                         <div className="flex gap-2">
-                                            <Select
-                                                value={formData.voucherNo}
-                                                onChange={(val) => updateField('voucherNo', val)}
-                                                className="w-full md:w-48 h-8 custom-select-premium"
-                                                placeholder="Select Voucher ID"
-                                            >
-                                                <Option value="V001">V001</Option>
-                                                <Option value="V002">V002</Option>
-                                            </Select>
-                                            <button className="h-8 w-8 bg-violet-50 text-violet-600 hover:bg-violet-100 rounded-lg flex items-center justify-center transition-colors">
-                                                <Search size={14} />
-                                            </button>
+                                            <Input
+                                                value={formData.chequeNo}
+                                                onChange={(e) => updateField('chequeNo', e.target.value)}
+                                                className="h-8 border-slate-200 bg-slate-50/50 focus:bg-white rounded-lg font-bold text-[11px]"
+                                                placeholder="Enter instrument no"
+                                            />
                                         </div>
                                     </div>
                                 </div>
@@ -195,18 +249,25 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
                                 transition={{ delay: 0.1 }}
                                 className="lg:col-span-12 xl:col-span-4 bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden"
                             >
-                                <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
-                                    <Scale size={12} className={isBalanced ? "text-emerald-600" : "text-rose-600"} />
-                                    <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Entry Equilibrium</span>
-                                </div>
-                                <div className="p-3 grid grid-cols-2 gap-3 h-full">
-                                    <div className="bg-rose-50/50 p-3 rounded-lg border border-rose-100/50 flex flex-col justify-center items-center">
-                                        <span className="text-[8px] font-black text-rose-400 uppercase tracking-widest mb-0.5">Total Debit</span>
-                                        <div className="text-xl font-black text-rose-700 tracking-tight">₹{totalDebit.toFixed(2)}</div>
+                                <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                        <Scale size={12} className={isBalanced ? "text-emerald-600" : "text-rose-600"} />
+                                        <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Entry Equilibrium</span>
                                     </div>
-                                    <div className="bg-emerald-50/50 p-3 rounded-lg border border-emerald-100/50 flex flex-col justify-center items-center">
+                                    {isBalanced && totalDebit > 0 && (
+                                        <div className="flex items-center gap-1 text-[8px] font-black text-emerald-500 uppercase tracking-widest leading-none">
+                                            <ShieldCheck size={10} /> Validated
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="px-3 py-2 grid grid-cols-2 gap-3 h-full">
+                                    <div className="bg-rose-50/50 p-2.5 rounded-lg border border-rose-100/50 flex flex-col justify-center items-center">
+                                        <span className="text-[8px] font-black text-rose-400 uppercase tracking-widest mb-0.5">Total Debit</span>
+                                        <div className="text-lg font-black text-rose-700 tracking-tight">₹{totalDebit.toLocaleString()}</div>
+                                    </div>
+                                    <div className="bg-emerald-50/50 p-2.5 rounded-lg border border-emerald-100/50 flex flex-col justify-center items-center">
                                         <span className="text-[8px] font-black text-emerald-400 uppercase tracking-widest mb-0.5">Total Credit</span>
-                                        <div className="text-xl font-black text-emerald-700 tracking-tight">₹{totalCredit.toFixed(2)}</div>
+                                        <div className="text-lg font-black text-emerald-700 tracking-tight">₹{totalCredit.toLocaleString()}</div>
                                     </div>
                                 </div>
                             </motion.div>
@@ -217,39 +278,50 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
                             initial={{ opacity: 0, y: 5 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.2 }}
-                            className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden"
+                            className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden min-h-[400px] flex flex-col"
                         >
-                            <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
-                                <FileText size={12} className="text-indigo-600" />
-                                <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">General Ledger Entries</span>
+                            <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center justify-between shrink-0">
+                                <div className="flex items-center gap-2">
+                                    <FileText size={12} className="text-indigo-600" />
+                                    <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">General Ledger Matrix</span>
+                                </div>
+                                <button
+                                    onClick={addRow}
+                                    className="flex items-center gap-1.5 text-[9px] font-black text-violet-600 hover:text-violet-500 uppercase tracking-widest transition-colors"
+                                >
+                                    <Plus size={12} strokeWidth={3} /> Add Journal Row
+                                </button>
                             </div>
-                            <div className="p-0">
+                            <div className="flex-1 p-0 overflow-hidden">
                                 <Table
                                     columns={columns}
                                     dataSource={data}
                                     pagination={false}
-                                    className="premium-monitor-table"
+                                    className="premium-journal-table"
                                     size="small"
-                                    locale={{
-                                        emptyText: (
-                                            <div className="py-8 flex flex-col items-center gap-2 opacity-50">
-                                                <BookOpen size={24} className="text-slate-300" />
-                                                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">No Journal Entries Posted</span>
-                                            </div>
-                                        )
-                                    }}
+                                    scroll={{ y: 340 }}
                                 />
                             </div>
                             {/* Imbalance Warning Strip */}
-                            {!isBalanced && (
-                                <div className="bg-rose-50 px-4 py-1.5 border-t border-rose-100 flex justify-end items-center gap-2">
-                                    <span className="text-[9px] font-bold text-rose-600 uppercase tracking-widest">Imbalance Detected:</span>
-                                    <span className="text-[10px] font-black text-rose-700">₹{Math.abs(imbalance).toFixed(2)} {imbalance > 0 ? 'Dr' : 'Cr'}</span>
-                                </div>
-                            )}
+                            <AnimatePresence>
+                                {!isBalanced && (
+                                    <motion.div
+                                        initial={{ height: 0 }}
+                                        animate={{ height: 'auto' }}
+                                        exit={{ height: 0 }}
+                                        className="bg-rose-600 px-4 py-1 flex justify-between items-center overflow-hidden shrink-0"
+                                    >
+                                        <span className="text-[8px] font-black text-white uppercase tracking-[0.2em]">Transaction System Unbalanced</span>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-[9px] font-bold text-rose-100 uppercase tracking-widest">Differential:</span>
+                                            <span className="text-[10px] font-black text-white">₹{Math.abs(imbalance).toLocaleString()} {imbalance > 0 ? 'Debit Heavy' : 'Credit Heavy'}</span>
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
                         </motion.div>
 
-                        {/* Annotation & Reference */}
+                        {/* Annotation */}
                         <motion.div
                             initial={{ opacity: 0, y: 5 }}
                             animate={{ opacity: 1, y: 0 }}
@@ -258,26 +330,16 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
                         >
                             <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
                                 <BadgePercent size={12} className="text-indigo-600" />
-                                <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Entry Metadata</span>
+                                <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">General Transaction Narrative</span>
                             </div>
-                            <div className="p-4 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div className="p-4">
                                 <div className="space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Narrative / Remarks</label>
                                     <TextArea
                                         value={formData.narration}
                                         onChange={(e) => updateField('narration', e.target.value)}
-                                        placeholder="Enter journal narration..."
+                                        placeholder="Briefly describe this transfer for audit purposes..."
                                         rows={2}
                                         className="bg-slate-50 border-slate-100 text-[11px] font-bold p-3 resize-none focus:bg-white inset-shadow-input rounded-lg"
-                                    />
-                                </div>
-                                <div className="space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Instrument Reference</label>
-                                    <Input
-                                        value={formData.chequeNo}
-                                        onChange={(e) => updateField('chequeNo', e.target.value)}
-                                        placeholder="Cheque / Ref No..."
-                                        className="h-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-slate-700 inset-shadow-input"
                                     />
                                 </div>
                             </div>
@@ -294,12 +356,12 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
                             <span className="text-[10px] font-black text-slate-800 uppercase tracking-tight leading-none">General Accounting Office</span>
                             <div className="w-px h-3 bg-slate-200" />
                             <span className="text-[8px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
-                                State: {isBalanced ? 'BALANCED' : 'UNBALANCED'}
+                                Ledger Status: {isBalanced ? 'READY' : 'PENDING'}
                             </span>
                         </div>
                     </div>
                     <div className="flex items-center gap-1.5 text-violet-500 text-[8px] font-black uppercase tracking-widest">
-                        <ShieldCheck size={12} /> Audit Trail Enabled
+                        <ShieldCheck size={12} /> Real-time Equilibrium Engine Active
                     </div>
                 </div>
             </div>
@@ -314,34 +376,24 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
           border-color: #8b5cf6 !important;
         }
 
-        .custom-select-premium .ant-select-selector {
-           background-color: #f8fafc !important;
-           border: 1px solid #f1f5f9 !important;
-           height: 32px !important;
-           padding: 0 12px !important;
-           display: flex !important;
-           align-items: center !important;
-           border-radius: 8px !important;
-           font-weight: 700 !important;
-           font-size: 11px !important;
-           color: #334155 !important;
-           box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.04) !important;
-        }
-
-        .premium-monitor-table .ant-table-thead > tr > th {
+        .premium-journal-table .ant-table-thead > tr > th {
           background: #f8fafc !important;
           color: #64748b !important;
           font-size: 8px !important;
           font-weight: 900 !important;
           text-transform: uppercase !important;
           letter-spacing: 0.1em !important;
-          border-bottom: 1px solid #f1f5f9 !important;
-          padding: 8px 12px !important;
+          border-bottom: 2px solid #f1f5f9 !important;
+          padding: 12px 16px !important;
         }
 
-        .premium-monitor-table .ant-table-tbody > tr > td {
-          padding: 4px 12px !important;
+        .premium-journal-table .ant-table-tbody > tr > td {
+          padding: 8px 16px !important;
           border-bottom: 1px solid #f8fafc !important;
+        }
+
+        .premium-journal-table .ant-table-tbody > tr:hover > td {
+          background: #f5f3ff !important;
         }
 
         .ant-radio-wrapper {

@@ -3,6 +3,7 @@ import { DatePicker, Input, Select, Table, Button, message, Card, Row, Col, Typo
 import { PrinterOutlined, DesktopOutlined, UserOutlined, EyeOutlined, LoadingOutlined, SearchOutlined } from '@ant-design/icons';
 import dayjs, { Dayjs } from 'dayjs';
 import { apiService } from '../../../../../services/api';
+import { API_ROUTES, API_BASE_URL } from '../../../../../services/apiVersionConfig';
 
 const { Option } = Select;
 
@@ -67,7 +68,8 @@ const MemberLedgerReport: React.FC = () => {
 
         try {
           // Fetch detailed member information (consistent with Loan Application)
-          const response = await fetch(`http://localhost:3001/api/v1/members/details/${memberData.memberNo}`);
+          const endpoint = API_ROUTES.members.details(memberData.memberNo);
+          const response = await fetch(`${API_BASE_URL}${endpoint}`);
 
           if (response.ok) {
             const result = await response.json();
@@ -194,7 +196,8 @@ const MemberLedgerReport: React.FC = () => {
 
     setIsValidatingMember(true);
     try {
-      const response = await fetch(`http://localhost:3001/api/v1/members/details/${memberNum}`);
+      const endpoint = API_ROUTES.members.details(memberNum);
+      const response = await fetch(`${API_BASE_URL}${endpoint}`);
       if (response.ok) {
         const result = await response.json();
         const details = result.data || result;

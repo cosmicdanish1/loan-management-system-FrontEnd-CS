@@ -3,7 +3,9 @@ export interface InterestCalculationData {
   fromDate: string;
   toDate: string;
   memberNo: string;
+  memberName?: string;
   postDate: string;
+  interestRate?: number;
 }
 
 export interface MemberRecord {

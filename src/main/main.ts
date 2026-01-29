@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, shell, dialog } from 'electron';
 import * as path from 'path';
 import * as isDev from 'electron-is-dev';
 import * as fs from 'fs';
@@ -142,18 +142,18 @@ function createWindow(): void {
     mainWindow?.show();
     mainWindow?.maximize(); // Maximize the dashboard window
     mainWindow?.focus(); // Ensure main window has focus
-    
+
     // FIXED: Dashboard should be maximized but not always on top
     // This allows other windows to appear above it when needed
     mainWindow?.setAlwaysOnTop(false);
-    
+
     console.log('[DEBUG] Dashboard window opened in maximized mode');
   })
 
   // Handle window closed - CRITICAL: Dashboard is main window, closing it should quit entire app
   mainWindow.on('closed', () => {
     console.log('[DEBUG] Main dashboard window closed - shutting down entire application');
-    
+
     // Close all other windows immediately
     const allWindows = BrowserWindow.getAllWindows();
     allWindows.forEach(window => {
@@ -165,14 +165,14 @@ function createWindow(): void {
         }
       }
     });
-    
+
     // Clear window registry
     windowRegistry.clear();
-    
+
     // Set main window to null
     mainWindow = null;
     settingsWindow = null;
-    
+
     // Force quit the application
     console.log('[DEBUG] Forcing application quit after main window closed');
     app.quit();
@@ -603,7 +603,7 @@ const setupWindowEventHandlers = (window: BrowserWindow, route: string) => {
 
     // FIXED: Improved z-index management for different window types
     const windowConfig = getWindowConfig(route);
-    
+
     if (route.includes('member-lookup')) {
       // AGGRESSIVE FIX: Member lookup must always appear on top of dashboard
       window.setAlwaysOnTop(true);
@@ -645,13 +645,13 @@ const setupWindowEventHandlers = (window: BrowserWindow, route: string) => {
       if (route.includes('member-lookup')) {
         // Find the parent window that opened the member lookup
         const allWindows = BrowserWindow.getAllWindows();
-        const parentWindow = allWindows.find(w => 
-          w !== mainWindow && 
-          w !== window && 
-          !w.isDestroyed() && 
+        const parentWindow = allWindows.find(w =>
+          w !== mainWindow &&
+          w !== window &&
+          !w.isDestroyed() &&
           w.isVisible()
         );
-        
+
         if (parentWindow) {
           // Focus the parent window first
           setTimeout(() => {
@@ -762,17 +762,17 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
   if (route.includes('member-lookup')) {
     // Find the most recent non-main window to use as parent
     const allWindows = BrowserWindow.getAllWindows();
-    const parentWindow = allWindows.find(w => 
-      w !== mainWindow && 
-      !w.isDestroyed() && 
+    const parentWindow = allWindows.find(w =>
+      w !== mainWindow &&
+      !w.isDestroyed() &&
       w.isVisible()
     );
-    
+
     if (parentWindow) {
       windowOptions.parent = parentWindow;
       console.log(`[DEBUG] Setting parent window for member lookup to ensure proper z-index`);
     }
-    
+
     // Force member lookup to be modal to ensure it appears on top
     windowOptions.modal = true;
     windowOptions.alwaysOnTop = true; // Will be disabled after showing
@@ -868,16 +868,16 @@ ipcMain.on('member-selected-completed', (event) => {
   if (senderWindow && !senderWindow.isDestroyed()) {
     // Find parent window
     const allWindows = BrowserWindow.getAllWindows();
-    const parentWindow = allWindows.find(w => 
-      w !== mainWindow && 
-      w !== senderWindow && 
-      !w.isDestroyed() && 
+    const parentWindow = allWindows.find(w =>
+      w !== mainWindow &&
+      w !== senderWindow &&
+      !w.isDestroyed() &&
       w.isVisible()
     );
-    
+
     // Close member lookup
     senderWindow.close();
-    
+
     // FIXED: Improved focus management after member selection
     if (parentWindow) {
       setTimeout(() => {
@@ -945,7 +945,7 @@ ipcMain.on('open-new-window', (_event, route: string) => {
           // Focus is handled by the member-selected-completed event
           return;
         }
-        
+
         // For other windows, focus main window
         if (mainWindow && !mainWindow.isDestroyed()) {
           mainWindow.focus();
@@ -1187,6 +1187,15 @@ ipcMain.handle('print-content', async (_event, htmlContent: string) => {
     console.error('Print error:', error);
     throw error;
   }
+});
+
+// Message Box Handler
+ipcMain.handle('show-message-box', async (event, options: Electron.MessageBoxOptions) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (win) {
+    return await dialog.showMessageBox(win, options);
+  }
+  return await dialog.showMessageBox(options);
 });
 
 // Window control handlers for frameless windows

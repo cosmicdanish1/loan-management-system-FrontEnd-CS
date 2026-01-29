@@ -96,8 +96,8 @@ const DepositLoanSlab: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
                   key={type}
                   onClick={() => handleTypeChange(type)}
                   className={`px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-tighter transition-all ${selectedType === type
-                      ? 'bg-indigo-600 text-white shadow-md'
-                      : 'text-slate-500 hover:text-indigo-600'
+                    ? 'bg-indigo-600 text-white shadow-md'
+                    : 'text-slate-500 hover:text-indigo-600'
                     }`}
                 >
                   {type} {type === 'loan' ? '' : 'Deposit'}

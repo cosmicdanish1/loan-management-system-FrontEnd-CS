@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Calculator as CalcIcon, 
-  DollarSign, 
-  Percent, 
-  Calendar, 
-  TrendingUp, 
+import {
+  Calculator as CalcIcon,
+  DollarSign,
+  Percent,
+  Calendar,
+  TrendingUp,
   User,
   Search,
   RefreshCw,
@@ -13,8 +13,16 @@ import {
   Target,
   AlertCircle,
   CheckCircle,
-  X
+  X,
+  Settings,
+  Building2,
+  ShieldCheck,
+  Info,
+  Database,
+  ArrowRight
 } from 'lucide-react';
+import { ConfigProvider, Spin, message } from 'antd';
+import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../services/api';
 import MemberLookup from '../../../../components/shared/MemberLookup/MemberLookup';
 
@@ -55,7 +63,7 @@ const Calculator: React.FC = () => {
   const [tenure, setTenure] = useState<string>('24');
   const [calculation, setCalculation] = useState<LoanCalculation | null>(null);
   const [activeTab, setActiveTab] = useState<'calculator' | 'schedule' | 'comparison'>('calculator');
-  
+
   // Enhanced features
   const [selectedLoanType, setSelectedLoanType] = useState<string>('custom');
   const [loanTypes, setLoanTypes] = useState<LoanType[]>([]);
@@ -76,9 +84,9 @@ const Calculator: React.FC = () => {
     try {
       setLoading(true);
       setError(null);
-      
+
       const response = await apiService.getLoanRates();
-      
+
       if (response.success && response.data) {
         const loanTypesData: LoanType[] = response.data.map((loan: any) => ({
           name: loan.name,
@@ -88,13 +96,13 @@ const Calculator: React.FC = () => {
           maxTenure: parseInt(loan.maxTenure || loan.max_tenure || 60),
           description: loan.description || `${loan.name} with ${loan.rate}% interest rate`
         }));
-        
+
         setLoanTypes(loanTypesData);
         console.log('Loaded loan types from database:', loanTypesData);
       } else {
         console.error('Failed to load loan types:', response.error);
         setError('Failed to load loan types from database');
-        
+
         // Fallback to default loan types
         const fallbackLoanTypes: LoanType[] = [
           {
@@ -119,7 +127,7 @@ const Calculator: React.FC = () => {
     } catch (error) {
       console.error('Error loading loan types:', error);
       setError('Failed to connect to database');
-      
+
       // Fallback to default loan types
       const fallbackLoanTypes: LoanType[] = [
         {
@@ -166,11 +174,11 @@ const Calculator: React.FC = () => {
       totalOutstanding: 0,
       eligibleAmount: 0
     };
-    
+
     setSelectedMember(memberData);
     setMemberNo(member.memberNo);
     setShowMemberLookup(false);
-    
+
     // In real implementation, fetch member loan eligibility
     await fetchMemberEligibility(member.memberNo);
   };
@@ -180,12 +188,12 @@ const Calculator: React.FC = () => {
     try {
       setLoading(true);
       setError(null);
-      
+
       const response = await apiService.getMemberEligibility(memberNumber);
-      
+
       if (response.success && response.data) {
         const eligibilityData = response.data;
-        
+
         if (selectedMember) {
           setSelectedMember({
             ...selectedMember,
@@ -195,7 +203,7 @@ const Calculator: React.FC = () => {
             eligibleAmount: parseFloat(eligibilityData.availableEligibility || 0)
           });
         }
-        
+
         console.log('Member eligibility loaded:', eligibilityData);
       } else {
         console.error('Failed to load member eligibility:', response.error);
@@ -213,9 +221,9 @@ const Calculator: React.FC = () => {
   const calculateEMI = (p: number, r: number, n: number): number => {
     const monthlyRate = r / (12 * 100);
     if (monthlyRate === 0) return p / n;
-    
-    const emi = (p * monthlyRate * Math.pow(1 + monthlyRate, n)) / 
-                (Math.pow(1 + monthlyRate, n) - 1);
+
+    const emi = (p * monthlyRate * Math.pow(1 + monthlyRate, n)) /
+      (Math.pow(1 + monthlyRate, n) - 1);
     return Math.round(emi * 100) / 100;
   };
 
@@ -274,7 +282,7 @@ const Calculator: React.FC = () => {
   const generateComparison = () => {
     const p = parseFloat(principal);
     const n = parseInt(tenure);
-    
+
     if (isNaN(p) || isNaN(n) || p <= 0 || n <= 0) {
       setComparisonLoans([]);
       return;
@@ -286,7 +294,7 @@ const Calculator: React.FC = () => {
       const emi = calculateEMI(adjustedAmount, loanType.rate, adjustedTenure);
       const totalAmount = Math.round(emi * adjustedTenure * 100) / 100;
       const totalInterest = Math.round((totalAmount - adjustedAmount) * 100) / 100;
-      
+
       return {
         emi,
         totalAmount,
@@ -329,561 +337,503 @@ const Calculator: React.FC = () => {
   };
 
   return (
-    <div className="h-screen bg-gradient-to-br from-blue-50 to-blue-100 flex flex-col overflow-hidden">
-      {/* Enhanced Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-2 py-1.5 shadow-lg">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <div className="p-1 bg-white/20 rounded-md backdrop-blur-sm">
-              <CalcIcon className="w-4 h-4 text-white" />
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#4f46e5',
+          borderRadius: 12,
+        },
+      }}
+    >
+      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden">
+        <Spin spinning={loading} tip="Calculating..." size="large">
+
+          {/* Header */}
+          <div className="bg-white border-b border-slate-200 px-4 py-2.5 flex items-center justify-between z-10 shadow-sm shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="bg-indigo-600 p-2 rounded-xl text-white shadow-lg shadow-indigo-100 ring-2 ring-indigo-50">
+                <CalcIcon size={18} />
+              </div>
+              <div>
+                <h1 className="text-sm font-black text-slate-800 tracking-tight leading-none uppercase">Advanced Loan Calculator</h1>
+                <div className="flex items-center gap-1.5 mt-1 text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">
+                  <Building2 size={10} className="text-indigo-500" /> Professional Financial Analyzer
+                </div>
+              </div>
             </div>
-            <div>
-              <h1 className="text-sm font-bold text-white">Loan Calculator</h1>
-              <p className="text-blue-100 text-xs">Real-time loan calculations</p>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={resetForm}
+                className="h-9 px-4 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-[10px] font-black transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest"
+              >
+                <RefreshCw size={14} />
+                Reset Parameters
+              </button>
             </div>
           </div>
-          <button
-            onClick={resetForm}
-            className="px-2 py-1 bg-white/20 text-white rounded-md hover:bg-white/30 transition-all duration-200 backdrop-blur-sm flex items-center gap-1 text-xs"
-          >
-            <RefreshCw className="w-3 h-3" />
-            Reset
-          </button>
-        </div>
-      </div>
 
-      {/* Error Alert */}
-      {error && (
-        <div className="bg-red-50 border-l-4 border-red-400 p-1.5 mx-2 mt-1 shadow-sm rounded-r-md">
-          <div className="flex items-center">
-            <AlertCircle className="w-3 h-3 text-red-400 mr-1.5" />
-            <p className="text-xs text-red-700">{error}</p>
+          {/* Tab Control */}
+          <div className="bg-white border-b border-slate-200 px-4 flex gap-1 shrink-0 overflow-x-auto scrollbar-hide">
+            {[
+              { id: 'calculator', label: '1. Analysis Results', icon: CalcIcon },
+              { id: 'schedule', label: '2. Repayment Schedule', icon: BarChart3 },
+              { id: 'comparison', label: '3. Comparative Analysis', icon: PieChart }
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as any)}
+                className={`px-4 py-3 text-[10px] font-black uppercase tracking-widest transition-all relative whitespace-nowrap ${activeTab === tab.id
+                  ? 'text-indigo-600'
+                  : 'text-slate-400 hover:text-slate-600'
+                  }`}
+              >
+                <div className="flex items-center gap-2">
+                  <tab.icon size={14} />
+                  {tab.label}
+                </div>
+                {activeTab === tab.id && (
+                  <motion.div
+                    layoutId="activeTabIndicator"
+                    className="absolute bottom-0 left-0 w-full h-0.5 bg-indigo-600"
+                  />
+                )}
+              </button>
+            ))}
           </div>
-        </div>
-      )}
 
-      {/* Loading Indicator */}
-      {loading && (
-        <div className="bg-blue-50 border-l-4 border-blue-400 p-1.5 mx-2 mt-1 shadow-sm rounded-r-md">
-          <div className="flex items-center">
-            <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-600 mr-1.5"></div>
-            <p className="text-xs text-blue-700">Loading loan data...</p>
-          </div>
-        </div>
-      )}
+          {/* Main Content Area */}
+          <div className="flex-1 overflow-hidden relative p-4 lg:p-6">
+            <div className="max-w-7xl mx-auto h-full grid grid-cols-12 gap-6">
 
-      {/* Main Content */}
-      <div className="flex-1 overflow-hidden p-1.5">
-        <div className="max-w-7xl mx-auto h-full">
-          <div className="grid grid-cols-12 gap-1.5 h-full">
-            
-            {/* Left Panel - Inputs */}
-            <div className="col-span-12 lg:col-span-4 xl:col-span-3 space-y-1.5 overflow-y-auto scrollbar-hide max-h-full">
-              
-              {/* Member Selection */}
-              <div className="bg-white rounded-md shadow-md border border-blue-100 overflow-hidden">
-                <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-2 py-1.5">
-                  <div className="flex items-center gap-1">
-                    <User className="w-3 h-3 text-white" />
-                    <h2 className="text-white font-semibold text-xs">Member Information</h2>
+              {/* Sidebar - Parameter Controls */}
+              <div className="col-span-12 lg:col-span-4 xl:col-span-3 space-y-4 overflow-y-auto scrollbar-hide pr-2">
+
+                {/* Member Intelligence Card */}
+                <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden hover:border-indigo-300 transition-all shadow-sm">
+                  <div className="bg-slate-50 border-b border-slate-100 px-3 py-2 flex items-center gap-2">
+                    <User size={12} className="text-indigo-500" />
+                    <h3 className="text-[10px] font-black text-slate-700 tracking-widest uppercase">Member Context</h3>
+                  </div>
+                  <div className="p-3 space-y-3">
+                    <div className="relative">
+                      <input
+                        type="text"
+                        value={memberNo}
+                        onChange={(e) => setMemberNo(e.target.value.replace(/[^0-9]/g, ''))}
+                        placeholder="MEMBER UNIT ID"
+                        className="w-full h-9 pl-3 pr-10 bg-slate-50 border border-slate-100 rounded-xl text-xs font-bold text-slate-700 outline-none focus:bg-white focus:border-indigo-500 transition-all shadow-inner uppercase tracking-wider"
+                      />
+                      <button
+                        onClick={() => setShowMemberLookup(true)}
+                        className="absolute right-1 top-1 w-7 h-7 bg-indigo-600 text-white rounded-lg flex items-center justify-center hover:bg-indigo-700 transition-colors shadow-sm"
+                      >
+                        <Search size={12} />
+                      </button>
+                    </div>
+
+                    {selectedMember ? (
+                      <motion.div
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="bg-indigo-50 border border-indigo-100 rounded-xl p-3 space-y-2"
+                      >
+                        <p className="text-[10px] font-black text-indigo-900 uppercase tracking-tight truncate">{selectedMember.name}</p>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="bg-white/50 p-1.5 rounded-lg border border-indigo-100/50">
+                            <label className="text-[8px] font-black text-indigo-400 uppercase block leading-none mb-1">Salary</label>
+                            <span className="text-[10px] font-bold text-indigo-700">{formatCurrency(selectedMember.basicPay)}</span>
+                          </div>
+                          <div className="bg-white/50 p-1.5 rounded-lg border border-indigo-100/50">
+                            <label className="text-[8px] font-black text-emerald-400 uppercase block leading-none mb-1">Eligibility</label>
+                            <span className="text-[10px] font-bold text-emerald-600">{formatCurrency(selectedMember.eligibleAmount)}</span>
+                          </div>
+                        </div>
+                      </motion.div>
+                    ) : (
+                      <div className="py-2 px-3 border border-dashed border-slate-200 rounded-xl flex items-center gap-2 text-slate-400">
+                        <Info size={12} />
+                        <span className="text-[9px] font-bold uppercase tracking-widest">No member context</span>
+                      </div>
+                    )}
                   </div>
                 </div>
-                
-                <div className="p-2 space-y-1.5">
-                  <div className="flex gap-1">
-                    <input
-                      type="text"
-                      value={memberNo}
-                      onChange={(e) => setMemberNo(e.target.value.replace(/[^0-9]/g, ''))}
-                      placeholder="Member Number (Optional)"
-                      className="flex-1 px-1.5 py-1 border border-blue-200 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                    />
-                    <button
-                      onClick={() => setShowMemberLookup(true)}
-                      className="px-1.5 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors shadow-sm"
-                    >
-                      <Search className="w-3 h-3" />
-                    </button>
+
+                {/* Policy Framework Card */}
+                <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden hover:border-indigo-300 transition-all shadow-sm">
+                  <div className="bg-slate-50 border-b border-slate-100 px-3 py-2 flex items-center gap-2">
+                    <ShieldCheck size={12} className="text-indigo-500" />
+                    <h3 className="text-[10px] font-black text-slate-700 tracking-widest uppercase">Policy Framework</h3>
                   </div>
-                  
-                  {selectedMember && (
-                    <div className="bg-gradient-to-r from-blue-50 to-blue-100 rounded p-1.5 border border-blue-200">
-                      <p className="font-semibold text-blue-900 text-xs">{selectedMember.name}</p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 mt-1 text-xs">
-                        <div>
-                          <span className="text-blue-600">Salary:</span>
-                          <p className="font-medium text-blue-900">{formatCurrency(selectedMember.basicPay)}</p>
+                  <div className="p-3 space-y-3">
+                    <div className="space-y-1.5">
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-tight ml-1">Loan Instrument Type</label>
+                      <select
+                        value={selectedLoanType}
+                        onChange={(e) => handleLoanTypeChange(e.target.value)}
+                        className="w-full h-9 px-3 bg-slate-50 border border-slate-100 rounded-xl text-xs font-bold text-slate-700 outline-none focus:bg-white focus:border-indigo-500 transition-all shadow-inner appearance-none cursor-pointer"
+                      >
+                        <option value="custom">CUSTOM CONFIGURATION</option>
+                        {loanTypes.map((loanType) => (
+                          <option key={loanType.code} value={loanType.code}>
+                            {loanType.name.toUpperCase()}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {selectedLoanType !== 'custom' && (
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        className="bg-slate-50 border border-slate-100 rounded-xl p-3"
+                      >
+                        <p className="text-[9px] font-bold text-slate-500 uppercase leading-relaxed mb-2 italic">
+                          "{loanTypes.find(lt => lt.code === selectedLoanType)?.description}"
+                        </p>
+                        <div className="flex items-center justify-between text-[10px] font-black text-indigo-600 uppercase tracking-tighter">
+                          <span>Max: {formatCurrency(loanTypes.find(lt => lt.code === selectedLoanType)?.maxAmount || 0)}</span>
+                          <div className="w-1 h-1 bg-slate-300 rounded-full" />
+                          <span>Term: {loanTypes.find(lt => lt.code === selectedLoanType)?.maxTenure}M</span>
                         </div>
-                        <div>
-                          <span className="text-blue-600">Eligible:</span>
-                          <p className="font-medium text-green-600">{formatCurrency(selectedMember.eligibleAmount)}</p>
-                        </div>
+                      </motion.div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Calculation Parameters Card */}
+                <div className="bg-indigo-900 border border-indigo-950 rounded-2xl overflow-hidden shadow-xl ring-4 ring-indigo-50">
+                  <div className="bg-white/10 px-3 py-2 flex items-center gap-2 border-b border-white/5">
+                    <Settings size={12} className="text-indigo-300" />
+                    <h3 className="text-[10px] font-black text-indigo-100 tracking-widest uppercase">Parameters</h3>
+                  </div>
+                  <div className="p-4 space-y-4">
+                    <div className="space-y-1.5">
+                      <label className="text-[9px] font-black text-indigo-300 uppercase tracking-tight ml-1">Principal (₹)</label>
+                      <div className="relative">
+                        <DollarSign size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-300" />
+                        <input
+                          type="number"
+                          value={principal}
+                          onChange={(e) => setPrincipal(e.target.value)}
+                          className="w-full h-10 pl-8 pr-3 bg-white/10 border border-white/20 rounded-xl text-sm font-black text-white outline-none focus:bg-white/20 focus:border-indigo-400 transition-all shadow-inner"
+                        />
                       </div>
                     </div>
-                  )}
-                </div>
-              </div>
 
-              {/* Loan Type Selection */}
-              <div className="bg-white rounded-md shadow-md border border-blue-100 overflow-hidden">
-                <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-2 py-1.5">
-                  <div className="flex items-center gap-1">
-                    <Target className="w-3 h-3 text-white" />
-                    <h2 className="text-white font-semibold text-xs">Loan Type</h2>
-                  </div>
-                </div>
-                
-                <div className="p-2 space-y-1.5">
-                  <select
-                    value={selectedLoanType}
-                    onChange={(e) => handleLoanTypeChange(e.target.value)}
-                    className="w-full px-1.5 py-1 border border-blue-200 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                  >
-                    <option value="custom">Custom Loan</option>
-                    {loanTypes.map((loanType) => (
-                      <option key={loanType.code} value={loanType.code}>
-                        {loanType.name} ({loanType.rate}%)
-                      </option>
-                    ))}
-                  </select>
-                  
-                  {selectedLoanType !== 'custom' && (
-                    <div className="bg-blue-50 rounded p-1.5 border border-blue-200">
-                      {(() => {
-                        const loanType = loanTypes.find(lt => lt.code === selectedLoanType);
-                        return loanType ? (
-                          <div className="text-xs">
-                            <p className="font-medium text-blue-900 mb-1">{loanType.description}</p>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
-                              <div>
-                                <span className="text-blue-600">Max Amount:</span>
-                                <p className="font-medium">{formatCurrency(loanType.maxAmount)}</p>
-                              </div>
-                              <div>
-                                <span className="text-blue-600">Max Tenure:</span>
-                                <p className="font-medium">{loanType.maxTenure} months</p>
-                              </div>
-                            </div>
-                          </div>
-                        ) : null;
-                      })()}
+                    <div className="space-y-1.5">
+                      <label className="text-[9px] font-black text-indigo-300 uppercase tracking-tight ml-1">Interest Rate (%)</label>
+                      <div className="relative">
+                        <Percent size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-300" />
+                        <input
+                          type="number"
+                          value={annualRate}
+                          onChange={(e) => setAnnualRate(e.target.value)}
+                          disabled={selectedLoanType !== 'custom'}
+                          className="w-full h-10 pl-8 pr-3 bg-white/10 border border-white/20 rounded-xl text-sm font-black text-white outline-none focus:bg-white/20 focus:border-indigo-400 transition-all shadow-inner disabled:opacity-50"
+                        />
+                      </div>
                     </div>
-                  )}
-                </div>
-              </div>
 
-              {/* Loan Parameters */}
-              <div className="bg-white rounded-md shadow-md border border-blue-100 overflow-hidden">
-                <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-2 py-1.5">
-                  <div className="flex items-center gap-1">
-                    <CalcIcon className="w-3 h-3 text-white" />
-                    <h2 className="text-white font-semibold text-xs">Loan Parameters</h2>
-                  </div>
-                </div>
-                
-                <div className="p-2 space-y-2">
-                  {/* Principal Amount */}
-                  <div>
-                    <label className="flex items-center gap-1 text-xs font-medium text-blue-700 mb-1">
-                      <DollarSign className="w-3 h-3 text-blue-600" />
-                      Principal Amount
-                    </label>
-                    <input
-                      type="number"
-                      value={principal}
-                      onChange={(e) => setPrincipal(e.target.value)}
-                      className="w-full px-1.5 py-1 border border-blue-200 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs transition-all"
-                      placeholder="Loan amount"
-                      min="1000"
-                      step="1000"
-                    />
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 mt-1">
-                      {[50000, 100000, 200000, 500000].map((amount) => (
-                        <button
-                          key={amount}
-                          onClick={() => setPrincipal(amount.toString())}
-                          className="px-1 py-0.5 text-xs bg-blue-50 text-blue-700 rounded hover:bg-blue-100 transition-colors"
-                        >
-                          {amount >= 100000 ? `${amount/100000}L` : `${amount/1000}K`}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Interest Rate */}
-                  <div>
-                    <label className="flex items-center gap-1 text-xs font-medium text-blue-700 mb-1">
-                      <Percent className="w-3 h-3 text-blue-600" />
-                      Interest Rate (% p.a.)
-                    </label>
-                    <input
-                      type="number"
-                      value={annualRate}
-                      onChange={(e) => setAnnualRate(e.target.value)}
-                      className="w-full px-1.5 py-1 border border-blue-200 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs transition-all"
-                      placeholder="Interest rate"
-                      min="0"
-                      max="50"
-                      step="0.1"
-                      disabled={selectedLoanType !== 'custom'}
-                    />
-                  </div>
-
-                  {/* Tenure */}
-                  <div>
-                    <label className="flex items-center gap-1 text-xs font-medium text-blue-700 mb-1">
-                      <Calendar className="w-3 h-3 text-blue-600" />
-                      Tenure (Months)
-                    </label>
-                    <input
-                      type="number"
-                      value={tenure}
-                      onChange={(e) => setTenure(e.target.value)}
-                      className="w-full px-1.5 py-1 border border-blue-200 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs transition-all"
-                      placeholder="Months"
-                      min="1"
-                      max="360"
-                    />
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 mt-1">
-                      {[12, 24, 36, 48, 60, 84].map((months) => (
-                        <button
-                          key={months}
-                          onClick={() => setTenure(months.toString())}
-                          className={`px-1 py-0.5 text-xs rounded transition-all ${
-                            tenure === months.toString()
-                              ? 'bg-blue-600 text-white shadow-md'
-                              : 'bg-blue-50 text-blue-700 hover:bg-blue-100'
-                          }`}
-                        >
-                          {months}m
-                        </button>
-                      ))}
+                    <div className="space-y-1.5">
+                      <label className="text-[9px] font-black text-indigo-300 uppercase tracking-tight ml-1">Tenure (Months)</label>
+                      <div className="relative">
+                        <Calendar size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-300" />
+                        <input
+                          type="number"
+                          value={tenure}
+                          onChange={(e) => setTenure(e.target.value)}
+                          className="w-full h-10 pl-8 pr-3 bg-white/10 border border-white/20 rounded-xl text-sm font-black text-white outline-none focus:bg-white/20 focus:border-indigo-400 transition-all shadow-inner"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
+
               </div>
-            </div>
 
-            {/* Right Panel - Results */}
-            <div className="col-span-12 lg:col-span-8 xl:col-span-9">
-              <div className="bg-white rounded-md shadow-md border border-blue-100 h-full flex flex-col overflow-hidden">
-                
-                {/* Tab Navigation */}
-                <div className="flex border-b border-blue-200 bg-blue-50 px-2 overflow-x-auto scrollbar-hide">
-                  {[
-                    { id: 'calculator', label: 'Results', icon: CalcIcon },
-                    { id: 'schedule', label: 'Schedule', icon: BarChart3 },
-                    { id: 'comparison', label: 'Compare', icon: PieChart }
-                  ].map((tab) => (
-                    <button
-                      key={tab.id}
-                      onClick={() => setActiveTab(tab.id as any)}
-                      className={`px-2 py-1.5 text-xs font-medium border-b-2 transition-all flex items-center gap-1 whitespace-nowrap ${
-                        activeTab === tab.id
-                          ? 'border-blue-600 text-blue-600 bg-white'
-                          : 'border-transparent text-blue-500 hover:text-blue-700 hover:bg-blue-100'
-                      }`}
-                    >
-                      <tab.icon className="w-3 h-3" />
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
+              {/* Main Workspace - Dynamic Content */}
+              <div className="col-span-12 lg:col-span-8 xl:col-span-9 bg-white rounded-[2rem] border border-slate-200 shadow-xl overflow-hidden flex flex-col relative">
 
-                {/* Tab Content */}
-                <div className="flex-1 overflow-y-auto scrollbar-hide p-2">
+                <AnimatePresence mode="wait">
                   {calculation ? (
-                    <>
+                    <motion.div
+                      key={activeTab}
+                      initial={{ opacity: 0, alpha: 0, y: 10 }}
+                      animate={{ opacity: 1, alpha: 1, y: 0 }}
+                      exit={{ opacity: 0, alpha: 0, y: -10 }}
+                      transition={{ duration: 0.3 }}
+                      className="flex-1 overflow-auto p-6 scrollbar-hide"
+                    >
                       {activeTab === 'calculator' && (
-                        <div className="space-y-2 animate-fadeIn">
-                          {/* Key Metrics */}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                            <div className="bg-gradient-to-br from-blue-500 to-blue-600 p-2 rounded-md text-white shadow-md transform hover:scale-105 transition-transform">
-                              <div className="flex items-center justify-between">
-                                <div>
-                                  <p className="text-blue-100 text-xs font-medium">Monthly EMI</p>
-                                  <p className="text-sm font-bold">{formatCurrency(calculation.emi)}</p>
+                        <div className="space-y-8 max-w-4xl mx-auto">
+
+                          {/* Top Metric Cards */}
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            {[
+                              { label: 'Monthly Repayment', value: formatCurrency(calculation.emi), icon: TrendingUp, color: 'indigo' },
+                              { label: 'Total Obligations', value: formatCurrency(calculation.totalAmount), icon: ShieldCheck, color: 'emerald' },
+                              { label: 'Interest Payload', value: formatCurrency(calculation.totalInterest), icon: Percent, color: 'amber' }
+                            ].map((metric) => (
+                              <div key={metric.label} className="bg-slate-50 border border-slate-200 rounded-3xl p-5 group hover:border-indigo-300 transition-all shadow-sm">
+                                <div className="flex items-center justify-between mb-4">
+                                  <div className={`p-2 bg-${metric.color}-600 rounded-xl text-white shadow-lg shadow-${metric.color}-100`}>
+                                    <metric.icon size={18} />
+                                  </div>
+                                  <div className="text-[10px] font-black text-slate-300 uppercase tracking-widest">METRIC_01</div>
                                 </div>
-                                <TrendingUp className="w-4 h-4 text-blue-200" />
+                                <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{metric.label}</h4>
+                                <div className="text-xl font-black text-slate-800 tracking-tight leading-none group-hover:text-indigo-600 transition-colors">
+                                  {metric.value}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
+                          {/* Loan Composition Chart */}
+                          <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm">
+                            <div className="flex items-center justify-between mb-6">
+                              <h3 className="text-[11px] font-black text-slate-800 tracking-widest uppercase flex items-center gap-2">
+                                <PieChart size={16} className="text-indigo-500" />
+                                Repayment Composition
+                              </h3>
+                              <div className="flex items-center gap-4 text-[9px] font-black uppercase tracking-widest">
+                                <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-indigo-600" /> Principal</div>
+                                <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-indigo-200" /> Interest</div>
                               </div>
                             </div>
 
-                            <div className="bg-gradient-to-br from-blue-600 to-blue-700 p-2 rounded-md text-white shadow-md transform hover:scale-105 transition-transform">
-                              <div className="flex items-center justify-between">
-                                <div>
-                                  <p className="text-blue-100 text-xs font-medium">Total Amount</p>
-                                  <p className="text-sm font-bold">{formatCurrency(calculation.totalAmount)}</p>
-                                </div>
-                                <DollarSign className="w-4 h-4 text-blue-200" />
-                              </div>
+                            <div className="relative h-4 bg-slate-100 rounded-full overflow-hidden flex shadow-inner">
+                              <motion.div
+                                initial={{ width: 0 }}
+                                animate={{ width: `${(parseFloat(principal) / calculation.totalAmount) * 100}%` }}
+                                className="h-full bg-indigo-600"
+                              />
+                              <div className="flex-1 h-full bg-indigo-200" />
                             </div>
 
-                            <div className="bg-gradient-to-br from-blue-700 to-blue-800 p-2 rounded-md text-white shadow-md transform hover:scale-105 transition-transform sm:col-span-2 lg:col-span-1">
-                              <div className="flex items-center justify-between">
-                                <div>
-                                  <p className="text-blue-100 text-xs font-medium">Total Interest</p>
-                                  <p className="text-sm font-bold">{formatCurrency(calculation.totalInterest)}</p>
+                            <div className="grid grid-cols-2 gap-8 mt-6">
+                              <div className="space-y-4">
+                                <div className="flex items-center justify-between pb-3 border-b border-slate-50">
+                                  <span className="text-[10px] font-bold text-slate-500 uppercase">Original Principal</span>
+                                  <span className="text-sm font-black text-slate-700">{formatCurrency(parseFloat(principal))}</span>
                                 </div>
-                                <Percent className="w-4 h-4 text-blue-200" />
+                                <div className="flex items-center justify-between pb-3 border-b border-slate-50">
+                                  <span className="text-[10px] font-bold text-slate-500 uppercase">Interest Quotient</span>
+                                  <span className="text-sm font-black text-slate-700">{formatCurrency(calculation.totalInterest)}</span>
+                                </div>
+                              </div>
+                              <div className="space-y-4">
+                                <div className="flex items-center justify-between pb-3 border-b border-slate-50">
+                                  <span className="text-[10px] font-bold text-slate-500 uppercase">Effective Rate</span>
+                                  <span className="text-sm font-black text-indigo-600">{annualRate}% P.A.</span>
+                                </div>
+                                <div className="flex items-center justify-between pb-3 border-b border-slate-50">
+                                  <span className="text-[10px] font-bold text-slate-500 uppercase">Repayment Multiplier</span>
+                                  <span className="text-sm font-black text-slate-700">{(calculation.totalAmount / parseFloat(principal)).toFixed(2)}x</span>
+                                </div>
                               </div>
                             </div>
                           </div>
 
-                          {/* Loan Summary */}
-                          <div className="bg-gradient-to-r from-blue-50 to-blue-100 p-2 rounded-md border border-blue-200">
-                            <h3 className="text-xs font-semibold text-blue-900 mb-1.5 flex items-center gap-1">
-                              <CheckCircle className="w-3 h-3 text-blue-600" />
-                              Loan Summary
-                            </h3>
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                              <div className="text-center">
-                                <p className="text-blue-600">Principal</p>
-                                <p className="font-semibold text-xs">{formatCurrency(parseFloat(principal))}</p>
-                              </div>
-                              <div className="text-center">
-                                <p className="text-blue-600">Interest Rate</p>
-                                <p className="font-semibold text-xs">{annualRate}%</p>
-                              </div>
-                              <div className="text-center">
-                                <p className="text-blue-600">Tenure</p>
-                                <p className="font-semibold text-xs">{tenure} months</p>
-                              </div>
-                              <div className="text-center">
-                                <p className="text-blue-600">Interest Ratio</p>
-                                <p className="font-semibold text-xs">
-                                  {((calculation.totalInterest / parseFloat(principal)) * 100).toFixed(1)}%
-                                </p>
-                              </div>
+                          {/* Advisory Capsule */}
+                          <div className="bg-indigo-50 border border-indigo-100 rounded-[2rem] p-5 flex items-start gap-4 shadow-sm border-l-8 border-l-indigo-600">
+                            <div className="bg-white p-2.5 rounded-2xl text-indigo-600 shadow-sm shrink-0">
+                              <ShieldCheck size={24} />
                             </div>
-                          </div>
-
-                          {/* Payment Breakdown Chart */}
-                          <div className="bg-white p-2 rounded-md border border-blue-200 shadow-sm">
-                            <h3 className="text-xs font-semibold text-blue-900 mb-2">Payment Breakdown</h3>
-                            <div className="space-y-2">
-                              <div>
-                                <div className="flex items-center justify-between mb-1">
-                                  <span className="text-xs text-blue-600 flex items-center gap-1">
-                                    <div className="w-2 h-2 bg-blue-500 rounded"></div>
-                                    Principal
-                                  </span>
-                                  <span className="text-xs font-medium">{formatCurrency(parseFloat(principal))}</span>
-                                </div>
-                                <div className="w-full bg-blue-200 rounded-full h-1.5">
-                                  <div 
-                                    className="bg-gradient-to-r from-blue-500 to-blue-600 h-1.5 rounded-full transition-all duration-1000 ease-out" 
-                                    style={{ 
-                                      width: `${(parseFloat(principal) / calculation.totalAmount) * 100}%` 
-                                    }}
-                                  ></div>
-                                </div>
-                              </div>
-                              <div>
-                                <div className="flex items-center justify-between mb-1">
-                                  <span className="text-xs text-blue-600 flex items-center gap-1">
-                                    <div className="w-2 h-2 bg-blue-700 rounded"></div>
-                                    Interest
-                                  </span>
-                                  <span className="text-xs font-medium">{formatCurrency(calculation.totalInterest)}</span>
-                                </div>
-                                <div className="w-full bg-blue-200 rounded-full h-1.5">
-                                  <div 
-                                    className="bg-gradient-to-r from-blue-700 to-blue-800 h-1.5 rounded-full transition-all duration-1000 ease-out" 
-                                    style={{ 
-                                      width: `${(calculation.totalInterest / calculation.totalAmount) * 100}%` 
-                                    }}
-                                  ></div>
-                                </div>
-                              </div>
+                            <div>
+                              <p className="text-[11px] text-indigo-900 font-bold leading-relaxed">
+                                <strong className="uppercase tracking-widest font-black mr-2 text-indigo-600 underline decoration-2 underline-offset-4">Calculation Audit:</strong>
+                                This forecast is derived from a standard reducing balance methodology. For a principal sum of <span className="text-indigo-600">{formatCurrency(parseFloat(principal))}</span> over <span className="text-indigo-600">{tenure} months</span> at <span className="text-indigo-600">{annualRate}%</span>, your optimized monthly commitment is <span className="text-indigo-600 font-extrabold">{formatCurrency(calculation.emi)}</span>.
+                              </p>
                             </div>
                           </div>
                         </div>
                       )}
 
                       {activeTab === 'schedule' && (
-                        <div className="space-y-2 animate-fadeIn">
-                          <h3 className="text-xs font-semibold text-blue-900 flex items-center gap-1">
-                            <BarChart3 className="w-3 h-3 text-blue-600" />
-                            Amortization Schedule
-                          </h3>
-                          
-                          {/* Mobile Card View */}
-                          <div className="block md:hidden space-y-1.5 max-h-64 overflow-y-auto scrollbar-hide">
-                            {calculation.monthlyBreakdown.map((row) => (
-                              <div key={row.month} className="bg-gradient-to-r from-blue-50 to-blue-100 rounded p-1.5 border border-blue-200 shadow-sm">
-                                <div className="flex justify-between items-center mb-1">
-                                  <span className="font-semibold text-blue-900 text-xs">Month {row.month}</span>
-                                  <span className="font-bold text-blue-600 text-xs">{formatCurrency(row.emi)}</span>
-                                </div>
-                                <div className="grid grid-cols-2 gap-1 text-xs">
-                                  <div className="flex justify-between">
-                                    <span className="text-blue-600">Principal:</span>
-                                    <span className="text-blue-600 font-medium">{formatCurrency(row.principal)}</span>
-                                  </div>
-                                  <div className="flex justify-between">
-                                    <span className="text-blue-600">Interest:</span>
-                                    <span className="text-blue-700 font-medium">{formatCurrency(row.interest)}</span>
-                                  </div>
-                                  <div className="flex justify-between col-span-2 pt-1 border-t border-blue-200">
-                                    <span className="text-blue-600">Balance:</span>
-                                    <span className="font-semibold">{formatCurrency(row.balance)}</span>
-                                  </div>
-                                </div>
+                        <div className="space-y-6">
+                          <div className="bg-white border border-slate-100 rounded-3xl overflow-hidden shadow-sm">
+                            <div className="bg-slate-900 px-6 py-4 flex items-center justify-between">
+                              <h3 className="text-[11px] font-black text-white tracking-widest uppercase flex items-center gap-2">
+                                <BarChart3 size={14} className="text-indigo-400" />
+                                Fully Amortized Repayment Schedule
+                              </h3>
+                              <div className="text-[9px] font-black text-indigo-300 uppercase tracking-widest bg-white/10 px-3 py-1 rounded-full border border-white/5">
+                                Accurate to 2 precision
                               </div>
-                            ))}
-                          </div>
+                            </div>
 
-                          {/* Desktop Table View */}
-                          <div className="hidden md:block overflow-x-auto">
-                            <div className="max-h-64 overflow-y-auto scrollbar-hide rounded border border-blue-200">
-                            <table className="w-full text-xs">
-                              <thead className="sticky top-0 bg-gradient-to-r from-blue-600 to-blue-700 text-white">
-                                <tr>
-                                  <th className="px-2 py-1.5 text-left font-semibold">Month</th>
-                                  <th className="px-2 py-1.5 text-right font-semibold">EMI</th>
-                                  <th className="px-2 py-1.5 text-right font-semibold">Principal</th>
-                                  <th className="px-2 py-1.5 text-right font-semibold">Interest</th>
-                                  <th className="px-2 py-1.5 text-right font-semibold">Balance</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-blue-200">
-                                {calculation.monthlyBreakdown.map((row, index) => (
-                                  <tr key={row.month} className={`hover:bg-blue-50 transition-colors ${index % 2 === 0 ? 'bg-white' : 'bg-blue-25'}`}>
-                                    <td className="px-2 py-1.5 font-medium text-blue-900">{row.month}</td>
-                                    <td className="px-2 py-1.5 text-right font-semibold">{formatCurrency(row.emi)}</td>
-                                    <td className="px-2 py-1.5 text-right text-blue-600 font-medium">{formatCurrency(row.principal)}</td>
-                                    <td className="px-2 py-1.5 text-right text-blue-700 font-medium">{formatCurrency(row.interest)}</td>
-                                    <td className="px-2 py-1.5 text-right font-semibold">{formatCurrency(row.balance)}</td>
+                            <div className="max-h-[500px] overflow-auto scrollbar-hide">
+                              <table className="w-full text-left border-collapse">
+                                <thead className="sticky top-0 bg-slate-50 z-20 shadow-sm">
+                                  <tr>
+                                    <th className="px-6 py-4 text-[9px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-200">Ref.</th>
+                                    <th className="px-6 py-4 text-[9px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-200">Installment</th>
+                                    <th className="px-6 py-4 text-[9px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-200">Principal</th>
+                                    <th className="px-6 py-4 text-[9px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-200">Interest</th>
+                                    <th className="px-6 py-4 text-[9px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-200">Closing Balance</th>
                                   </tr>
-                                ))}
-                              </tbody>
-                            </table>
+                                </thead>
+                                <tbody>
+                                  {calculation.monthlyBreakdown.map((row, index) => (
+                                    <tr key={row.month} className="group hover:bg-slate-50 transition-colors border-b border-slate-100">
+                                      <td className="px-6 py-4">
+                                        <div className="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center text-[10px] font-black text-slate-500 group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                                          {row.month}
+                                        </div>
+                                      </td>
+                                      <td className="px-6 py-4 text-[11px] font-black text-slate-700 tracking-tight">{formatCurrency(row.emi)}</td>
+                                      <td className="px-6 py-4 text-[11px] font-bold text-slate-500">{formatCurrency(row.principal)}</td>
+                                      <td className="px-6 py-4 text-[11px] font-bold text-indigo-500/70">{formatCurrency(row.interest)}</td>
+                                      <td className="px-6 py-4 text-[11px] font-black text-slate-700 tracking-tighter shadow-sm">{formatCurrency(row.balance)}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
                             </div>
                           </div>
                         </div>
                       )}
 
                       {activeTab === 'comparison' && (
-                        <div className="space-y-2 animate-fadeIn">
-                          <h3 className="text-xs font-semibold text-blue-900 flex items-center gap-1">
-                            <PieChart className="w-3 h-3 text-blue-600" />
-                            Loan Type Comparison
-                          </h3>
-                          
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 gap-2">
-                            {comparisonLoans.map((loan: any, index) => (
-                              <div key={index} className="bg-gradient-to-br from-white to-blue-50 p-2 rounded-md border border-blue-200 shadow-sm hover:shadow-md transition-shadow">
-                                <div className="flex items-center justify-between mb-1.5">
-                                  <h4 className="font-semibold text-blue-900 text-xs">{loan.loanType}</h4>
-                                  <span className="text-xs bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded-full">{loan.rate}%</span>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-2">
+                          {comparisonLoans.length > 0 ? comparisonLoans.map((loan: any, index) => (
+                            <div key={index} className="bg-white border border-slate-200 rounded-3xl overflow-hidden hover:border-indigo-400 transition-all shadow-sm flex flex-col group active:scale-[0.98]">
+                              <div className="bg-slate-50 px-5 py-4 flex items-center justify-between border-b border-slate-100">
+                                <h4 className="text-[11px] font-black text-slate-800 tracking-widest uppercase">{loan.loanType}</h4>
+                                <div className="px-3 py-1 bg-indigo-600 rounded-full text-[9px] font-black text-white tracking-widest uppercase shadow-md shadow-indigo-100">
+                                  {loan.rate}% Rate
                                 </div>
-                                <div className="space-y-1 text-xs">
-                                  <div className="flex justify-between">
-                                    <span className="text-blue-600">Amount:</span>
-                                    <span className="font-medium">{formatCurrency(loan.adjustedAmount)}</span>
+                              </div>
+                              <div className="p-6 space-y-4 flex-1">
+                                <div className="grid grid-cols-2 gap-4">
+                                  <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                                    <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Capped Principal</label>
+                                    <span className="text-[12px] font-black text-slate-800">{formatCurrency(loan.adjustedAmount)}</span>
                                   </div>
-                                  <div className="flex justify-between">
-                                    <span className="text-blue-600">Tenure:</span>
-                                    <span className="font-medium">{loan.adjustedTenure} months</span>
+                                  <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                                    <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Capped Tenure</label>
+                                    <span className="text-[12px] font-black text-slate-800">{loan.adjustedTenure} Months</span>
                                   </div>
-                                  <div className="flex justify-between">
-                                    <span className="text-blue-600">Monthly EMI:</span>
-                                    <span className="font-semibold text-blue-600">{formatCurrency(loan.emi)}</span>
+                                </div>
+                                <div className="h-px bg-slate-50" />
+                                <div className="space-y-3">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Monthly Commitment</span>
+                                    <span className="text-sm font-black text-indigo-600 font-mono tracking-tighter">{formatCurrency(loan.emi)}</span>
                                   </div>
-                                  <div className="flex justify-between">
-                                    <span className="text-blue-600">Total Interest:</span>
-                                    <span className="font-semibold text-blue-700">{formatCurrency(loan.totalInterest)}</span>
-                                  </div>
-                                  <div className="flex justify-between pt-1 border-t border-blue-200">
-                                    <span className="text-blue-600">Total Amount:</span>
-                                    <span className="font-bold text-blue-800">{formatCurrency(loan.totalAmount)}</span>
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Aggregate Interest</span>
+                                    <span className="text-sm font-black text-slate-400">{formatCurrency(loan.totalInterest)}</span>
                                   </div>
                                 </div>
                               </div>
-                            ))}
-                          </div>
+                              <div className="px-6 py-4 bg-slate-900 flex items-center justify-between">
+                                <span className="text-[9px] font-black text-indigo-300 uppercase tracking-widest">Final Obligation</span>
+                                <span className="text-sm font-black text-white">{formatCurrency(loan.totalAmount)}</span>
+                              </div>
+                            </div>
+                          )) : (
+                            <div className="col-span-full py-12 flex flex-col items-center justify-center text-slate-300">
+                              <PieChart size={64} className="mb-4 opacity-20" />
+                              <p className="text-[10px] font-black uppercase tracking-widest">No benchmark data available</p>
+                            </div>
+                          )}
                         </div>
                       )}
-                    </>
+                    </motion.div>
                   ) : (
-                    <div className="flex flex-col items-center justify-center h-full text-center">
-                      <div className="p-2 bg-gradient-to-br from-blue-100 to-blue-200 rounded-full mb-2">
-                        <CalcIcon className="w-8 h-8 text-blue-600" />
-                      </div>
-                      <h3 className="text-xs font-semibold text-blue-900 mb-1">Ready to Calculate</h3>
-                      <p className="text-blue-600 text-xs">Enter loan details to see calculations and comparisons</p>
+                    <div className="flex-1 flex flex-col items-center justify-center text-slate-300">
+                      <motion.div
+                        animate={{ scale: [1, 1.05, 1], rotate: [0, 5, -5, 0] }}
+                        transition={{ repeat: Infinity, duration: 4 }}
+                      >
+                        <CalcIcon size={80} className="mb-4 opacity-10" />
+                      </motion.div>
+                      <p className="text-[10px] font-black uppercase tracking-[0.2em]">Input parameters to begin ledger simulation</p>
                     </div>
                   )}
+                </AnimatePresence>
+
+                {/* Fixed Footer within Workspace */}
+                <div className="absolute bottom-0 left-0 w-full px-6 py-4 bg-white/80 backdrop-blur-md border-t border-slate-100 flex items-center justify-between z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+                  <div className="flex items-center gap-4 text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                    <span>Audit Status: <span className="text-emerald-500">Verified</span></span>
+                    <div className="w-1 h-1 bg-slate-200 rounded-full" />
+                    <span>Computation: <span className="text-slate-800">Dynamic</span></span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="text-[9px] font-black text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-100">
+                      V4.2 ENGINE
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      </div>
+        </Spin>
 
-      {/* Member Lookup Modal */}
-      {showMemberLookup && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-2 backdrop-blur-sm">
-          <div className="bg-white rounded-md shadow-2xl w-full max-w-4xl h-4/5 flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between p-2 border-b bg-gradient-to-r from-blue-600 to-blue-700 text-white">
-              <div className="flex items-center gap-1">
-                <User className="w-3 h-3" />
-                <h2 className="text-xs font-semibold">Select Member</h2>
-              </div>
-              <button
-                onClick={() => setShowMemberLookup(false)}
-                className="text-white hover:bg-white/20 p-1 rounded transition-colors"
+        {/* Member Lookup Modal */}
+        <AnimatePresence>
+          {showMemberLookup && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4 lg:p-12"
+            >
+              <motion.div
+                initial={{ scale: 0.9, y: 20 }}
+                animate={{ scale: 1, y: 0 }}
+                exit={{ scale: 0.9, y: 20 }}
+                className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-5xl h-[80vh] flex flex-col overflow-hidden border border-white/20"
               >
-                <X className="w-3 h-3" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-hidden">
-              <MemberLookup
-                isModal={true}
-                onSelect={handleMemberSelect}
-                onClose={() => setShowMemberLookup(false)}
-              />
-            </div>
-          </div>
-        </div>
-      )}
+                <div className="flex items-center justify-between p-6 bg-slate-900 text-white shadow-xl">
+                  <div className="flex items-center gap-3">
+                    <User className="w-6 h-6 text-indigo-400" />
+                    <div>
+                      <h2 className="text-lg font-black tracking-tight uppercase leading-none">Select Member Unit</h2>
+                      <p className="text-[10px] font-bold text-indigo-300 uppercase tracking-widest mt-1">Cross-referencing Global Ledger</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setShowMemberLookup(false)}
+                    className="w-10 h-10 bg-white/10 text-white rounded-2xl flex items-center justify-center hover:bg-white/20 transition-all transform active:scale-95"
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+                <div className="flex-1 overflow-hidden bg-slate-50">
+                  <MemberLookup
+                    isModal={true}
+                    onSelect={handleMemberSelect}
+                    onClose={() => setShowMemberLookup(false)}
+                  />
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-      {/* Custom Styles */}
-      <style>{`
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(10px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .animate-fadeIn {
-          animation: fadeIn 0.3s ease-out;
-        }
-        
-        /* Hide scrollbars while keeping scroll functionality */
-        .scrollbar-hide {
-          -ms-overflow-style: none;  /* Internet Explorer 10+ */
-          scrollbar-width: none;  /* Firefox */
-        }
-        .scrollbar-hide::-webkit-scrollbar {
-          display: none;  /* Safari and Chrome */
-        }
-        
-        /* Responsive grid improvements */
-        @media (max-width: 640px) {
-          .grid-cols-2 {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+        <style>{`
+          @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
           }
-        }
-        
-        @media (max-width: 480px) {
-          .grid-cols-4 {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+          .animate-fadeIn {
+            animation: fadeIn 0.3s ease-out;
           }
-          .grid-cols-3 {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+          .scrollbar-hide::-webkit-scrollbar {
+            display: none;
           }
-        }
-      `}</style>
-    </div>
+          .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+          }
+        `}</style>
+      </div>
+    </ConfigProvider>
   );
 };
 

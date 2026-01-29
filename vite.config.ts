@@ -71,5 +71,13 @@ export default defineConfig({
   optimizeDeps: {
     include: ['react', 'react-dom', 'react-router-dom'],
     exclude: ['@electron-toolkit/utils']
+  },
+
+  // Vitest Configuration
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./tests/setupTests.ts'],
+    include: ['tests/unit/**/*.{test,spec}.{ts,tsx}'],
   }
 });

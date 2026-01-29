@@ -10,6 +10,7 @@ import {
     LoanCase,
     PaymentEntry
 } from '../interface/LoanPaymentInterfaces';
+import { API_ROUTES, API_BASE_URL } from '../../../../services/apiVersionConfig';
 
 export const useLoanPayment = (): LoanPaymentHookReturn => {
     const [formData, setFormData] = useState<LoanPaymentData>({
@@ -101,7 +102,8 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
 
     const fetchHeadList = async () => {
         try {
-            const response = await fetch('http://localhost:3001/api/v1/report/head-list');
+            const endpoint = API_ROUTES.reports.heads();
+            const response = await fetch(`${API_BASE_URL}${endpoint}`);
             if (response.ok) {
                 const result = await response.json();
                 const heads = Array.isArray(result) ? result : (result.data || []);
@@ -162,7 +164,8 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
         setIsLoadingCases(true);
         try {
             console.log('Fetching sanctioned loans for disbursement...');
-            const response = await fetch('http://localhost:3001/api/v1/members/loans/sanctioned');
+            const endpoint = API_ROUTES.loans.sanctioned();
+            const response = await fetch(`${API_BASE_URL}${endpoint}`);
             if (response.ok) {
                 const result = await response.json();
                 const loans = Array.isArray(result) ? result : (result.data || []);
@@ -196,7 +199,8 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
         }
 
         try {
-            const response = await fetch(`http://localhost:3001/api/v1/members/loans/case/${caseNo}`);
+            const endpoint = API_ROUTES.loans.caseDetails(caseNo);
+            const response = await fetch(`${API_BASE_URL}${endpoint}`);
             if (response.ok) {
                 const result = await response.json();
                 const loanData = result.data; // Unwrap data
@@ -305,8 +309,9 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
                 installmentAmount: parseFloat(modalData.installmentAmount) || 0
             };
 
+            const endpoint = API_ROUTES.loans.sanction(modalData.loanCaseNo);
             const response = await fetch(
-                `http://localhost:3001/api/v1/members/loans/sanction/${modalData.loanCaseNo}`,
+                `${API_BASE_URL}${endpoint}`,
                 {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
@@ -353,7 +358,8 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
                 createdBy: 'admin'
             };
 
-            const response = await fetch('http://localhost:3001/api/v1/members/vouchers/generate', {
+            const endpoint = API_ROUTES.transactions.generateVoucher();
+            const response = await fetch(`${API_BASE_URL}${endpoint}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(voucherData)

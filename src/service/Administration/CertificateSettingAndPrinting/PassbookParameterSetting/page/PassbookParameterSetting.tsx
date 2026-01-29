@@ -6,7 +6,11 @@ import {
   Input,
   Select,
   Table,
-  Checkbox
+  Checkbox,
+  message,
+  Modal,
+  List,
+  Tag
 } from 'antd';
 import {
   Book,
@@ -26,6 +30,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import apiService from '../../../../../services/api';
 
 const { Option } = Select;
 
@@ -58,6 +63,8 @@ interface FirstPageField {
 }
 
 interface PassbookParameters {
+  id?: number;
+  isDefault: boolean;
   bankPassbookSettings: BankPassbookSettings;
   pageSettings: PageSettings;
   detailPageSetting: {
@@ -72,7 +79,12 @@ interface PassbookParameters {
 
 const PassbookParameterSetting: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'bank' | 'page' | 'detail' | 'first'>('bank');
+  const [loading, setLoading] = useState(false);
+  const [showFindModal, setShowFindModal] = useState(false);
+  const [templates, setTemplates] = useState<any[]>([]);
+
   const [parameters, setParameters] = useState<PassbookParameters>({
+    isDefault: true,
     bankPassbookSettings: {
       formatName: '',
       accountType: 'Saving Bank - SE'
@@ -121,8 +133,117 @@ const PassbookParameterSetting: React.FC = () => {
     }));
   };
 
-  const handleSave = () => console.log('Saving passbook parameters:', parameters);
-  const handleFind = () => console.log('Finding passbook parameters');
+  const mapBackendToFrontend = (b: any) => {
+    setParameters({
+      id: b.id,
+      isDefault: b.isDefault,
+      bankPassbookSettings: {
+        formatName: b.templateName,
+        accountType: b.accountType
+      },
+      pageSettings: {
+        bankFormat: b.pageSettings?.bankFormat || '',
+        totalPages: b.pageSettings?.totalPages?.toString() || '',
+        linesPerPage: b.pageSettings?.linesPerPage?.toString() || '',
+        lineStartNumber: b.pageSettings?.lineStartNumber?.toString() || '',
+        incrementLevel: b.pageSettings?.incrementLevel?.toString() || ''
+      },
+      detailPageSetting: {
+        bankFormat: b.pageSettings?.bankFormat || '',
+        fields: b.fields.filter((f: any) => f.fieldType === 'TRANSACTION').map((f: any) => ({
+          name: f.name,
+          row: f.rowPos,
+          col: f.colPos,
+          visible: f.isVisible
+        }))
+      },
+      firstPageSetting: {
+        formatForBank: b.pageSettings?.bankFormat || '',
+        fields: b.fields.filter((f: any) => f.fieldType === 'MANIFEST').map((f: any) => ({
+          name: f.name,
+          row: f.rowPos,
+          col: f.colPos,
+          displayNameFlag: f.isLabelVisible,
+          visibleFlag: f.isVisible
+        }))
+      }
+    });
+  };
+
+  const handleSave = async () => {
+    if (!parameters.bankPassbookSettings.formatName) {
+      message.error('Please enter a format name');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const payload = {
+        templateName: parameters.bankPassbookSettings.formatName,
+        accountType: parameters.bankPassbookSettings.accountType,
+        isDefault: parameters.isDefault,
+        pageSettings: {
+          bankFormat: parameters.pageSettings.bankFormat,
+          totalPages: parseInt(parameters.pageSettings.totalPages) || 0,
+          linesPerPage: parseInt(parameters.pageSettings.linesPerPage) || 0,
+          lineStartNumber: parseInt(parameters.pageSettings.lineStartNumber) || 1,
+          incrementLevel: parseInt(parameters.pageSettings.incrementLevel) || 1
+        },
+        fields: [
+          ...parameters.detailPageSetting.fields.map(f => ({
+            name: f.name,
+            rowPos: f.row,
+            colPos: f.col,
+            isVisible: f.visible,
+            fieldType: 'TRANSACTION'
+          })),
+          ...parameters.firstPageSetting.fields.map(f => ({
+            name: f.name,
+            rowPos: f.row,
+            colPos: f.col,
+            isLabelVisible: f.displayNameFlag,
+            isVisible: f.visibleFlag,
+            fieldType: 'MANIFEST'
+          }))
+        ]
+      };
+
+      const resp = parameters.id
+        ? await apiService.updatePassbookTemplate(parameters.id, payload)
+        : await apiService.createPassbookTemplate(payload);
+
+      if (resp.success) {
+        message.success('Passbook parameters saved successfully');
+        if (resp.data.id) setParameters(prev => ({ ...prev, id: resp.data.id }));
+      } else {
+        message.error(resp.message || 'Failed to save parameters');
+      }
+    } catch (e) {
+      message.error('Connection error while saving');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleFind = async () => {
+    setLoading(true);
+    try {
+      const resp = await apiService.getPassbookTemplates();
+      if (resp.success) {
+        setTemplates(resp.data);
+        setShowFindModal(true);
+      }
+    } catch (e) {
+      message.error('Failed to load templates');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const selectTemplate = (t: any) => {
+    mapBackendToFrontend(t);
+    setShowFindModal(false);
+  };
   const handleExit = () => {
     if (window.electron?.ipcRenderer) {
       window.electron.ipcRenderer.send('close-window');
@@ -138,7 +259,22 @@ const PassbookParameterSetting: React.FC = () => {
       dataIndex: 'visible',
       key: 'visible',
       align: 'center' as const,
-      render: (visible: boolean) => <Checkbox checked={visible} disabled className="transform scale-[0.9]" />
+      render: (visible: boolean, _record: any, index: number) => (
+        <Checkbox
+          checked={visible}
+          className="transform scale-[0.9]"
+          onChange={(e) => {
+            const newFields = [...parameters.detailPageSetting.fields];
+            if (newFields[index]) {
+              newFields[index].visible = e.target.checked;
+              setParameters(prev => ({
+                ...prev,
+                detailPageSetting: { ...prev.detailPageSetting, fields: newFields }
+              }));
+            }
+          }}
+        />
+      )
     },
   ];
 
@@ -151,14 +287,44 @@ const PassbookParameterSetting: React.FC = () => {
       dataIndex: 'displayNameFlag',
       key: 'displayNameFlag',
       align: 'center' as const,
-      render: (flag: boolean) => <Checkbox checked={flag} disabled className="transform scale-[0.9]" />
+      render: (flag: boolean, _record: any, index: number) => (
+        <Checkbox
+          checked={flag}
+          className="transform scale-[0.9]"
+          onChange={(e) => {
+            const newFields = [...parameters.firstPageSetting.fields];
+            if (newFields[index]) {
+              newFields[index].displayNameFlag = e.target.checked;
+              setParameters(prev => ({
+                ...prev,
+                firstPageSetting: { ...prev.firstPageSetting, fields: newFields }
+              }));
+            }
+          }}
+        />
+      )
     },
     {
       title: <span className="uppercase tracking-widest text-[9px] text-slate-400 font-black text-center block">Act</span>,
       dataIndex: 'visibleFlag',
       key: 'visibleFlag',
       align: 'center' as const,
-      render: (flag: boolean) => <Checkbox checked={flag} disabled className="transform scale-[0.9]" />
+      render: (flag: boolean, _record: any, index: number) => (
+        <Checkbox
+          checked={flag}
+          className="transform scale-[0.9]"
+          onChange={(e) => {
+            const newFields = [...parameters.firstPageSetting.fields];
+            if (newFields[index]) {
+              newFields[index].visibleFlag = e.target.checked;
+              setParameters(prev => ({
+                ...prev,
+                firstPageSetting: { ...prev.firstPageSetting, fields: newFields }
+              }));
+            }
+          }}
+        />
+      )
     },
   ];
 
@@ -191,8 +357,8 @@ const PassbookParameterSetting: React.FC = () => {
             <button onClick={handleFind} className="h-9 px-4 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[10px] font-black transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest border border-white/5">
               <Search size={14} /> Find
             </button>
-            <button onClick={handleSave} className="h-9 px-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[10px] font-black shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest">
-              <Save size={14} /> Save
+            <button onClick={handleSave} disabled={loading} className="h-9 px-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[10px] font-black shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest disabled:opacity-50">
+              <Save size={14} /> {loading ? 'Saving...' : 'Save'}
             </button>
             <div className="h-4 w-px bg-slate-700 mx-1" />
             <button onClick={handleExit} className="h-9 px-4 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white rounded-lg text-[10px] font-black transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest border border-rose-500/10">
@@ -281,8 +447,17 @@ const PassbookParameterSetting: React.FC = () => {
                           >
                             <Option value="Saving Bank - SE">Saving Bank - SE</Option>
                             <Option value="Current Account">Current Account</Option>
+                            <Option value="Recurring Deposit">Recurring Deposit</Option>
                           </Select>
                         </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 mt-4 ml-1">
+                        <Checkbox
+                          checked={parameters.isDefault}
+                          onChange={(e) => setParameters(prev => ({ ...prev, isDefault: e.target.checked }))}
+                        />
+                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Set as System Default Template</span>
                       </div>
                     </div>
                   </div>
@@ -352,7 +527,7 @@ const PassbookParameterSetting: React.FC = () => {
                         pagination={false}
                         size="small"
                         className={`balanced-ledger-table ${activeTab === 'detail' ? 'indigo-schema' : 'emerald-schema'}`}
-                        rowClassName={(record, index) => index % 2 === 0 ? 'bg-white' : 'bg-slate-50/20'}
+                        rowClassName={(_record, index) => index % 2 === 0 ? 'bg-white' : 'bg-slate-50/20'}
                       />
                     </div>
                   </div>
@@ -378,6 +553,33 @@ const PassbookParameterSetting: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <Modal
+        title={<span className="text-[12px] font-black uppercase tracking-widest text-slate-700">Find Passbook Config</span>}
+        open={showFindModal}
+        onCancel={() => setShowFindModal(false)}
+        footer={null}
+        width={500}
+        className="premium-modal"
+      >
+        <List
+          dataSource={templates}
+          renderItem={(t: any) => (
+            <List.Item
+              onClick={() => selectTemplate(t)}
+              className="cursor-pointer hover:bg-slate-50 transition-all p-4 rounded-xl border border-transparent hover:border-indigo-100 group"
+            >
+              <div className="flex justify-between items-center w-full">
+                <div>
+                  <div className="text-xs font-black text-slate-700 uppercase tracking-tight group-hover:text-indigo-600 transition-colors">{t.templateName}</div>
+                  <div className="text-[10px] font-bold text-slate-400 mt-1">{t.accountType}</div>
+                </div>
+                {t.isDefault && <Tag color="gold" className="text-[9px] font-black uppercase tracking-widest border-none">Default</Tag>}
+              </div>
+            </List.Item>
+          )}
+        />
+      </Modal>
 
       <style>{`
         .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -414,7 +616,7 @@ const PassbookParameterSetting: React.FC = () => {
           border-bottom: 1px solid #f1f5f9 !important;
         }
       `}</style>
-    </ConfigProvider>
+    </ConfigProvider >
   );
 };
 

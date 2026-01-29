@@ -4,8 +4,10 @@ import React, { useState } from 'react';
 import {
   ConfigProvider,
   Input,
-  Select,
-  DatePicker
+  DatePicker,
+  message,
+  Spin,
+  Select
 } from 'antd';
 import {
   Printer,
@@ -22,14 +24,17 @@ import {
   CheckCircle2,
   Building,
   ShieldCheck,
-  Layout
+  Layout,
+  Search
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import dayjs from 'dayjs';
+import apiService from '../../../../../services/api';
 
 const { Option } = Select;
 
 interface FormData {
+  id?: number;
   memberNo: string;
   accountNumber: string;
   depositAmount: number;
@@ -50,6 +55,52 @@ const FixedDepositCertificatePrinting: React.FC = () => {
     certificateNo: ''
   });
 
+  const [loading, setLoading] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const [fdAccounts, setFdAccounts] = useState<any[]>([]);
+
+  const handleSearchMember = async () => {
+    if (!form.memberNo) {
+      message.warning('Please enter a member number');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const resp = await apiService.getMemberDeposits(form.memberNo);
+      if (resp.success) {
+        setFdAccounts(resp.data.fixedDeposits || []);
+        if ((resp.data.fixedDeposits || []).length === 0) {
+          message.info('No active fixed deposits found for this member');
+        } else {
+          message.success(`${resp.data.fixedDeposits.length} FD accounts found`);
+        }
+      } else {
+        message.error(resp.message || 'Member not found');
+      }
+    } catch (e) {
+      message.error('Failed to connect to server');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAccountSelect = (accountId: number) => {
+    const account = fdAccounts.find(a => a.id === accountId);
+    if (account) {
+      setForm(prev => ({
+        ...prev,
+        id: account.id,
+        accountNumber: account.accountNumber,
+        depositAmount: Number(account.principalAmount),
+        interestRate: Number(account.interestRate),
+        depositPeriod: `${account.tenureMonths} Months`,
+        maturityDate: account.maturityDate,
+        certificateNo: account.accountNumber.replace('FD', 'CERT') // Mock cert no mapping
+      }));
+    }
+  };
+
   const updateField = (field: keyof FormData, value: string | number) => {
     setForm(prev => ({
       ...prev,
@@ -57,9 +108,34 @@ const FixedDepositCertificatePrinting: React.FC = () => {
     }));
   };
 
-  const handlePrint = () => {
-    console.log('Printing certificate:', form);
-    window.print();
+  const handlePrint = async () => {
+    if (!form.id) {
+      message.warning('Please select an account first');
+      return;
+    }
+
+    setPrinting(true);
+    try {
+      const resp = await apiService.generateFDCertificate(form.id);
+      if (resp.success) {
+        message.success('Certificate generated successfully');
+        if (resp.data.downloadUrl) {
+          // Trigger download
+          const link = document.createElement('a');
+          link.href = `http://localhost:3001${resp.data.downloadUrl}`;
+          link.setAttribute('download', resp.data.fileName);
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        }
+      } else {
+        message.error(resp.message || 'Printing failed');
+      }
+    } catch (e) {
+      message.error('Printing protocol error');
+    } finally {
+      setPrinting(false);
+    }
   };
 
   const handleClear = () => {
@@ -72,6 +148,7 @@ const FixedDepositCertificatePrinting: React.FC = () => {
       maturityDate: '',
       certificateNo: ''
     });
+    setFdAccounts([]);
   };
 
   const handleExit = () => {
@@ -114,9 +191,10 @@ const FixedDepositCertificatePrinting: React.FC = () => {
             </button>
             <button
               onClick={handlePrint}
-              className="h-9 px-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[10px] font-black shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest"
+              disabled={printing || !form.id}
+              className="h-9 px-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[10px] font-black shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest disabled:opacity-50"
             >
-              <Printer size={14} /> Print
+              <Printer size={14} /> {printing ? 'Generating...' : 'Print'}
             </button>
             <div className="h-4 w-px bg-slate-700 mx-1" />
             <button
@@ -145,34 +223,44 @@ const FixedDepositCertificatePrinting: React.FC = () => {
               </div>
 
               <div className="p-5 space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Member ID</label>
-                    <div className="relative group">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Member ID</label>
+                  <div className="flex gap-2">
+                    <div className="relative flex-1 group">
                       <User size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
                       <Input
                         value={form.memberNo}
                         onChange={(e) => updateField('memberNo', e.target.value)}
+                        onPressEnter={handleSearchMember}
                         className="h-10 pl-10 bg-slate-50 border-slate-100 rounded-xl text-xs font-bold text-slate-700 focus:bg-white focus:border-indigo-500 transition-all shadow-inner"
                         placeholder="M-0000"
                       />
                     </div>
+                    <button
+                      onClick={handleSearchMember}
+                      disabled={loading}
+                      className="h-10 px-4 bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all flex items-center gap-2 text-[10px] font-black uppercase tracking-widest shadow-lg shadow-slate-900/10 disabled:opacity-50"
+                    >
+                      {loading ? <Spin size="small" /> : <Search size={14} />}
+                    </button>
                   </div>
-                  <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Account Select</label>
-                    <div className="relative group">
-                      <CreditCard size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors z-10" />
-                      <Select
-                        value={form.accountNumber}
-                        onChange={(value) => updateField('accountNumber', value)}
-                        className="w-full h-10 balanced-select-v4"
-                        placeholder="Select Ledger"
-                      >
-                        <Option value="AC-001">AC-001</Option>
-                        <Option value="AC-002">AC-002</Option>
-                        <Option value="AC-003">AC-003</Option>
-                      </Select>
-                    </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Account Select</label>
+                  <div className="relative group">
+                    <CreditCard size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors z-10" />
+                    <Select
+                      value={form.id}
+                      onChange={handleAccountSelect}
+                      className="w-full h-10 balanced-select-v4"
+                      placeholder="Select Ledger"
+                      loading={loading}
+                    >
+                      {fdAccounts.map(acc => (
+                        <Option key={acc.id} value={acc.id}>{acc.accountNumber} - ₹{Number(acc.principalAmount).toLocaleString()}</Option>
+                      ))}
+                    </Select>
                   </div>
                 </div>
 

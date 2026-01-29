@@ -1,5 +1,7 @@
 // interface/ImportDemandListInterfaces.ts
 
+export type ImportType = 'LOAN_SHARES' | 'RD_COLLECTION';
+
 export interface DemandListItem {
     key: string;
     memberId: string;
@@ -14,6 +16,7 @@ export interface ImportConfig {
     monthStr: string;
     yearStr: string;
     file: File | null;
+    importType: ImportType;
 }
 
 export interface ImportDemandListHookReturn {

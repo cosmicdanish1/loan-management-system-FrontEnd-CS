@@ -1,17 +1,13 @@
 // hook/useModifyShortRecovery.ts
 
 import { useState, useCallback, useEffect } from 'react';
+import { message } from 'antd';
+import { apiService } from '../../../../../services/api';
 import {
     ModifyShortRecoveryFormData,
     ShortRecoveryRecord,
     ModifyShortRecoveryHookReturn
 } from '../interface/ModifyShortRecoveryInterfaces';
-
-const MOCK_DATA: ShortRecoveryRecord[] = [
-    { id: 'REC-001', memberNo: 'MB001', memberName: 'John Doe', recoveryType: 'Principal', expectedAmount: 5000, recoveredAmount: 4500, shortfallAmount: 500, status: 'Pending' },
-    { id: 'REC-002', memberNo: 'MB004', memberName: 'Jane Smith', recoveryType: 'Interest', expectedAmount: 1200, recoveredAmount: 1000, shortfallAmount: 200, status: 'Pending' },
-    { id: 'REC-003', memberNo: 'MB012', memberName: 'Robert Johnson', recoveryType: 'Installment', expectedAmount: 3000, recoveredAmount: 0, shortfallAmount: 3000, status: 'Pending' },
-];
 
 export const useModifyShortRecovery = (): ModifyShortRecoveryHookReturn => {
     const [formData, setFormData] = useState<ModifyShortRecoveryFormData>({
@@ -25,10 +21,28 @@ export const useModifyShortRecovery = (): ModifyShortRecoveryHookReturn => {
     const [shortRecoveryList, setShortRecoveryList] = useState<ShortRecoveryRecord[]>([]);
     const [selectedRecord, setSelectedRecord] = useState<ShortRecoveryRecord | null>(null);
 
-    // Load mock data on mount
+    const fetchRecoveries = useCallback(async () => {
+        try {
+            const response = await apiService.getShortRecoveries({
+                month: formData.month,
+                year: formData.year,
+                wing: formData.wing
+            });
+            if (response.success && response.data) {
+                setShortRecoveryList(response.data);
+            } else {
+                setShortRecoveryList([]);
+            }
+        } catch (error) {
+            console.error(error);
+            // message.error('Failed to fetch recoveries');
+        }
+    }, [formData.month, formData.year, formData.wing]);
+
+    // Load data on mount or filter change
     useEffect(() => {
-        setShortRecoveryList(MOCK_DATA);
-    }, []);
+        fetchRecoveries();
+    }, [fetchRecoveries]);
 
     const updateField = useCallback((field: keyof ModifyShortRecoveryFormData, value: any) => {
         setFormData(prev => ({
@@ -42,28 +56,37 @@ export const useModifyShortRecovery = (): ModifyShortRecoveryHookReturn => {
         setFormData(prev => ({ ...prev, selectedMemberId: record.memberNo }));
     }, []);
 
-    const handleSaveAdjustment = useCallback(() => {
+    const handleSaveAdjustment = useCallback(async () => {
         if (!selectedRecord) {
-            alert('No record selected for adjustment.');
+            message.warning('No record selected for adjustment.');
             return;
         }
-        console.log('Saving Adjustment for:', selectedRecord, 'Reason:', formData.adjustmentReason);
 
-        // Optimistic update
-        setShortRecoveryList(prev => prev.map(item =>
-            item.id === selectedRecord.id
-                ? { ...item, status: 'Adjusted', shortfallAmount: 0, recoveredAmount: item.expectedAmount }
-                : item
-        ));
+        try {
+            const response = await apiService.adjustShortRecovery({
+                demandId: parseInt(selectedRecord.id),
+                reason: formData.adjustmentReason,
+                amount: selectedRecord.shortfallAmount
+            });
 
-        alert('Recovery Adjusted Successfully!');
-        setSelectedRecord(null);
+            if (response.success) {
+                message.success('Recovery Adjusted Successfully!');
+                // Optimistic update or refresh
+                setShortRecoveryList(prev => prev.filter(item => item.id !== selectedRecord.id));
+                setSelectedRecord(null);
+                setFormData(prev => ({ ...prev, adjustmentReason: '' }));
+            } else {
+                message.error('Failed to adjust recovery');
+            }
+        } catch (error) {
+            message.error('Error during adjustment');
+        }
     }, [selectedRecord, formData.adjustmentReason]);
 
     const handleRefresh = useCallback(() => {
-        setShortRecoveryList(MOCK_DATA); // Reset
+        fetchRecoveries();
         setSelectedRecord(null);
-    }, []);
+    }, [fetchRecoveries]);
 
     const handleExit = useCallback(() => {
         if ((window as any).electron?.ipcRenderer) {

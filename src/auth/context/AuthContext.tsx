@@ -9,9 +9,22 @@ type AuthAction =
   | { type: 'LOGOUT' }
   | { type: 'CLEAR_ERROR' };
 
-// Session timeout: 6 hours in milliseconds
-const SESSION_TIMEOUT = 6 * 60 * 60 * 1000; // 6 hours
-// Activity timeout: 5 minutes of inactivity means app was likely closed
+// Inactivity timeout logic remains
+
+// Helper to get dynamic inactivity timeout from settings
+const getInactivityTimeout = () => {
+  try {
+    const savedSettings = localStorage.getItem('appSettings');
+    if (savedSettings) {
+      const settings = JSON.parse(savedSettings);
+      if (settings.inactivityLogout === false) return Infinity; // Disabled
+      return (settings.inactivityTimeoutMinutes || 60) * 60 * 1000;
+    }
+  } catch (e) {
+    console.warn('[Auth] Error reading inactivity settings, using default 1h');
+  }
+  return 60 * 60 * 1000; // Default 1 hour
+};
 
 // Check authentication state
 const getInitialState = (): AuthState => {
@@ -27,29 +40,16 @@ const getInitialState = (): AuthState => {
 
   if (isAuthenticated && userData && sessionStartTime) {
     try {
-      const startTime = parseInt(sessionStartTime, 10);
-      const elapsedTime = currentTime - startTime;
+      // Check if session is still valid (Absolute limit removed)
+      const user = JSON.parse(userData);
+      console.log('[Auth] Found valid session for user:', user.username);
 
-      // Check if session is still valid (within 6 hours)
-      if (elapsedTime < SESSION_TIMEOUT) {
-        const user = JSON.parse(userData);
-        console.log('[Auth] Found valid session for user:', user.username);
-        console.log('[Auth] Session time remaining:', Math.floor((SESSION_TIMEOUT - elapsedTime) / 1000 / 60), 'minutes');
-
-        return {
-          user,
-          isAuthenticated: true,
-          isLoading: false,
-          error: null,
-        };
-      } else {
-        // Session expired
-        console.log('[Auth] Session expired (6 hours), clearing data');
-        localStorage.removeItem('isAuthenticated');
-        localStorage.removeItem('user');
-        localStorage.removeItem('sessionStartTime');
-        localStorage.removeItem('lastActivity');
-      }
+      return {
+        user,
+        isAuthenticated: true,
+        isLoading: false,
+        error: null,
+      };
     } catch (error) {
       console.error('[Auth] Error parsing session data:', error);
       localStorage.removeItem('isAuthenticated');
@@ -162,20 +162,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
         if (isAuthenticated && userData && sessionStartTime) {
           try {
-            const startTime = parseInt(sessionStartTime, 10);
-            const currentTime = Date.now();
-            const elapsedTime = currentTime - startTime;
-
-            // Check if session is still valid
-            if (elapsedTime < SESSION_TIMEOUT) {
-              const user = JSON.parse(userData);
-              console.log('[Auth] Restoring valid session for user:', user.username);
-              dispatch({ type: 'LOGIN_SUCCESS', payload: user });
-              return;
-            } else {
-              console.log('[Auth] Session expired');
-              clearSession();
-            }
+            // Session is valid if authenticated (Absolute limit removed)
+            const user = JSON.parse(userData);
+            console.log('[Auth] Restoring valid session for user:', user.username);
+            dispatch({ type: 'LOGIN_SUCCESS', payload: user });
+            return;
           } catch (error) {
             console.error('[Auth] Error restoring session:', error);
             clearSession();
@@ -197,36 +188,42 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     initializeAuth();
   }, []);
 
-  // Session timeout checker - auto logout after 6 hours
+  // Session timeout checker - handles both absolute session limit and inactivity
   useEffect(() => {
     if (!state.isAuthenticated) return;
 
-    console.log('[Auth] Starting session timeout monitor (6 hours)');
+    console.log('[Auth] Starting activity & session monitors');
 
-    const checkSessionTimeout = () => {
+    const checkTimeouts = () => {
       const sessionStartTime = localStorage.getItem('sessionStartTime');
-      if (!sessionStartTime) {
-        console.warn('[Auth] No session start time found, logging out');
+      const lastActivity = localStorage.getItem('lastActivity');
+
+      if (!sessionStartTime || !lastActivity) {
+        console.warn('[Auth] Missing session metadata, logging out for safety');
         logout();
         return;
       }
 
-      const startTime = parseInt(sessionStartTime, 10);
       const currentTime = Date.now();
-      const elapsedTime = currentTime - startTime;
 
-      if (elapsedTime >= SESSION_TIMEOUT) {
-        console.log('[Auth] Session timeout reached (6 hours), logging out');
-        alert('Your session has expired after 6 hours. Please login again.');
+      // Absolute Session Limit (6 hours) removed as per user request
+
+      // 2. Check Inactivity Limit (Configurable, e.g., 1 hour)
+      const INACTIVITY_TIMEOUT = getInactivityTimeout();
+      const elapsedInactivity = currentTime - parseInt(lastActivity, 10);
+
+      if (INACTIVITY_TIMEOUT !== Infinity && elapsedInactivity >= INACTIVITY_TIMEOUT) {
+        console.log(`[Auth] Inactivity timeout reached (${Math.floor(INACTIVITY_TIMEOUT / 60000)}m)`);
+        alert(`You have been logged out due to inactivity for ${Math.floor(INACTIVITY_TIMEOUT / 60000)} minutes.`);
         logout();
       }
     };
 
-    // Check every minute
-    const intervalId = setInterval(checkSessionTimeout, 60 * 1000);
+    // Check every 30 seconds for better responsiveness to inactivity
+    const intervalId = setInterval(checkTimeouts, 30 * 1000);
 
-    // Check immediately
-    checkSessionTimeout();
+    // Check immediately on mount
+    checkTimeouts();
 
     return () => {
       clearInterval(intervalId);
@@ -265,7 +262,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         localStorage.setItem('lastActivity', Date.now().toString());
 
         console.log('[Auth] Session started at:', new Date().toLocaleString());
-        console.log('[Auth] Session will expire after 6 hours');
+        // Absolute expiry removed
 
         dispatch({ type: 'LOGIN_SUCCESS', payload: userData });
         return true;

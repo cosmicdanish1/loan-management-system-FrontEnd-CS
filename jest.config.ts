@@ -39,7 +39,7 @@ const config: Config.InitialOptions = {
     'default',
     ['jest-html-reporter', {
       pageTitle: 'Test Report',
-      outputPath: './test-report.html',
+      outputPath: './tests/reports/test-report.html',
       includeFailureMsg: true,
       includeConsoleLog: true,
     }],

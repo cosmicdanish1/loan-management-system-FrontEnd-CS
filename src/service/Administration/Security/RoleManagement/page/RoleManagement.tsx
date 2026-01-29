@@ -53,16 +53,30 @@ const RoleManagement: React.FC<RoleManagementProps> = ({
     saveDefaultRights,
     resetForm,
     getSelectedRightsCount,
-    getTotalRightsCount
+    getTotalRightsCount,
+    userLevels: dynamicUserLevels
   } = useDefaultRights();
+
+  // Mapping for premium labels
+  const roleLabelMap: Record<string, string> = {
+    'SYSTEM': 'System Administrator',
+    'ADMINISTRATOR': 'Global Administrator',
+    'BRANCH MANAGER': 'Branch Executive',
+    'OFFICER': 'Systems Officer',
+    'PASSING OFFICER': 'Authorizing Officer',
+    'CLERK': 'Administrative Clerk',
+    'AUDITOR': 'Compliance Auditor',
+    'CASHIER': 'Financial Cashier',
+    'DATA OPERATOR': 'Information Operator',
+    'USER': 'Standard User'
+  };
 
   const userLevels = [
     { value: '', label: 'Select Control Level' },
-    { value: 'admin', label: 'Global Administrator' },
-    { value: 'manager', label: 'Executive Manager' },
-    { value: 'supervisor', label: 'System Supervisor' },
-    { value: 'user', label: 'Standard User' },
-    { value: 'guest', label: 'Guest Observer' }
+    ...dynamicUserLevels.map(l => ({
+      value: l.value,
+      label: roleLabelMap[l.label.toUpperCase()] || l.label
+    }))
   ];
 
   const handleSelectAll = () => {
@@ -238,8 +252,8 @@ const RoleManagement: React.FC<RoleManagementProps> = ({
                       key={right.id}
                       onClick={() => toggleMenuRight(right.id)}
                       className={`group p-2.5 flex items-center gap-2.5 cursor-pointer transition-all relative overflow-hidden bg-white ${right.isSelected
-                          ? 'bg-indigo-50/50 hover:bg-indigo-100/40'
-                          : 'hover:bg-slate-50'
+                        ? 'bg-indigo-50/50 hover:bg-indigo-100/40'
+                        : 'hover:bg-slate-50'
                         }`}
                     >
                       {right.isSelected && (
@@ -247,8 +261,8 @@ const RoleManagement: React.FC<RoleManagementProps> = ({
                       )}
 
                       <div className={`w-4 h-4 rounded border flex items-center justify-center transition-all ${right.isSelected
-                          ? 'bg-indigo-600 border-indigo-600 text-white'
-                          : 'border-slate-300 bg-white group-hover:border-indigo-400 shadow-inner'
+                        ? 'bg-indigo-600 border-indigo-600 text-white'
+                        : 'border-slate-300 bg-white group-hover:border-indigo-400 shadow-inner'
                         }`}>
                         {right.isSelected && <CheckSquare size={10} strokeWidth={4} />}
                       </div>

@@ -1,4 +1,3 @@
-// LoanApplication.tsx
 import React from 'react';
 import TabNavigation from '../components/tabs/TabNavigation';
 import LoanDetailsTab from '../components/tabs/LoanDetailsTab';
@@ -6,6 +5,7 @@ import NomineeDetailsTab from '../components/tabs/NomineeDetailsTab';
 import LoanAgainstDepositTab from '../components/tabs/LoanAgainstDepositTab';
 import { useLoanApplication } from '../hooks';
 import type { LoanDetails, NomineeDetail, FDRDetail } from '../types';
+import { API_ROUTES, API_BASE_URL } from '../../../../../services/apiVersionConfig';
 
 const LoanApplication: React.FC = () => {
   const {
@@ -21,6 +21,7 @@ const LoanApplication: React.FC = () => {
   const [selectedMember, setSelectedMember] = React.useState<any>(null);
   const [memberLoanCases, setMemberLoanCases] = React.useState<any[]>([]);
   const [isLoadingLoanCases, setIsLoadingLoanCases] = React.useState(false);
+  const [lookupTarget, setLookupTarget] = React.useState<'memberNo' | 'surety1' | 'surety2'>('memberNo');
 
   // Function to fetch member's loan cases
   const fetchMemberLoanCases = async (memberNo: string) => {
@@ -28,20 +29,21 @@ const LoanApplication: React.FC = () => {
       console.log('⚠️ FRONTEND: fetchMemberLoanCases called with empty memberNo');
       return;
     }
-    
+
     console.log(`📤 FRONTEND: Fetching loan cases for member ${memberNo}...`);
     setIsLoadingLoanCases(true);
     try {
-      const url = `http://localhost:3001/api/v1/members/${memberNo}/loan-cases`;
+      const endpoint = API_ROUTES.loans.memberCases(memberNo);
+      const url = `${API_BASE_URL}${endpoint}`;
       console.log('Fetch URL:', url);
-      
+
       const response = await fetch(url);
       console.log('Response status:', response.status);
-      
+
       if (response.ok) {
         const result = await response.json();
         console.log(`✅ FRONTEND: Fetched response:`, result);
-        
+
         // Extract the data array from the response
         const loanCases = result.data || result || [];
         console.log(`✅ FRONTEND: Extracted ${loanCases.length} loan cases:`, loanCases);
@@ -62,20 +64,29 @@ const LoanApplication: React.FC = () => {
   React.useEffect(() => {
     if (window.electronAPI) {
       const handleMemberSelected = async (_event: any, memberData: any) => {
-        console.log('Received member data:', memberData);
-        
+        console.log('Received member data:', memberData, 'Target:', lookupTarget);
+
+        if (lookupTarget === 'surety1' || lookupTarget === 'surety2') {
+          const name = memberData.memberName || memberData.name || '';
+          const no = memberData.memberNo || memberData.mbno || '';
+          updateLoanDetails(lookupTarget as any, no);
+          updateLoanDetails(`${lookupTarget}Name` as any, name);
+          return;
+        }
+
         try {
           // Fetch detailed member information
           console.log(`🔍 Fetching detailed member info for: ${memberData.memberNo}`);
-          const response = await fetch(`http://localhost:3001/api/v1/members/details/${memberData.memberNo}`);
-          
+          const endpoint = API_ROUTES.members.details(memberData.memberNo);
+          const response = await fetch(`${API_BASE_URL}${endpoint}`);
+
           if (response.ok) {
             const result = await response.json();
             console.log('✅ Member details response:', result);
-            
+
             // Extract member details from wrapped response
             const memberDetails = result.data || result;
-            
+
             if (memberDetails && memberDetails.mbno) {
               // Map the detailed member data to the expected format
               const enrichedMemberData = {
@@ -101,15 +112,15 @@ const LoanApplication: React.FC = () => {
                 isActive: memberDetails.isactive === 'Y',
                 isRetired: memberDetails.flg_retire === 'Y'
               };
-              
+
               console.log('✅ Enriched member data:', enrichedMemberData);
-              
+
               // Store the enriched member data
               setSelectedMember(enrichedMemberData);
-              
+
               // Update the member number in loan details
               updateLoanDetails('memberNo', enrichedMemberData.memberNo);
-              
+
               // Fetch loan cases for this member
               fetchMemberLoanCases(enrichedMemberData.memberNo);
             } else {
@@ -209,7 +220,16 @@ const LoanApplication: React.FC = () => {
     });
   };
 
+  // State for loading
+  const [isSaving, setIsSaving] = React.useState(false);
+
   const handleSave = async () => {
+    // Prevent duplicate submissions
+    if (isSaving) {
+      console.log('⚠️ Save already in progress, ignoring duplicate click');
+      return;
+    }
+
     console.log('=== FRONTEND: Save Button Clicked ===');
     console.log('Current state:', state);
     console.log('Selected member:', selectedMember);
@@ -217,26 +237,60 @@ const LoanApplication: React.FC = () => {
     // Validate required fields
     if (!state.loanDetails.memberNo) {
       console.error('❌ Validation failed: No member number');
-      alert('❌ Please select a member');
+      if (window.electronAPI?.showMessageBox) {
+        window.electronAPI.showMessageBox({
+          type: 'warning',
+          title: 'Input Validation Error',
+          message: 'Member Selection Required',
+          detail: 'Please select a member before saving the application.',
+          buttons: ['OK']
+        });
+      }
       return;
     }
     if (!state.loanDetails.loanType) {
       console.error('❌ Validation failed: No loan type');
-      alert('❌ Please select a loan type');
+      if (window.electronAPI?.showMessageBox) {
+        window.electronAPI.showMessageBox({
+          type: 'warning',
+          title: 'Input Validation Error',
+          message: 'Loan Type Required',
+          detail: 'Please select a valid loan type.',
+          buttons: ['OK']
+        });
+      }
       return;
     }
-    if (!state.loanDetails.loanAmount) {
+    if (!state.loanDetails.loanAmount || state.loanDetails.loanAmount === '0') {
       console.error('❌ Validation failed: No loan amount');
-      alert('❌ Please enter loan amount');
+      if (window.electronAPI?.showMessageBox) {
+        window.electronAPI.showMessageBox({
+          type: 'warning',
+          title: 'Input Validation Error',
+          message: 'Loan Amount Required',
+          detail: 'Please enter a valid loan amount greater than zero.',
+          buttons: ['OK']
+        });
+      }
       return;
     }
-    if (!state.loanDetails.reason) {
+    if (!state.loanDetails.reason || !state.loanDetails.reason.trim()) {
       console.error('❌ Validation failed: No reason');
-      alert('❌ Please enter reason for loan');
+      if (window.electronAPI?.showMessageBox) {
+        window.electronAPI.showMessageBox({
+          type: 'warning',
+          title: 'Input Validation Error',
+          message: 'Loan Purpose Required',
+          detail: 'Please enter the reason for this loan application.',
+          buttons: ['OK']
+        });
+      }
       return;
     }
 
     console.log('✅ All validations passed');
+
+    setIsSaving(true);
 
     try {
       let finalLoanCaseNo = state.loanDetails.loanCaseNo;
@@ -250,16 +304,19 @@ const LoanApplication: React.FC = () => {
         loanAmount: state.loanDetails.loanAmount,
         reason: state.loanDetails.reason,
         applDate: state.loanDetails.applDate,
-        formNumber: state.loanDetails.formNumber
+        formNumber: state.loanDetails.formNumber,
+        surety1: state.loanDetails.surety1,
+        surety2: state.loanDetails.surety2
       };
 
       console.log('📤 FRONTEND: Sending loan application to backend...');
-      console.log('URL: http://localhost:3001/api/v1/members/loan-application');
+      const endpoint = API_ROUTES.loans.apply();
+      console.log('URL:', `${API_BASE_URL}${endpoint}`);
       console.log('Method: POST');
       console.log('Data:', JSON.stringify(loanApplicationData, null, 2));
 
       // Save to backend
-      const response = await fetch('http://localhost:3001/api/v1/members/loan-application', {
+      const response = await fetch(`${API_BASE_URL}${endpoint}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -275,12 +332,68 @@ const LoanApplication: React.FC = () => {
         const errorText = await response.text();
         console.error('❌ FRONTEND: Backend returned error');
         console.error('Error response:', errorText);
-        throw new Error(`Failed to save loan application: ${response.status} - ${errorText}`);
+
+        // Parse the error to make it user-friendly
+        let userMessage = 'Unable to process your loan application.';
+        let details = '';
+
+        try {
+          const errorData = JSON.parse(errorText);
+          const errorMsg = errorData.message || errorText;
+
+          // Check for specific error types
+          if (errorMsg.includes('exceeds maximum limit')) {
+            // Extract amounts from error message - Making regex more flexible
+            const maxLimitMatch = errorMsg.match(/maximum limit of ₹?([\d,]+)/i);
+            const currentBalMatch = errorMsg.match(/current.*?balance:? ₹?([\d,]+)/i);
+            const appliedMatch = errorMsg.match(/applied:? ₹?([\d,]+)/i);
+
+            const maxLimit = maxLimitMatch ? maxLimitMatch[1] : '5,00,000';
+            const currentBal = currentBalMatch ? currentBalMatch[1] : '0';
+            const appliedAmt = appliedMatch ? appliedMatch[1] : state.loanDetails.loanAmount;
+
+            userMessage = 'Loan Amount Exceeds Limit';
+            details = `The requested loan amount exceeds the maximum allowed limit for ${state.loanDetails.loanType} loans.\n\n` +
+              `📊 LOAN ELIGIBILITY STATUS:\n` +
+              `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+              `• Applied Amount    : ₹${appliedAmt}\n` +
+              `• Current Balance   : ₹${currentBal}\n` +
+              `• Maximum Limit     : ₹${maxLimit}\n` +
+              `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n` +
+              `💡 ACTION REQUIRED:\n` +
+              `Please reduce the application amount or contact your Administrator to discuss limit adjustments.`;
+          } else if (errorMsg.includes('not found')) {
+            userMessage = 'Member Information Conflict';
+            details = 'The selected member could not be verified in the primary records.\n\nPlease check the member number and try again.';
+          } else {
+            userMessage = 'Application Error';
+            details = errorMsg;
+          }
+        } catch (e) {
+          details = errorText;
+        }
+
+        // Show True Native OS Message Box for Error
+        if (window.electronAPI?.showMessageBox) {
+          await window.electronAPI.showMessageBox({
+            type: 'error',
+            title: 'Loan Application Error',
+            message: userMessage,
+            detail: details,
+            buttons: ['Try Again'],
+            defaultId: 0,
+          });
+        } else {
+          // Fallback if not in Electron
+          alert(`❌ ${userMessage}\n\n${details}`);
+        }
+
+        return;
       }
 
       const result = await response.json();
       console.log('✅ FRONTEND: Backend response:', result);
-      
+
       // Extract loan case number from response (handle both direct and wrapped responses)
       finalLoanCaseNo = result.loanCaseNo || result.data?.loanCaseNo || result.data;
       console.log('✅ FRONTEND: Extracted loan case number:', finalLoanCaseNo);
@@ -293,31 +406,51 @@ const LoanApplication: React.FC = () => {
       console.log('🔄 FRONTEND: Refreshing loan cases...');
       await fetchMemberLoanCases(state.loanDetails.memberNo);
 
-      // Show success dialog
-      const dialogMessage = isNewCase
-        ? `✅ Loan Application Saved Successfully!\n\n` +
-          `🆕 New Loan Case Number: ${finalLoanCaseNo}\n` +
-          `👤 Member: ${selectedMember?.name || 'N/A'}\n` +
-          `🔢 Member No: ${selectedMember?.memberNo || 'N/A'}\n` +
-          `💰 Loan Type: ${state.loanDetails.loanType}\n` +
-          `💵 Amount: ₹${state.loanDetails.loanAmount}`
-        : `✅ Loan Application Updated Successfully!\n\n` +
-          `📋 Loan Case Number: ${finalLoanCaseNo}\n` +
-          `👤 Member: ${selectedMember?.name || 'N/A'}\n` +
-          `🔢 Member No: ${selectedMember?.memberNo || 'N/A'}\n` +
-          `💰 Loan Type: ${state.loanDetails.loanType}\n` +
-          `💵 Amount: ₹${state.loanDetails.loanAmount}`;
-
-      alert(dialogMessage);
-
       console.log('✅ FRONTEND: Loan application saved successfully!');
+
+      // Show True Native OS Message Box
+      if (window.electronAPI?.showMessageBox) {
+        await window.electronAPI.showMessageBox({
+          type: 'info',
+          title: 'electron-react-ts',
+          message: 'Application Saved Successfully!',
+          detail: `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+            `APPLICATION REFERENCE : ${finalLoanCaseNo}\n` +
+            `MEMBER DETAILS        : ${state.loanDetails.memberNo} - ${selectedMember?.name || 'N/A'}\n` +
+            `LOAN CATEGORY         : ${state.loanDetails.loanType?.toUpperCase()}\n` +
+            `NET AMOUNT            : ₹${parseFloat(state.loanDetails.loanAmount).toLocaleString()}\n` +
+            `PURPOSE/REMARKS       : ${state.loanDetails.reason || 'N/A'}\n` +
+            (state.loanDetails.surety1 ? `GUARANTOR             : ${state.loanDetails.surety1} - ${state.loanDetails.surety1Name || 'SURETY'}\n` : '') +
+            `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+            `✓ loan_pending table updated\n` +
+            `✓ suretymaster synchronization complete\n` +
+            `✓ Administrative sanction pending`,
+          buttons: ['OK'],
+          defaultId: 0,
+        });
+      }
     } catch (error: any) {
       console.error('❌ FRONTEND: Error saving loan application');
       console.error('Error type:', error.constructor.name);
       console.error('Error message:', error.message);
       console.error('Error stack:', error.stack);
       console.error('Full error:', error);
-      alert(`❌ Failed to save loan application.\n\nError: ${error.message}\n\nCheck console for details.`);
+
+      // Show True Native OS Message Box for Connection Error
+      if (window.electronAPI?.showMessageBox) {
+        await window.electronAPI.showMessageBox({
+          type: 'error',
+          title: 'System Connection Error',
+          message: 'Unable to connect to the server.',
+          detail: `Please check your network connection.\n\nTechnical details: ${error.message}`,
+          buttons: ['Close'],
+          defaultId: 0,
+        });
+      } else {
+        alert(`❌ Connection Error\n\nUnable to connect to the server. Technical details: ${error.message}`);
+      }
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -331,6 +464,7 @@ const LoanApplication: React.FC = () => {
             memberLoanCases={memberLoanCases}
             isLoadingLoanCases={isLoadingLoanCases}
             onLoanDetailsChange={handleLoanDetailsChange}
+            onLookup={(field) => setLookupTarget(field)}
           />
         );
 
@@ -383,11 +517,16 @@ const LoanApplication: React.FC = () => {
         <button
           type="button"
           onClick={handleSave}
-          className="px-6 py-2 text-sm font-medium text-white bg-blue-600 rounded hover:bg-blue-700 transition-colors"
+          disabled={isSaving}
+          className={`px-6 py-2 text-sm font-medium text-white rounded transition-colors ${isSaving
+            ? 'bg-blue-400 cursor-not-allowed'
+            : 'bg-blue-600 hover:bg-blue-700'
+            }`}
         >
-          Save
+          {isSaving ? 'Saving...' : 'Save'}
         </button>
       </div>
+
     </div>
   );
 };

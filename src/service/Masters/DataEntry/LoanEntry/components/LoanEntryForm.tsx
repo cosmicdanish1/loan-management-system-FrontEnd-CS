@@ -48,7 +48,10 @@ const LoanEntryForm: React.FC<LoanEntryHookReturn> = ({
     removeGuarantor,
     handleSave,
     handleClear,
-    handleExit
+    handleExit,
+    searchMember,
+    searchGuarantor,
+    isSearching
 }) => {
 
     const guarantorColumns = [
@@ -61,6 +64,7 @@ const LoanEntryForm: React.FC<LoanEntryHookReturn> = ({
                 <Input
                     value={text}
                     onChange={(e) => updateGuarantor(record.id, 'memberNo', e.target.value)}
+                    onBlur={(e) => searchGuarantor(record.id, e.target.value)}
                     placeholder="MEM-000"
                     className="h-8 bg-slate-50 border-slate-100 rounded text-[11px] font-mono font-black text-indigo-600 inset-shadow-input"
                 />
@@ -198,8 +202,10 @@ const LoanEntryForm: React.FC<LoanEntryHookReturn> = ({
                                             <Input
                                                 value={formData.memberNo}
                                                 onChange={(e) => updateField('memberNo', e.target.value)}
+                                                onBlur={(e) => searchMember(e.target.value)}
+                                                onKeyDown={(e) => e.key === 'Enter' && searchMember(formData.memberNo)}
                                                 placeholder="MEM-000"
-                                                className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-black text-indigo-600 focus:bg-white inset-shadow-input"
+                                                className={`h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-black text-indigo-600 focus:bg-white inset-shadow-input ${isSearching ? 'animate-pulse' : ''}`}
                                             />
                                         </div>
                                     </div>

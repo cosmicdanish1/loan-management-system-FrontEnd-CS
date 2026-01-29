@@ -10,7 +10,11 @@ export const useLoanForm = () => {
     loanCaseNo: '',
     loanAmount: '',
     formNumber: '',
-    reason: ''
+    reason: '',
+    surety1: '',
+    surety1Name: '',
+    surety2: '',
+    surety2Name: ''
   });
 
   const [employeeDetails, setEmployeeDetails] = useState<EmployeeDetail[]>(() => [{
@@ -31,8 +35,8 @@ export const useLoanForm = () => {
   };
 
   const updateEmployeeDetails = (
-    index: number, 
-    field: keyof Omit<EmployeeDetail, 'id'>, 
+    index: number,
+    field: keyof Omit<EmployeeDetail, 'id'>,
     value: string
   ) => {
     setEmployeeDetails(prev => {

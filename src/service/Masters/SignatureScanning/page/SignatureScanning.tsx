@@ -30,16 +30,13 @@ const SignatureScanning: React.FC = () => {
     updateMemberNumber,
     updateMemberName,
     clearSignature,
-    saveSignature
+    saveSignature,
+    uploadFile,
+    searchMember
   } = useSignatureScanning();
 
-  const handleUpload = (info: any) => {
-    if (info.file.status === 'done') {
-      message.success(`Signature captured`);
-    } else if (info.file.status === 'error') {
-      message.error(`Capture failed`);
-    }
-  };
+  // handleUpload is used via beforeUpload in JSX, but we defined logic inline there. 
+  // We can remove this declaration or keep empty if needed, but better to remove unused variable.
 
   const handleExit = () => {
     if (window.electron?.ipcRenderer) {
@@ -117,8 +114,10 @@ const SignatureScanning: React.FC = () => {
                     <Input
                       value={data.memberNumber}
                       onChange={(e) => updateMemberNumber(e.target.value)}
-                      placeholder="M-00XX"
+                      onPressEnter={() => searchMember(data.memberNumber)}
+                      placeholder="M-00XX (Enter to Search)"
                       className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-indigo-600 focus:bg-white"
+                      disabled={data.loading}
                     />
                   </div>
                 </div>
@@ -166,14 +165,18 @@ const SignatureScanning: React.FC = () => {
                         name="signature"
                         listType="picture"
                         showUploadList={false}
-                        onChange={handleUpload}
-                        accept="image/*"
+                        beforeUpload={(file) => {
+                          uploadFile(file);
+                          return false; // Prevent default upload
+                        }}
+                        accept="image/png,image/jpeg"
                       >
                         <Button
                           icon={<UploadIcon size={12} />}
                           className="h-8 px-5 rounded-lg border-slate-200 text-slate-500 font-black text-[9px] uppercase tracking-widest hover:border-indigo-500 transition-all"
+                          disabled={data.loading || !data.memberNumber}
                         >
-                          Upload File
+                          {data.loading ? 'Uploading...' : 'Upload File'}
                         </Button>
                       </Upload>
                     </div>

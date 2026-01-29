@@ -1,6 +1,6 @@
 // page/PassRdAccount.tsx
 
-import React, { useState } from 'react';
+import React from 'react';
 import {
   ConfigProvider,
   Input,
@@ -12,7 +12,6 @@ import {
   Landmark,
   Calendar,
   DollarSign,
-  Save,
   RotateCcw,
   X,
   ShieldCheck,
@@ -25,59 +24,13 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import dayjs from 'dayjs';
+import { usePassRdAccount } from '../hooks/usePassRdAccount';
 
 const { Option } = Select;
 const { TextArea } = Input;
 
-interface PassRdAccountData {
-  memberNo: string;
-  accountNo: string;
-  depositDate: string;
-  depositPeriod: string;
-  depositUnit: string;
-  rate: string;
-  amount: string;
-  maturityAmount: string;
-  specialInstructions: string;
-}
-
 const PassRdAccount: React.FC = () => {
-  const [formData, setFormData] = useState<PassRdAccountData>({
-    memberNo: '',
-    accountNo: '',
-    depositDate: '2002-04-22',
-    depositPeriod: '',
-    depositUnit: 'Months',
-    rate: '',
-    amount: '',
-    maturityAmount: '',
-    specialInstructions: ''
-  });
-
-  const updateField = (field: keyof PassRdAccountData, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  };
-
-  const handleSave = () => {
-    console.log('Passing RD Account:', formData);
-  };
-
-  const handleClear = () => {
-    setFormData({
-      memberNo: '',
-      accountNo: '',
-      depositDate: '',
-      depositPeriod: '',
-      depositUnit: 'Months',
-      rate: '',
-      amount: '',
-      maturityAmount: '',
-      specialInstructions: ''
-    });
-  };
+  const { formData, updateField, fetchAccount, save, handleClear } = usePassRdAccount();
 
   const handleExit = () => {
     if (window.electron?.ipcRenderer) {
@@ -114,7 +67,7 @@ const PassRdAccount: React.FC = () => {
             <button onClick={handleClear} className="h-7 px-3 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
               <RotateCcw size={12} /> Purge
             </button>
-            <button onClick={handleSave} className="h-7 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg shadow-indigo-600/20">
+            <button onClick={save} className="h-7 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg shadow-indigo-600/20">
               <ShieldCheck size={12} /> Authorize Pass
             </button>
             <div className="h-4 w-px bg-slate-700 mx-1" />
@@ -159,19 +112,17 @@ const PassRdAccount: React.FC = () => {
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Account Selector</label>
+                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Account Selector (Press Enter to Fetch)</label>
                   <div className="relative group">
                     <Landmark size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors z-10" />
-                    <Select
+                    {/* Changed from Select to Input for ID-based searching for simplicity, or we can use a Select with search */}
+                    <Input
                       value={formData.accountNo}
-                      onChange={(value) => updateField('accountNo', value)}
-                      placeholder="Select Ledger..."
-                      className="w-full h-8 compact-pass-select"
-                    >
-                      <Option value="RD001">RD001</Option>
-                      <Option value="RD002">RD002</Option>
-                      <Option value="RD003">RD003</Option>
-                    </Select>
+                      onChange={(e) => updateField('accountNo', e.target.value)}
+                      onPressEnter={() => fetchAccount(formData.accountNo)}
+                      placeholder="Enter Account ID & Press Enter"
+                      className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-indigo-600 focus:bg-white"
+                    />
                   </div>
                 </div>
               </div>

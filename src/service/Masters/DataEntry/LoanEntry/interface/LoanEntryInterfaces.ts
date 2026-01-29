@@ -30,4 +30,7 @@ export interface LoanEntryHookReturn {
     handleSave: () => void;
     handleClear: () => void;
     handleExit: () => void;
+    searchMember: (memberNo: string) => Promise<void>;
+    searchGuarantor: (id: string, memberNo: string) => Promise<void>;
+    isSearching: boolean;
 }

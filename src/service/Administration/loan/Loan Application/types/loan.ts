@@ -10,6 +10,10 @@ export interface LoanDetails {
   loanAmount: string;
   formNumber: string;
   reason: string;
+  surety1: string;
+  surety1Name?: string;
+  surety2: string;
+  surety2Name?: string;
 }
 
 export interface LoanApplicationState {

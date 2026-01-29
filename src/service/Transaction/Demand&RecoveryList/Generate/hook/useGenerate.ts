@@ -1,6 +1,8 @@
 // hook/useGenerate.ts
 
 import { useState, useCallback } from 'react';
+import { message } from 'antd';
+import { apiService } from '../../../../../services/api';
 import {
     DemandGenerationData,
     GenerateHookReturn
@@ -32,9 +34,32 @@ export const useGenerate = (): GenerateHookReturn => {
         });
     }, []);
 
-    const generateDemand = useCallback(() => {
-        console.log('Generating demand with :', formData);
-        alert('Demand Generation Process Initiated.');
+    const generateDemand = useCallback(async () => {
+        if (!formData.divisionRO) {
+            message.warning('Please select an Administrative Unit');
+            return;
+        }
+
+        try {
+            message.loading({ content: 'Initiating Demand Generation...', key: 'gen' });
+
+            const response = await apiService.generateDemand({
+                month: formData.month,
+                year: formData.year,
+                divisionRO: formData.divisionRO,
+                from: formData.from,
+                to: formData.to
+            });
+
+            if (response.success) {
+                message.success({ content: response.message || 'Demand Generation Successful', key: 'gen' });
+            } else {
+                message.error({ content: response.message || 'Demand Generation Failed', key: 'gen' });
+            }
+        } catch (error) {
+            console.error(error);
+            message.error({ content: 'Error during process execution', key: 'gen' });
+        }
     }, [formData]);
 
     const handleExit = useCallback(() => {

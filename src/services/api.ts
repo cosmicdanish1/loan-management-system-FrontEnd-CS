@@ -159,10 +159,14 @@ class ApiService {
   ): Promise<ApiResponse<T>> {
     const url = `${this.baseURL}${endpoint}`;
 
+    // Ensure we have the freshest token from localStorage if internal state is missing
+    const currentToken = this.token || localStorage.getItem('accessToken');
+
+    const isFormData = options.body instanceof FormData;
     const config: RequestInit = {
       headers: {
-        'Content-Type': 'application/json',
-        ...(this.token && { Authorization: `Bearer ${this.token}` }),
+        ...(!isFormData && { 'Content-Type': 'application/json' }),
+        ...(currentToken && { Authorization: `Bearer ${currentToken}` }),
         ...options.headers,
       },
       ...options,
@@ -170,7 +174,26 @@ class ApiService {
 
     try {
       console.log(`[API] Making request to: ${url}`);
-      const response = await fetch(url, config);
+      let response = await fetch(url, config);
+
+      // Handle 401 Unauthorized by attempting a token refresh
+      if (response.status === 401 && !endpoint.includes('/auth/refresh') && !endpoint.includes('/auth/login')) {
+        console.warn(`[API] Unauthorized (401) on ${endpoint}. Attempting token refresh...`);
+        const refreshResult = await this.refreshToken();
+
+        if (refreshResult.success) {
+          const newToken = localStorage.getItem('accessToken');
+          if (newToken) {
+            console.log(`[API] Token refreshed successfully. Retrying ${endpoint}...`);
+            // Update the Authorization header with the new token
+            if (config.headers) {
+              (config.headers as any)['Authorization'] = `Bearer ${newToken}`;
+            }
+            // Retry the original request
+            response = await fetch(url, config);
+          }
+        }
+      }
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
@@ -223,16 +246,16 @@ class ApiService {
     return this.request(endpoint, {
       ...options,
       method: 'POST',
-      body: data ? JSON.stringify(data) : undefined,
-    });
+      body: data ? JSON.stringify(data) : null,
+    } as RequestInit);
   }
 
   async put(endpoint: string, data?: any, options?: RequestInit): Promise<ApiResponse> {
     return this.request(endpoint, {
       ...options,
       method: 'PUT',
-      body: data ? JSON.stringify(data) : undefined,
-    });
+      body: data ? JSON.stringify(data) : null,
+    } as RequestInit);
   }
 
   async delete(endpoint: string, options?: RequestInit): Promise<ApiResponse> {
@@ -243,8 +266,8 @@ class ApiService {
     return this.request(endpoint, {
       ...options,
       method: 'PATCH',
-      body: data ? JSON.stringify(data) : undefined,
-    });
+      body: data ? JSON.stringify(data) : null,
+    } as RequestInit);
   }
 
   // Authentication methods
@@ -773,19 +796,288 @@ class ApiService {
   // RD Premature Information methods
   async searchRDAccounts(memberNo: string): Promise<ApiResponse> {
     const params = new URLSearchParams({ memberNo, type: 'RD' });
-    const response = await this.request(`/utilities/search/deposits?${params.toString()}`);
-
-    // Handle nested response structure from utilities controller
-    if (response.success && response.data && response.data.data) {
-      return {
-        success: true,
-        data: response.data.data,
-        message: response.data.message || 'RD accounts retrieved successfully'
-      };
+    const response = await this.request<any>(`/utilities/search/deposits?${params.toString()}`);
+    if (response.success && response.data) {
+      const resp = response.data as any;
+      if (resp.data) {
+        return {
+          success: true,
+          data: resp.data,
+          message: resp.message
+        };
+      }
     }
-
     return response;
   }
+
+  // ==================== Designation Master ====================
+
+  async createDesignation(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>('/admin/designations', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getDesignations(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/admin/designations');
+  }
+
+  async updateDesignation(code: string, data: any): Promise<ApiResponse<any>> {
+    return this.request<any>(`/admin/designations/${code}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteDesignation(code: string): Promise<ApiResponse<void>> {
+    return this.request<void>(`/admin/designations/${code}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // ==================== Cast Categories ====================
+
+  async createCastCategory(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>('/admin/cast-categories', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getCastCategories(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/admin/cast-categories');
+  }
+
+  async updateCastCategory(id: number, data: any): Promise<ApiResponse<any>> {
+    return this.request<any>(`/admin/cast-categories/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteCastCategory(id: number): Promise<ApiResponse<void>> {
+    return this.request<void>(`/admin/cast-categories/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // ==================== Member Balance ====================
+
+  async getMemberBalanceAdmin(memberNo: string): Promise<ApiResponse<any>> {
+    return this.request<any>(`/admin/member-balances/${memberNo}`);
+  }
+
+  async updateMemberBalance(memberNo: string, data: any): Promise<ApiResponse<any>> {
+    return this.request<any>(`/admin/member-balances/${memberNo}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // ==================== FD Account ====================
+
+  async getFdAccount(accountNumber: string): Promise<ApiResponse<any>> {
+    return this.request<any>(`/admin/fd-accounts/${accountNumber}`);
+  }
+
+  async updateFdAccount(accountNumber: string, data: any): Promise<ApiResponse<any>> {
+    return this.request<any>(`/admin/fd-accounts/${accountNumber}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // ==================== Office Master ====================
+
+  async getOffices(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/admin/offices');
+  }
+
+  async getOffice(id: number): Promise<ApiResponse<any>> {
+    return this.request<any>(`/admin/offices/${id}`);
+  }
+
+  async createOffice(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>('/admin/offices', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateOffice(id: number, data: any): Promise<ApiResponse<any>> {
+    return this.request<any>(`/admin/offices/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteOffice(id: number): Promise<ApiResponse<void>> {
+    return this.request<void>(`/admin/offices/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // ==================== Wing Master ====================
+
+  async getWings(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/admin/wings');
+  }
+
+  async getWing(id: string): Promise<ApiResponse<any>> {
+    return this.request<any>(`/admin/wings/${id}`);
+  }
+
+  async createWing(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>('/admin/wings', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateWing(id: string, data: any): Promise<ApiResponse<any>> {
+    return this.request<any>(`/admin/wings/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteWing(id: string): Promise<ApiResponse<void>> {
+    return this.request<void>(`/admin/wings/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // ==================== SB Account Master ====================
+
+  async getSbAccounts(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/admin/sb-accounts');
+  }
+
+  async getSbAccount(id: string): Promise<ApiResponse<any>> {
+    return this.request<any>(`/admin/sb-accounts/${id}`);
+  }
+
+  async createSbAccount(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>('/admin/sb-accounts', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateSbAccount(id: string, data: any): Promise<ApiResponse<any>> {
+    return this.request<any>(`/admin/sb-accounts/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteSbAccount(id: string): Promise<ApiResponse<void>> {
+    return this.request<void>(`/admin/sb-accounts/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // ==================== RD Account Master ====================
+
+  async getRdAccounts(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/admin/rd-accounts');
+  }
+
+  async getRdAccount(id: number): Promise<ApiResponse<any>> {
+    return this.request<any>(`/admin/rd-accounts/${id}`);
+  }
+
+  async createRdAccount(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>('/admin/rd-accounts', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateRdAccount(id: number, data: any): Promise<ApiResponse<any>> {
+    return this.request<any>(`/admin/rd-accounts/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteRdAccount(id: number): Promise<ApiResponse<void>> {
+    return this.request<void>(`/admin/rd-accounts/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // ==================== Short Recovery ====================
+
+  async getShortRecoveries(filters: { month: string; year: string; wing: string }): Promise<ApiResponse<any[]>> {
+    const params = new URLSearchParams(filters);
+    return this.request<any[]>(`/transactions/short-recovery?${params.toString()}`);
+  }
+
+  async adjustShortRecovery(data: { demandId: number; reason: string; amount: number }): Promise<ApiResponse<any>> {
+    return this.request<any>('/transactions/short-recovery/adjust', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // ==================== Demand Generation ====================
+
+  async generateDemand(data: { month: string; year: string; divisionRO: string; from: string; to: string }): Promise<ApiResponse<any>> {
+    return this.request<any>('/transactions/demand-generation/generate', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // ==================== Ledger Posting Updation ====================
+
+  async getLedgerPostingSummary(month: string, year: string, branch: string): Promise<ApiResponse<any[]>> {
+    const params = new URLSearchParams({ month, year, branch });
+    return this.request<any[]>(`/transactions/ledger-posting/summary?${params.toString()}`);
+  }
+
+  async postLedgerUpdate(data: { month: string; year: string; head: string; totalAmount: number; recordCount: number }): Promise<ApiResponse<any>> {
+    return this.request<any>('/transactions/ledger-posting/post', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // ==================== Demand List Report ====================
+
+  async getMembersDemandList(data: { month: string; year: string; division?: string; branch?: string; sortBy?: string; outputType?: string }): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/transactions/reports/demand-list/generate', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // ==================== Member Admin ====================
+
+  async getMemberAdminDetails(memberNo: number): Promise<ApiResponse<any>> {
+    return this.request<any>(`/admin/members/${memberNo}`);
+  }
+
+  async transferMemberAdmin(data: { memberNo: number; newOfficeId: string }): Promise<ApiResponse<any>> {
+    return this.request<any>('/admin/members/transfer', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getMemberFunds(memberNo: number): Promise<ApiResponse<any>> {
+    return this.request<any>(`/admin/member-funds/${memberNo}`);
+  }
+
+  async updateMemberFunds(memberNo: number, data: any): Promise<ApiResponse<any>> {
+    return this.request<any>(`/admin/member-funds/${memberNo}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
 
   // SB Premature Information methods
   async searchSBAccounts(memberNo: string): Promise<ApiResponse> {
@@ -793,11 +1085,12 @@ class ApiService {
     const response = await this.request(`/utilities/search/sb-accounts?${params.toString()}`);
 
     // Handle nested response structure from utilities controller
-    if (response.success && response.data && response.data.data) {
+    const responseData = response.data as any;
+    if (response.success && responseData && responseData.data) {
       return {
         success: true,
-        data: response.data.data,
-        message: response.data.message || 'SB accounts retrieved successfully'
+        data: responseData.data,
+        message: responseData.message || 'SB accounts retrieved successfully'
       };
     }
 
@@ -879,13 +1172,10 @@ class ApiService {
     toDate: string;
     headCode?: string;
   }): Promise<ApiResponse> {
-    const params = new URLSearchParams({
-      memberNo: data.memberNo,
-      fromDate: data.fromDate,
-      toDate: data.toDate
+    return this.request('/report/saving/statement', {
+      method: 'POST',
+      body: JSON.stringify(data)
     });
-    if (data.headCode) params.append('headCode', data.headCode);
-    return this.request(`/report/saving-statement?${params.toString()}`);
   }
 
   async getRDStatement(data: {
@@ -1541,11 +1831,12 @@ class ApiService {
     // Handle nested response structure from utilities controller
     if (response.success && response.data) {
       // Check if data is nested (response.data.data)
-      const actualData = response.data.data || response.data;
+      const resp = response.data as any;
+      const actualData = resp.data || response.data;
       return {
         success: true,
         data: actualData,
-        message: response.data.message || 'Loan rates retrieved successfully'
+        message: resp.message || 'Loan rates retrieved successfully'
       };
     }
 
@@ -1559,11 +1850,12 @@ class ApiService {
     // Handle nested response structure from utilities controller
     if (response.success && response.data) {
       // Check if data is nested (response.data.data)
-      const actualData = response.data.data || response.data;
+      const resp = response.data as any;
+      const actualData = resp.data || response.data;
       return {
         success: true,
         data: actualData,
-        message: response.data.message || 'Member eligibility retrieved successfully'
+        message: resp.message || 'Member eligibility retrieved successfully'
       };
     }
 
@@ -1577,15 +1869,298 @@ class ApiService {
     // Handle nested response structure from utilities controller
     if (response.success && response.data) {
       // Check if data is nested (response.data.data)
-      const actualData = response.data.data || response.data;
+      const resp = response.data as any;
+      const actualData = resp.data || response.data;
       return {
         success: true,
         data: actualData,
-        message: response.data.message || 'Member balance retrieved successfully'
+        message: resp.message || 'Member balance retrieved successfully'
       };
     }
 
     return response;
+  }
+
+  async getBusinessRules(): Promise<ApiResponse<Record<string, any>>> {
+    return this.request('/admin/config/business-rules');
+  }
+
+  async updateBusinessRules(rules: Record<string, any>): Promise<ApiResponse> {
+    return this.request('/admin/config/business-rules/bulk', {
+      method: 'POST',
+      body: JSON.stringify({ rules })
+    });
+  }
+
+  // Certificate Templates
+  async getCertificateTemplates(): Promise<ApiResponse> {
+    return this.request('/admin/certificate-templates');
+  }
+
+  async getCertificateTemplate(id: number): Promise<ApiResponse> {
+    return this.request(`/admin/certificate-templates/${id}`);
+  }
+
+  async getDefaultCertificateTemplate(accountType: string): Promise<ApiResponse> {
+    return this.request(`/admin/certificate-templates/default?accountType=${accountType}`);
+  }
+
+  async createCertificateTemplate(template: any): Promise<ApiResponse> {
+    return this.request('/admin/certificate-templates', {
+      method: 'POST',
+      body: JSON.stringify(template)
+    });
+  }
+
+  async updateCertificateTemplate(id: number, template: any): Promise<ApiResponse> {
+    return this.request(`/admin/certificate-templates/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(template)
+    });
+  }
+
+  async deleteCertificateTemplate(id: number): Promise<ApiResponse> {
+    return this.request(`/admin/certificate-templates/${id}`, {
+      method: 'DELETE'
+    });
+  }
+
+  // Deposits & Printing
+  async getMemberDeposits(memberNo: string): Promise<ApiResponse> {
+    return this.request(`/deposits/member/${memberNo}`);
+  }
+
+  async generateFDCertificate(id: number): Promise<ApiResponse> {
+    return this.request(`/deposits/fixed-deposits/${id}/certificate`, {
+      method: 'POST'
+    });
+  }
+
+  // Passbook Templates
+  async getPassbookTemplates(): Promise<ApiResponse> {
+    return this.request('/admin/passbook-templates');
+  }
+
+  async getPassbookTemplate(id: number): Promise<ApiResponse> {
+    return this.request(`/admin/passbook-templates/${id}`);
+  }
+
+  async createPassbookTemplate(data: any): Promise<ApiResponse> {
+    return this.request('/admin/passbook-templates', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  async updatePassbookTemplate(id: number, data: any): Promise<ApiResponse> {
+    return this.request(`/admin/passbook-templates/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data)
+    });
+  }
+
+  async deletePassbookTemplate(id: number): Promise<ApiResponse> {
+    return this.request(`/admin/passbook-templates/${id}`, {
+      method: 'DELETE'
+    });
+  }
+
+  async getDefaultPassbookTemplate(accountType: string): Promise<ApiResponse> {
+    return this.request(`/admin/passbook-templates/default?accountType=${accountType}`);
+  }
+
+  async getMemberDetails(memberNo: string): Promise<ApiResponse> {
+    return this.request(`/members/details/${memberNo}`);
+  }
+
+  // Signature Scanning
+  async uploadMemberSignature(memberId: number, file: File): Promise<ApiResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    // We used to use request() but it sets Content-Type to application/json usually unless body is FormData?
+    // Let's check request implementation. If it doesn't handle FormData automatically, we might need to handle headers.
+    // Assuming request method handles FormData or we might need to override headers.
+    // If I look at createPassbookTemplate, it does stringify.
+    // request method usually has logic. Let's assume standard fetch behavior or look at method.
+
+    // Taking a safer bet by using fetch directly or if request handles it. 
+    // Let's use request and hope it detects FormData (common pattern). 
+    // If not, I'll need to check the request implementation in api.ts.
+
+    return this.request(`/members/${memberId}/signature`, {
+      method: 'POST',
+      body: formData,
+      // Don't set Content-Type header, let browser set it with boundary
+    });
+  }
+
+  async deleteMemberSignature(memberId: number): Promise<ApiResponse> {
+    return this.request(`/members/${memberId}/signature`, {
+      method: 'DELETE'
+    });
+  }
+
+  // Pass Transactions
+  async getPendingVouchers(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/transactions/vouchers/pending');
+  }
+
+  async passTransaction(voucherNo: string): Promise<ApiResponse<any>> {
+    return this.request<any>(`/transactions/pass/${voucherNo}`, {
+      method: 'POST'
+    });
+  }
+
+  // Compulsory Deposit Transactions
+  async getCDMembers(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/transactions/cd/members');
+  }
+
+  async getCDIncomeHeads(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/transactions/cd/income-heads');
+  }
+
+  async postCDTransaction(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>('/transactions/cd/post', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  // Journal Transfer Entries
+  async postJournalTransaction(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>('/transactions/journal/post', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  // ==================== User Management ====================
+
+  async getUsers(params?: { page?: number; limit?: number; role?: string; isActive?: boolean }): Promise<ApiResponse> {
+    const searchParams = new URLSearchParams();
+    if (params?.page) searchParams.append('page', params.page.toString());
+    if (params?.limit) searchParams.append('limit', params.limit.toString());
+    if (params?.role) searchParams.append('role', params.role);
+    if (params?.isActive !== undefined) searchParams.append('isActive', params.isActive.toString());
+
+    return this.request(`/admin/users?${searchParams.toString()}`);
+  }
+
+  async getUserById(id: number): Promise<ApiResponse> {
+    return this.request(`/admin/users/${id}`);
+  }
+
+  async getUserByUsername(username: string): Promise<ApiResponse> {
+    return this.request(`/admin/users?username=${username}`);
+  }
+
+  async createUser(userData: any): Promise<ApiResponse> {
+    return this.request('/admin/users', {
+      method: 'POST',
+      body: JSON.stringify(userData),
+    });
+  }
+
+  async updateUser(id: number, userData: any): Promise<ApiResponse> {
+    return this.request(`/admin/users/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(userData),
+    });
+  }
+
+  async deleteUser(id: number): Promise<ApiResponse> {
+    return this.request(`/admin/users/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async getRolePermissions(): Promise<ApiResponse> {
+    return this.request('/admin/users/roles/permissions');
+  }
+
+  async adminChangePassword(id: number, passwordData: any): Promise<ApiResponse> {
+    return this.request(`/admin/users/${id}/password`, {
+      method: 'PUT',
+      body: JSON.stringify(passwordData),
+    });
+  }
+
+  // ==================== Role Management ====================
+
+  async getRoleLevels(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/admin/roles/levels');
+  }
+
+  async getRoleMenus(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/admin/roles/menus');
+  }
+
+  async getRoleDefaultRights(levelId: number): Promise<ApiResponse<number[]>> {
+    return this.request<number[]>(`/admin/roles/defaults/${levelId}`);
+  }
+
+  async updateRoleDefaultRights(levelId: number, menuIds: number[]): Promise<ApiResponse> {
+    return this.request('/admin/roles/defaults', {
+      method: 'POST',
+      body: JSON.stringify({ userlevelid: levelId, menuIds }),
+    });
+  }
+
+  async getActiveSessions(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/admin/users/active-sessions/matrix');
+  }
+
+  async forceLogoutUser(username: string): Promise<ApiResponse> {
+    return this.request('/admin/users/active-sessions/terminate', {
+      method: 'POST',
+      body: JSON.stringify({ username }),
+    });
+  }
+
+  // ==================== Financial Year ====================
+
+  async getFinancialYears(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/admin/financial-year/list');
+  }
+
+  async getCurrentFinancialYear(): Promise<ApiResponse<any>> {
+    return this.request<any>('/admin/financial-year/current');
+  }
+
+  async initiateYearTransfer(yearCode: number): Promise<ApiResponse> {
+    return this.request('/admin/financial-year/transfer-entries', {
+      method: 'POST',
+      body: JSON.stringify({ yearCode }),
+    });
+  }
+
+  async manualBalanceTransfer(transferData: any): Promise<ApiResponse> {
+    return this.request('/admin/financial-year/balance-transfer', {
+      method: 'POST',
+      body: JSON.stringify(transferData),
+    });
+  }
+
+  async initiatePLYearEndProcess(): Promise<ApiResponse> {
+    return this.request('/admin/financial-year/pl-year-end-process', {
+      method: 'POST',
+    });
+  }
+
+  async previewDemandImport(month: string, year: string, importType: string): Promise<ApiResponse> {
+    return this.request('/transactions/demand-generation/import-preview', {
+      method: 'POST',
+      body: JSON.stringify({ month, year, importType }),
+    });
+  }
+
+  async processDemandImport(month: string, year: string, data: any[], importType: string): Promise<ApiResponse> {
+    return this.request('/transactions/demand-generation/import-process', {
+      method: 'POST',
+      body: JSON.stringify({ month, year, data, importType }),
+    });
   }
 }
 
