@@ -422,7 +422,7 @@ const WINDOW_CONFIGS: Record<string, {
   '/utility/find': { title: 'Find & Search', frameless: false, width: 1000, height: 700, resizable: true, alwaysOnTop: false, singleton: true },
   '/utility/member-balance': { title: 'Member Balance', frameless: false, width: 900, height: 700 },
   '/utility/emi-chart': { title: 'EMI Chart', frameless: false, width: 800, height: 600 },
-  '/utility/database-backup': { title: 'Database BackUp', frameless: true, width: 1200, height: 900 },
+  '/utility/database-backup': { title: 'Database BackUp', frameless: false, width: 1200, height: 900 },
   '/utility/update-saving-interest': { title: 'Update Saving Intt.', frameless: false, width: 800, height: 600 },
   '/utility/interest-receivable-received-statement': { title: 'Interest Receivable/Received Statement', frameless: false, width: 1200, height: 850 },
 

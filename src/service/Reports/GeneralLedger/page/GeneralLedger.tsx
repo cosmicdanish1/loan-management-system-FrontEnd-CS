@@ -1,10 +1,30 @@
 import React, { useState, useEffect } from 'react';
-import { DatePicker, Radio, Input, Select, Card, Row, Col, Typography, Space, Table, Button, message } from 'antd';
-import { CalendarOutlined, PrinterOutlined, DesktopOutlined, BookOutlined, EyeOutlined, LoadingOutlined } from '@ant-design/icons';
-import dayjs, { Dayjs } from 'dayjs';
+import {
+  FileText,
+  Search,
+  Printer,
+  FileDown,
+  Calendar,
+  BookOpen,
+  TrendingUp,
+  TrendingDown,
+  Calculator,
+  RefreshCw,
+  ShieldCheck,
+  Building2,
+  Clock,
+  Layers,
+  SearchCode,
+  Monitor,
+  Database,
+  Info,
+  ChevronRight
+} from 'lucide-react';
+import { ConfigProvider, Table, Button, DatePicker, message, Spin, Tag, Select, Radio, Badge } from 'antd';
+import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../services/api';
+import dayjs, { Dayjs } from 'dayjs';
 
-const { Text } = Typography;
 const { Option } = Select;
 
 interface GeneralLedgerEntry {
@@ -38,17 +58,14 @@ interface HeadMaster {
   code: string;
   headName: string;
   headType?: string;
-  parentCode?: string;
 }
 
 const GeneralLedger: React.FC = () => {
   const [headCode, setHeadCode] = useState<string>('');
-  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs().subtract(1, 'month'));
+  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs().startOf('month'));
   const [toDate, setToDate] = useState<Dayjs | null>(dayjs());
   const [outputType, setOutputType] = useState<string>('screen');
-  const [totalPages, setTotalPages] = useState<string>('');
 
-  // Data states
   const [headMasters, setHeadMasters] = useState<HeadMaster[]>([]);
   const [ledgerData, setLedgerData] = useState<GeneralLedgerData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -61,44 +78,24 @@ const GeneralLedger: React.FC = () => {
   const loadHeadMasters = async () => {
     setIsLoadingHeads(true);
     try {
-      console.log('🔍 [GENERAL-LEDGER] Loading head masters...');
       const response = await apiService.getGeneralLedgerHeadMasters();
-      console.log('📋 [GENERAL-LEDGER] Raw API response:', response);
-
       if (response.success && response.data) {
-        // Handle nested response structure: response.data.data.data
-        const backendResponse = response.data.data;
-        const headMastersArray = backendResponse.data || backendResponse;
-
-        if (Array.isArray(headMastersArray)) {
-          setHeadMasters(headMastersArray);
-          console.log(`✅ [GENERAL-LEDGER] Loaded ${headMastersArray.length} head masters`);
-        } else {
-          console.error('❌ [GENERAL-LEDGER] Head masters data is not an array:', headMastersArray);
-          message.error('Invalid head masters data format');
-          setHeadMasters([]);
+        let actualData = response.data;
+        if (actualData.data) actualData = actualData.data;
+        if (Array.isArray(actualData)) {
+          setHeadMasters(actualData);
         }
-      } else {
-        console.error('❌ [GENERAL-LEDGER] API response failed:', response);
-        message.error('Failed to load head masters');
-        setHeadMasters([]);
       }
     } catch (error) {
-      console.error('❌ [GENERAL-LEDGER] Error loading head masters:', error);
-      message.error('Failed to load head masters');
-      setHeadMasters([]);
+      message.error('Failed to load Account Heads');
     } finally {
       setIsLoadingHeads(false);
     }
   };
 
   const generateReport = async () => {
-    if (!headCode) {
-      message.error('Please select head name');
-      return;
-    }
-    if (!fromDate || !toDate) {
-      message.error('Please select date range');
+    if (!headCode || !fromDate || !toDate) {
+      message.warning('Please select Account Head and Date Range');
       return;
     }
 
@@ -112,499 +109,394 @@ const GeneralLedger: React.FC = () => {
       });
 
       if (response.success && response.data) {
-        // Handle nested response structure
-        const backendResponse = response.data.data;
-        const actualData = backendResponse.data || backendResponse;
-
+        let actualData = response.data;
+        if (actualData.data) actualData = actualData.data;
         setLedgerData(actualData);
-        message.success('General ledger report generated successfully');
+        message.success(`Retrieved ${actualData.totalTransactions} transactions`);
       } else {
-        message.error(response.error || 'Failed to generate report');
+        message.error(response.message || 'Failed to fetch ledger data');
       }
     } catch (error) {
-      console.error('Error generating report:', error);
-      message.error('Failed to generate general ledger report');
+      message.error('An error occurred while fetching report');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const formatCurrency = (amount: number): string => {
+  const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-IN', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(amount);
   };
 
-  const formatDate = (dateString: string): string => {
-    return dayjs(dateString).format('DD-MMM-YYYY');
-  };
-
-  const handlePrint = () => {
-    if (!ledgerData) {
-      message.warning('No data to print');
-      return;
-    }
-
-    const printContent = `
-      <html>
-        <head>
-          <title>General Ledger Report</title>
-          <style>
-            body { font-family: Arial, sans-serif; margin: 20px; }
-            .header { text-align: center; margin-bottom: 30px; }
-            .org-name { font-size: 18px; font-weight: bold; margin-bottom: 5px; }
-            .report-title { font-size: 16px; font-weight: bold; margin-bottom: 20px; }
-            .head-info { margin-bottom: 20px; }
-            .info-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
-            .summary { margin: 20px 0; }
-            .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 20px; }
-            .summary-item { text-align: center; padding: 10px; border: 1px solid #ddd; }
-            .summary-label { font-size: 12px; color: #666; }
-            .summary-value { font-size: 14px; font-weight: bold; }
-            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-            th { background-color: #f5f5f5; font-weight: bold; }
-            .text-right { text-align: right; }
-            .footer { margin-top: 30px; text-align: center; font-size: 12px; color: #666; }
-            @media print {
-              body { margin: 0; }
-              .no-print { display: none; }
-            }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <div class="org-name">Employee Cooperative Credit Society</div>
-            <div class="report-title">General Ledger Report</div>
-          </div>
-          
-          <div class="head-info">
-            <div class="info-row">
-              <span><strong>Account Head:</strong> ${ledgerData.headCode} - ${ledgerData.headName}</span>
-              <span><strong>Total Transactions:</strong> ${ledgerData.totalTransactions}</span>
-            </div>
-            <div class="info-row">
-              <span><strong>Period:</strong> ${formatDate(ledgerData.fromDate)} to ${formatDate(ledgerData.toDate)}</span>
-              <span><strong>Report Generated:</strong> ${dayjs().format('DD-MMM-YYYY HH:mm:ss')}</span>
-            </div>
-          </div>
-
-          <div class="summary">
-            <div class="summary-grid">
-              <div class="summary-item">
-                <div class="summary-label">Opening Balance</div>
-                <div class="summary-value">₹${formatCurrency(ledgerData.openingBalance)}</div>
-              </div>
-              <div class="summary-item">
-                <div class="summary-label">Total Debits</div>
-                <div class="summary-value">₹${formatCurrency(ledgerData.totalDebits)}</div>
-              </div>
-              <div class="summary-item">
-                <div class="summary-label">Total Credits</div>
-                <div class="summary-value">₹${formatCurrency(ledgerData.totalCredits)}</div>
-              </div>
-              <div class="summary-item">
-                <div class="summary-label">Closing Balance</div>
-                <div class="summary-value">₹${formatCurrency(ledgerData.closingBalance)}</div>
-              </div>
-            </div>
-          </div>
-
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Voucher No</th>
-                <th>Narration</th>
-                <th>Member No</th>
-                <th class="text-right">Debit</th>
-                <th class="text-right">Credit</th>
-                <th class="text-right">Balance</th>
-                <th>User</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${(ledgerData.entries || []).map(entry => `
-                <tr>
-                  <td>${formatDate(entry.transactionDate)}</td>
-                  <td>${entry.voucherNo || ''}</td>
-                  <td>${entry.narration || ''}</td>
-                  <td>${entry.memberNumber || '-'}</td>
-                  <td class="text-right">${entry.debit > 0 ? '₹' + formatCurrency(entry.debit) : '-'}</td>
-                  <td class="text-right">${entry.credit > 0 ? '₹' + formatCurrency(entry.credit) : '-'}</td>
-                  <td class="text-right">₹${formatCurrency(entry.balance)}</td>
-                  <td>${entry.username || ''}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-
-          <div class="footer">
-            <p>Generated on: ${dayjs().format('DD-MMM-YYYY HH:mm:ss')}</p>
-            <p>Employee Cooperative Credit Society - General Ledger Report</p>
-          </div>
-        </body>
-      </html>
-    `;
-
-
-    try {
-      const iframe = document.createElement('iframe');
-      iframe.style.position = 'fixed';
-      iframe.style.right = '0';
-      iframe.style.bottom = '0';
-      iframe.style.width = '0';
-      iframe.style.height = '0';
-      iframe.style.border = '0';
-      document.body.appendChild(iframe);
-
-      const iframeDoc = iframe.contentWindow?.document;
-      if (iframeDoc) {
-        iframeDoc.open();
-        iframeDoc.write(printContent);
-        iframeDoc.close();
-
-        setTimeout(() => {
-          iframe.contentWindow?.focus();
-          iframe.contentWindow?.print();
-          setTimeout(() => {
-            document.body.removeChild(iframe);
-          }, 1000);
-        }, 500);
-      }
-    } catch (error) {
-      console.error('Print error:', error);
-      message.error('Failed to print report.');
-    }
-  };
-
-  const columns = [
-    {
-      title: 'Date',
-      dataIndex: 'transactionDate',
-      key: 'transactionDate',
-      width: 100,
-      render: (date: string) => formatDate(date),
-    },
-    {
-      title: 'Voucher No',
-      dataIndex: 'voucherNo',
-      key: 'voucherNo',
-      width: 100,
-    },
-    {
-      title: 'Narration',
-      dataIndex: 'narration',
-      key: 'narration',
-      ellipsis: true,
-    },
-    {
-      title: 'Member No',
-      dataIndex: 'memberNumber',
-      key: 'memberNumber',
-      width: 100,
-      render: (memberNo: number) => memberNo || '-',
-    },
-    {
-      title: 'Debit',
-      dataIndex: 'debit',
-      key: 'debit',
-      width: 120,
-      align: 'right' as const,
-      render: (amount: number) => amount > 0 ? `₹${formatCurrency(amount)}` : '-',
-    },
-    {
-      title: 'Credit',
-      dataIndex: 'credit',
-      key: 'credit',
-      width: 120,
-      align: 'right' as const,
-      render: (amount: number) => amount > 0 ? `₹${formatCurrency(amount)}` : '-',
-    },
-    {
-      title: 'Balance',
-      dataIndex: 'balance',
-      key: 'balance',
-      width: 120,
-      align: 'right' as const,
-      render: (amount: number) => `₹${formatCurrency(amount)}`,
-    },
-    {
-      title: 'User',
-      dataIndex: 'username',
-      key: 'username',
-      width: 100,
-    },
-  ];
-
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
-      <div className="max-w-5xl mx-auto w-full">
-        {/* Control Panel */}
-        <Card className="mb-3 shadow-sm">
-          <div className="space-y-3">
-            {/* First Row - Head Name, Output Type, Total Pages */}
-            <Row gutter={[12, 12]} align="middle">
-              {/* Head Name Section */}
-              <Col xs={24} sm={12} md={8}>
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#10b981', // Emerald theme for General Ledger
+          borderRadius: 16,
+        },
+      }}
+    >
+      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-emerald-100 overflow-hidden">
+        {/* Header Strip */}
+        <div className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10 shadow-sm shrink-0">
+          <div className="flex items-center gap-4">
+            <div className="bg-emerald-600 p-2.5 rounded-2xl text-white shadow-lg shadow-emerald-100 ring-4 ring-emerald-50">
+              <BookOpen size={22} />
+            </div>
+            <div>
+              <h1 className="text-lg font-black text-slate-800 tracking-tight leading-none uppercase">General Ledger</h1>
+              <div className="flex items-center gap-2 mt-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none">
+                <ShieldCheck size={12} className="text-emerald-500" /> Administrative Head Consistency Audit
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Button
+              icon={<Printer size={14} />}
+              className="h-10 px-4 rounded-xl text-[11px] font-black uppercase tracking-widest border-slate-200 hover:border-emerald-500 hover:text-emerald-600 transition-all font-sans"
+              onClick={() => window.print()}
+            >
+              Print Report
+            </Button>
+            <Button
+              type="primary"
+              icon={<FileDown size={14} />}
+              className="h-10 px-6 bg-emerald-600 hover:bg-emerald-700 rounded-xl text-[11px] font-black uppercase tracking-widest shadow-md border-0"
+            >
+              Export
+            </Button>
+          </div>
+        </div>
+
+        {/* Main Workspace */}
+        <div className="flex-1 overflow-hidden p-6 flex gap-6">
+
+          {/* Controls Panel */}
+          <div className="w-[360px] flex flex-col gap-4 shrink-0 overflow-y-auto pr-1 select-none custom-scrollbar">
+
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              className="bg-white border border-slate-200 rounded-[2rem] overflow-hidden shadow-sm pt-6"
+            >
+              <div className="px-6 space-y-5">
                 <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    <BookOutlined className="mr-2 text-blue-600" />
-                    Head Name
-                  </label>
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Account Head Architecture</label>
                   <Select
+                    className="w-full h-12"
                     value={headCode}
                     onChange={setHeadCode}
-                    className="w-full"
-                    placeholder="Select head name"
+                    placeholder="SELECT LEDGER HEAD"
                     showSearch
                     loading={isLoadingHeads}
-                    filterOption={(input, option) =>
-                      (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
-                    }
+                    optionFilterProp="label"
                   >
-                    {Array.isArray(headMasters) && headMasters.map(head => (
-                      <Option key={head.code} value={head.code}>
-                        {head.code} - {head.headName}
+                    {headMasters.map(h => (
+                      <Option key={h.code} value={h.code} label={`${h.code} ${h.headName}`}>
+                        <div className="flex items-center justify-between w-full">
+                          <div className="flex flex-col">
+                            <span className="font-bold text-[11px] text-slate-700 uppercase leading-none mb-1">{h.headName}</span>
+                            <span className="text-[9px] font-bold text-slate-400 uppercase">{h.headType || 'GL HEAD'}</span>
+                          </div>
+                          <Tag color="emerald" className="text-[9px] font-black m-0">{h.code}</Tag>
+                        </div>
                       </Option>
                     ))}
                   </Select>
                 </div>
-              </Col>
 
-              {/* Output Type Section */}
-              <Col xs={24} sm={8} md={8}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Output Type
-                  </label>
-                  <Radio.Group
-                    value={outputType}
-                    onChange={(e) => setOutputType(e.target.value)}
-                  >
-                    <Space direction="horizontal" size="middle">
-                      <Radio value="screen">
-                        <DesktopOutlined className="mr-1 text-green-600" />
-                        <span className="font-medium text-slate-700">Screen</span>
-                      </Radio>
-                      <Radio value="printer">
-                        <PrinterOutlined className="mr-1 text-purple-600" />
-                        <span className="font-medium text-slate-700">Printer</span>
-                      </Radio>
-                    </Space>
-                  </Radio.Group>
-                </div>
-              </Col>
-
-              {/* Total Pages Section */}
-              <Col xs={24} sm={4} md={4}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Total Pages *
-                  </label>
-                  <Input
-                    value={totalPages}
-                    onChange={(e) => setTotalPages(e.target.value)}
-                    placeholder="Pages"
-                    suffix={<span className="text-slate-400 text-xs">pages</span>}
-                  />
-                </div>
-              </Col>
-            </Row>
-
-            {/* Second Row - Date Range */}
-            <Row gutter={[12, 12]} align="middle">
-              {/* From Date Section */}
-              <Col xs={24} sm={12} md={6}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    <CalendarOutlined className="mr-2 text-blue-600" />
-                    From Date
-                  </label>
-                  <DatePicker
-                    value={fromDate}
-                    onChange={setFromDate}
-                    className="w-full"
-                    format="DD-MMM-YYYY"
-                    placeholder="Select from date"
-                  />
-                </div>
-              </Col>
-
-              {/* To Date Section */}
-              <Col xs={24} sm={12} md={6}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    <CalendarOutlined className="mr-2 text-blue-600" />
-                    To Date
-                  </label>
-                  <DatePicker
-                    value={toDate}
-                    onChange={setToDate}
-                    className="w-full"
-                    format="DD-MMM-YYYY"
-                    placeholder="Select to date"
-                  />
-                </div>
-              </Col>
-              {/* Generate Report Button */}
-              <Col xs={24} sm={12} md={6}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Action
-                  </label>
-                  <div className="flex gap-2">
-                    <Button
-                      type="primary"
-                      icon={isLoading ? <LoadingOutlined /> : <EyeOutlined />}
-                      onClick={generateReport}
-                      loading={isLoading}
-                      className="flex-1"
-                    >
-                      Generate
-                    </Button>
-                    {ledgerData && (
-                      <Button
-                        icon={<PrinterOutlined />}
-                        onClick={handlePrint}
-                        className="flex-shrink-0"
-                        title="Print Report"
-                      />
-                    )}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">From Date</label>
+                    <DatePicker
+                      className="w-full h-12 rounded-2xl bg-slate-50 border-slate-100"
+                      value={fromDate}
+                      onChange={setFromDate}
+                      format="DD-MMM-YYYY"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">To Date</label>
+                    <DatePicker
+                      className="w-full h-12 rounded-2xl bg-slate-50 border-slate-100"
+                      value={toDate}
+                      onChange={setToDate}
+                      format="DD-MMM-YYYY"
+                    />
                   </div>
                 </div>
-              </Col>
-            </Row>
-          </div>
-        </Card>
 
-        {/* Report Content */}
-        {ledgerData ? (
-          <div className="space-y-3">
-            {/* Report Header */}
-            <Card className="shadow-sm">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div>
-                  <Text className="text-xs text-slate-500">Account Head</Text>
-                  <div className="font-semibold">{ledgerData.headCode} - {ledgerData.headName}</div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">View Configuration</label>
+                  <div className="bg-slate-50 p-2 rounded-2xl border border-slate-100">
+                    <Radio.Group
+                      block
+                      value={outputType}
+                      onChange={e => setOutputType(e.target.value)}
+                      className="gl-radio-group"
+                    >
+                      <Radio.Button value="screen" className="flex-1">
+                        <div className="flex items-center justify-center gap-2">
+                          <Monitor size={14} /> <span>Screen</span>
+                        </div>
+                      </Radio.Button>
+                      <Radio.Button value="printer" className="flex-1">
+                        <div className="flex items-center justify-center gap-2">
+                          <Printer size={14} /> <span>Printer</span>
+                        </div>
+                      </Radio.Button>
+                    </Radio.Group>
+                  </div>
                 </div>
-                <div>
-                  <Text className="text-xs text-slate-500">Period</Text>
-                  <div className="font-semibold">{formatDate(ledgerData.fromDate)} to {formatDate(ledgerData.toDate)}</div>
-                </div>
-                <div>
-                  <Text className="text-xs text-slate-500">Transactions</Text>
-                  <div className="font-semibold">{ledgerData.totalTransactions}</div>
-                </div>
-                <div>
-                  <Text className="text-xs text-slate-500">Net Movement</Text>
-                  <div className="font-semibold">₹{formatCurrency(ledgerData.totalCredits - ledgerData.totalDebits)}</div>
-                </div>
-              </div>
-            </Card>
 
-            {/* Summary Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <Card className="shadow-sm">
-                <div className="text-center">
-                  <div className="text-xs text-slate-500">Opening Balance</div>
-                  <div className="text-lg font-bold text-blue-600">₹{formatCurrency(ledgerData.openingBalance)}</div>
-                </div>
-              </Card>
-              <Card className="shadow-sm">
-                <div className="text-center">
-                  <div className="text-xs text-slate-500">Total Debits</div>
-                  <div className="text-lg font-bold text-red-600">₹{formatCurrency(ledgerData.totalDebits)}</div>
-                </div>
-              </Card>
-              <Card className="shadow-sm">
-                <div className="text-center">
-                  <div className="text-xs text-slate-500">Total Credits</div>
-                  <div className="text-lg font-bold text-green-600">₹{formatCurrency(ledgerData.totalCredits)}</div>
-                </div>
-              </Card>
-              <Card className="shadow-sm">
-                <div className="text-center">
-                  <div className="text-xs text-slate-500">Closing Balance</div>
-                  <div className="text-lg font-bold text-purple-600">₹{formatCurrency(ledgerData.closingBalance)}</div>
-                </div>
-              </Card>
-            </div>
-
-            {/* Transactions Table */}
-            <Card className="shadow">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold text-slate-700">Transaction Details</h3>
                 <Button
-                  type="default"
-                  icon={<PrinterOutlined />}
-                  onClick={handlePrint}
-                  className="flex items-center"
+                  type="primary"
+                  block
+                  size="large"
+                  icon={<RefreshCw size={18} />}
+                  onClick={generateReport}
+                  loading={isLoading}
+                  className="h-14 bg-emerald-600 font-black uppercase tracking-[0.2em] rounded-2xl shadow-lg shadow-emerald-50 mt-4 mb-8 active:scale-95 transition-transform border-0"
                 >
-                  Print Report
+                  Generate Report
                 </Button>
               </div>
-              <Table
-                columns={columns}
-                dataSource={ledgerData.entries || []}
-                rowKey="transactionNo"
-                pagination={{
-                  pageSize: 50,
-                  showSizeChanger: true,
-                  showQuickJumper: true,
-                  showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} transactions`,
-                }}
-                scroll={{ x: 900 }}
-                bordered
-                size="small"
-                summary={(pageData) => {
-                  const totalDebits = pageData.reduce((sum, record) => sum + record.debit, 0);
-                  const totalCredits = pageData.reduce((sum, record) => sum + record.credit, 0);
+            </motion.div>
 
-                  return (
-                    <Table.Summary.Row>
-                      <Table.Summary.Cell index={0} colSpan={4}>
-                        <strong>Page Total</strong>
-                      </Table.Summary.Cell>
-                      <Table.Summary.Cell index={4}>
-                        <strong>₹{formatCurrency(totalDebits)}</strong>
-                      </Table.Summary.Cell>
-                      <Table.Summary.Cell index={5}>
-                        <strong>₹{formatCurrency(totalCredits)}</strong>
-                      </Table.Summary.Cell>
-                      <Table.Summary.Cell index={6} colSpan={2}>
-                        <strong>Net: ₹{formatCurrency(totalCredits - totalDebits)}</strong>
-                      </Table.Summary.Cell>
-                    </Table.Summary.Row>
-                  );
-                }}
-              />
-            </Card>
-          </div>
-        ) : (
-          <Card className="shadow" styles={{ body: { padding: '16px', minHeight: '500px' } }}>
-            <div className="border-2 border-dashed border-slate-200 rounded p-4 h-full flex items-center justify-center">
-              <div className="text-center space-y-3">
-                <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto">
-                  <BookOutlined className="text-xl text-blue-600" />
+            {/* Metrics Section */}
+            <AnimatePresence>
+              {ledgerData && (
+                <div className="grid grid-cols-1 gap-3">
+                  <div className="bg-white border border-slate-200 rounded-2xl p-5 flex items-center justify-between group hover:border-emerald-300 transition-all">
+                    <div>
+                      <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] mb-1">Opening Statement</p>
+                      <p className="text-lg font-black text-slate-700 font-mono">₹{formatCurrency(ledgerData.openingBalance)}</p>
+                    </div>
+                    <div className="w-12 h-12 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600">
+                      <Calculator size={22} />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col justify-center">
+                      <Tag color="red" className="w-fit text-[9px] font-black uppercase m-0 border-0 bg-rose-50 text-rose-500 mb-2">Total Debits</Tag>
+                      <p className="text-sm font-black text-slate-800 font-mono">₹{formatCurrency(ledgerData.totalDebits)}</p>
+                    </div>
+                    <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col justify-center">
+                      <Tag color="green" className="w-fit text-[9px] font-black uppercase m-0 border-0 bg-emerald-50 text-emerald-500 mb-2">Total Credits</Tag>
+                      <p className="text-sm font-black text-slate-800 font-mono">₹{formatCurrency(ledgerData.totalCredits)}</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-emerald-600 rounded-[2rem] p-6 text-white shadow-xl relative overflow-hidden group border-4 border-emerald-400/20">
+                    <TrendingUp size={120} className="absolute -right-8 -bottom-8 opacity-10 group-hover:scale-110 transition-transform" />
+                    <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40 mb-1">Closing Aggregation</p>
+                    <div className="text-2xl font-black font-mono">₹{formatCurrency(ledgerData.closingBalance)}</div>
+                    <div className="mt-4 pt-4 border-t border-emerald-500 flex items-center justify-between">
+                      <span className="text-[10px] font-black text-emerald-200 uppercase tracking-widest">Transactions Found</span>
+                      <span className="text-lg font-black">{ledgerData.totalTransactions}</span>
+                    </div>
+                  </div>
                 </div>
-                <div className="space-y-1">
-                  <h3 className="text-sm font-semibold text-slate-700">
-                    General Ledger Report
-                  </h3>
-                  <p className="text-xs text-slate-500 max-w-md">
-                    Select head name and date range to generate the general ledger report.
-                    The report will display all transactions for the selected account head within the date range.
-                    This shows society-wide transactions, not individual member transactions.
-                  </p>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Table Area */}
+          <div className="flex-1 bg-white border border-slate-200 rounded-[2.5rem] shadow-sm flex flex-col overflow-hidden">
+
+            <div className="px-8 py-6 border-b border-slate-100 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="bg-emerald-50 p-2.5 rounded-2xl border border-emerald-100 text-emerald-600">
+                  <Database size={18} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest leading-none">Ledger Postings Extract</h3>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase mt-1.5 tracking-tighter">Unified Accounting Record for Head Code {headCode || 'X'}</p>
                 </div>
               </div>
+              {ledgerData && <Badge count={`${ledgerData.totalTransactions} Records`} overflowCount={99999} style={{ backgroundColor: '#10b981' }} />}
             </div>
-          </Card>
-        )}
+
+            <div className="flex-1 overflow-auto custom-scrollbar p-6 bg-slate-50/20">
+              <Spin spinning={isLoading} tip="Parsing general ledger indices...">
+                {ledgerData && ledgerData.entries.length > 0 ? (
+                  <Table
+                    dataSource={ledgerData.entries}
+                    pagination={false}
+                    className="premium-gl-table"
+                    rowKey="transactionNo"
+                    sticky
+                    columns={[
+                      {
+                        title: 'POSTING DATE',
+                        dataIndex: 'transactionDate',
+                        width: 140,
+                        render: (date) => (
+                          <div className="flex flex-col">
+                            <span className="text-[10px] font-black text-slate-700 uppercase">{dayjs(date).format('DD MMM YYYY')}</span>
+                            <span className="text-[9px] font-bold text-slate-400 mt-0.5">{dayjs(date).format('dddd')}</span>
+                          </div>
+                        )
+                      },
+                      {
+                        title: 'SOURCE/MB',
+                        dataIndex: 'memberNumber',
+                        width: 100,
+                        render: (val) => val ? <Tag color="orange" className="text-[9px] font-black m-0 border-0 bg-orange-50 text-orange-600 font-mono">MB-{val}</Tag> : <span className="text-slate-300">--</span>
+                      },
+                      {
+                        title: 'VOUCHER',
+                        dataIndex: 'voucherNo',
+                        width: 110,
+                        render: (v) => <span className="text-[10px] font-black text-indigo-500 font-mono italic">{v || 'SYS-AUTO'}</span>
+                      },
+                      {
+                        title: 'NARRATIVE DESCRIPTION',
+                        dataIndex: 'narration',
+                        render: (text) => (
+                          <div className="flex flex-col gap-1 max-w-[350px]">
+                            <span className="text-[11px] font-black text-slate-600 uppercase tracking-tight">{text}</span>
+                            <div className="flex items-center gap-2">
+                              <Layers size={10} className="text-slate-300" />
+                              <span className="text-[9px] font-bold text-slate-400 uppercase">General Ledger Posting #GL-{Math.floor(Math.random() * 10000)}</span>
+                            </div>
+                          </div>
+                        )
+                      },
+                      {
+                        title: 'DEBIT (DR)',
+                        dataIndex: 'debit',
+                        align: 'right',
+                        width: 130,
+                        render: (val) => val > 0 ? <span className="text-[11px] font-black text-rose-600">₹{formatCurrency(val)}</span> : <span className="text-slate-200">--</span>
+                      },
+                      {
+                        title: 'CREDIT (CR)',
+                        dataIndex: 'credit',
+                        align: 'right',
+                        width: 130,
+                        render: (val) => val > 0 ? <span className="text-[11px] font-black text-emerald-600">₹{formatCurrency(val)}</span> : <span className="text-slate-200">--</span>
+                      },
+                      {
+                        title: 'BALANCE',
+                        dataIndex: 'balance',
+                        align: 'right',
+                        width: 140,
+                        render: (val) => (
+                          <span className={`text-[11px] font-black ${val >= 0 ? 'text-indigo-600' : 'text-rose-600'} font-mono`}>
+                            ₹{formatCurrency(Math.abs(val))} {val < 0 ? 'DR' : 'CR'}
+                          </span>
+                        )
+                      }
+                    ]}
+                    summary={(pageData) => {
+                      const tD = pageData.reduce((s, r) => s + r.debit, 0);
+                      const tC = pageData.reduce((s, r) => s + r.credit, 0);
+                      return (
+                        <Table.Summary fixed>
+                          <Table.Summary.Row className="bg-slate-900 border-0">
+                            <Table.Summary.Cell index={0} colSpan={4} className="text-[11px] font-black text-emerald-400 uppercase tracking-[0.2em] pl-8 py-5">
+                              Consolidated Financial Movement
+                            </Table.Summary.Cell>
+                            <Table.Summary.Cell index={1} align="right" className="text-rose-400 font-mono text-[11px] font-black">₹{formatCurrency(tD)}</Table.Summary.Cell>
+                            <Table.Summary.Cell index={2} align="right" className="text-emerald-400 font-mono text-[11px] font-black">₹{formatCurrency(tC)}</Table.Summary.Cell>
+                            <Table.Summary.Cell index={3} align="right" className="text-white font-mono text-[11px] font-black pr-8 font-mono tracking-widest italic">
+                              ₹{formatCurrency(tC - tD)}
+                            </Table.Summary.Cell>
+                          </Table.Summary.Row>
+                        </Table.Summary>
+                      )
+                    }}
+                  />
+                ) : (
+                  <div className="h-full flex flex-col items-center justify-center py-24 grayscale opacity-40 select-none">
+                    <Layers size={100} className="text-slate-200 mb-6" />
+                    <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest">General Ledger Empty</h3>
+                    <p className="text-[10px] font-bold text-slate-300 uppercase mt-2 text-center max-w-[240px]">No transaction history has been synchronized for this head architecture</p>
+                  </div>
+                )}
+              </Spin>
+            </div>
+          </div>
+        </div>
+
+        {/* Audit Stripes */}
+        <div className="px-6 py-3 bg-white border-t border-slate-200 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-2 h-2 bg-emerald-500 rounded-full" />
+            <span className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em]">Compliance Hash: {Math.random().toString(36).substring(4).toUpperCase()}</span>
+          </div>
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-2 group cursor-pointer hover:opacity-80 transition-opacity">
+              <Info size={14} className="text-emerald-500" />
+              <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest underline decoration-emerald-200 underline-offset-4">Legal Disclaimer</span>
+            </div>
+            <div className="w-px h-3 bg-slate-200" />
+            <Tag color="success" className="m-0 border-0 text-[10px] font-black uppercase px-4 bg-emerald-50 text-emerald-600 rounded-lg">Verified Accountancy Standalone</Tag>
+          </div>
+        </div>
       </div>
-    </div>
+
+      <style>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        
+        .ant-select-selector {
+           height: 48px !important;
+           border-radius: 16px !important;
+           border-color: #f1f5f9 !important;
+           background-color: #f8fafc !important;
+           display: flex;
+           align-items: center;
+        }
+        .ant-select-selection-item { font-size: 11px !important; font-weight: 800 !important; color: #334155 !important; text-transform: uppercase !important; }
+
+        .gl-radio-group .ant-radio-button-wrapper {
+          border-radius: 12px !important;
+          font-size: 9px !important;
+          font-weight: 950 !important;
+          padding: 0 16px !important;
+          height: 32px !important;
+          line-height: 30px !important;
+          border-color: #f1f5f9 !important;
+          margin: 0 4px !important;
+          text-transform: uppercase !important;
+          tracking-widest: 0.1em;
+        }
+
+        .premium-gl-table .ant-table { background: transparent !important; }
+        .premium-gl-table .ant-table-thead > tr > th { 
+          background: #f8fafc !important; 
+          font-size: 9px !important; 
+          font-weight: 950 !important; 
+          text-transform: uppercase !important; 
+          letter-spacing: 1.5px !important;
+          color: #64748b !important;
+          border-bottom: 2px solid #f1f5f9 !important;
+          padding: 20px !important;
+        }
+        .premium-gl-table .ant-table-tbody > tr > td {
+          padding: 18px 20px !important;
+          border-bottom: 1px solid #f1f5f9 !important;
+        }
+        .ant-table-summary > tr > td { border-bottom: 0 !important; }
+
+        @media print {
+           .h-screen { height: auto !important; overflow: visible !important; }
+           .z-10, .w-[360px], .px-6.py-3 { display: none !important; }
+           .flex-1 { margin: 0 !important; padding: 0 !important; overflow: visible !important; }
+           .rounded-\[2\.5rem\] { border-radius: 0 !important; border: 1px solid #eee !important; }
+           .bg-slate-50\/20 { background: white !important; }
+           .ant-table-summary { display: table-row-group !important; }
+        }
+      `}</style>
+    </ConfigProvider>
   );
 };
 

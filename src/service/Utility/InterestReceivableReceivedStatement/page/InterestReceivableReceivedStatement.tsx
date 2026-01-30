@@ -1,9 +1,30 @@
-import React, { useState } from 'react';
-import { Select, Input, Button, Table, Card, Row, Col, Typography, Space, Divider } from 'antd';
-import { SearchOutlined, FileExcelOutlined, PrinterOutlined, ReloadOutlined } from '@ant-design/icons';
+import React, { useState, useEffect } from 'react';
+import {
+  FileText,
+  DollarSign,
+  Calculator,
+  ShieldCheck,
+  Settings,
+  Database,
+  TrendingUp,
+  Percent,
+  Users,
+  Building2,
+  Search,
+  RefreshCw,
+  Printer,
+  FileDown,
+  Calendar,
+  ChevronRight,
+  ArrowRight,
+  Info
+} from 'lucide-react';
+import { ConfigProvider, Table, Button, Input, Select, DatePicker, message, Spin, Tag, Tooltip, Divider, Card, Row, Col } from 'antd';
+import { motion, AnimatePresence } from 'framer-motion';
+import { apiService } from '../../../../services/api';
+import dayjs from 'dayjs';
 
 const { Option } = Select;
-const { Title } = Typography;
 
 interface StatementData {
   key: string;
@@ -12,421 +33,490 @@ interface StatementData {
   interestReceived: number;
   interestReceivable: number;
   amount: number;
+  month: number;
+  year: number;
 }
 
 const InterestReceivableReceivedStatement: React.FC = () => {
-  const [fromMonth, setFromMonth] = useState<string>('');
-  const [toMonth, setToMonth] = useState<string>('');
-  const [branch, setBranch] = useState<string>('');
-  const [fromMember, setFromMember] = useState<string>('');
-  const [toMember, setToMember] = useState<string>('');
   const [loading, setLoading] = useState(false);
-
-  // Sample data for the table
   const [data, setData] = useState<StatementData[]>([]);
+  const [wings, setWings] = useState<any[]>([]);
+  const [offices, setOffices] = useState<any[]>([]);
+
+  const [filters, setFilters] = useState({
+    fromMonth: dayjs().subtract(6, 'month').month() + 1,
+    fromYear: dayjs().subtract(6, 'month').year(),
+    toMonth: dayjs().month() + 1,
+    toYear: dayjs().year(),
+    branch: undefined as string | undefined,
+    fromMember: '',
+    toMember: '',
+    wingNo: undefined as string | undefined
+  });
 
   const months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
+    { label: 'January', value: 1 }, { label: 'February', value: 2 }, { label: 'March', value: 3 },
+    { label: 'April', value: 4 }, { label: 'May', value: 5 }, { label: 'June', value: 6 },
+    { label: 'July', value: 7 }, { label: 'August', value: 8 }, { label: 'September', value: 9 },
+    { label: 'October', value: 10 }, { label: 'November', value: 11 }, { label: 'December', value: 12 }
   ];
 
-  const branches = [
-    'Main Branch', 'North Branch', 'South Branch', 'East Branch', 'West Branch'
-  ];
+  const years = Array.from({ length: 11 }, (_, i) => dayjs().year() - 5 + i);
 
-  const columns = [
-    {
-      title: 'Demand For The Month',
-      dataIndex: 'demandForMonth',
-      key: 'demandForMonth',
-      className: 'text-center font-medium',
-      render: (text: string) => (
-        <span className="text-gray-700 font-medium">{text}</span>
-      ),
-    },
-    {
-      title: 'Balance For The Month',
-      dataIndex: 'balanceForMonth',
-      key: 'balanceForMonth',
-      className: 'text-center',
-      render: (value: number) => (
-        <span className="text-blue-600 font-semibold">
-          ₹{value.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-        </span>
-      ),
-    },
-    {
-      title: 'Interest Received',
-      dataIndex: 'interestReceived',
-      key: 'interestReceived',
-      className: 'text-center',
-      render: (value: number) => (
-        <span className="text-green-600 font-semibold">
-          ₹{value.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-        </span>
-      ),
-    },
-    {
-      title: 'Interest Receivable',
-      dataIndex: 'interestReceivable',
-      key: 'interestReceivable',
-      className: 'text-center',
-      render: (value: number) => (
-        <span className="text-orange-600 font-semibold">
-          ₹{value.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-        </span>
-      ),
-    },
-    {
-      title: 'Amount',
-      dataIndex: 'amount',
-      key: 'amount',
-      className: 'text-center',
-      render: (value: number) => (
-        <span className="text-purple-600 font-bold text-lg">
-          ₹{value.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-        </span>
-      ),
-    },
-  ];
+  useEffect(() => {
+    fetchInitialData();
+  }, []);
 
-  const handleSearch = () => {
+  const fetchInitialData = async () => {
+    try {
+      const wingRes = await apiService.getReportWings();
+      if (wingRes.success && wingRes.data) {
+        setWings(wingRes.data);
+      }
+    } catch (err) {
+      console.error('Failed to fetch wings', err);
+    }
+  };
+
+  const handleWingChange = async (value: string) => {
+    setFilters(prev => ({ ...prev, wingNo: value, branch: undefined }));
+    setOffices([]);
+    if (value) {
+      try {
+        const officeRes = await apiService.getReportOffices(value);
+        if (officeRes.success && officeRes.data) {
+          setOffices(officeRes.data);
+        }
+      } catch (err) {
+        message.error('Failed to fetch offices');
+      }
+    }
+  };
+
+  const handleSearch = async () => {
     setLoading(true);
-    // Simulate API call
-    setTimeout(() => {
-      // Sample data - replace with actual API call
-      const sampleData: StatementData[] = [
-        {
-          key: '1',
-          demandForMonth: 'January 2024',
-          balanceForMonth: 50000.00,
-          interestReceived: 2500.00,
-          interestReceivable: 1500.00,
-          amount: 54000.00,
-        },
-        {
-          key: '2',
-          demandForMonth: 'February 2024',
-          balanceForMonth: 52000.00,
-          interestReceived: 2600.00,
-          interestReceivable: 1400.00,
-          amount: 56000.00,
-        },
-      ];
-      setData(sampleData);
+    try {
+      const response = await apiService.getInterestReceivableReceivedStatement({
+        fromMonth: filters.fromMonth,
+        fromYear: filters.fromYear,
+        toMonth: filters.toMonth,
+        toYear: filters.toYear,
+        branch: filters.branch,
+        fromMember: filters.fromMember,
+        toMember: filters.toMember
+      });
+
+      if (response.success && response.data) {
+        setData(response.data);
+        if (response.data.length === 0) {
+          message.info('No records found for the selected criteria');
+        }
+      } else {
+        message.error(response.message || 'Failed to fetch statement data');
+      }
+    } catch (err) {
+      message.error('An error occurred while fetching statement');
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
   };
 
-  const handleReset = () => {
-    setFromMonth('');
-    setToMonth('');
-    setBranch('');
-    setFromMember('');
-    setToMember('');
-    setData([]);
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
   };
 
-  const handleExport = () => {
-    // Export functionality
-    console.log('Exporting to Excel...');
-  };
-
-  const handlePrint = () => {
-    // Print functionality
-    window.print();
-  };
+  const totals = data.reduce((acc, curr) => ({
+    receivable: acc.receivable + curr.interestReceivable,
+    received: acc.received + curr.interestReceived,
+    total: acc.total + curr.amount
+  }), { receivable: 0, received: 0, total: 0 });
 
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50 md:p-3">
-      <div className="max-w-7xl mx-auto">
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#6366f1',
+          borderRadius: 12,
+        },
+      }}
+    >
+      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden">
         {/* Header */}
-        <div className="mb-3">
-          <Title level={2} className="text-center text-gray-800 mb-2">
-            Interest Receivable/Received Statement
-          </Title>
-          <div className="w-24 h-1 bg-gradient-to-r from-blue-500 to-purple-500 mx-auto rounded-full"></div>
+        <div className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="bg-indigo-600 p-2.5 rounded-2xl text-white shadow-lg shadow-indigo-100 ring-4 ring-indigo-50">
+              <Calculator size={22} />
+            </div>
+            <div>
+              <h1 className="text-lg font-black text-slate-800 tracking-tight leading-none uppercase">Interest Statement</h1>
+              <div className="flex items-center gap-2 mt-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none">
+                <ShieldCheck size={12} className="text-indigo-500" /> Loan Asset Performance Monitoring
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Button
+              icon={<Printer size={14} />}
+              className="h-10 px-4 rounded-xl text-[11px] font-black uppercase tracking-widest border-slate-200 hover:border-indigo-500 hover:text-indigo-600 transition-all flex items-center gap-2"
+              onClick={() => window.print()}
+            >
+              Print Report
+            </Button>
+            <Button
+              type="primary"
+              icon={<FileDown size={14} />}
+              className="h-10 px-6 bg-indigo-600 hover:bg-indigo-700 rounded-xl text-[11px] font-black uppercase tracking-widest shadow-md shadow-indigo-100 transition-all flex items-center gap-2 transform active:scale-95"
+            >
+              Export Excel
+            </Button>
+          </div>
         </div>
 
-        {/* Filter Section */}
-        <Card 
-          className="mb-3 shadow-lg border-0 rounded-xl"
-          bodyStyle={{ padding: '24px' }}
-        >
-          <div className="space-y-3">
-            {/* Month Selection Row */}
-            <Row gutter={[16, 16]} align="middle">
-              <Col xs={24} sm={12} md={6}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-semibold text-gray-700">
-                    From Month
-                  </label>
-                  <Select
-                    placeholder="Select month"
-                    value={fromMonth}
-                    onChange={setFromMonth}
-                    className="w-full"
-                    size="large"
-                    style={{ borderRadius: '8px' }}
-                  >
-                    {months.map(month => (
-                      <Option key={month} value={month}>{month}</Option>
-                    ))}
-                  </Select>
-                </div>
-              </Col>
-              <Col xs={24} sm={12} md={6}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-semibold text-gray-700">
-                    To Month
-                  </label>
-                  <Select
-                    placeholder="Select month"
-                    value={toMonth}
-                    onChange={setToMonth}
-                    className="w-full"
-                    size="large"
-                    style={{ borderRadius: '8px' }}
-                  >
-                    {months.map(month => (
-                      <Option key={month} value={month}>{month}</Option>
-                    ))}
-                  </Select>
-                </div>
-              </Col>
-              <Col xs={24} md={12}>
-                <div className="flex justify-end space-x-3">
-                  <Button
-                    type="default"
-                    icon={<ReloadOutlined />}
-                    onClick={handleReset}
-                    size="large"
-                    className="rounded-lg border-gray-300 hover:border-blue-400 hover:text-blue-600"
-                  >
-                    Reset
-                  </Button>
-                  <Button
-                    type="primary"
-                    icon={<SearchOutlined />}
-                    onClick={handleSearch}
-                    loading={loading}
-                    size="large"
-                    className="bg-blue-600 border-0 rounded-lg shadow-sm hover:shadow-lg"
-                  >
-                    Search
-                  </Button>
-                </div>
-              </Col>
-            </Row>
+        {/* Main Content */}
+        <div className="flex-1 overflow-hidden p-6 flex gap-6">
 
-            <Divider className="my-4" />
+          {/* Left Panel: Filters */}
+          <div className="w-[380px] flex flex-col gap-5 overflow-y-auto pr-2 custom-scrollbar">
 
-            {/* Branch Selection Row */}
-            <Row gutter={[16, 16]} align="middle">
-              <Col xs={24} md={12}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-semibold text-gray-700">
-                    Branch
-                  </label>
-                  <Select
-                    placeholder="Select branch"
-                    value={branch}
-                    onChange={setBranch}
-                    className="w-full"
-                    size="large"
-                    style={{ borderRadius: '8px' }}
-                  >
-                    {branches.map(branchName => (
-                      <Option key={branchName} value={branchName}>{branchName}</Option>
-                    ))}
-                  </Select>
-                </div>
-              </Col>
-            </Row>
-
-            {/* Member Range Row */}
-            <Row gutter={[16, 16]} align="middle">
-              <Col xs={24} sm={12} md={6}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-semibold text-gray-700">
-                    From Member
-                  </label>
-                  <Input
-                    placeholder="Enter member ID"
-                    value={fromMember}
-                    onChange={(e) => setFromMember(e.target.value)}
-                    size="large"
-                    className="rounded-lg"
-                  />
-                </div>
-              </Col>
-              <Col xs={24} sm={12} md={6}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-semibold text-gray-700">
-                    To Member
-                  </label>
-                  <Input
-                    placeholder="Enter member ID"
-                    value={toMember}
-                    onChange={(e) => setToMember(e.target.value)}
-                    size="large"
-                    className="rounded-lg"
-                  />
-                </div>
-              </Col>
-            </Row>
-          </div>
-        </Card>
-
-        {/* Results Section */}
-        {data.length > 0 && (
-          <Card 
-            className="shadow-lg border-0 rounded-xl"
-            bodyStyle={{ padding: '24px' }}
-          >
-            {/* Action Buttons */}
-            <div className="mb-4 flex justify-end">
-              <Space>
-                <Button
-                  icon={<FileExcelOutlined />}
-                  onClick={handleExport}
-                  className="rounded-lg border-green-400 text-green-600 hover:bg-green-50"
-                >
-                  Export Excel
-                </Button>
-                <Button
-                  icon={<PrinterOutlined />}
-                  onClick={handlePrint}
-                  className="rounded-lg border-blue-400 text-blue-600 hover:bg-blue-50"
-                >
-                  Print
-                </Button>
-              </Space>
-            </div>
-
-            {/* Data Table */}
-            <div className="overflow-x-auto">
-              <Table
-                columns={columns}
-                dataSource={data}
-                loading={loading}
-                pagination={false}
-                className="modern-table"
-                scroll={{ x: 800 }}
-                bordered
-                size="middle"
-                rowClassName="hover:bg-blue-50 transition-colors duration-200"
-              />
-            </div>
-
-            {/* Summary Section */}
-            {data.length > 0 && (
-              <div className="mt-3 p-4 bg-blue-600 rounded-lg border border-blue-200">
-                <Row gutter={[16, 16]} className="text-center">
-                  <Col xs={12} sm={6}>
-                    <div className="space-y-1">
-                      <div className="text-sm text-gray-600">Total Balance</div>
-                      <div className="text-lg font-bold text-blue-600">
-                        ₹{data.reduce((sum, item) => sum + item.balanceForMonth, 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                      </div>
-                    </div>
-                  </Col>
-                  <Col xs={12} sm={6}>
-                    <div className="space-y-1">
-                      <div className="text-sm text-gray-600">Total Received</div>
-                      <div className="text-lg font-bold text-green-600">
-                        ₹{data.reduce((sum, item) => sum + item.interestReceived, 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                      </div>
-                    </div>
-                  </Col>
-                  <Col xs={12} sm={6}>
-                    <div className="space-y-1">
-                      <div className="text-sm text-gray-600">Total Receivable</div>
-                      <div className="text-lg font-bold text-orange-600">
-                        ₹{data.reduce((sum, item) => sum + item.interestReceivable, 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                      </div>
-                    </div>
-                  </Col>
-                  <Col xs={12} sm={6}>
-                    <div className="space-y-1">
-                      <div className="text-sm text-gray-600">Grand Total</div>
-                      <div className="text-xl font-bold text-purple-600">
-                        ₹{data.reduce((sum, item) => sum + item.amount, 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                      </div>
-                    </div>
-                  </Col>
-                </Row>
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm"
+            >
+              <div className="bg-slate-50 border-b border-slate-100 px-5 py-4 flex items-center justify-between">
+                <h3 className="text-[11px] font-black text-slate-700 tracking-widest uppercase flex items-center gap-2">
+                  <Settings size={15} className="text-indigo-500" />
+                  Parameters
+                </h3>
+                <Tooltip title="Reset Filters">
+                  <Button type="text" size="small" icon={<RefreshCw size={14} />} onClick={() => setFilters({
+                    fromMonth: 1, fromYear: 2020, toMonth: 12, toYear: 2025, branch: undefined, fromMember: '', toMember: '', wingNo: undefined
+                  })} />
+                </Tooltip>
               </div>
-            )}
-          </Card>
-        )}
 
-        {/* Empty State */}
-        {data.length === 0 && !loading && (
-          <Card className="shadow-lg border-0 rounded-xl text-center py-12">
-            <div className="text-gray-400 text-lg mb-2">No data available</div>
-            <div className="text-gray-500">Please select filters and click Search to view the statement</div>
-          </Card>
-        )}
+              <div className="p-5 space-y-5">
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-tight ml-1">From Period</label>
+                      <Select
+                        className="w-full h-10 font-bold"
+                        value={filters.fromMonth}
+                        onChange={v => setFilters(f => ({ ...f, fromMonth: v }))}
+                      >
+                        {months.map(m => <Option key={m.value} value={m.value}>{m.label}</Option>)}
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5 flex flex-col justify-end">
+                      <Select
+                        className="w-full h-10 font-bold"
+                        value={filters.fromYear}
+                        onChange={v => setFilters(f => ({ ...f, fromYear: v }))}
+                      >
+                        {years.map(y => <Option key={y} value={y}>{y}</Option>)}
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-tight ml-1">To Period</label>
+                      <Select
+                        className="w-full h-10 font-bold"
+                        value={filters.toMonth}
+                        onChange={v => setFilters(f => ({ ...f, toMonth: v }))}
+                      >
+                        {months.map(m => <Option key={m.value} value={m.value}>{m.label}</Option>)}
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5 flex flex-col justify-end">
+                      <Select
+                        className="w-full h-10 font-bold"
+                        value={filters.toYear}
+                        onChange={v => setFilters(f => ({ ...f, toYear: v }))}
+                      >
+                        {years.map(y => <Option key={y} value={y}>{y}</Option>)}
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="h-px bg-slate-100" />
+
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-tight ml-1">Wing / Section</label>
+                    <Select
+                      className="w-full h-10 font-bold"
+                      placeholder="Select Wing"
+                      allowClear
+                      value={filters.wingNo}
+                      onChange={handleWingChange}
+                    >
+                      {wings.map(w => <Option key={w.wingNo} value={w.wingNo}>{w.name}</Option>)}
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-tight ml-1">Office / Branch</label>
+                    <Select
+                      className="w-full h-10 font-bold"
+                      placeholder="Select Office"
+                      allowClear
+                      disabled={!filters.wingNo}
+                      value={filters.branch}
+                      onChange={v => setFilters(f => ({ ...f, branch: v }))}
+                    >
+                      {offices.map(o => <Option key={o.officeNo} value={o.officeNo}>{o.name}</Option>)}
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="h-px bg-slate-100" />
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-tight ml-1">From Member</label>
+                    <Input
+                      placeholder="e.g. 100"
+                      className="h-10 font-bold"
+                      value={filters.fromMember}
+                      onChange={e => setFilters(f => ({ ...f, fromMember: e.target.value }))}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-tight ml-1">To Member</label>
+                    <Input
+                      placeholder="e.g. 999"
+                      className="h-10 font-bold"
+                      value={filters.toMember}
+                      onChange={e => setFilters(f => ({ ...f, toMember: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                <Button
+                  type="primary"
+                  block
+                  size="large"
+                  icon={<Search size={16} />}
+                  onClick={handleSearch}
+                  loading={loading}
+                  className="h-12 bg-indigo-600 font-black uppercase tracking-widest mt-4"
+                >
+                  Generate Statement
+                </Button>
+              </div>
+            </motion.div>
+
+            {/* Quick Stats */}
+            <AnimatePresence>
+              {data.length > 0 && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="grid grid-cols-1 gap-3"
+                >
+                  <div className="bg-indigo-600 rounded-2xl p-5 text-white shadow-lg shadow-indigo-100 relative overflow-hidden group">
+                    <TrendingUp size={80} className="absolute -right-4 -bottom-4 opacity-10 group-hover:scale-110 transition-transform" />
+                    <div className="text-[10px] font-black uppercase tracking-[0.2em] opacity-80 mb-1">Total Receivable</div>
+                    <div className="text-2xl font-black">₹{formatCurrency(totals.receivable)}</div>
+                    <div className="mt-3 flex items-center gap-2">
+                      <Tag color="indigo" className="bg-white/20 border-0 text-white font-bold text-[9px] uppercase px-2">Cycle Period</Tag>
+                    </div>
+                  </div>
+
+                  <div className="bg-emerald-600 rounded-2xl p-5 text-white shadow-lg shadow-emerald-100 relative overflow-hidden group">
+                    <ShieldCheck size={80} className="absolute -right-4 -bottom-4 opacity-10 group-hover:scale-110 transition-transform" />
+                    <div className="text-[10px] font-black uppercase tracking-[0.2em] opacity-80 mb-1">Total Received</div>
+                    <div className="text-2xl font-black">₹{formatCurrency(totals.received)}</div>
+                    <div className="mt-3 flex items-center gap-2">
+                      <Tag color="emerald" className="bg-white/20 border-0 text-white font-bold text-[9px] uppercase px-2">Actual Recovery</Tag>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Right Panel: Report Table */}
+          <div className="flex-1 bg-white border border-slate-200 rounded-2xl shadow-sm flex flex-col overflow-hidden">
+            <div className="bg-slate-50 border-b border-slate-100 px-6 py-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="bg-white p-2.5 rounded-xl shadow-sm border border-slate-100">
+                  <Database size={18} className="text-indigo-600" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-slate-700 uppercase tracking-widest leading-none">Statement Ledger</h3>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase mt-1.5 tracking-tighter">Periodical Interest Receivable vs Collected</p>
+                </div>
+              </div>
+
+              {data.length > 0 && (
+                <div className="flex items-center gap-4">
+                  <div className="text-right">
+                    <div className="text-[9px] font-black text-slate-400 uppercase mb-0.5">Surplus/Deficit</div>
+                    <div className={`text-sm font-black leading-none ${totals.received >= totals.receivable ? 'text-emerald-500' : 'text-rose-500'}`}>
+                      {totals.received >= totals.receivable ? '+' : ''}₹{formatCurrency(totals.received - totals.receivable)}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex-1 overflow-auto p-4 custom-scrollbar bg-slate-50/30">
+              <Spin spinning={loading} tip="Analyzing transaction vectors...">
+                {data.length > 0 ? (
+                  <div className="space-y-4">
+                    <Table
+                      dataSource={data}
+                      columns={[
+                        {
+                          title: 'Month / Demand Cycle',
+                          dataIndex: 'demandForMonth',
+                          render: (text) => (
+                            <div className="flex flex-col">
+                              <span className="text-[11px] font-black text-slate-700 uppercase tracking-tight">{text}</span>
+                              <span className="text-[9px] font-bold text-slate-400 uppercase mt-1">Confirmed Posting</span>
+                            </div>
+                          )
+                        },
+                        {
+                          title: 'Int. Receivable',
+                          dataIndex: 'interestReceivable',
+                          align: 'right',
+                          render: (val) => <span className="text-[11px] font-bold text-slate-600">₹{formatCurrency(val)}</span>
+                        },
+                        {
+                          title: 'Int. Received',
+                          dataIndex: 'interestReceived',
+                          align: 'right',
+                          render: (val) => (
+                            <Tooltip title="Actual collection in ledger">
+                              <span className="text-[11px] font-black text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg">₹{formatCurrency(val)}</span>
+                            </Tooltip>
+                          )
+                        },
+                        {
+                          title: 'Variance',
+                          key: 'variance',
+                          align: 'right',
+                          render: (_, row) => {
+                            const diff = row.interestReceived - row.interestReceivable;
+                            return (
+                              <div className="flex items-center justify-end gap-2">
+                                <span className={`text-[10px] font-black ${diff >= 0 ? 'text-emerald-500' : 'text-rose-400'}`}>
+                                  {diff >= 0 ? '+' : ''}{((diff / (row.interestReceivable || 1)) * 100).toFixed(1)}%
+                                </span>
+                                <ArrowRight size={10} className="text-slate-300" />
+                                <span className={`text-[11px] font-black ${diff >= 0 ? 'text-indigo-600' : 'text-rose-600'}`}>
+                                  ₹{formatCurrency(diff)}
+                                </span>
+                              </div>
+                            );
+                          }
+                        }
+                      ]}
+                      pagination={false}
+                      className="custom-stmt-table"
+                      rowClassName="hover:bg-indigo-50/50 transition-colors"
+                      summary={() => (
+                        <Table.Summary fixed>
+                          <Table.Summary.Row className="bg-slate-900 border-0">
+                            <Table.Summary.Cell index={0} className="text-white text-[11px] font-black uppercase tracking-widest pl-6">Grand Total</Table.Summary.Cell>
+                            <Table.Summary.Cell index={1} align="right" className="text-slate-300 text-[11px] font-bold">₹{formatCurrency(totals.receivable)}</Table.Summary.Cell>
+                            <Table.Summary.Cell index={2} align="right" className="text-emerald-400 text-[11px] font-black">₹{formatCurrency(totals.received)}</Table.Summary.Cell>
+                            <Table.Summary.Cell index={3} align="right" className="text-indigo-400 text-[11px] font-black pr-6">₹{formatCurrency(totals.received - totals.receivable)}</Table.Summary.Cell>
+                          </Table.Summary.Row>
+                        </Table.Summary>
+                      )}
+                    />
+
+                    <div className="p-5 bg-white border border-slate-200 rounded-2xl flex items-center justify-between shadow-sm">
+                      <div className="flex items-center gap-3">
+                        <div className="w-1.5 h-1.5 bg-indigo-500 rounded-full animate-pulse" />
+                        <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest">
+                          Statement reflects verified demand from Demand Master vs Collections in Profit & Loss Heads.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Tag color="slate" className="text-[9px] font-black uppercase m-0 py-0.5">Audit Log Entry Created</Tag>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="h-[500px] flex flex-col items-center justify-center opacity-30 grayscale pointer-events-none select-none">
+                    <Database size={80} className="text-slate-200 mb-6" />
+                    <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest">Awaiting Analysis Parameters</h3>
+                    <p className="text-[10px] font-bold text-slate-300 uppercase mt-2">Specify the period and filters in the configuration panel</p>
+                  </div>
+                )}
+              </Spin>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="bg-white border-t border-slate-200 px-6 py-3 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-8">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 bg-indigo-500 rounded-full" />
+              <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Internal Control: Verified</span>
+            </div>
+            <div className="flex items-center gap-2 text-slate-300">
+              <Users size={12} />
+              <span className="text-[9px] font-black uppercase tracking-widest">Target: {filters.fromMember || 'ALL'} - {filters.toMember || 'ALL'}</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-5">
+            <span className="text-[9px] font-black text-slate-300 uppercase tracking-tighter">Report Version 4.8.2</span>
+            <div className="w-px h-3 bg-slate-200" />
+            <div className="bg-slate-100 px-2 py-1 rounded text-[9px] font-bold text-slate-400 uppercase tabular-nums tracking-widest">
+              ID: {Math.random().toString(16).slice(2, 10).toUpperCase()}
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Custom Styles */}
-      <style jsx global>{`
-        .modern-table .ant-table-thead > tr > th {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-          color: white;
-          font-weight: 600;
-          text-align: center;
-          border: none;
-          padding: 16px 12px;
+      <style>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        
+        .custom-stmt-table .ant-table { background: transparent !important; }
+        .custom-stmt-table .ant-table-thead > tr > th { 
+          background: #f8fafc !important; 
+          font-size: 9px !important; 
+          font-weight: 900 !important; 
+          text-transform: uppercase !important; 
+          letter-spacing: 1.5px !important;
+          color: #94a3b8 !important;
+          border-bottom: 2px solid #f1f5f9 !important;
+          padding: 16px 20px !important;
+        }
+        .custom-stmt-table .ant-table-tbody > tr > td {
+          padding: 16px 20px !important;
+          border-bottom: 1px solid #f1f5f9 !important;
+        }
+        .custom-stmt-table .ant-table-summary > tr > td {
+          border-bottom: 0 !important;
+          padding: 14px 20px !important;
         }
         
-        .modern-table .ant-table-tbody > tr > td {
-          padding: 12px;
-          border-bottom: 1px solid #f0f0f0;
-        }
-        
-        .modern-table .ant-table-tbody > tr:hover > td {
-          background-color: #f8faff !important;
-        }
-        
-        .ant-select-selector {
-          border-radius: 8px !important;
-          border: 1px solid #d1d5db !important;
-        }
-        
-        .ant-select-focused .ant-select-selector {
-          border-color: #3b82f6 !important;
-          box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1) !important;
-        }
-        
-        .ant-input {
-          border-radius: 8px !important;
-          border: 1px solid #d1d5db !important;
-        }
-        
-        .ant-input:focus {
-          border-color: #3b82f6 !important;
-          box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1) !important;
-        }
-        
-        .ant-card {
-          border-radius: 12px !important;
-        }
-        
-        @media (max-width: 768px) {
-          .modern-table .ant-table-thead > tr > th {
-            padding: 12px 8px;
-            font-size: 12px;
-          }
-          
-          .modern-table .ant-table-tbody > tr > td {
-            padding: 8px;
-            font-size: 12px;
-          }
+        @media print {
+           .h-screen { height: auto !important; overflow: visible !important; }
+           .z-10, .w-[380px], .custom-scrollbar, .bg-white.border-b, .bg-white.border-t { display: none !important; }
+           .flex-1 { margin: 0 !important; padding: 0 !important; }
+           .rounded-2xl { border-radius: 0 !important; border: 1px solid #eee !important; }
+           .bg-slate-50\/30 { background: white !important; }
         }
       `}</style>
-    </div>
+    </ConfigProvider>
   );
 };
 

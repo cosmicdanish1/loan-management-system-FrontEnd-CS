@@ -596,6 +596,30 @@ class ApiService {
     return this.request(`/reports/${reportType}${queryString}`);
   }
 
+  async getInterestReceivableReceivedStatement(options: {
+    fromMonth?: number;
+    fromYear?: number;
+    toMonth?: number;
+    toYear?: number;
+    branch?: string;
+    fromMember?: string;
+    toMember?: string;
+  }): Promise<ApiResponse> {
+    return this.request('/report/loans/interest-statement', {
+      method: 'POST',
+      body: JSON.stringify(options),
+    });
+  }
+
+  async getReportWings(): Promise<ApiResponse> {
+    return this.request('/report/wings');
+  }
+
+  async getReportOffices(wingNo?: string): Promise<ApiResponse> {
+    const query = wingNo ? `?wingNo=${wingNo}` : '';
+    return this.request(`/report/offices${query}`);
+  }
+
   // Deposit/Loan Slab methods
   async getDepositLoanSlabs(params?: Record<string, any>): Promise<ApiResponse<DepositLoanSlabData[]>> {
     const queryString = params ? '?' + new URLSearchParams(params).toString() : '';

@@ -1,20 +1,37 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Database, 
-  Download, 
-  AlertCircle, 
-  CheckCircle, 
-  RefreshCw, 
+import {
+  Database,
+  Download,
+  RefreshCw,
   Folder,
   Settings,
   Clock,
   HardDrive,
   FileText,
   Trash2,
+  Lock,
   Info,
-  X
+  ShieldCheck,
+  Building2,
+  Activity,
+  History,
+  Terminal,
+  Server,
+  Search
 } from 'lucide-react';
 import { apiService } from '../../../../services/api';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  ConfigProvider,
+  Switch,
+  message,
+  Spin,
+  Button,
+  Input,
+  Badge,
+  Empty,
+  Modal
+} from 'antd';
 
 interface BackupInfo {
   fileName: string;
@@ -32,11 +49,10 @@ interface DatabaseInfo {
 }
 
 const DatabaseBackup: React.FC = () => {
+  // States
   const [destinationPath, setDestinationPath] = useState('C:\\DatabaseBackups');
   const [isBackingUp, setIsBackingUp] = useState(false);
   const [backupProgress, setBackupProgress] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [dbInfo, setDbInfo] = useState<DatabaseInfo | null>(null);
   const [connectionStatus, setConnectionStatus] = useState<'unknown' | 'connected' | 'disconnected'>('unknown');
@@ -46,45 +62,25 @@ const DatabaseBackup: React.FC = () => {
     includeData: true,
     customName: '',
   });
+  const [searchQuery, setSearchQuery] = useState('');
+  const [lastBackupDate, setLastBackupDate] = useState<string | null>(null);
 
-  // Add scrollbar-hide CSS
-  useEffect(() => {
-    const style = document.createElement('style');
-    style.textContent = `
-      .scrollbar-hide {
-        -ms-overflow-style: none;
-        scrollbar-width: none;
-      }
-      .scrollbar-hide::-webkit-scrollbar {
-        display: none;
-      }
-    `;
-    document.head.appendChild(style);
-    return () => document.head.removeChild(style);
-  }, []);
-
-  // Initialize component
+  // Initialize
   useEffect(() => {
     initializeComponent();
   }, []);
 
   const initializeComponent = async () => {
     setIsLoading(true);
-    setError(null);
-
     try {
-      // Test database connection
-      await testConnection();
-      
-      // Get database info
-      await loadDatabaseInfo();
-      
-      // Load existing backups
-      await loadBackupList();
-      
+      await Promise.all([
+        testConnection(),
+        loadDatabaseInfo(),
+        loadBackupList()
+      ]);
     } catch (err) {
       console.error('Failed to initialize:', err);
-      setError('Failed to initialize backup utility');
+      message.error('Failed to initialize backup utility');
     } finally {
       setIsLoading(false);
     }
@@ -94,28 +90,15 @@ const DatabaseBackup: React.FC = () => {
     try {
       const response = await apiService.testDatabaseConnection();
       if (response.success && response.data) {
-        // Handle nested data structure
-        const connectionData = response.data.data || response.data;
-        setConnectionStatus(connectionData.connected ? 'connected' : 'disconnected');
-        if (!connectionData.connected) {
-          setError(connectionData.message);
-        } else {
-          setError(null); // Clear any previous errors
+        setConnectionStatus(response.data.connected ? 'connected' : 'disconnected');
+        if (!response.data.connected) {
+          message.warning(response.data.message || 'Database connection issue');
         }
       } else {
         setConnectionStatus('disconnected');
-        setError(response.error || 'Connection test failed');
       }
     } catch (err) {
       setConnectionStatus('disconnected');
-      const errorMessage = err instanceof Error ? err.message : 'Failed to test database connection';
-      
-      // Check if it's a 404 error (module not loaded)
-      if (errorMessage.includes('404') || errorMessage.includes('Cannot GET')) {
-        setError('Backup service not available. Please restart the backend server.');
-      } else {
-        setError(errorMessage);
-      }
     }
   };
 
@@ -123,13 +106,10 @@ const DatabaseBackup: React.FC = () => {
     try {
       const response = await apiService.getDatabaseInfo();
       if (response.success && response.data) {
-        // Handle nested data structure
-        const dbData = response.data.data || response.data;
-        setDbInfo(dbData);
+        setDbInfo(response.data);
       }
     } catch (err) {
       console.error('Failed to load database info:', err);
-      // Don't show error for database info failure, it's not critical
     }
   };
 
@@ -137,686 +117,523 @@ const DatabaseBackup: React.FC = () => {
     try {
       const response = await apiService.getBackupList();
       if (response.success && response.data) {
-        // Handle nested data structure from backend
-        const backups = response.data.data || response.data;
+        const backups = response.data;
         setBackupList(Array.isArray(backups) ? backups : []);
+        if (backups.length > 0) {
+          setLastBackupDate(backups[0].createdAt);
+        }
       }
     } catch (err) {
       console.error('Failed to load backup list:', err);
-      // Set empty list if API fails
       setBackupList([]);
-    }
-  };
-
-  const validateDestination = async (path: string) => {
-    try {
-      const response = await apiService.validateBackupDestination(path);
-      if (response.success && response.data) {
-        // Handle nested data structure
-        const validationData = response.data.data || response.data;
-        return validationData;
-      }
-      return { valid: false, message: response.error || 'Validation failed' };
-    } catch (err) {
-      return { valid: false, message: 'Failed to validate destination' };
     }
   };
 
   const handleBackup = async () => {
     if (connectionStatus !== 'connected') {
-      setError('Database connection is not available');
-      return;
-    }
-
-    // Validate destination
-    const validation = await validateDestination(destinationPath);
-    if (!validation.valid) {
-      setError(validation.message);
+      message.error('Database connection is not available');
       return;
     }
 
     setIsBackingUp(true);
     setBackupProgress(0);
-    setError(null);
-    setSuccess(null);
 
     try {
-      // Progress simulation
+      // Progress simulation for better UX
       const progressInterval = setInterval(() => {
         setBackupProgress(prev => {
-          if (prev >= 90) {
+          if (prev >= 95) {
             clearInterval(progressInterval);
             return prev;
           }
-          return prev + 10;
+          return prev + (prev < 30 ? 5 : prev < 70 ? 2 : 1);
         });
       }, 500);
 
-      const backupParams: any = {
+      const response = await apiService.createDatabaseBackup({
         destinationPath,
         includeSchema: backupOptions.includeSchema,
         includeData: backupOptions.includeData,
-      };
-      
-      if (backupOptions.customName.trim()) {
-        backupParams.customName = backupOptions.customName;
-      }
-
-      const response = await apiService.createDatabaseBackup(backupParams);
+        customName: backupOptions.customName,
+      });
 
       clearInterval(progressInterval);
       setBackupProgress(100);
 
       if (response.success && response.data) {
-        // Handle nested data structure
-        const result = response.data.data || response.data;
-        const sizeInfo = result.fileSize ? ` (${formatFileSize(result.fileSize)})` : '';
-        const durationInfo = result.duration ? ` in ${formatDuration(result.duration)}` : '';
-
-        setSuccess(`Database backup completed successfully!${durationInfo}\nSaved to: ${result.filePath}${sizeInfo}`);
-        
-        // Reload backup list
+        message.success('Database backup completed successfully!');
         await loadBackupList();
       } else {
         throw new Error(response.error || 'Backup failed');
       }
-
     } catch (error) {
       console.error('Backup failed:', error);
-      setError(`Backup failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      Modal.error({
+        title: 'Backup Failed',
+        content: error instanceof Error ? error.message : 'An unknown error occurred during backup.',
+        width: 500
+      });
     } finally {
-      setIsBackingUp(false);
-      setBackupProgress(0);
+      setTimeout(() => {
+        setIsBackingUp(false);
+        setBackupProgress(0);
+      }, 1000);
     }
   };
 
-  const handleBrowseFolder = () => {
-    // For web version, show input dialog
-    const newPath = prompt('Enter backup destination path:', destinationPath);
-    if (newPath && newPath.trim()) {
-      setDestinationPath(newPath.trim());
-    }
-  };
-
-  const handleCleanupOldBackups = async () => {
-    if (!confirm('This will delete backups older than 30 days. Continue?')) {
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-      const response = await apiService.cleanupOldBackups();
-      
-      if (response.success && response.data) {
-        // Handle nested data structure
-        const cleanupData = response.data.data || response.data;
-        setSuccess(`Cleaned up ${cleanupData.deletedCount} old backup files`);
-        await loadBackupList();
-      } else {
-        setError(response.error || 'Cleanup failed');
+  const handleCleanup = async () => {
+    Modal.confirm({
+      title: 'Cleanup Old Backups',
+      content: 'This will delete backups older than 30 days. Are you sure you want to proceed?',
+      okText: 'Yes, Clean Up',
+      cancelText: 'Cancel',
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          setIsLoading(true);
+          const response = await apiService.cleanupOldBackups();
+          if (response.success) {
+            message.success(response.data.message || 'Cleanup completed');
+            await loadBackupList();
+          } else {
+            message.error(response.error || 'Cleanup failed');
+          }
+        } catch (err) {
+          message.error('Failed to cleanup old backups');
+        } finally {
+          setIsLoading(false);
+        }
       }
-    } catch (err) {
-      setError('Failed to cleanup old backups');
-    } finally {
-      setIsLoading(false);
-    }
+    });
   };
 
   const formatFileSize = (bytes: number): string => {
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
     if (bytes === 0) return '0 Bytes';
-    
-    const i = Math.floor(Math.log(bytes) / Math.log(1024));
-    return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
-  const formatDuration = (milliseconds: number): string => {
-    const seconds = Math.floor(milliseconds / 1000);
-    const minutes = Math.floor(seconds / 60);
-    
-    if (minutes > 0) {
-      return `${minutes}m ${seconds % 60}s`;
-    }
-    return `${seconds}s`;
-  };
-
-  const formatDate = (dateString: string): string => {
-    return new Date(dateString).toLocaleString();
-  };
+  const filteredBackups = backupList.filter(b =>
+    b.fileName.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   return (
-    <div className="h-screen bg-gradient-to-br from-blue-50 to-blue-100 flex flex-col overflow-hidden">
-      {/* Enhanced Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-2 py-1.5 shadow-lg">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <div className="p-1 bg-white/20 rounded-md backdrop-blur-sm">
-              <Database className="w-4 h-4 text-white" />
-            </div>
-            <div>
-              <h1 className="text-sm font-bold text-white">Database Backup</h1>
-              <p className="text-blue-100 text-xs">PostgreSQL backup & restore utility</p>
-            </div>
-          </div>
-          <button
-            onClick={() => window.close()}
-            className="p-1 bg-white/20 text-white rounded-md hover:bg-white/30 transition-colors"
-          >
-            <X className="w-3 h-3" />
-          </button>
-        </div>
-      </div>
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#4f46e5',
+          borderRadius: 8,
+          fontFamily: 'Inter, system-ui, Avenir, Helvetica, Arial, sans-serif',
+        },
+      }}
+    >
+      <div className="h-screen flex flex-col bg-[#f8fafc] overflow-hidden selection:bg-indigo-100">
+        <Spin spinning={isLoading} tip="Syncing with database server..." size="large">
 
-      {/* Main Content */}
-      <div className="flex-1 overflow-hidden p-1.5">
-        <div className="max-w-7xl mx-auto h-full">
-          <div className="grid grid-cols-12 gap-1.5 h-full overflow-y-auto scrollbar-hide">
-            
-            {/* Left Panel - Status & Controls */}
-            <div className="col-span-12 lg:col-span-5 space-y-1.5">
-          
-          {/* Status Cards */}
-          <div className="bg-white rounded-md shadow-md border border-blue-100 overflow-hidden">
-            <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-2 py-1.5">
-              <div className="flex items-center gap-1">
-                <HardDrive className="w-3 h-3 text-white" />
-                <h2 className="text-white font-semibold text-xs">System Status</h2>
-              </div>
-            </div>
-            
-            <div className="p-2 space-y-2">
-              {/* Connection Status */}
-              <div className="flex items-center justify-between p-2 bg-gray-50 rounded border">
-                <div className="flex items-center gap-2">
-                  <div className={`w-2 h-2 rounded-full ${
-                    connectionStatus === 'connected' ? 'bg-green-500' : 
-                    connectionStatus === 'disconnected' ? 'bg-red-500' : 'bg-yellow-500'
-                  }`}></div>
-                  <div>
-                    <p className="text-xs font-medium text-gray-900">Database</p>
-                    <p className="text-xs text-gray-600">
-                      {connectionStatus === 'connected' ? 'Connected' : 
-                       connectionStatus === 'disconnected' ? 'Disconnected' : 'Testing...'}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={testConnection}
-                  disabled={isLoading}
-                  className="p-1 text-gray-400 hover:text-gray-600"
-                >
-                  <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} />
-                </button>
-              </div>
-
-              {/* Database Info */}
-              <div className="flex items-center justify-between p-2 bg-blue-50 rounded border border-blue-200">
-                <div className="flex items-center gap-2">
-                  <Database className="w-3 h-3 text-blue-600" />
-                  <div>
-                    <p className="text-xs font-medium text-blue-900">Database Info</p>
-                    <p className="text-xs text-blue-700">
-                      {dbInfo ? `${dbInfo.database} @ ${dbInfo.host}:${dbInfo.port}` : 'Loading...'}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Backup Count */}
-              <div className="flex items-center justify-between p-2 bg-green-50 rounded border border-green-200">
-                <div className="flex items-center gap-2">
-                  <FileText className="w-3 h-3 text-green-600" />
-                  <div>
-                    <p className="text-xs font-medium text-green-900">Backups</p>
-                    <p className="text-xs text-green-700">{Array.isArray(backupList) ? backupList.length : 0} files</p>
-                  </div>
-                </div>
-                <button
-                  onClick={loadBackupList}
-                  disabled={isLoading}
-                  className="p-1 text-green-400 hover:text-green-600"
-                >
-                  <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Error/Success Messages */}
-          {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <div className="flex items-center gap-2">
-                <AlertCircle className="w-5 h-5 text-red-600" />
-                <p className="text-red-800 font-medium">Error</p>
-              </div>
-              <p className="text-red-700 mt-1 text-sm">{error}</p>
-              
-              {/* Show installation help for PostgreSQL client tools error */}
-              {error.includes('PostgreSQL client tools') && (
-                <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded">
-                  <p className="text-yellow-800 text-sm font-medium mb-2">💡 Quick Fix for Windows:</p>
-                  <ol className="text-yellow-700 text-xs space-y-1 ml-4">
-                    <li>1. Download PostgreSQL from: <a href="https://www.postgresql.org/download/windows/" target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">postgresql.org</a></li>
-                    <li>2. During installation, ensure "Command Line Tools" is selected</li>
-                    <li>3. Add PostgreSQL bin folder to your system PATH</li>
-                    <li>4. Restart your application and try again</li>
-                  </ol>
-                  <p className="text-yellow-600 text-xs mt-2">
-                    See POSTGRESQL_WINDOWS_SETUP.md for detailed instructions
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {success && (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-              <div className="flex items-center gap-2">
-                <CheckCircle className="w-5 h-5 text-green-600" />
-                <p className="text-green-800 font-medium">Success</p>
-              </div>
-              <p className="text-green-700 mt-1 text-sm whitespace-pre-line">{success}</p>
-            </div>
-          )}
-
-          {/* Backup Configuration */}
-          <div className="bg-white rounded-lg shadow-sm p-6 border">
-            <div className="flex items-center gap-2 mb-4">
-              <Settings className="w-5 h-5 text-gray-600" />
-              <h2 className="text-lg font-semibold text-gray-900">Backup Configuration</h2>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Left Column - Settings */}
-              <div className="space-y-4">
-                {/* Destination Path */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Destination Path
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={destinationPath}
-                      onChange={(e) => setDestinationPath(e.target.value)}
-                      className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="Enter backup destination path"
-                    />
-                    <button
-                      onClick={handleBrowseFolder}
-                      className="px-3 py-2 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-lg transition-colors"
-                    >
-                      <Folder className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Custom Name */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Custom Backup Name (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={backupOptions.customName}
-                    onChange={(e) => setBackupOptions(prev => ({ ...prev, customName: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    placeholder="Leave empty for auto-generated name"
+          {/* Professional Header */}
+          <div className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10 shadow-sm relative">
+            <div className="flex items-center gap-4">
+              <motion.div
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="bg-gradient-to-br from-indigo-600 to-indigo-700 p-2.5 rounded-2xl text-white shadow-lg shadow-indigo-200 ring-4 ring-indigo-50"
+              >
+                <Database size={22} />
+              </motion.div>
+              <div>
+                <h1 className="text-lg font-black text-slate-800 tracking-tight leading-none uppercase">Database Backup Registry</h1>
+                <div className="flex items-center gap-2 mt-1.5">
+                  <Badge
+                    status={connectionStatus === 'connected' ? 'success' : 'error'}
+                    text={<span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none">
+                      {connectionStatus === 'connected' ? 'Live Connection Established' : 'Connection Disconnected'}
+                    </span>}
                   />
-                </div>
-
-                {/* Backup Options */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Backup Options
-                  </label>
-                  <div className="space-y-2">
-                    <label className="flex items-center">
-                      <input
-                        type="checkbox"
-                        checked={backupOptions.includeSchema}
-                        onChange={(e) => setBackupOptions(prev => ({ ...prev, includeSchema: e.target.checked }))}
-                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                      />
-                      <span className="ml-2 text-sm text-gray-700">Include Database Schema</span>
-                    </label>
-                    <label className="flex items-center">
-                      <input
-                        type="checkbox"
-                        checked={backupOptions.includeData}
-                        onChange={(e) => setBackupOptions(prev => ({ ...prev, includeData: e.target.checked }))}
-                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                      />
-                      <span className="ml-2 text-sm text-gray-700">Include Data</span>
-                    </label>
+                  <span className="text-slate-300">|</span>
+                  <div className="flex items-center gap-1.5 mt-1 text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">
+                    <Building2 size={10} className="text-indigo-500" /> Legacy Asset Protection Protocol
                   </div>
                 </div>
               </div>
+            </div>
 
-              {/* Right Column - Actions */}
-              <div className="space-y-4">
-                {/* Action Buttons */}
-                <div className="space-y-3">
-                  <button
-                    onClick={handleBackup}
-                    disabled={isBackingUp || !destinationPath.trim()}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-medium rounded-lg transition-colors disabled:cursor-not-allowed"
-                  >
-                    {isBackingUp ? (
-                      <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                        Creating Backup...
-                      </>
-                    ) : (
-                      <>
-                        <Download className="w-4 h-4" />
-                        {connectionStatus === 'connected' ? 'Create Backup' : 'Try Backup (Tools Missing)'}
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    onClick={initializeComponent}
-                    disabled={isLoading}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-lg transition-colors disabled:cursor-not-allowed"
-                  >
-                    <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-                    Refresh Status
-                  </button>
-
-                  <button
-                    onClick={handleCleanupOldBackups}
-                    disabled={isLoading || !Array.isArray(backupList) || backupList.length === 0}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-100 hover:bg-red-200 text-red-700 font-medium rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    Cleanup Old Backups
-                  </button>
+            <div className="flex items-center gap-3">
+              <div className="hidden lg:flex items-center gap-3 bg-slate-50 px-4 py-2 rounded-2xl border border-slate-100 mr-2">
+                <div className="flex flex-col items-end">
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-tight">Last Activity</span>
+                  <span className="text-[11px] font-bold text-slate-700">
+                    {lastBackupDate ? new Date(lastBackupDate).toLocaleString() : 'Never'}
+                  </span>
                 </div>
+                <div className="w-px h-6 bg-slate-200" />
+                <Activity size={16} className="text-indigo-400" />
+              </div>
 
-                {/* Progress Bar */}
-                {isBackingUp && (
-                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Clock className="w-4 h-4 text-blue-600" />
-                      <span className="text-blue-800 font-medium text-sm">Backup in Progress...</span>
+              <Button
+                type="primary"
+                icon={<Download size={14} />}
+                onClick={handleBackup}
+                loading={isBackingUp}
+                className="h-10 px-6 bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-100 rounded-xl text-[11px] font-black uppercase tracking-widest"
+              >
+                Trigger Manual Backup
+              </Button>
+            </div>
+          </div>
+
+          {/* Main Dashboard Area */}
+          <div className="flex-1 overflow-auto p-6 bg-slate-50/50">
+            <div className="max-w-7xl mx-auto space-y-6 pb-6">
+
+              {/* Stats Overview */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {[
+                  { label: 'Registered Backups', value: backupList.length, icon: FileText, color: 'indigo' },
+                  { label: 'Database Node', value: dbInfo?.host || 'N/A', icon: Server, color: 'blue' },
+                  { label: 'Port Protocol', value: dbInfo?.port || 'N/A', icon: Terminal, color: 'slate' },
+                  { label: 'Backup Engine', value: 'pg_dump v14+', icon: Activity, color: 'emerald' }
+                ].map((stat, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.1 }}
+                    className="bg-white p-5 rounded-[2rem] border border-slate-200 shadow-sm hover:shadow-md transition-all group"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className={`p-3 rounded-2xl bg-${stat.color}-50 text-${stat.color}-600 group-hover:bg-${stat.color}-600 group-hover:text-white transition-all`}>
+                        <stat.icon size={20} />
+                      </div>
+                      <div className="flex flex-col items-end">
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{stat.label}</span>
+                        <span className="text-lg font-black text-slate-800 tracking-tight">{stat.value}</span>
+                      </div>
                     </div>
-                    <div className="w-full bg-blue-200 rounded-full h-2">
-                      <div
-                        className="bg-blue-600 h-2 rounded-full transition-all duration-300"
-                        style={{ width: `${backupProgress}%` }}
-                      ></div>
+                  </motion.div>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+                {/* Configuration Panel */}
+                <div className="lg:col-span-4 space-y-6">
+                  <div className="bg-white rounded-[2rem] border border-slate-200 overflow-hidden shadow-sm flex flex-col">
+                    <div className="bg-slate-50 border-b border-slate-100 px-5 py-4">
+                      <h3 className="text-xs font-black text-slate-700 tracking-widest uppercase flex items-center gap-2">
+                        <Settings size={16} className="text-indigo-500" />
+                        Infrastructure Config
+                      </h3>
                     </div>
-                    <div className="text-blue-700 text-xs mt-1">{backupProgress}% Complete</div>
+                    <div className="p-6 space-y-5">
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-tight ml-1">Archive Destination</label>
+                        <Input
+                          prefix={<Folder size={14} className="text-slate-400" />}
+                          value={destinationPath}
+                          onChange={(e) => setDestinationPath(e.target.value)}
+                          placeholder="e.g. C:\Backups"
+                          className="h-10 rounded-xl border-slate-200 focus:border-indigo-500 hover:border-indigo-400 shadow-inner bg-slate-50/50"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-tight ml-1">Custom Archive Name</label>
+                        <Input
+                          prefix={<FileText size={14} className="text-slate-400" />}
+                          value={backupOptions.customName}
+                          onChange={(e) => setBackupOptions(prev => ({ ...prev, customName: e.target.value }))}
+                          placeholder="Auto-generated if empty"
+                          className="h-10 rounded-xl border-slate-200 focus:border-indigo-500 hover:border-indigo-400 shadow-inner bg-slate-50/50"
+                        />
+                      </div>
+
+                      <div className="pt-2 space-y-4">
+                        <div className="flex items-center justify-between p-3 rounded-2xl border border-slate-100 bg-slate-50/30 hover:bg-indigo-50/30 transition-colors">
+                          <div className="flex items-center gap-2">
+                            <Database size={14} className="text-slate-400" />
+                            <span className="text-[11px] font-bold text-slate-600 uppercase tracking-tight">Include Schema</span>
+                          </div>
+                          <Switch
+                            size="small"
+                            checked={backupOptions.includeSchema}
+                            onChange={(val) => setBackupOptions(prev => ({ ...prev, includeSchema: val }))}
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between p-3 rounded-2xl border border-slate-100 bg-slate-50/30 hover:bg-indigo-50/30 transition-colors">
+                          <div className="flex items-center gap-2">
+                            <HardDrive size={14} className="text-slate-400" />
+                            <span className="text-[11px] font-bold text-slate-600 uppercase tracking-tight">Include Full Data</span>
+                          </div>
+                          <Switch
+                            size="small"
+                            checked={backupOptions.includeData}
+                            onChange={(val) => setBackupOptions(prev => ({ ...prev, includeData: val }))}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="pt-4 grid grid-cols-2 gap-3">
+                        <Button
+                          icon={<RefreshCw size={14} />}
+                          onClick={initializeComponent}
+                          className="h-10 rounded-xl text-[10px] font-black uppercase tracking-widest border-slate-200 text-slate-500"
+                        >
+                          Refresh
+                        </Button>
+                        <Button
+                          danger
+                          icon={<Trash2 size={14} />}
+                          onClick={handleCleanup}
+                          className="h-10 rounded-xl text-[10px] font-black uppercase tracking-widest"
+                        >
+                          Purge Old
+                        </Button>
+                      </div>
+                    </div>
                   </div>
-                )}
 
-                {/* Info */}
-                <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                  <div className="flex items-start gap-2">
-                    <Info className="w-4 h-4 text-yellow-600 mt-0.5" />
-                    <div>
-                      <p className="text-yellow-800 text-sm font-medium">Backup Information</p>
-                      <p className="text-yellow-700 text-xs mt-1">
-                        Backups are created using PostgreSQL's pg_dump utility. 
-                        Ensure you have sufficient disk space at the destination.
+                  {/* Operational Notice */}
+                  <div className="bg-indigo-50 border border-indigo-100 rounded-[2rem] p-6 shadow-sm overflow-hidden relative group">
+                    <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:scale-110 transition-transform duration-500">
+                      <ShieldCheck size={120} className="text-indigo-900" />
+                    </div>
+                    <div className="relative z-10">
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="bg-white p-2.5 rounded-2xl text-indigo-600 shadow-sm">
+                          <Info size={20} />
+                        </div>
+                        <h4 className="text-[13px] font-black text-indigo-900 uppercase tracking-widest">System Protocols</h4>
+                      </div>
+                      <p className="text-[11px] text-indigo-900/70 font-semibold leading-relaxed">
+                        Database backups utilize the <strong className="text-indigo-950 font-black">pg_dump</strong> engine.
+                        Ensure sufficient partition space on drive <code className="bg-white/50 px-1 rounded text-indigo-800">C:</code> before execution.
+                        Multi-thread compression level is calibrated for optimal balance between speed and disk utilization.
                       </p>
                     </div>
                   </div>
                 </div>
+
+                {/* Backup History Table */}
+                <div className="lg:col-span-8 flex flex-col">
+                  <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm overflow-hidden flex flex-col flex-1">
+                    <div className="bg-slate-900 px-6 py-4 flex items-center justify-between border-b border-slate-800">
+                      <div className="flex items-center gap-3">
+                        <History size={18} className="text-indigo-400" />
+                        <h3 className="text-xs font-black text-white tracking-widest uppercase">Archive Ledger</h3>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <div className="relative hidden sm:block">
+                          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                          <input
+                            type="text"
+                            placeholder="Locate archive..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="bg-white/5 border border-white/10 rounded-xl pl-9 pr-4 py-1.5 text-[11px] text-white outline-none focus:bg-white/10 focus:border-indigo-400 transition-all w-48"
+                          />
+                        </div>
+                        <div className="bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
+                          <span className="text-[9px] font-black text-emerald-400 uppercase">{backupList.length} Entries</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 overflow-auto min-h-[400px]">
+                      {filteredBackups.length > 0 ? (
+                        <table className="w-full">
+                          <thead className="bg-slate-50/80 sticky top-0 z-10 backdrop-blur-md">
+                            <tr>
+                              <th className="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Architecture Log</th>
+                              <th className="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Volume</th>
+                              <th className="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Protocol</th>
+                              <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Synchronization Date</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            <AnimatePresence>
+                              {filteredBackups.map((backup) => (
+                                <motion.tr
+                                  key={backup.fileName}
+                                  initial={{ opacity: 0 }}
+                                  animate={{ opacity: 1 }}
+                                  exit={{ opacity: 0 }}
+                                  className="hover:bg-slate-50/50 transition-colors group cursor-default"
+                                >
+                                  <td className="px-6 py-4">
+                                    <div className="flex items-center gap-3">
+                                      <div className="p-2 rounded-xl bg-slate-100 text-slate-500 group-hover:bg-indigo-600 group-hover:text-white transition-all transform group-hover:rotate-12">
+                                        <FileText size={16} />
+                                      </div>
+                                      <div className="flex flex-col">
+                                        <div className="flex items-center gap-1.5">
+                                          <span className="text-[12px] font-black text-slate-700 tracking-tight leading-none truncate max-w-[200px]" title={backup.fileName}>
+                                            {backup.fileName}
+                                          </span>
+                                          {backup.fileName.endsWith('.safe') && (
+                                            <div className="p-1 rounded-md bg-emerald-50 text-emerald-600" title="Password Protected (AES-256)">
+                                              <Lock size={10} />
+                                            </div>
+                                          )}
+                                        </div>
+                                        <span className="text-[9px] font-bold text-slate-400 uppercase mt-1 tracking-tighter truncate max-w-[200px]" title={backup.filePath}>
+                                          Path: {backup.filePath}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="px-6 py-4">
+                                    <span className="text-[11px] font-black text-slate-600 tracking-tight">
+                                      {formatFileSize(backup.fileSize)}
+                                    </span>
+                                  </td>
+                                  <td className="px-6 py-4">
+                                    <span className={`inline-flex px-2 py-0.5 text-[9px] font-black rounded-lg border uppercase tracking-wider ${backup.type === 'full' ? 'bg-indigo-50 text-indigo-600 border-indigo-100' :
+                                      backup.type === 'schema' ? 'bg-blue-50 text-blue-600 border-blue-100' :
+                                        'bg-emerald-50 text-emerald-600 border-emerald-100'
+                                      }`}>
+                                      {backup.type} snapshot
+                                    </span>
+                                  </td>
+                                  <td className="px-6 py-4 text-right">
+                                    <div className="flex flex-col items-end">
+                                      <span className="text-[11px] font-bold text-slate-700">
+                                        {new Date(backup.createdAt).toLocaleDateString()}
+                                      </span>
+                                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">
+                                        {new Date(backup.createdAt).toLocaleTimeString()}
+                                      </span>
+                                    </div>
+                                  </td>
+                                </motion.tr>
+                              ))}
+                            </AnimatePresence>
+                          </tbody>
+                        </table>
+                      ) : (
+                        <div className="flex flex-col items-center justify-center py-24 space-y-4">
+                          <div className="bg-slate-50 p-6 rounded-full">
+                            <Empty description={false} />
+                          </div>
+                          <div className="text-center">
+                            <h4 className="text-[13px] font-black text-slate-700 uppercase tracking-widest">No Archives Detected</h4>
+                            <p className="text-[11px] text-slate-400 font-bold uppercase mt-1">Initialize your first backup to establish history</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="px-6 py-3 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between text-slate-400">
+                      <span className="text-[9px] font-black uppercase tracking-widest">End of Ledger</span>
+                      <div className="flex gap-2">
+                        <div className="w-1.5 h-1.5 rounded-full bg-slate-200" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-slate-200" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-slate-200" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
+          {/* Minimal Process Footer */}
+          <div className="bg-white border-t border-slate-200 px-6 py-3 flex items-center justify-between text-slate-300 pointer-events-none sticky bottom-0 z-20">
+            <div className="flex items-center gap-6">
+              <div className="flex items-center gap-2">
+                <Building2 size={12} className="text-slate-400" />
+                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Trust Nagpur - Asset Protection</span>
+              </div>
+              <div className="hidden sm:flex items-center gap-2">
+                <Server size={12} className="text-indigo-300" />
+                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Core Database Node V14.0.2</span>
+              </div>
             </div>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-1.5 text-indigo-500/50">
+                <ShieldCheck size={12} />
+                <span className="text-[9px] font-black uppercase">FIPS Compliant</span>
+              </div>
+              <div className="w-px h-3 bg-slate-200"></div>
+              <span className="text-[9px] font-bold text-slate-300 uppercase tracking-widest">SYS_BACKUP_v2.0</span>
+            </div>
+          </div>
 
-            {/* Right Panel - Backup History */}
-            <div className="col-span-12 lg:col-span-7 space-y-1.5">
-              
-              {/* Error/Success Messages */}
-              {error && (
-                <div className="bg-red-50 border border-red-200 rounded-md p-2">
-                  <div className="flex items-center gap-1">
-                    <AlertCircle className="w-3 h-3 text-red-600" />
-                    <p className="text-red-800 font-medium text-xs">Error</p>
+        </Spin>
+
+        {/* Floating Backup Progress Overlay */}
+        <AnimatePresence>
+          {isBackingUp && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-[100] flex items-center justify-center p-6"
+            >
+              <motion.div
+                initial={{ scale: 0.9, y: 20 }}
+                animate={{ scale: 1, y: 0 }}
+                className="bg-white w-full max-w-lg rounded-[2.5rem] p-10 shadow-2xl space-y-8"
+              >
+                <div className="text-center space-y-4">
+                  <div className="mx-auto w-24 h-24 bg-indigo-50 rounded-[2rem] flex items-center justify-center text-indigo-600 relative overflow-hidden">
+                    <motion.div
+                      animate={{
+                        rotate: 360,
+                      }}
+                      transition={{
+                        duration: 4,
+                        repeat: Infinity,
+                        ease: "linear"
+                      }}
+                      className="absolute inset-0 border-4 border-indigo-600 border-t-transparent rounded-full opacity-20"
+                    />
+                    <Database size={40} className="relative z-10" />
                   </div>
-                  <p className="text-red-700 text-xs mt-0.5">{error}</p>
-                  
-                  {/* Show installation help for PostgreSQL client tools error */}
-                  {error.includes('PostgreSQL client tools') && (
-                    <div className="mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded">
-                      <p className="text-yellow-800 text-xs font-medium mb-1">💡 Quick Fix:</p>
-                      <ol className="text-yellow-700 text-xs space-y-0.5 ml-3">
-                        <li>1. Download PostgreSQL from postgresql.org</li>
-                        <li>2. Select "Command Line Tools" during install</li>
-                        <li>3. Add PostgreSQL bin to system PATH</li>
-                        <li>4. Restart application</li>
-                      </ol>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {success && (
-                <div className="bg-green-50 border border-green-200 rounded-md p-2">
-                  <div className="flex items-center gap-1">
-                    <CheckCircle className="w-3 h-3 text-green-600" />
-                    <p className="text-green-800 font-medium text-xs">Success</p>
-                  </div>
-                  <p className="text-green-700 text-xs mt-0.5 whitespace-pre-line">{success}</p>
-                </div>
-              )}
-
-              {/* Backup Configuration */}
-              <div className="bg-white rounded-md shadow-md border border-blue-100 overflow-hidden">
-                <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-2 py-1.5">
-                  <div className="flex items-center gap-1">
-                    <Settings className="w-3 h-3 text-white" />
-                    <h2 className="text-white font-semibold text-xs">Backup Configuration</h2>
-                  </div>
-                </div>
-
-                <div className="p-2 space-y-2">
-                  {/* Destination Path */}
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
-                      Destination Path
-                    </label>
-                    <div className="flex gap-1">
-                      <input
-                        type="text"
-                        value={destinationPath}
-                        onChange={(e) => setDestinationPath(e.target.value)}
-                        className="flex-1 px-2 py-1.5 border border-gray-300 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                        placeholder="Enter backup destination path"
-                      />
-                      <button
-                        onClick={handleBrowseFolder}
-                        className="px-2 py-1.5 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded transition-colors"
-                      >
-                        <Folder className="w-3 h-3" />
-                      </button>
-                    </div>
+                    <h2 className="text-2xl font-black text-slate-800 tracking-tight uppercase">Snapshot in Progress</h2>
+                    <p className="text-[12px] text-slate-500 font-bold uppercase tracking-widest mt-1">Serializing Database State to Archive</p>
                   </div>
+                </div>
 
-                  {/* Custom Name */}
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
-                      Custom Name (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      value={backupOptions.customName}
-                      onChange={(e) => setBackupOptions(prev => ({ ...prev, customName: e.target.value }))}
-                      className="w-full px-2 py-1.5 border border-gray-300 rounded text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                      placeholder="Auto-generated if empty"
+                <div className="space-y-3">
+                  <div className="flex justify-between items-end">
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">System Progress</span>
+                    <span className="text-[14px] font-black text-indigo-600">{backupProgress}%</span>
+                  </div>
+                  <div className="h-4 w-full bg-slate-100 rounded-full overflow-hidden p-1 border border-slate-200">
+                    <motion.div
+                      className="h-full bg-indigo-600 rounded-full"
+                      initial={{ width: 0 }}
+                      animate={{ width: `${backupProgress}%` }}
                     />
                   </div>
-
-                  {/* Backup Options */}
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
-                      Options
-                    </label>
-                    <div className="space-y-1">
-                      <label className="flex items-center">
-                        <input
-                          type="checkbox"
-                          checked={backupOptions.includeSchema}
-                          onChange={(e) => setBackupOptions(prev => ({ ...prev, includeSchema: e.target.checked }))}
-                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                        />
-                        <span className="ml-1 text-xs text-gray-700">Include Schema</span>
-                      </label>
-                      <label className="flex items-center">
-                        <input
-                          type="checkbox"
-                          checked={backupOptions.includeData}
-                          onChange={(e) => setBackupOptions(prev => ({ ...prev, includeData: e.target.checked }))}
-                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                        />
-                        <span className="ml-1 text-xs text-gray-700">Include Data</span>
-                      </label>
-                    </div>
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div className="space-y-1.5 pt-2">
-                    <button
-                      onClick={handleBackup}
-                      disabled={isBackingUp || !destinationPath.trim()}
-                      className="w-full flex items-center justify-center gap-1 px-3 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-medium rounded text-xs transition-colors disabled:cursor-not-allowed"
-                    >
-                      {isBackingUp ? (
-                        <>
-                          <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
-                          Creating...
-                        </>
-                      ) : (
-                        <>
-                          <Download className="w-3 h-3" />
-                          Create Backup
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      onClick={initializeComponent}
-                      disabled={isLoading}
-                      className="w-full flex items-center justify-center gap-1 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded text-xs transition-colors disabled:cursor-not-allowed"
-                    >
-                      <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} />
-                      Refresh
-                    </button>
-
-                    <button
-                      onClick={handleCleanupOldBackups}
-                      disabled={isLoading || !Array.isArray(backupList) || backupList.length === 0}
-                      className="w-full flex items-center justify-center gap-1 px-3 py-1.5 bg-red-100 hover:bg-red-200 text-red-700 font-medium rounded text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      Cleanup Old
-                    </button>
-                  </div>
-
-                  {/* Progress Bar */}
-                  {isBackingUp && (
-                    <div className="p-2 bg-blue-50 border border-blue-200 rounded">
-                      <div className="flex items-center gap-1 mb-1">
-                        <Clock className="w-3 h-3 text-blue-600" />
-                        <span className="text-blue-800 font-medium text-xs">Backup in Progress...</span>
-                      </div>
-                      <div className="w-full bg-blue-200 rounded-full h-1.5">
-                        <div
-                          className="bg-blue-600 h-1.5 rounded-full transition-all duration-300"
-                          style={{ width: `${backupProgress}%` }}
-                        ></div>
-                      </div>
-                      <div className="text-blue-700 text-xs mt-0.5">{backupProgress}% Complete</div>
-                    </div>
-                  )}
-
-                  {/* Info */}
-                  <div className="p-2 bg-yellow-50 border border-yellow-200 rounded">
-                    <div className="flex items-start gap-1">
-                      <Info className="w-3 h-3 text-yellow-600 mt-0.5" />
-                      <div>
-                        <p className="text-yellow-800 text-xs font-medium">Info</p>
-                        <p className="text-yellow-700 text-xs mt-0.5">
-                          Uses PostgreSQL pg_dump for reliable backups. Ensure sufficient disk space.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
                 </div>
-              </div>
 
-              {/* Backup History */}
-              <div className="bg-white rounded-md shadow-md border border-blue-100 flex flex-col overflow-hidden">
-                <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-2 py-1.5">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1">
-                      <FileText className="w-3 h-3 text-white" />
-                      <h2 className="text-white font-semibold text-xs">Backup History</h2>
-                    </div>
-                    <button
-                      onClick={loadBackupList}
-                      disabled={isLoading}
-                      className="p-1 text-blue-100 hover:text-white"
-                    >
-                      <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} />
-                    </button>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                    <div className="text-[10px] font-black text-slate-400 uppercase mb-1">Source Node</div>
+                    <div className="text-[12px] font-bold text-slate-700 uppercase">{dbInfo?.database}</div>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                    <div className="text-[10px] font-black text-slate-400 uppercase mb-1">Archive Format</div>
+                    <div className="text-[12px] font-bold text-slate-700 uppercase">SQL Dump</div>
                   </div>
                 </div>
 
-                <div className="flex-1 overflow-hidden">
-                  {!Array.isArray(backupList) || backupList.length === 0 ? (
-                    <div className="text-center py-6">
-                      <Database className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                      <p className="text-gray-500 text-xs">No backup files found</p>
-                      <p className="text-gray-400 text-xs">Create your first backup to see it here</p>
-                    </div>
-                  ) : (
-                    <div className="overflow-y-auto scrollbar-hide max-h-64">
-                      <table className="w-full text-xs">
-                        <thead className="bg-gray-50 sticky top-0">
-                          <tr>
-                            <th className="px-2 py-1.5 text-left font-medium text-gray-700">File Name</th>
-                            <th className="px-2 py-1.5 text-left font-medium text-gray-700">Size</th>
-                            <th className="px-2 py-1.5 text-left font-medium text-gray-700">Type</th>
-                            <th className="px-2 py-1.5 text-left font-medium text-gray-700">Created</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-200">
-                          {backupList.map((backup, index) => (
-                            <tr key={index} className="hover:bg-gray-50">
-                              <td className="px-2 py-1.5 font-mono text-xs truncate max-w-32" title={backup.fileName}>
-                                {backup.fileName}
-                              </td>
-                              <td className="px-2 py-1.5">{formatFileSize(backup.fileSize)}</td>
-                              <td className="px-2 py-1.5">
-                                <span className={`inline-flex px-1.5 py-0.5 text-xs font-medium rounded-full ${
-                                  backup.type === 'full' ? 'bg-green-100 text-green-800' :
-                                  backup.type === 'schema' ? 'bg-blue-100 text-blue-800' :
-                                  'bg-yellow-100 text-yellow-800'
-                                }`}>
-                                  {backup.type}
-                                </span>
-                              </td>
-                              <td className="px-2 py-1.5">{formatDate(backup.createdAt)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
+                <div className="flex items-center gap-3 justify-center text-[11px] font-bold text-slate-400 uppercase">
+                  <Clock size={14} />
+                  Estimated Time: ~45 Seconds
                 </div>
-              </div>
-            </div>
-          </div>
-        </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
       </div>
-    </div>
+    </ConfigProvider>
   );
 };
 

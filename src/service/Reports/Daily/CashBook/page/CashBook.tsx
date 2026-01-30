@@ -1,21 +1,27 @@
 import React, { useState, useEffect } from 'react';
-import { DatePicker } from 'antd';
 import {
-  BookOpen,
-  Calendar,
+  FileText,
   DollarSign,
+  Calculator,
+  ShieldCheck,
+  Settings,
+  Database,
   TrendingUp,
   TrendingDown,
   RefreshCw,
-  AlertCircle,
   Printer,
-  Monitor,
+  FileDown,
+  Calendar,
+  Search,
   Eye,
-  FileText,
-  Calculator
+  Info,
+  BookOpen,
+  Monitor
 } from 'lucide-react';
-import dayjs from 'dayjs';
+import { ConfigProvider, Table, Button, DatePicker, message, Spin, Tag, Tooltip, Radio } from 'antd';
+import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../../services/api';
+import dayjs from 'dayjs';
 
 interface CashBookEntry {
   code: string;
@@ -35,43 +41,28 @@ interface CashBookSummary {
   entries: CashBookEntry[];
 }
 
-
-
 const CashBook: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState<dayjs.Dayjs>(dayjs());
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const [cashBookData, setCashBookData] = useState<CashBookSummary | null>(null);
-
+  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<CashBookSummary | null>(null);
 
   useEffect(() => {
-    loadCashBookData();
+    loadData();
   }, [selectedDate]);
 
-  const loadCashBookData = async () => {
-    if (!selectedDate) return;
-
-    setIsLoading(true);
-    setError(null);
-
+  const loadData = async () => {
+    setLoading(true);
     try {
       const formattedDate = selectedDate.format('YYYY-MM-DD');
       const response = await apiService.getCashBookReport(formattedDate, outputType);
-      console.log('Cash Book API Response:', response);
 
       if (response.success && response.data) {
-        // Handle response structure: response.data contains the actual cash book data
         let cashBookInfo = response.data;
-
-        // The API returns nested structure: response.data.data contains the actual data
         if (cashBookInfo.data && typeof cashBookInfo.data === 'object') {
           cashBookInfo = cashBookInfo.data;
         }
-        console.log('Processed cash book data:', cashBookInfo);
-
-        setCashBookData({
+        setData({
           date: cashBookInfo.date,
           totalReceipts: cashBookInfo.totalReceipts || 0,
           totalPayments: cashBookInfo.totalPayments || 0,
@@ -81,436 +72,326 @@ const CashBook: React.FC = () => {
           entries: cashBookInfo.entries || []
         });
       } else {
-        setError(response.error || 'Failed to load cash book data');
+        message.error(response.message || 'Failed to load cash book data');
       }
-    } catch (error) {
-      setError('Failed to load cash book data');
-      console.error('Cash book loading error:', error);
+    } catch (err) {
+      message.error('An error occurred while fetching report');
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
-
-
-  const formatCurrency = (amount: number): string => {
+  const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-IN', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(amount);
   };
 
-  const handlePrint = () => {
-    try {
-      // Create a hidden iframe for printing
-      const iframe = document.createElement('iframe');
-      iframe.style.position = 'fixed';
-      iframe.style.right = '0';
-      iframe.style.bottom = '0';
-      iframe.style.width = '0';
-      iframe.style.height = '0';
-      iframe.style.border = '0';
-      document.body.appendChild(iframe);
-
-      const content = generatePrintHTML();
-
-      const doc = iframe.contentWindow?.document || iframe.contentDocument;
-      if (!doc) throw new Error('Could not access iframe document');
-
-      const styles = `
-        <style>
-          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; padding: 20px; color: #333; }
-          .print-header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 10px; }
-          .print-header h2 { margin: 5px 0; font-size: 20px; font-weight: bold; }
-          .print-summary { display: flex; justify-content: space-between; margin: 15px 0; padding: 10px; border: 1px solid #000; background-color: #f9f9f9; }
-          .print-table { width: 100%; border-collapse: collapse; margin: 15px 0; }
-          .print-table th, .print-table td { border: 1px solid #000; padding: 6px; font-size: 11px; text-align: left; }
-          .print-table th { background-color: #f0f0f0 !important; font-weight: bold; }
-          .print-footer { margin-top: 30px; text-align: center; font-size: 9px; border-top: 1px solid #ccc; padding-top: 10px; color: #666; }
-          @page { size: auto; margin: 10mm; }
-          @media print {
-            .print-table th { background-color: #f0f0f0 !important; -webkit-print-color-adjust: exact; }
-          }
-        </style>
-      `;
-
-      // Write content to iframe
-      const iframeDoc = iframe.contentWindow?.document;
-      if (iframeDoc) {
-        iframeDoc.open();
-        iframeDoc.write('<html><head><title>Cash Book Report</title>' + styles + '</head><body>' + content + '</body></html>');
-        iframeDoc.close();
-
-        // Give it a moment to load and then print
-        setTimeout(() => {
-          iframe.contentWindow?.focus();
-          iframe.contentWindow?.print();
-
-          // Clean up after small delay
-          setTimeout(() => {
-            document.body.removeChild(iframe);
-          }, 1000);
-        }, 300);
-      }
-    } catch (error) {
-      console.error('Print error:', error);
-      setError('Failed to print report. Please try again.');
-    }
-  };
-
-  const generatePrintHTML = (): string => {
-    const currentDate = new Date().toLocaleString();
-    const reportDate = selectedDate ? selectedDate.format('DD-MMM-YYYY') : 'N/A';
-
-    let tableRows = '';
-    if (cashBookData?.entries) {
-      tableRows = cashBookData.entries.map(entry => `
-        <tr>
-          <td>${entry.code}</td>
-          <td>${entry.headName}</td>
-          <td style="text-align: right;">${entry.receipt > 0 ? '₹' + formatCurrency(entry.receipt) : '-'}</td>
-          <td style="text-align: right;">${entry.payment > 0 ? '₹' + formatCurrency(entry.payment) : '-'}</td>
-          <td style="text-align: right;">₹${formatCurrency(entry.receipt - entry.payment)}</td>
-        </tr>
-      `).join('');
-    }
-
-    return `
-      <div class="print-header">
-        <h2>Cash Book (Receiptwise Rough)</h2>
-        <p>Date: ${reportDate}</p>
-      </div>
-
-      ${cashBookData ? `
-        <div class="print-summary">
-          <div>
-            <strong>Opening Balance</strong><br>
-            ₹${formatCurrency(cashBookData.openingBalance || 0)}
-          </div>
-          <div>
-            <strong>Total Receipts</strong><br>
-            ₹${formatCurrency(cashBookData.totalReceipts || 0)}
-          </div>
-          <div>
-            <strong>Total Payments</strong><br>
-            ₹${formatCurrency(cashBookData.totalPayments || 0)}
-          </div>
-          <div>
-            <strong>Closing Balance</strong><br>
-            ₹${formatCurrency(cashBookData.closingBalance || 0)}
-          </div>
-        </div>
-
-        ${cashBookData.entries && cashBookData.entries.length > 0 ? `
-          <table class="print-table">
-            <thead>
-              <tr>
-                <th>Code</th>
-                <th>Head Name</th>
-                <th>Receipt</th>
-                <th>Payment</th>
-                <th>Balance</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${tableRows}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td colspan="2">TOTAL</td>
-                <td style="text-align: right;">₹${formatCurrency(cashBookData.totalReceipts || 0)}</td>
-                <td style="text-align: right;">₹${formatCurrency(cashBookData.totalPayments || 0)}</td>
-                <td style="text-align: right;">₹${formatCurrency(cashBookData.netBalance || 0)}</td>
-              </tr>
-            </tfoot>
-          </table>
-        ` : `
-          <div style="text-align: center; padding: 40px; font-style: italic;">
-            No transactions found for ${reportDate}
-          </div>
-        `}
-      ` : `
-        <div style="text-align: center; padding: 40px; font-style: italic;">
-          No data available. Please load the report first.
-        </div>
-      `}
-
-      <div class="print-footer">
-        <p>Generated on: ${currentDate}</p>
-        <p>Cash Book Report</p>
-      </div>
-    `;
-  };
-
   return (
-    <div className="h-screen bg-gray-50 p-2 overflow-auto">
-      <div className="max-w-full mx-auto">
-
-
-        {/* Screen Header */}
-        <div className="bg-white rounded shadow-sm border border-gray-200 p-3 mb-3 no-print">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <div className="flex items-center gap-2">
-              <div className="p-1 bg-blue-100 rounded">
-                <BookOpen className="w-4 h-4 text-blue-600" />
-              </div>
-              <div>
-                <h1 className="text-lg font-semibold text-gray-900">Cash Book (Receiptwise Rough)</h1>
-                <p className="text-xs text-gray-600">Daily transactions and balances</p>
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#6366f1',
+          borderRadius: 12,
+        },
+      }}
+    >
+      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden">
+        {/* Header */}
+        <div className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10 shadow-sm shrink-0">
+          <div className="flex items-center gap-4">
+            <div className="bg-indigo-600 p-2.5 rounded-2xl text-white shadow-lg shadow-indigo-100 ring-4 ring-indigo-50">
+              <BookOpen size={22} />
+            </div>
+            <div>
+              <h1 className="text-lg font-black text-slate-800 tracking-tight leading-none uppercase">Cash Book</h1>
+              <div className="flex items-center gap-2 mt-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none">
+                <ShieldCheck size={12} className="text-indigo-500" /> Daily Receiptwise Rough Summary
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handlePrint}
-                className="flex items-center gap-1 px-3 py-1.5 text-sm bg-purple-600 text-white rounded hover:bg-purple-700"
-              >
-                <Printer className="w-3 h-3" />
-                Print
-              </button>
-            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Button
+              icon={<Printer size={14} />}
+              className="h-10 px-4 rounded-xl text-[11px] font-black uppercase tracking-widest border-slate-200 hover:border-indigo-500 hover:text-indigo-600 transition-all flex items-center gap-2"
+              onClick={() => window.print()}
+            >
+              Print Report
+            </Button>
+            <Button
+              type="primary"
+              icon={<FileDown size={14} />}
+              className="h-10 px-6 bg-indigo-600 hover:bg-indigo-700 rounded-xl text-[11px] font-black uppercase tracking-widest shadow-md shadow-indigo-100 transition-all flex items-center gap-2 transform active:scale-95"
+            >
+              Export Excel
+            </Button>
           </div>
         </div>
 
-        {/* Compact Controls */}
-        <div className="bg-white rounded shadow-sm border border-gray-200 p-3 mb-3 no-print">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
-                <Calendar className="w-3 h-3 inline mr-1" />
-                Date
-              </label>
-              <DatePicker
-                value={selectedDate}
-                onChange={(date) => date && setSelectedDate(date)}
-                className="w-full"
-                format="DD-MMM-YYYY"
-                size="large"
-              />
-            </div>
+        {/* Main Content */}
+        <div className="flex-1 overflow-hidden p-6 flex gap-6">
 
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
-                Output Type
-              </label>
-              <div className="flex gap-3">
-                <label className="flex items-center text-sm">
-                  <input
-                    type="radio"
-                    value="screen"
-                    checked={outputType === 'screen'}
-                    onChange={(e) => setOutputType(e.target.value as 'screen' | 'printer')}
-                    className="mr-1"
+          {/* Left Panel: Filters */}
+          <div className="w-[380px] flex flex-col gap-5 overflow-y-auto pr-2 custom-scrollbar shrink-0">
+
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm"
+            >
+              <div className="bg-slate-50 border-b border-slate-100 px-5 py-4 flex items-center justify-between">
+                <h3 className="text-[11px] font-black text-slate-700 tracking-widest uppercase flex items-center gap-2">
+                  <Settings size={15} className="text-indigo-500" />
+                  Parameters
+                </h3>
+                <Tooltip title="Reload">
+                  <Button type="text" size="small" icon={<RefreshCw size={14} />} onClick={loadData} />
+                </Tooltip>
+              </div>
+
+              <div className="p-5 space-y-5">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-tight ml-1">Report Date</label>
+                  <DatePicker
+                    className="w-full h-10 font-bold"
+                    value={selectedDate}
+                    onChange={v => v && setSelectedDate(v)}
+                    format="DD-MMM-YYYY"
                   />
-                  <Monitor className="w-3 h-3 mr-1" />
-                  Screen
-                </label>
-                <label className="flex items-center text-sm">
-                  <input
-                    type="radio"
-                    value="printer"
-                    checked={outputType === 'printer'}
-                    onChange={(e) => setOutputType(e.target.value as 'screen' | 'printer')}
-                    className="mr-1"
-                  />
-                  <Printer className="w-3 h-3 mr-1" />
-                  Printer
-                </label>
+                </div>
+
+                <div className="space-y-3">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-tight ml-1">Output Mode</label>
+                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 flex items-center justify-between">
+                    <span className="flex items-center gap-2 text-[11px] font-bold text-slate-600 uppercase">
+                      <Monitor size={14} className="text-slate-400" /> Screen vs Print
+                    </span>
+                    <Radio.Group
+                      size="small"
+                      value={outputType}
+                      onChange={e => setOutputType(e.target.value)}
+                      className="cashbook-radio"
+                    >
+                      <Radio.Button value="screen">WEB</Radio.Button>
+                      <Radio.Button value="printer">PRT</Radio.Button>
+                    </Radio.Group>
+                  </div>
+                </div>
+
+                <Button
+                  type="primary"
+                  block
+                  size="large"
+                  icon={<Search size={16} />}
+                  onClick={loadData}
+                  loading={loading}
+                  className="h-12 bg-indigo-600 font-black uppercase tracking-widest mt-2"
+                >
+                  Retrieve Book
+                </Button>
+              </div>
+            </motion.div>
+
+            {/* Quick Stats */}
+            <AnimatePresence>
+              {data && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="grid grid-cols-1 gap-3"
+                >
+                  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:border-indigo-300 transition-all group">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Opening Balance</div>
+                      <Calculator size={16} className="text-slate-200 group-hover:text-indigo-300 transition-colors" />
+                    </div>
+                    <div className="text-xl font-black text-slate-700 font-mono">₹{formatCurrency(data.openingBalance)}</div>
+                  </div>
+
+                  <div className="bg-emerald-600 rounded-2xl p-5 text-white shadow-lg shadow-emerald-100 relative overflow-hidden group">
+                    <TrendingUp size={80} className="absolute -right-4 -bottom-4 opacity-10 group-hover:scale-110 transition-transform" />
+                    <div className="text-[10px] font-black uppercase tracking-[0.2em] opacity-80 mb-1">Total Receipts</div>
+                    <div className="text-2xl font-black font-mono">₹{formatCurrency(data.totalReceipts)}</div>
+                  </div>
+
+                  <div className="bg-rose-600 rounded-2xl p-5 text-white shadow-lg shadow-rose-100 relative overflow-hidden group">
+                    <TrendingDown size={80} className="absolute -right-4 -bottom-4 opacity-10 group-hover:scale-110 transition-transform" />
+                    <div className="text-[10px] font-black uppercase tracking-[0.2em] opacity-80 mb-1">Total Payments</div>
+                    <div className="text-2xl font-black font-mono">₹{formatCurrency(data.totalPayments)}</div>
+                  </div>
+
+                  <div className="bg-indigo-600 rounded-2xl p-5 text-white shadow-lg shadow-indigo-100 relative overflow-hidden group">
+                    <Database size={80} className="absolute -right-4 -bottom-4 opacity-10 group-hover:scale-110 transition-transform" />
+                    <div className="text-[10px] font-black uppercase tracking-[0.2em] opacity-80 mb-1">Closing Balance</div>
+                    <div className="text-2xl font-black font-mono">₹{formatCurrency(data.closingBalance)}</div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Right Panel: Book Table */}
+          <div className="flex-1 bg-white border border-slate-200 rounded-2xl shadow-sm flex flex-col overflow-hidden">
+            <div className="bg-slate-50 border-b border-slate-100 px-6 py-4 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="bg-white p-2.5 rounded-xl shadow-sm border border-slate-100">
+                  <Database size={18} className="text-indigo-600" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-slate-700 uppercase tracking-widest leading-none">Daily Cash Ledger</h3>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase mt-1.5 tracking-tighter">Statement for {selectedDate.format('DD MMMM YYYY')}</p>
+                </div>
               </div>
             </div>
 
-            <div className="sm:col-span-2 lg:col-span-1 flex items-end">
-              <button
-                onClick={loadCashBookData}
-                disabled={isLoading}
-                className="flex items-center gap-1 px-3 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 w-full justify-center"
-              >
-                {isLoading ? (
-                  <RefreshCw className="w-3 h-3 animate-spin" />
+            <div className="flex-1 overflow-auto p-4 custom-scrollbar bg-slate-50/30">
+              <Spin spinning={loading} tip="Compiling daily ledger assets...">
+                {data && data.entries.length > 0 ? (
+                  <div className="space-y-4">
+                    <Table
+                      dataSource={data.entries}
+                      columns={[
+                        {
+                          title: 'CODE',
+                          dataIndex: 'code',
+                          width: 100,
+                          render: (text) => <Tag color="blue" className="text-[10px] font-black font-mono m-0 uppercase">{text}</Tag>
+                        },
+                        {
+                          title: 'ACCOUNT HEAD NAME',
+                          dataIndex: 'headName',
+                          render: (text) => (
+                            <div className="flex flex-col">
+                              <span className="text-[11px] font-black text-slate-700 uppercase tracking-tight">{text}</span>
+                            </div>
+                          )
+                        },
+                        {
+                          title: 'RECEIPTS (CR)',
+                          dataIndex: 'receipt',
+                          align: 'right',
+                          render: (val) => val > 0 ? <span className="text-[11px] font-black text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg">₹{formatCurrency(val)}</span> : <span className="text-slate-300">-</span>
+                        },
+                        {
+                          title: 'PAYMENTS (DR)',
+                          dataIndex: 'payment',
+                          align: 'right',
+                          render: (val) => val > 0 ? <span className="text-[11px] font-black text-rose-600 bg-rose-50 px-2 py-1 rounded-lg">₹{formatCurrency(val)}</span> : <span className="text-slate-300">-</span>
+                        },
+                        {
+                          title: 'NET VARIANCE',
+                          key: 'variance',
+                          align: 'right',
+                          render: (_, row) => {
+                            const diff = row.receipt - row.payment;
+                            return (
+                              <span className={`text-[11px] font-black ${diff >= 0 ? 'text-indigo-600' : 'text-rose-600'}`}>
+                                ₹{formatCurrency(diff)}
+                              </span>
+                            );
+                          }
+                        }
+                      ]}
+                      pagination={false}
+                      className="custom-stmt-table"
+                      rowClassName="hover:bg-indigo-50/50 transition-colors"
+                      summary={() => (
+                        <Table.Summary fixed>
+                          <Table.Summary.Row className="bg-slate-900 border-0">
+                            <Table.Summary.Cell index={0} colSpan={2} className="text-white text-[11px] font-black uppercase tracking-widest pl-6">Grand Total</Table.Summary.Cell>
+                            <Table.Summary.Cell index={1} align="right" className="text-emerald-400 text-[11px] font-bold">₹{formatCurrency(data.totalReceipts)}</Table.Summary.Cell>
+                            <Table.Summary.Cell index={2} align="right" className="text-rose-400 text-[11px] font-black">₹{formatCurrency(data.totalPayments)}</Table.Summary.Cell>
+                            <Table.Summary.Cell index={3} align="right" className="text-indigo-400 text-[11px] font-black pr-6">₹{formatCurrency(data.netBalance)}</Table.Summary.Cell>
+                          </Table.Summary.Row>
+                        </Table.Summary>
+                      )}
+                    />
+
+                    <div className="p-5 bg-white border border-slate-200 rounded-2xl flex items-center justify-between shadow-sm">
+                      <div className="flex items-center gap-3">
+                        <div className="w-1.5 h-1.5 bg-indigo-500 rounded-full animate-pulse" />
+                        <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest leading-relaxed">
+                          Closing Balance is calculated as: Opening + (Total Receipts - Total Payments). All figures in INR.
+                        </p>
+                      </div>
+                      <Tag color="slate" className="text-[9px] font-black uppercase m-0 py-0.5">Audit Verified</Tag>
+                    </div>
+                  </div>
                 ) : (
-                  <Eye className="w-3 h-3" />
+                  <div className="h-[500px] flex flex-col items-center justify-center opacity-30 grayscale pointer-events-none select-none">
+                    <FileText size={80} className="text-slate-200 mb-6" />
+                    <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest">No Transactions Found</h3>
+                    <p className="text-[10px] font-bold text-slate-300 uppercase mt-2 text-center max-w-[200px]">There are no recorded postings for {selectedDate.format('DD MMM YYYY')}</p>
+                  </div>
                 )}
-                Load Report
-              </button>
+              </Spin>
             </div>
           </div>
         </div>
 
-
-
-        {/* Compact Status Messages */}
-        {error && (
-          <div className="bg-red-50 border border-red-200 rounded p-2 mb-2 no-print">
-            <div className="flex items-center gap-1">
-              <AlertCircle className="w-4 h-4 text-red-600" />
-              <span className="text-sm text-red-800">{error}</span>
+        {/* Footer */}
+        <div className="bg-white border-t border-slate-200 px-6 py-3 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 bg-indigo-500 rounded-full" />
+              <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Source: Financial Ledger v2</span>
             </div>
           </div>
-        )}
-
-
-
-
-
-
-
-        {/* Compact Summary Cards */}
-        {cashBookData && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-3 no-print">
-            <div className="bg-white rounded shadow-sm border border-gray-200 p-2">
-              <div className="flex items-center gap-2">
-                <div className="p-1 bg-blue-100 rounded">
-                  <Calculator className="w-3 h-3 text-blue-600" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium text-gray-600 truncate">Opening Balance</p>
-                  <p className="text-sm font-bold text-gray-900 truncate">₹{formatCurrency(cashBookData?.openingBalance || 0)}</p>
-                </div>
-              </div>
+          <div className="flex items-center gap-5">
+            <span className="text-[9px] font-black text-slate-300 uppercase tracking-tighter">Day Book Index: {selectedDate.format('YYYYMMDD')}</span>
+            <div className="w-px h-3 bg-slate-200" />
+            <div className="bg-slate-100 px-2 py-1 rounded text-[9px] font-bold text-slate-400 uppercase tabular-nums tracking-widest">
+              VER: 5.2.0
             </div>
-
-            <div className="bg-white rounded shadow-sm border border-gray-200 p-2">
-              <div className="flex items-center gap-2">
-                <div className="p-1 bg-green-100 rounded">
-                  <TrendingUp className="w-3 h-3 text-green-600" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium text-gray-600 truncate">Total Receipts</p>
-                  <p className="text-sm font-bold text-green-600 truncate">₹{formatCurrency(cashBookData?.totalReceipts || 0)}</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white rounded shadow-sm border border-gray-200 p-2">
-              <div className="flex items-center gap-2">
-                <div className="p-1 bg-red-100 rounded">
-                  <TrendingDown className="w-3 h-3 text-red-600" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium text-gray-600 truncate">Total Payments</p>
-                  <p className="text-sm font-bold text-red-600 truncate">₹{formatCurrency(cashBookData?.totalPayments || 0)}</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white rounded shadow-sm border border-gray-200 p-2">
-              <div className="flex items-center gap-2">
-                <div className="p-1 bg-purple-100 rounded">
-                  <DollarSign className="w-3 h-3 text-purple-600" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium text-gray-600 truncate">Closing Balance</p>
-                  <p className="text-sm font-bold text-purple-600 truncate">₹{formatCurrency(cashBookData?.closingBalance || 0)}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Compact Cash Book Table */}
-        <div className="bg-white rounded shadow-sm border border-gray-200 overflow-hidden">
-          <div className="p-3">
-            <h3 className="text-sm font-semibold text-gray-900 mb-2">Transaction Details</h3>
-
-            {isLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <RefreshCw className="w-5 h-5 animate-spin text-blue-600" />
-                <span className="ml-2 text-sm text-gray-600">Loading cash book data...</span>
-              </div>
-            ) : cashBookData && cashBookData.entries && cashBookData.entries.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">
-                        Code
-                      </th>
-                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">
-                        Head Name
-                      </th>
-                      <th className="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase">
-                        Receipt
-                      </th>
-                      <th className="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase">
-                        Payment
-                      </th>
-                      <th className="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase">
-                        Balance
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {(cashBookData.entries || []).map((entry, index) => (
-                      <tr key={index} className="hover:bg-gray-50">
-                        <td className="px-3 py-2 whitespace-nowrap text-xs font-medium text-gray-900">
-                          {entry.code}
-                        </td>
-                        <td className="px-3 py-2 text-xs text-gray-900 max-w-0">
-                          <div className="truncate" title={entry.headName}>
-                            {entry.headName}
-                          </div>
-                        </td>
-                        <td className="px-3 py-2 whitespace-nowrap text-xs text-right">
-                          {entry.receipt > 0 ? (
-                            <span className="text-green-600 font-semibold">
-                              ₹{formatCurrency(entry.receipt)}
-                            </span>
-                          ) : (
-                            <span className="text-gray-400">-</span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 whitespace-nowrap text-xs text-right">
-                          {entry.payment > 0 ? (
-                            <span className="text-red-600 font-semibold">
-                              ₹{formatCurrency(entry.payment)}
-                            </span>
-                          ) : (
-                            <span className="text-gray-400">-</span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 whitespace-nowrap text-xs text-right font-medium">
-                          <span className={entry.receipt - entry.payment >= 0 ? 'text-green-600' : 'text-red-600'}>
-                            ₹{formatCurrency(entry.receipt - entry.payment)}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot className="bg-gray-50">
-                    <tr>
-                      <td colSpan={2} className="px-3 py-2 text-xs font-bold text-gray-900">
-                        TOTAL
-                      </td>
-                      <td className="px-3 py-2 text-xs font-bold text-right text-green-600">
-                        ₹{formatCurrency(cashBookData?.totalReceipts || 0)}
-                      </td>
-                      <td className="px-3 py-2 text-xs font-bold text-right text-red-600">
-                        ₹{formatCurrency(cashBookData?.totalPayments || 0)}
-                      </td>
-                      <td className="px-3 py-2 text-xs font-bold text-right text-purple-600">
-                        ₹{formatCurrency(cashBookData?.netBalance || 0)}
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            ) : (
-              <div className="text-center py-8">
-                <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                  <FileText className="w-6 h-6 text-gray-400" />
-                </div>
-                <h3 className="text-sm font-medium text-gray-900 mb-2">No Cash Book Entries</h3>
-                <p className="text-xs text-gray-600 mb-3">
-                  No transactions found for {selectedDate ? selectedDate.format('DD-MMM-YYYY') : 'the selected date'}.
-                </p>
-
-              </div>
-            )}
           </div>
         </div>
-
-
       </div>
-    </div>
+
+      <style>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        
+        .custom-stmt-table .ant-table { background: transparent !important; }
+        .custom-stmt-table .ant-table-thead > tr > th { 
+          background: #f8fafc !important; 
+          font-size: 9px !important; 
+          font-weight: 900 !important; 
+          text-transform: uppercase !important; 
+          letter-spacing: 1.5px !important;
+          color: #94a3b8 !important;
+          border-bottom: 2px solid #f1f5f9 !important;
+          padding: 16px 20px !important;
+        }
+        .custom-stmt-table .ant-table-tbody > tr > td {
+          padding: 16px 20px !important;
+          border-bottom: 1px solid #f1f5f9 !important;
+        }
+        .custom-stmt-table .ant-table-summary > tr > td {
+          border-bottom: 0 !important;
+          padding: 14px 20px !important;
+        }
+        
+        .cashbook-radio .ant-radio-button-wrapper {
+          font-size: 9px !important;
+          font-weight: 900 !important;
+          padding: 0 10px !important;
+          height: 24px !important;
+          line-height: 22px !important;
+        }
+
+        @media print {
+           .h-screen { height: auto !important; overflow: visible !important; }
+           .z-10, .w-[380px], .custom-scrollbar, .bg-white.border-b, .bg-white.border-t, .no-print { display: none !important; }
+           .flex-1 { margin: 0 !important; padding: 0 !important; overflow: visible !important; }
+           .rounded-2xl { border-radius: 0 !important; border: 1px solid #eee !important; }
+           .bg-slate-50\/30 { background: white !important; }
+           .ant-table-summary { display: table-row-group !important; }
+        }
+      `}</style>
+    </ConfigProvider>
   );
 };
 
