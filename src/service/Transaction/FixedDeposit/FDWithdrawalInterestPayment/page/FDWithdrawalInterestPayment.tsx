@@ -9,7 +9,13 @@ const FDWithdrawalInterestPayment: React.FC = () => {
 
   return (
     <div className="h-screen bg-slate-50 overflow-hidden">
-      <FDWithdrawalForm {...withdrawalProps} />
+      <FDWithdrawalForm
+        {...withdrawalProps}
+        showLookupModal={withdrawalProps.showLookupModal}
+        setShowLookupModal={withdrawalProps.setShowLookupModal}
+        fetchMemberFDs={withdrawalProps.fetchMemberFDs}
+        loading={withdrawalProps.loading}
+      />
     </div>
   );
 };

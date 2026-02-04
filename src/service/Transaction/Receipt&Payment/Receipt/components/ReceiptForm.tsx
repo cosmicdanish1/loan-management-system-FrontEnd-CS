@@ -1,6 +1,4 @@
-// components/ReceiptForm.tsx
-
-import React from 'react';
+import React, { useCallback } from 'react';
 import {
     ConfigProvider,
     Input,
@@ -8,7 +6,7 @@ import {
     Table,
     Radio,
     DatePicker,
-    Button
+    Modal
 } from 'antd';
 import {
     Receipt as ReceiptIcon,
@@ -17,20 +15,21 @@ import {
     X,
     ShieldCheck,
     Building2,
-    Calendar,
     CreditCard,
     User,
     Wallet,
     Landmark,
-    Hash,
     FileText,
     TrendingDown,
     DollarSign,
-    AlertCircle
+    AlertCircle,
+    Search,
+    Loader2
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { ReceiptHookReturn, ReceiptEntry } from '../interface/ReceiptInterfaces';
 import dayjs from 'dayjs';
+import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
 
 const { Option } = Select;
 const { TextArea } = Input;
@@ -40,7 +39,7 @@ const months = [
     'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'
 ];
 
-const years = Array.from({ length: 11 }, (_, i) => (2015 + i).toString());
+const years = Array.from({ length: 11 }, (_, i) => (dayjs().year() - 5 + i).toString());
 
 const ReceiptForm: React.FC<ReceiptHookReturn> = ({
     formData,
@@ -50,7 +49,11 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
     actualAmount,
     bankBalance,
     data,
+    isLoading,
+    showLookupModal,
+    setShowLookupModal,
     updateField,
+    updateEntry,
     handleSave,
     handleCancel,
     handleExit,
@@ -61,30 +64,40 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
             title: 'Allocation Code',
             dataIndex: 'code',
             key: 'code',
-            width: '20%',
+            width: '15%',
             render: (text: string) => <span className="text-[10px] font-mono font-bold text-slate-700">{text}</span>
         },
         {
             title: 'Description',
             dataIndex: 'name',
             key: 'name',
-            width: '40%',
+            width: '35%',
             render: (text: string) => <span className="text-[10px] font-bold text-slate-600">{text}</span>
         },
         {
             title: 'Reference No.',
             dataIndex: 'rdSrNo',
             key: 'rdSrNo',
-            width: '20%',
-            render: (text: string) => <span className="text-[10px] font-mono font-bold text-slate-500">{text}</span>
+            width: '25%',
+            render: (text: string) => <span className="text-[10px] font-mono font-bold text-slate-500">{text || '--'}</span>
         },
         {
             title: 'Receipt Amount',
             dataIndex: 'amount',
             key: 'amount',
-            width: '20%',
+            width: '25%',
             align: 'right' as const,
-            render: (amount: number) => <span className="text-[10px] font-black text-indigo-600">₹{amount.toFixed(2)}</span>
+            render: (amount: number, record: ReceiptEntry) => (
+                <div className="flex justify-end">
+                    <Input
+                        type="number"
+                        value={amount || ''}
+                        onChange={(e) => updateEntry(record.key, parseFloat(e.target.value) || 0)}
+                        placeholder="0.00"
+                        className="w-24 h-7 text-right text-[10px] font-black text-indigo-600 bg-slate-50 border-none rounded focus:bg-white"
+                    />
+                </div>
+            )
         },
     ];
 
@@ -97,7 +110,16 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
                 },
             }}
         >
-            <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden text-slate-900">
+            <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden text-slate-900 relative">
+
+                {isLoading && (
+                    <div className="absolute inset-0 bg-white/40 backdrop-blur-[1px] z-[100] flex items-center justify-center">
+                        <div className="bg-white/90 p-4 rounded-2xl shadow-2xl border border-slate-100 flex flex-col items-center gap-3">
+                            <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
+                            <span className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Synchronizing Financials</span>
+                        </div>
+                    </div>
+                )}
 
                 {/* Compact Admin Header */}
                 <div className="bg-slate-900 px-4 py-2 flex items-center justify-between z-10 shrink-0 shadow-lg border-b border-white/5">
@@ -146,7 +168,7 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
                                 </div>
                                 <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                     <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Deposit Modality</label>
+                                        <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Deposit Modality</label>
                                         <Select
                                             value={formData.receiptType}
                                             onChange={(val) => updateField('receiptType', val)}
@@ -158,7 +180,7 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
                                         </Select>
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Fiscal Period</label>
+                                        <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Fiscal Period</label>
                                         <div className="flex gap-2">
                                             <Select
                                                 value={formData.selectedMonth}
@@ -177,29 +199,47 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
                                         </div>
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Member Identification</label>
+                                        <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Member Identification</label>
                                         <div className="relative group">
                                             <CreditCard size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
                                             <Input
                                                 value={formData.memberNo}
                                                 onChange={(e) => updateField('memberNo', e.target.value)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'PageUp') setShowLookupModal(true);
+                                                }}
                                                 placeholder="Membership No..."
-                                                className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
+                                                className="h-8 pl-9 pr-12 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
                                             />
-                                            <div className="absolute right-2 top-1/2 -translate-y-1/2 text-[8px] font-black bg-slate-200 text-slate-500 px-1.5 py-0.5 rounded">
-                                                PGUP
-                                            </div>
+                                            <button
+                                                onClick={() => setShowLookupModal(true)}
+                                                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:bg-slate-200 rounded transition-colors"
+                                            >
+                                                <Search size={12} className="text-slate-400 hover:text-indigo-600" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-1 md:col-span-2">
+                                        <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Beneficiary Identity</label>
+                                        <div className="relative group">
+                                            <User size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" />
+                                            <Input
+                                                value={formData.memberName}
+                                                readOnly
+                                                placeholder="Member Name (Auto-populated)"
+                                                className="h-8 pl-9 bg-slate-100 border-none rounded-lg text-[11px] font-black text-indigo-900 focus:outline-none cursor-default"
+                                            />
                                         </div>
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Office / Branch</label>
+                                        <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Office / Branch</label>
                                         <div className="relative group">
-                                            <Building2 size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                                            <Building2 size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" />
                                             <Input
                                                 value={formData.office}
-                                                onChange={(e) => updateField('office', e.target.value)}
+                                                readOnly
                                                 placeholder="Unit / Branch..."
-                                                className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
+                                                className="h-8 pl-9 bg-slate-100 border-none rounded-lg text-[11px] font-bold text-slate-600 focus:outline-none cursor-default"
                                             />
                                         </div>
                                     </div>
@@ -214,27 +254,27 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
                                 className="lg:col-span-4 bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col"
                             >
                                 <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2 shrink-0">
-                                    <TrendingDown size={12} className="text-red-500" />
+                                    <TrendingDown size={12} className="text-rose-500" />
                                     <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Liability Overview</span>
                                 </div>
                                 <div className="p-3 flex-1 flex flex-col gap-2">
                                     <div className="grid grid-cols-2 gap-2">
-                                        <div className="bg-red-50/50 p-2 rounded-lg border border-red-100/50">
-                                            <span className="text-[7px] font-black text-red-400 uppercase tracking-widest">FLN Balance</span>
-                                            <div className="text-xs font-black text-red-700 mt-0.5">₹{flnBal.toFixed(2)}</div>
+                                        <div className="bg-rose-50/50 p-2 rounded-lg border border-rose-100/50">
+                                            <span className="text-[7px] font-black text-rose-400 uppercase tracking-widest">Regular Loan</span>
+                                            <div className="text-xs font-black text-rose-700 mt-0.5">₹{Math.abs(flnBal).toFixed(2)}</div>
                                         </div>
-                                        <div className="bg-red-50/50 p-2 rounded-lg border border-red-100/50">
-                                            <span className="text-[7px] font-black text-red-400 uppercase tracking-widest">ELN Balance</span>
-                                            <div className="text-xs font-black text-red-700 mt-0.5">₹{elnBal.toFixed(2)}</div>
+                                        <div className="bg-rose-50/50 p-2 rounded-lg border border-rose-100/50">
+                                            <span className="text-[7px] font-black text-rose-400 uppercase tracking-widest">Emergency Loan</span>
+                                            <div className="text-xs font-black text-rose-700 mt-0.5">₹{Math.abs(elnBal).toFixed(2)}</div>
                                         </div>
-                                        <div className="bg-red-50/50 p-2 rounded-lg border border-red-100/50 col-span-2">
-                                            <span className="text-[7px] font-black text-red-400 uppercase tracking-widest">Accrued Interest</span>
-                                            <div className="text-xs font-black text-red-700 mt-0.5">₹{flnBalIntl.toFixed(2)}</div>
+                                        <div className="bg-rose-50/50 p-2 rounded-lg border border-rose-100/50 col-span-2">
+                                            <span className="text-[7px] font-black text-rose-400 uppercase tracking-widest">Accrued Interest (Est.)</span>
+                                            <div className="text-xs font-black text-rose-700 mt-0.5">₹{flnBalIntl.toFixed(2)}</div>
                                         </div>
                                     </div>
                                     <div className="mt-auto pt-2 border-t border-slate-100 flex items-center justify-between">
-                                        <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Total Liability</span>
-                                        <span className="text-sm font-black text-red-600">₹{(flnBal + elnBal + flnBalIntl).toFixed(2)}</span>
+                                        <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Total Exposure</span>
+                                        <span className="text-sm font-black text-rose-600">₹{(Math.abs(flnBal) + Math.abs(elnBal) + flnBalIntl).toFixed(2)}</span>
                                     </div>
                                 </div>
                             </motion.div>
@@ -255,7 +295,7 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
 
                                 {/* Payment Mode Selector */}
                                 <div className="lg:col-span-1 space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Settlement Instrument</label>
+                                    <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Settlement Instrument</label>
                                     <div className="h-8 bg-slate-50 border border-slate-200 rounded-lg p-1 flex items-center">
                                         <Radio.Group
                                             value={formData.paymentMode}
@@ -290,7 +330,7 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
                                 {formData.paymentMode === 'bank' && (
                                     <div className="lg:col-span-4 grid grid-cols-1 md:grid-cols-4 gap-4 pt-2 border-t border-slate-100 animate-in fade-in slide-in-from-top-2 duration-300">
                                         <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Instrument Date</label>
+                                            <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Instrument Date</label>
                                             <DatePicker
                                                 value={formData.chequeDate ? dayjs(formData.chequeDate) : null}
                                                 onChange={(date) => updateField('chequeDate', date)}
@@ -299,7 +339,7 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
                                             />
                                         </div>
                                         <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Cheque / Ref No.</label>
+                                            <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Cheque / Ref No.</label>
                                             <Input
                                                 value={formData.chequeNo}
                                                 onChange={(e) => updateField('chequeNo', e.target.value)}
@@ -308,20 +348,16 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
                                             />
                                         </div>
                                         <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Clearing Bank</label>
-                                            <Select
+                                            <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Clearing Bank</label>
+                                            <Input
                                                 value={formData.bankName}
-                                                onChange={(val) => updateField('bankName', val)}
-                                                className="w-full h-8 custom-select-premium"
-                                                placeholder="Select Bank"
-                                            >
-                                                <Option value="sbi">State Bank of India</Option>
-                                                <Option value="hdfc">HDFC Bank</Option>
-                                                <Option value="icici">ICICI Bank</Option>
-                                            </Select>
+                                                onChange={(e) => updateField('bankName', e.target.value)}
+                                                placeholder="Enter Bank Name..."
+                                                className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
+                                            />
                                         </div>
                                         <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Originating Bank</label>
+                                            <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Customer Origin</label>
                                             <Input
                                                 value={formData.customerBankName}
                                                 onChange={(e) => updateField('customerBankName', e.target.value)}
@@ -405,6 +441,27 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
                         <ShieldCheck size={12} /> Secure Gateway
                     </div>
                 </div>
+
+                {/* Member Lookup Modal */}
+                <Modal
+                    open={showLookupModal}
+                    onCancel={() => setShowLookupModal(false)}
+                    footer={null}
+                    width={800}
+                    centered
+                    closable={false}
+                    className="premium-lookup-modal"
+                    styles={{ body: { padding: 0 } }}
+                >
+                    <MemberLookup
+                        isModal
+                        onClose={() => setShowLookupModal(false)}
+                        onSelect={(member) => {
+                            updateField('memberNo', member.memberNo);
+                            setShowLookupModal(false);
+                        }}
+                    />
+                </Modal>
             </div>
 
             <style>{`
@@ -452,6 +509,13 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
            display: flex !important;
            align-items: center !important;
            justify-content: center !important;
+        }
+
+        .premium-lookup-modal .ant-modal-content {
+            border-radius: 20px !important;
+            overflow: hidden !important;
+            border: 1px solid rgba(255,255,255,0.1) !important;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25) !important;
         }
       `}</style>
         </ConfigProvider>

@@ -1,10 +1,21 @@
 import React, { useState } from 'react';
-import { Card, Row, Col, Input, Button, Table, message, DatePicker, Modal, Space, Typography, Divider } from 'antd';
-import { PrinterOutlined, FileTextOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons';
+import { Card, Row, Col, Input, Button, Table, message, DatePicker, Modal, Typography, Tag } from 'antd';
+import {
+  Printer,
+  Search,
+  User,
+  FileText,
+  Calendar,
+  Briefcase,
+  Layers,
+  Share2,
+  RotateCcw
+} from 'lucide-react';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
 import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const { Text, Title } = Typography;
 
@@ -20,6 +31,7 @@ interface ShareWarrantItem {
 }
 
 const ShareWarrantPrinting: React.FC = () => {
+  // State
   const [memberFrom, setMemberFrom] = useState<string>('');
   const [memberTo, setMemberTo] = useState<string>('');
   const [warrantDate, setWarrantDate] = useState(dayjs());
@@ -27,7 +39,6 @@ const ShareWarrantPrinting: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [showLookup, setShowLookup] = useState<boolean>(false);
   const [lookupTarget, setLookupTarget] = useState<'from' | 'to'>('from');
-  const [isPrinting, setIsPrinting] = useState<boolean>(false);
   const [societyInfo, setSocietyInfo] = useState({
     name: 'EMP ESPAT EMPLOYEES CO-OP CREDIT SOCIETY LTD.',
     address: 'Sector 27A, Nigdi, Pradhikaran, Pune - 411044'
@@ -35,7 +46,7 @@ const ShareWarrantPrinting: React.FC = () => {
 
   const handleSearch = async () => {
     if (!memberFrom || !memberTo) {
-      message.error('Please enter both Member From and Member To');
+      message.error('Please enter both Member From and Member To range');
       return;
     }
 
@@ -44,9 +55,8 @@ const ShareWarrantPrinting: React.FC = () => {
       const formattedDate = warrantDate.format('YYYY-MM-DD');
       const response = await apiService.getShareWarrant(memberFrom, memberTo, formattedDate);
 
-      if (response.success && response.data) {
-        const data = Array.isArray(response.data) ? response.data :
-          (response.data.reportData || []);
+      if (response && response.success && response.data) {
+        const data = Array.isArray(response.data) ? response.data : (response.data.reportData || []);
         setTableData(data);
 
         if (response.data.societyName) {
@@ -56,18 +66,29 @@ const ShareWarrantPrinting: React.FC = () => {
           });
         }
 
-        message.success(`Found ${data.length} share warrant records`);
+        if (data.length > 0) {
+          message.success(`Found ${data.length} share warrants`);
+        } else {
+          message.info('No share warrants found for this range');
+        }
       } else {
         setTableData([]);
-        message.info('No share warrant data found for this range');
+        message.info('No data available for the specified criteria');
       }
     } catch (error) {
       console.error('Error fetching share warrant data:', error);
-      message.error('Failed to fetch share warrant data');
+      message.error('Failed to retrieve share warrant information');
       setTableData([]);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleReset = () => {
+    setMemberFrom('');
+    setMemberTo('');
+    setWarrantDate(dayjs());
+    setTableData([]);
   };
 
   const openLookup = (target: 'from' | 'to') => {
@@ -76,261 +97,347 @@ const ShareWarrantPrinting: React.FC = () => {
   };
 
   const handleMemberSelect = (member: any) => {
+    const mNo = member.mbno || member.memberNo;
     if (lookupTarget === 'from') {
-      setMemberFrom(member.memberNo);
+      setMemberFrom(mNo);
     } else {
-      setMemberTo(member.memberNo);
+      setMemberTo(mNo);
     }
     setShowLookup(false);
   };
 
-  const handlePrint = () => {
-    if (tableData.length === 0) {
-      message.warning('No data to print');
-      return;
-    }
-    setIsPrinting(true);
-    setTimeout(() => {
-      window.print();
-      setIsPrinting(false);
-    }, 100);
-  };
-
   const columns: ColumnsType<ShareWarrantItem> = [
     {
-      title: 'Sr. No',
+      title: 'SR.',
       dataIndex: 'srno',
       key: 'srno',
-      width: 80,
-      align: 'center'
+      width: 70,
+      align: 'center',
+      render: (val) => <span className="text-slate-400 font-mono text-xs italic">{val}</span>
     },
     {
-      title: 'M.No.',
+      title: 'Member Code',
       dataIndex: 'mbno',
       key: 'mbno',
-      width: 100,
-      align: 'center',
-      render: (text) => <Text strong>{text}</Text>
+      width: 120,
+      render: (val) => (
+        <div className="flex items-center gap-2 italic">
+          <div className="p-2 bg-blue-50 rounded-lg italic">
+            <User size={20} className="text-blue-600" />
+          </div>
+          <span className="font-bold text-slate-700 italic">{val}</span>
+        </div>
+      )
     },
     {
-      title: 'Member Name',
+      title: 'Member Full Name',
       dataIndex: 'memberName',
       key: 'memberName',
-      render: (text) => <Text>{text}</Text>
+      render: (val, record) => (
+        <div className="flex flex-col italic">
+          <span className="font-semibold text-slate-900 italic">{val}</span>
+          <div className="flex items-center gap-3 mt-1 italic">
+            <span className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1 italic">
+              <Briefcase size={10} /> PF: {record.pfno || 'N/A'}
+            </span>
+            <span className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1 italic">
+              <Layers size={10} /> Office: {record.officeno || 'N/A'}
+            </span>
+          </div>
+        </div>
+      )
     },
     {
-      title: 'PF No',
-      dataIndex: 'pfno',
-      key: 'pfno',
-      width: 100,
-      align: 'center'
-    },
-    {
-      title: 'Office',
-      dataIndex: 'officeno',
-      key: 'officeno',
-      width: 100,
-      align: 'center'
-    },
-    {
-      title: 'Amount',
+      title: 'Share Capital',
       dataIndex: 'shareAmount',
       key: 'shareAmount',
-      width: 130,
+      width: 160,
       align: 'right',
-      render: (text) => <Text strong className="text-emerald-700">{text}</Text>
+      render: (val) => (
+        <span className="font-bold text-indigo-700 font-mono text-base tracking-tighter italic">
+          ₹ {val}
+        </span>
+      )
     },
     {
-      title: 'Date',
+      title: 'Warrant Date',
       dataIndex: 'warrantDate',
       key: 'warrantDate',
-      width: 110,
-      align: 'center'
+      width: 130,
+      align: 'center',
+      render: (val) => (
+        <Tag icon={<Calendar size={12} />} color="blue" className="px-2 py-0.5 rounded-full border-blue-100 font-medium italic">
+          {val}
+        </Tag>
+      )
     }
   ];
 
   return (
-    <div className={`report-container ${isPrinting ? 'printing-mode' : ''} min-h-screen bg-slate-50 p-4 md:p-6`}>
-      <style dangerouslySetInnerHTML={{
-        __html: `
+    <div className="report-container min-h-screen bg-[#FDFDFF]">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+        
+        body {
+          font-family: 'Outfit', sans-serif;
+        }
+
+        .corporate-navy-card {
+           background: #FFFFFF;
+           border: 1px solid #F1F5F9;
+           box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.04);
+           border-radius: 20px;
+        }
+
+        .dark-navy-accent {
+           background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
+        }
+
+        .custom-table .ant-table-thead > tr > th {
+          background: #F8FAFC !important;
+          color: #64748B !important;
+          font-weight: 700 !important;
+          text-transform: uppercase;
+          font-size: 10px;
+          letter-spacing: 0.1em;
+          border-bottom: 2px solid #E2E8F0 !important;
+          padding: 16px !important;
+        }
+
+        .custom-table .ant-table-tbody > tr > td {
+           padding: 16px !important;
+        }
+
+        .action-button-hover:hover {
+           transform: translateY(-2px);
+           box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+        }
+
         @media print {
-          @page { size: portrait; margin: 10mm; }
+          @page { size: portrait; margin: 15mm; }
           body { background: white !important; }
           .no-print { display: none !important; }
-          .printing-mode { padding: 0 !important; background: white !important; }
-          .ant-card { border: none !important; box-shadow: none !important; }
-          .ant-table-thead > tr > th { background: #f8fafc !important; color: black !important; font-weight: bold !important; border-bottom: 2px solid #e2e8f0 !important; }
-          .print-header { display: block !important; margin-bottom: 20px; text-align: center; }
-          .print-footer { display: block !important; margin-top: 40px; }
+          .report-header { display: block !important; margin-bottom: 40px; text-align: center; border-bottom: 3px solid #1E293B; padding-bottom: 20px; }
+          .report-footer { display: block !important; margin-top: 60px; border-top: 1px solid #E2E8F0; padding-top: 30px; }
+          .ant-table { font-size: 9pt !important; }
+          .ant-table-thead > tr > th { 
+            background: #F1F5F9 !important; 
+            color: black !important; 
+            border: 1px solid #94A3B8 !important;
+          }
+          .ant-table-tbody > tr > td {
+            border: 1px solid #E2E8F0 !important;
+          }
+          .corporate-navy-card { box-shadow: none !important; border: none !important; }
         }
-        .print-header { display: none; }
-        .print-footer { display: none; }
-      `}} />
+        .report-header { display: none; }
+        .report-footer { display: none; }
+      `}</style>
 
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        {!isPrinting && (
-          <div className="flex justify-between items-center mb-6 no-print bg-white p-4 rounded-xl shadow-sm border border-slate-100">
-            <Space direction="vertical" size={0}>
-              <Title level={3} style={{ margin: 0 }} className="text-slate-800 flex items-center gap-3">
-                <FileTextOutlined className="text-blue-600" />
-                Share Warrant Printing
-              </Title>
-              <Text type="secondary">Generate and print share warrants for members</Text>
-            </Space>
+      <div className="max-w-[1400px] mx-auto p-4 md:p-10 space-y-10">
+
+        {/* Top Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 no-print">
+          <motion.div
+            initial={{ opacity: 0, x: -30 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="flex items-center gap-5"
+          >
+            <div className="w-16 h-16 dark-navy-accent rounded-3xl flex items-center justify-center shadow-xl shadow-slate-200 italic">
+              <Share2 size={32} className="text-white" />
+            </div>
+            <div>
+              <Title level={2} className="!m-0 text-slate-800 font-extrabold tracking-tight italic">Share Warrant Portal</Title>
+              <div className="flex items-center gap-2 text-slate-400 mt-1 uppercase font-bold text-xs tracking-widest italic">
+                <Briefcase size={12} className="text-blue-500" /> Registry / Dividend & Capital Management
+              </div>
+            </div>
+          </motion.div>
+
+          <div className="flex gap-4 italic">
             <Button
-              type="primary"
-              icon={<PrinterOutlined />}
-              onClick={handlePrint}
+              icon={<Printer size={18} />}
+              onClick={() => window.print()}
               disabled={tableData.length === 0}
-              className="bg-emerald-600 hover:bg-emerald-700 border-none shadow-emerald-100 shadow-md h-10 px-6"
+              className="h-11 px-6 rounded-xl flex items-center gap-2 border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-600 transition-all font-medium italic"
             >
-              Print Report
+              Print Warrants
             </Button>
           </div>
-        )}
-
-        {/* Print Only Header */}
-        <div className="print-header">
-          <Title level={2} style={{ margin: 0, color: '#0f172a' }}>{societyInfo.name}</Title>
-          <Text type="secondary">{societyInfo.address}</Text>
-          <Divider style={{ margin: '15px 0' }} />
-          <Title level={4}>Share Warrant Printing Report</Title>
-          <Row justify="space-between" className="mt-4">
-            <Col><Text strong>Range: </Text><Text>{memberFrom} to {memberTo}</Text></Col>
-            <Col><Text strong>Warrant Date: </Text><Text>{warrantDate.format('DD/MM/YYYY')}</Text></Col>
-            <Col><Text strong>Printed: </Text><Text>{dayjs().format('DD/MM/YYYY HH:mm')}</Text></Col>
-          </Row>
         </div>
 
-        {/* Search Card */}
-        {!isPrinting && (
-          <Card className="mb-6 shadow-sm rounded-2xl border-0 no-print">
-            <Row gutter={[24, 24]} align="bottom">
-              <Col xs={24} sm={12} md={7}>
-                <div className="space-y-2">
-                  <Text strong className="text-slate-600 text-xs uppercase tracking-wider">Member From</Text>
+        {/* Filter Workspace */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+        >
+          <Card className="corporate-navy-card p-2 no-print">
+            <Row gutter={[32, 32]} align="bottom">
+              <Col xs={24} sm={12} md={6}>
+                <div className="px-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block mb-3 italic">Range Start</label>
                   <Input.Search
+                    placeholder="Member ID"
+                    size="large"
                     value={memberFrom}
-                    onChange={(e) => setMemberFrom(e.target.value)}
+                    onChange={e => setMemberFrom(e.target.value)}
                     onSearch={() => openLookup('from')}
-                    enterButton={<SearchOutlined />}
-                    placeholder="Search Member From"
-                    prefix={<UserOutlined className="text-slate-400" />}
-                    size="large"
-                    className="rounded-lg overflow-hidden shadow-sm"
-                  />
-                </div>
-              </Col>
-              <Col xs={24} sm={12} md={7}>
-                <div className="space-y-2">
-                  <Text strong className="text-slate-600 text-xs uppercase tracking-wider">Member To</Text>
-                  <Input.Search
-                    value={memberTo}
-                    onChange={(e) => setMemberTo(e.target.value)}
-                    onSearch={() => openLookup('to')}
-                    enterButton={<SearchOutlined />}
-                    placeholder="Search Member To"
-                    prefix={<UserOutlined className="text-slate-400" />}
-                    size="large"
-                    className="rounded-lg overflow-hidden shadow-sm"
+                    className="rounded-xl italic"
+                    prefix={<User size={14} className="text-blue-500" />}
                   />
                 </div>
               </Col>
               <Col xs={24} sm={12} md={6}>
-                <div className="space-y-2">
-                  <Text strong className="text-slate-600 text-xs uppercase tracking-wider">Warrant Date</Text>
-                  <DatePicker
-                    value={warrantDate}
-                    onChange={(date) => date && setWarrantDate(date)}
-                    format="DD/MM/YYYY"
-                    className="w-full rounded-lg shadow-sm h-[40px]"
+                <div className="px-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block mb-3 italic">Range Finish</label>
+                  <Input.Search
+                    placeholder="Member ID"
                     size="large"
+                    value={memberTo}
+                    onChange={e => setMemberTo(e.target.value)}
+                    onSearch={() => openLookup('to')}
+                    className="rounded-xl italic"
+                    prefix={<User size={14} className="text-indigo-500" />}
                   />
                 </div>
               </Col>
-              <Col xs={24} sm={12} md={4}>
-                <Button
-                  type="primary"
-                  size="large"
-                  onClick={handleSearch}
-                  loading={loading}
-                  className="w-full bg-blue-600 hover:bg-blue-700 h-[40px] rounded-lg shadow-blue-100 shadow-md"
-                  icon={<SearchOutlined />}
-                >
-                  Generate
-                </Button>
+              <Col xs={24} sm={12} md={6}>
+                <div className="px-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block mb-3 italic">Warrant Validity</label>
+                  <DatePicker
+                    className="w-full h-[40px] rounded-xl"
+                    format="DD-MM-YYYY"
+                    value={warrantDate}
+                    onChange={date => date && setWarrantDate(date)}
+                    suffixIcon={<Calendar size={16} className="text-amber-500" />}
+                  />
+                </div>
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <div className="flex gap-3 px-2 italic">
+                  <Button
+                    icon={<RotateCcw size={18} />}
+                    onClick={handleReset}
+                    className="h-11 flex-1 rounded-xl border-slate-200 text-slate-500 hover:bg-slate-50 transition-all font-medium italic"
+                  >
+                    Reset
+                  </Button>
+                  <Button
+                    type="primary"
+                    icon={<Search size={18} />}
+                    onClick={handleSearch}
+                    loading={loading}
+                    className="h-11 flex-[1.5] bg-blue-600 rounded-xl font-bold italic border-none action-button-hover"
+                  >
+                    Generate Warrants
+                  </Button>
+                </div>
               </Col>
             </Row>
           </Card>
-        )}
+        </motion.div>
 
-        {/* Results Card */}
-        <Card
-          className="shadow-sm border-none overflow-hidden rounded-2xl"
-          styles={{ body: { padding: 0 } }}
-        >
-          <Table
-            columns={columns}
-            dataSource={tableData}
-            pagination={isPrinting ? false : { pageSize: 50, showSizeChanger: true }}
-            scroll={isPrinting ? { x: 'max-content' } : { x: 800, y: 'calc(100vh - 450px)' }}
-            size={isPrinting ? "small" : "middle"}
-            loading={loading}
-            rowKey="mbno"
-            locale={{
-              emptyText: (
-                <div className="py-20 text-center">
-                  <FileTextOutlined className="text-6xl text-slate-100 mb-4" />
-                  <p className="text-slate-400">Search to generate share warrants</p>
-                </div>
-              ),
-            }}
-          />
-        </Card>
+        {/* Data Presentation */}
+        <div className="printing-content">
+          {/* Print Branding */}
+          <div className="report-header italic">
+            <Title level={1} className="!m-0 text-slate-900 font-black tracking-tight italic uppercase">{societyInfo.name}</Title>
+            <Text className="text-slate-500 font-medium tracking-wide italic">{societyInfo.address}</Text>
+            <div className="mt-8 py-3 border-y-2 border-slate-900 bg-slate-50 flex items-center justify-between px-10 italic">
+              <Title level={4} className="!m-0 uppercase font-black text-slate-800 italic">Share Warrant Register</Title>
+              <div className="flex gap-10 text-[10px] font-bold uppercase tracking-widest text-slate-600 italic">
+                <div>Range: {memberFrom} - {memberTo}</div>
+                <div>Warrant Date: {warrantDate.format('DD-MMM-YYYY')}</div>
+              </div>
+            </div>
+          </div>
 
-        {/* Print Only Footer */}
-        <div className="print-footer">
-          <Row justify="space-between" style={{ marginTop: '80px' }}>
-            <Col span={6} className="text-center">
-              <Divider style={{ borderColor: '#64748b' }} />
-              <Text strong>Checked By</Text>
-            </Col>
-            <Col span={6} className="text-center">
-              <Divider style={{ borderColor: '#64748b' }} />
-              <Text strong>Accountant</Text>
-            </Col>
-            <Col span={6} className="text-center">
-              <Divider style={{ borderColor: '#64748b' }} />
-              <Text strong>Manager</Text>
-            </Col>
-          </Row>
-          <div className="text-center mt-12 text-xs text-slate-400">
-            Internal Document - {societyInfo.name}
+          <Card className="corporate-navy-card border-none overflow-hidden italic">
+            <Table
+              columns={columns}
+              dataSource={tableData}
+              pagination={tableData.length > 20 ? {
+                pageSize: 20,
+                className: "no-print px-8 italic",
+                showTotal: (total) => <span className="font-bold text-slate-400 italic">Total {total} Warrants Pending Print</span>
+              } : false}
+              size="middle"
+              loading={loading}
+              className="custom-table italic"
+              rowKey="mbno"
+              locale={{
+                emptyText: (
+                  <div className="py-32 text-center no-print italic">
+                    <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner italic">
+                      <Layers size={40} className="text-slate-200" />
+                    </div>
+                    <Title level={4} className="text-slate-400 font-medium italic">Initialize search to view warrants</Title>
+                    <Text className="text-slate-300 italic">Waiting for member criteria input...</Text>
+                  </div>
+                )
+              }}
+            />
+          </Card>
+
+          {/* Print Sign-off */}
+          <div className="report-footer italic">
+            <div className="grid grid-cols-3 gap-20 px-10 italic">
+              <div className="text-center italic">
+                <div className="h-12 border-b border-slate-400 mb-4"></div>
+                <Text strong className="text-slate-800 uppercase italic text-[10px]">Verified By Clerk</Text>
+              </div>
+              <div className="text-center italic">
+                <div className="h-12 border-b border-slate-400 mb-4"></div>
+                <Text strong className="text-slate-800 uppercase italic text-[10px]">Checked By Accountant</Text>
+              </div>
+              <div className="text-center italic">
+                <div className="h-12 border-b border-slate-400 mb-4"></div>
+                <Text strong className="text-slate-800 uppercase italic text-[10px]">Approved By Manager</Text>
+              </div>
+            </div>
+            <div className="mt-16 flex justify-between items-center text-[9px] text-slate-400 font-bold uppercase italic">
+              <div>* Verified documentation generated on {dayjs().format('DD-MMM-YYYY HH:mm')}</div>
+              <div>Sahkari ERP Corporate Module 2024</div>
+            </div>
           </div>
         </div>
       </div>
 
-      <Modal
-        title={
-          <div className="flex items-center gap-2">
-            <UserOutlined className="text-blue-600" />
-            <span>Select Member {lookupTarget === 'from' ? 'From' : 'To'}</span>
-          </div>
-        }
-        open={showLookup}
-        onCancel={() => setShowLookup(false)}
-        footer={null}
-        width={800}
-        styles={{ body: { padding: 0 } }}
-        destroyOnClose
-      >
-        <MemberLookup
-          isModal={true}
-          onSelect={handleMemberSelect}
-          onClose={() => setShowLookup(false)}
-        />
-      </Modal>
+      {/* Member Selection Overlay */}
+      <AnimatePresence>
+        {showLookup && (
+          <Modal
+            title={
+              <div className="flex items-center gap-4 py-2 border-b border-slate-100 italic">
+                <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-200 italic">
+                  <FileText size={20} className="text-white" />
+                </div>
+                <div>
+                  <div className="text-lg font-black text-slate-800 italic">Member Master Directory</div>
+                  <div className="text-[10px] text-slate-400 font-bold uppercase italic tracking-wider">Selection for {lookupTarget === 'from' ? 'Range Start' : 'Range End'}</div>
+                </div>
+              </div>
+            }
+            open={showLookup}
+            onCancel={() => setShowLookup(false)}
+            footer={null}
+            width={1000}
+            styles={{ body: { padding: 0 } }}
+            centered
+            className="premium-lookup font-['Outfit'] italic"
+            destroyOnClose
+          >
+            <div className="p-3 bg-slate-50 italic">
+              <MemberLookup
+                isModal={true}
+                onSelect={handleMemberSelect}
+                onClose={() => setShowLookup(false)}
+              />
+            </div>
+          </Modal>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

@@ -44,4 +44,8 @@ export interface FDWithdrawalHookReturn {
     handleSave: () => void;
     handleReset: () => void;
     handleExit: () => void;
+    showLookupModal?: boolean;
+    setShowLookupModal?: (show: boolean) => void;
+    fetchMemberFDs?: (mbNo: string) => void;
+    loading?: boolean;
 }

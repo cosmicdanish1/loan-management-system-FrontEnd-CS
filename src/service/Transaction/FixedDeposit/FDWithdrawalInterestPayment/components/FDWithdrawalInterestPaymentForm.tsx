@@ -1,6 +1,5 @@
 // components/FDWithdrawalForm.tsx
 
-import React from 'react';
 import {
     ConfigProvider,
     Input,
@@ -8,7 +7,8 @@ import {
     Table,
     Radio,
     DatePicker,
-    Button
+    Button,
+    Modal
 } from 'antd';
 import {
     Landmark,
@@ -17,22 +17,20 @@ import {
     X,
     ShieldCheck,
     Building2,
-    Calendar,
-    CreditCard,
     User,
     Wallet,
     Briefcase,
     TrendingUp,
     FileText,
-    BadgePercent,
-    Clock,
     ArrowRightLeft,
     Banknote,
-    AlertCircle
+    AlertCircle,
+    Search
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { FDWithdrawalHookReturn, FDEntry } from '../interface/FDWithdrawalInterestPaymentInterfaces';
 import dayjs from 'dayjs';
+import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
 
 const { Option } = Select;
 const { TextArea } = Input;
@@ -46,6 +44,10 @@ const FDWithdrawalForm: React.FC<FDWithdrawalHookReturn> = ({
     handleSave,
     handleReset,
     handleExit,
+    showLookupModal,
+    setShowLookupModal,
+    fetchMemberFDs,
+    loading
 }) => {
 
     const columns = [
@@ -56,6 +58,7 @@ const FDWithdrawalForm: React.FC<FDWithdrawalHookReturn> = ({
             width: '15%',
             render: (text: string) => <span className="text-[10px] font-mono font-bold text-slate-700">{text}</span>
         },
+        // ... (rest of columns same as before)
         {
             title: 'Cert ID',
             dataIndex: 'certNo',
@@ -96,6 +99,12 @@ const FDWithdrawalForm: React.FC<FDWithdrawalHookReturn> = ({
         },
     ];
 
+    const handleMemberSelect = (member: any) => {
+        updateField('memberNo', member.memberNo.toString());
+        if (fetchMemberFDs) fetchMemberFDs(member.memberNo.toString());
+        if (setShowLookupModal) setShowLookupModal(false);
+    };
+
     return (
         <ConfigProvider
             theme={{
@@ -125,9 +134,13 @@ const FDWithdrawalForm: React.FC<FDWithdrawalHookReturn> = ({
                         <button onClick={handleReset} className="h-7 px-3 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
                             <RotateCcw size={12} /> Reset
                         </button>
-                        <button onClick={handleSave} className="h-7 px-4 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg shadow-rose-600/20">
+                        <Button
+                            loading={loading}
+                            onClick={handleSave}
+                            className="h-7 px-4 bg-rose-600 hover:bg-rose-500 text-white border-none rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg shadow-rose-600/20"
+                        >
                             <Save size={12} /> Commit Transaction
-                        </button>
+                        </Button>
                         <div className="h-4 w-px bg-slate-700 mx-1" />
                         <button onClick={handleExit} className="h-7 px-3 bg-indigo-600/10 hover:bg-indigo-600 text-indigo-500 hover:text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
                             <X size={12} /> Exit
@@ -195,14 +208,24 @@ const FDWithdrawalForm: React.FC<FDWithdrawalHookReturn> = ({
                                     <div className="grid grid-cols-2 gap-3">
                                         <div className="space-y-1">
                                             <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Member ID</label>
-                                            <div className="relative group">
-                                                <User size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-rose-500 transition-colors" />
-                                                <Input
-                                                    value={formData.memberNo}
-                                                    onChange={(e) => updateField('memberNo', e.target.value)}
-                                                    placeholder="Member No..."
-                                                    className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
-                                                />
+                                            <div className="relative group flex gap-1">
+                                                <div className="relative flex-1">
+                                                    <User size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-rose-500 transition-colors" />
+                                                    <Input
+                                                        value={formData.memberNo}
+                                                        onChange={(e) => updateField('memberNo', e.target.value)}
+                                                        onKeyDown={(e) => {
+                                                            if (e.key === 'F2' && setShowLookupModal) setShowLookupModal(true);
+                                                            if (e.key === 'Enter' && fetchMemberFDs) fetchMemberFDs(formData.memberNo);
+                                                        }}
+                                                        onBlur={() => fetchMemberFDs && fetchMemberFDs(formData.memberNo)}
+                                                        placeholder="Member No..."
+                                                        className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
+                                                    />
+                                                </div>
+                                                <button onClick={() => setShowLookupModal && setShowLookupModal(true)} className="px-2 bg-rose-50 hover:bg-rose-100 text-rose-500 rounded-lg border border-rose-100 transition-colors">
+                                                    <Search size={14} />
+                                                </button>
                                             </div>
                                         </div>
                                         <div className="space-y-1">
@@ -480,7 +503,6 @@ const FDWithdrawalForm: React.FC<FDWithdrawalHookReturn> = ({
                     </div>
                 </div>
 
-                {/* Global Footer Metadata */}
                 <div className="px-5 py-2 bg-white border-t border-slate-100 flex items-center justify-between opacity-60 shrink-0">
                     <div className="flex items-center gap-3">
                         <Building2 size={11} className="text-slate-400" />
@@ -496,12 +518,28 @@ const FDWithdrawalForm: React.FC<FDWithdrawalHookReturn> = ({
                         <ShieldCheck size={12} /> Secure Settlement
                     </div>
                 </div>
+
+                <Modal
+                    open={showLookupModal}
+                    onCancel={() => setShowLookupModal && setShowLookupModal(false)}
+                    footer={null}
+                    width={900}
+                    destroyOnClose
+                >
+                    <MemberLookup
+                        isModal={true}
+                        onClose={() => setShowLookupModal && setShowLookupModal(false)}
+                        onSelect={handleMemberSelect}
+                    />
+                </Modal>
             </div>
 
             <style>{`
         .inset-shadow-input {
           box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.04) !important;
         }
+        
+        // ... (rest of styles)
         
         .ant-input:focus, .ant-picker-focused, .ant-select-focused .ant-select-selector {
           box-shadow: none !important;

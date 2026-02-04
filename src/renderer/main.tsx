@@ -28,10 +28,15 @@ analyticsMonitoring.initialize().catch(error => {
   console.warn('Analytics monitoring initialization failed:', error);
 });
 
+import { Provider } from 'react-redux';
+import { store } from '../store';
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <StyleProvider hashPriority="high">
-      <App />
-    </StyleProvider>
+    <Provider store={store}>
+      <StyleProvider hashPriority="high">
+        <App />
+      </StyleProvider>
+    </Provider>
   </React.StrictMode>
 )

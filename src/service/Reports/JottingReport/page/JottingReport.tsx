@@ -1,12 +1,26 @@
 import React, { useState, useEffect } from 'react';
-import { Select, Radio, Card, Typography, Row, Col, DatePicker, Space, Button, Table, message } from 'antd';
-import { FileTextOutlined, PrinterOutlined, DesktopOutlined, SearchOutlined } from '@ant-design/icons';
-import dayjs, { Dayjs } from 'dayjs';
+import {
+  FileText,
+  Printer,
+  Monitor,
+  Search,
+  Filter,
+  Calendar,
+  Building,
+  ArrowRight,
+  RefreshCcw,
+  BookOpen,
+  Layout,
+  ChevronDown
+} from 'lucide-react';
+import { ConfigProvider, Table, Button, DatePicker, message, Spin, Card, Select, Radio, Typography, Tag, Divider } from 'antd';
+import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../services/api';
+import dayjs, { Dayjs } from 'dayjs';
 import type { ColumnsType } from 'antd/es/table';
 
 const { Option } = Select;
-const { Title } = Typography;
+const { Title, Text } = Typography;
 
 interface JottingItem {
   key: string;
@@ -26,14 +40,14 @@ const JottingReport: React.FC = () => {
   const [selectedHead, setSelectedHead] = useState<string>('');
   const [selectedWing, setSelectedWing] = useState<string>('');
   const [selectedOffice, setSelectedOffice] = useState<string>('');
-  const [asOnDate, setAsOnDate] = useState<Dayjs | null>(dayjs('2024-02-07'));
+  const [asOnDate, setAsOnDate] = useState<Dayjs | null>(dayjs());
   const [sortBy, setSortBy] = useState<string>('MBNO');
   const [outputType, setOutputType] = useState<string>('screen');
   const [loading, setLoading] = useState(false);
   const [reportData, setReportData] = useState<JottingItem[]>([]);
 
   const [headList, setHeadList] = useState<DropdownItem[]>([]);
-  const [wingList, setWingList] = useState<string[]>([]); // Assuming wings are strings for now or fetch if needed
+  const [wingList, setWingList] = useState<string[]>([]);
   const [officeList, setOfficeList] = useState<string[]>([]);
 
   // Fetch initial data
@@ -44,10 +58,8 @@ const JottingReport: React.FC = () => {
   const fetchInitialData = async () => {
     try {
       const headsResponse = await apiService.get('/jotting-report/head-masters');
-      console.log('[DEBUG] headsResponse:', headsResponse);
-      
+
       let heads: any[] = [];
-      // Handle ApiService response format: { success: true, data: [...] }
       if (headsResponse?.success && headsResponse?.data && Array.isArray(headsResponse.data)) {
         heads = headsResponse.data;
       } else if (headsResponse?.data && Array.isArray(headsResponse.data)) {
@@ -56,9 +68,6 @@ const JottingReport: React.FC = () => {
         heads = headsResponse;
       }
 
-      console.log('[DEBUG] Processed heads:', heads.length, 'records');
-
-      // Map backend { code, headName } to frontend { code, name }
       const mappedHeads: DropdownItem[] = heads.map((h: any) => ({
         code: h.code,
         name: h.headName || h.name || h.code
@@ -71,8 +80,6 @@ const JottingReport: React.FC = () => {
       let wings: string[] = [];
       if (wingsResponse?.success && wingsResponse?.data && Array.isArray(wingsResponse.data)) {
         wings = wingsResponse.data;
-      } else if (wingsResponse?.data && Array.isArray(wingsResponse.data)) {
-        wings = wingsResponse.data;
       } else if (Array.isArray(wingsResponse)) {
         wings = wingsResponse;
       }
@@ -82,8 +89,6 @@ const JottingReport: React.FC = () => {
       const officesResponse = await apiService.get('/jotting-report/offices');
       let offices: string[] = [];
       if (officesResponse?.success && officesResponse?.data && Array.isArray(officesResponse.data)) {
-        offices = officesResponse.data;
-      } else if (officesResponse?.data && Array.isArray(officesResponse.data)) {
         offices = officesResponse.data;
       } else if (Array.isArray(officesResponse)) {
         offices = officesResponse;
@@ -114,20 +119,14 @@ const JottingReport: React.FC = () => {
         }
       });
 
-      console.log('[DEBUG] JottingReport response:', response);
-
       let reportData: any[] = [];
-      // Handle ApiService response format: { success: true, data: [...] }
       if (response?.success && response?.data && Array.isArray(response.data)) {
-        reportData = response.data;
-      } else if (response?.data && Array.isArray(response.data)) {
         reportData = response.data;
       } else if (Array.isArray(response)) {
         reportData = response;
       }
 
       if (reportData.length > 0) {
-        // Add keys for table
         const dataWithKeys = reportData.map((item: any, index: number) => ({
           ...item,
           key: index.toString()
@@ -147,18 +146,55 @@ const JottingReport: React.FC = () => {
     }
   };
 
+  const handleReset = () => {
+    setSelectedHead('');
+    setSelectedWing('');
+    setSelectedOffice('');
+    setAsOnDate(dayjs());
+    setSortBy('MBNO');
+    setReportData([]);
+    message.info('Filters reset');
+  };
+
   const columns: ColumnsType<JottingItem> = [
-    { title: 'Member No', dataIndex: 'memberNo', key: 'memberNo', width: 100 },
-    { title: 'Member Name', dataIndex: 'memberName', key: 'memberName' },
-    { title: 'Wing', dataIndex: 'wing', key: 'wing', width: 100 },
-    { title: 'Office', dataIndex: 'office', key: 'office', width: 120 },
     {
-      title: 'Balance',
+      title: 'Member No',
+      dataIndex: 'memberNo',
+      key: 'memberNo',
+      width: 120,
+      render: (text) => <Tag color="blue" className="font-mono">{text}</Tag>
+    },
+    {
+      title: 'Member Name',
+      dataIndex: 'memberName',
+      key: 'memberName',
+      render: (text) => <Text strong className="text-slate-700">{text}</Text>
+    },
+    {
+      title: 'Wing',
+      dataIndex: 'wing',
+      key: 'wing',
+      width: 120,
+      render: (text) => <Tag className="bg-slate-50 border-slate-200">{text}</Tag>
+    },
+    {
+      title: 'Office',
+      dataIndex: 'office',
+      key: 'office',
+      width: 150,
+      render: (text) => <Text type="secondary" className="text-xs">{text}</Text>
+    },
+    {
+      title: 'Balance (₹)',
       dataIndex: 'balance',
       key: 'balance',
-      width: 120,
+      width: 150,
       align: 'right',
-      render: (val: number) => val ? val.toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '0.00'
+      render: (val: number) => (
+        <Text strong className={val >= 0 ? 'text-emerald-600' : 'text-rose-600'}>
+          {val.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        </Text>
+      )
     },
   ];
 
@@ -168,11 +204,10 @@ const JottingReport: React.FC = () => {
       return;
     }
 
-    // Calculate totals
     const totalMembers = reportData.length;
     const totalBalance = reportData.reduce((sum, item) => sum + item.balance, 0);
-    
-    // Generate table rows
+    const headName = headList.find(h => h.code === selectedHead)?.name || selectedHead;
+
     const tableRows = reportData.map(item => `
       <tr>
         <td>${item.memberNo}</td>
@@ -187,387 +222,377 @@ const JottingReport: React.FC = () => {
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Jotting Report</title>
+          <title>Jotting Report - ${headName}</title>
           <style>
-            body { 
-              font-family: Arial, sans-serif; 
-              margin: 0; 
-              padding: 20px; 
-              background: white; 
-              font-size: 12px;
-            }
-            .header { 
-              text-align: center; 
-              margin-bottom: 20px; 
-              border-bottom: 2px solid #333; 
-              padding-bottom: 10px; 
-            }
-            .title { 
-              font-size: 18px; 
-              font-weight: bold; 
-              margin-bottom: 10px; 
-            }
-            .info-section { 
-              display: flex; 
-              justify-content: space-between; 
-              margin-bottom: 20px; 
-              font-size: 11px; 
-            }
-            .info-left, .info-right { 
-              line-height: 1.4; 
-            }
-            table { 
-              width: 100%; 
-              border-collapse: collapse; 
-              margin-bottom: 20px; 
-              font-size: 10px;
-            }
-            th, td { 
-              border: 1px solid #666; 
-              padding: 4px 6px; 
-              text-align: left; 
-            }
-            th { 
-              background-color: #f0f0f0; 
-              font-weight: bold; 
-              text-transform: uppercase; 
-              font-size: 9px;
-            }
-            .summary { 
-              margin-top: 15px; 
-              padding: 10px; 
-              border: 1px solid #333; 
-              background-color: #f8f8f8; 
-              font-weight: bold; 
-              display: flex; 
-              justify-content: space-between; 
-            }
-            .footer { 
-              margin-top: 20px; 
-              text-align: center; 
-              font-size: 10px; 
-              color: #666; 
-              border-top: 1px solid #ccc; 
-              padding-top: 10px; 
-            }
-            @media print { 
-              body { margin: 0; padding: 15px; }
-            }
+            @media print { @page { margin: 15mm; } }
+            body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; color: #333; font-size: 11px; }
+            .container { padding: 0px; }
+            .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #1e293b; padding-bottom: 10px; }
+            .header h1 { margin: 0; font-size: 18px; color: #1e293b; text-transform: uppercase; }
+            .header p { margin: 5px 0 0 0; font-size: 12px; color: #64748b; }
+            .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; padding: 10px; background: #f8fafc; border-radius: 4px; border: 1px solid #e2e8f0; }
+            .meta-item { display: flex; align-items: center; }
+            .meta-label { font-weight: bold; color: #475569; width: 100px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+            th { background: #1e293b; color: white; text-align: left; padding: 8px; font-weight: 600; text-transform: uppercase; font-size: 9px; }
+            td { border-bottom: 1px solid #e2e8f0; padding: 6px 8px; vertical-align: middle; }
+            tr:nth-child(even) { background-color: #f8fafc; }
+            .total-row { background: #f1f5f9; font-weight: bold; font-size: 12px; }
+            .footer { margin-top: 30px; text-align: center; font-size: 9px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 10px; }
+            .text-right { text-align: right; }
           </style>
         </head>
         <body>
-          <div class="header">
-            <div class="title">JOTTING REPORT (BALANCE SNAPSHOT)</div>
-          </div>
-          
-          <div class="info-section">
-            <div class="info-left">
-              <strong>Head Code:</strong> ${selectedHead}<br/>
-              <strong>As On Date:</strong> ${asOnDate?.format('DD/MM/YYYY')}<br/>
-              ${selectedWing ? `<strong>Wing:</strong> ${selectedWing}<br/>` : ''}
-              ${selectedOffice ? `<strong>Office:</strong> ${selectedOffice}<br/>` : ''}
+          <div class="container">
+            <div class="header">
+              <h1>Jotting Report</h1>
+              <p>ESP Employees Co-Operative Credit Society Ltd.</p>
             </div>
-            <div class="info-right">
-              <strong>Report Generated:</strong> ${dayjs().format('DD-MMM-YYYY HH:mm:ss')}<br/>
-              <strong>Sort By:</strong> ${sortBy}
+            
+            <div class="meta">
+              <div class="meta-item"><span class="meta-label">Head:</span> <span>${headName} (${selectedHead})</span></div>
+              <div class="meta-item"><span class="meta-label">As On Date:</span> <span>${asOnDate?.format('DD-MMM-YYYY')}</span></div>
+              <div class="meta-item"><span class="meta-label">Wing:</span> <span>${selectedWing || 'All'}</span></div>
+              <div class="meta-item"><span class="meta-label">Office:</span> <span>${selectedOffice || 'All'}</span></div>
+              <div class="meta-item"><span class="meta-label">Generated:</span> <span>${dayjs().format('DD-MMM-YYYY HH:mm')}</span></div>
+              <div class="meta-item"><span class="meta-label">Sorting:</span> <span>${sortBy}</span></div>
             </div>
-          </div>
 
-          <table>
-            <thead>
-              <tr>
-                <th style="width: 12%;">Member No</th>
-                <th style="width: 40%;">Member Name</th>
-                <th style="width: 15%;">Wing</th>
-                <th style="width: 15%;">Office</th>
-                <th style="width: 18%;">Balance</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${tableRows}
-            </tbody>
-          </table>
+            <table>
+              <thead>
+                <tr>
+                  <th>Member No</th>
+                  <th>Member Name</th>
+                  <th>Wing</th>
+                  <th>Office</th>
+                  <th class="text-right">Balance (₹)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${tableRows}
+                <tr class="total-row">
+                  <td colspan="4">TOTAL (${totalMembers} Members)</td>
+                  <td class="text-right">${totalBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
+                </tr>
+              </tbody>
+            </table>
 
-          <div class="summary">
-            <span>Total Members: ${totalMembers}</span>
-            <span>Total Balance: ₹${totalBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-          </div>
-
-          <div class="footer">
-            Printed from Banking System - Jotting Report
+            <div class="footer">
+              This is a system-generated report. Printed on ${dayjs().format('DD-MMM-YYYY')}
+            </div>
           </div>
         </body>
       </html>
     `;
 
-    // Create a hidden iframe for printing (Electron-friendly approach)
     const iframe = document.createElement('iframe');
-    iframe.style.position = 'absolute';
-    iframe.style.top = '-1000px';
-    iframe.style.left = '-1000px';
-    iframe.style.width = '1px';
-    iframe.style.height = '1px';
-    iframe.style.border = 'none';
-    
+    iframe.style.display = 'none';
     document.body.appendChild(iframe);
-    
     const doc = iframe.contentDocument || iframe.contentWindow?.document;
     if (doc) {
       doc.open();
       doc.write(printContent);
       doc.close();
-      
-      // Wait for content to load, then print
       setTimeout(() => {
-        try {
-          iframe.contentWindow?.focus();
-          iframe.contentWindow?.print();
-          
-          // Clean up after printing
-          setTimeout(() => {
-            document.body.removeChild(iframe);
-          }, 1000);
-        } catch (error) {
-          console.error('Print error:', error);
-          message.error('Failed to print report');
-          document.body.removeChild(iframe);
-        }
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        document.body.removeChild(iframe);
       }, 500);
-    } else {
-      message.error('Failed to create print document');
-      document.body.removeChild(iframe);
     }
   };
 
-  const sortOptions = ['MBNO', 'Name']; // Matches DTO
-
   return (
-    <>
-      <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
-        <div className="max-w-6xl mx-auto w-full">
-          <div className="flex justify-between items-center mb-4">
-            <Title level={4} style={{ margin: 0 }}>Jotting Report (Balance Snapshot)</Title>
-            <Button
-              icon={<PrinterOutlined />}
-              onClick={handlePrint}
-              disabled={reportData.length === 0}
-              className="bg-emerald-50 text-emerald-600 border-emerald-200 hover:bg-emerald-100"
-            >
-              Print
-            </Button>
-          </div>
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#6366f1',
+          borderRadius: 8,
+        },
+        components: {
+          Card: {
+            boxShadowTertiary: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
+          },
+          Table: {
+            headerBg: '#f8fafc',
+            headerColor: '#475569',
+          }
+        },
+      }}
+    >
+      <div className="min-h-screen bg-slate-50/50 p-4 md:p-8">
+        <div className="max-w-7xl mx-auto space-y-6">
 
-        {/* Control Panel */}
-        <Card className="mb-3 shadow-sm">
-          <div className="space-y-3">
-            {/* Top Row - Select Head and Sort By */}
-            <Row gutter={[12, 12]} align="middle">
-              {/* Select Head */}
-              <Col xs={24} sm={12} md={8}>
+          {/* Header Section */}
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200"
+          >
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center text-indigo-600 shadow-inner">
+                <BookOpen size={24} />
+              </div>
+              <div>
+                <Title level={2} style={{ margin: 0, fontSize: '1.5rem', fontWeight: 700, color: '#1e293b' }}>
+                  Jotting Report
+                </Title>
+                <Text type="secondary" className="text-slate-500 flex items-center gap-1">
+                  <Layout size={14} /> Balance Snapshot Across Accounts
+                </Text>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <Button
+                onClick={handleReset}
+                icon={<RefreshCcw size={16} />}
+                className="flex items-center gap-2 border-slate-200 text-slate-600 hover:text-indigo-600 hover:border-indigo-200"
+              >
+                Reset
+              </Button>
+              <Button
+                type="primary"
+                onClick={handlePrint}
+                disabled={reportData.length === 0}
+                icon={<Printer size={16} />}
+                className="flex items-center gap-2 bg-indigo-600 shadow-md shadow-indigo-200"
+              >
+                Print Report
+              </Button>
+            </div>
+          </motion.div>
+
+          {/* Filters Card */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.1 }}
+          >
+            <Card className="border-slate-200 shadow-sm overflow-hidden">
+              <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
+                <Filter size={120} />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10">
                 <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Select Head <span className="text-red-500">*</span>
-                  </label>
+                  <Text strong className="text-slate-700 ml-1 flex items-center gap-2">
+                    <BookOpen size={14} className="text-indigo-500" /> Account Head Master
+                  </Text>
                   <Select
                     value={selectedHead}
                     onChange={setSelectedHead}
-                    placeholder="Select Head"
-                    className="w-full"
+                    placeholder="Search or Select Account Head"
+                    className="w-full h-10"
                     allowClear
                     showSearch
                     optionFilterProp="children"
+                    suffixIcon={<ChevronDown size={16} className="text-slate-400" />}
                   >
                     {headList.map(head => (
                       <Option key={head.code} value={head.code}>
-                        {head.name} ({head.code})
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium text-slate-700">{head.name}</span>
+                          <Tag className="m-0 bg-slate-100 text-[10px] font-mono">{head.code}</Tag>
+                        </div>
                       </Option>
                     ))}
                   </Select>
                 </div>
-              </Col>
 
-              {/* Sort By */}
-              <Col xs={24} sm={12} md={8}>
                 <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Sort By
-                  </label>
-                  <Select
-                    value={sortBy}
-                    onChange={setSortBy}
-                    className="w-full"
-                  >
-                    {sortOptions.map(option => (
-                      <Option key={option} value={option}>
-                        {option}
-                      </Option>
-                    ))}
-                  </Select>
-                </div>
-              </Col>
-
-              {/* As On Date */}
-              <Col xs={24} sm={12} md={8}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    As On Date <span className="text-red-500">*</span>
-                  </label>
+                  <Text strong className="text-slate-700 ml-1 flex items-center gap-2">
+                    <Calendar size={14} className="text-indigo-500" /> As On Date
+                  </Text>
                   <DatePicker
                     value={asOnDate}
                     onChange={setAsOnDate}
-                    className="w-full"
-                    format="DD-MMM-YYYY"
-                    placeholder="Select date"
+                    className="w-full h-10"
+                    format="DD-MM-YYYY"
+                    placeholder="Select current date"
                   />
                 </div>
-              </Col>
-            </Row>
 
-            {/* Second Row - Wing Name and Office Name */}
-            <Row gutter={[12, 12]} align="middle">
-              {/* Wing Name */}
-              <Col xs={24} sm={12} md={8}>
                 <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Wing Name
-                  </label>
+                  <Text strong className="text-slate-700 ml-1 flex items-center gap-2">
+                    <Filter size={14} className="text-indigo-500" /> Sort Order
+                  </Text>
+                  <Select
+                    value={sortBy}
+                    onChange={setSortBy}
+                    className="w-full h-10"
+                    suffixIcon={<ChevronDown size={16} className="text-slate-400" />}
+                  >
+                    <Option value="MBNO">Member Number</Option>
+                    <Option value="Name">Member Name</Option>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Text strong className="text-slate-700 ml-1 flex items-center gap-2">
+                    <Building size={14} className="text-indigo-500" /> Wing Group
+                  </Text>
                   <Select
                     value={selectedWing}
                     onChange={setSelectedWing}
-                    placeholder="Select Wing Name"
-                    className="w-full"
+                    placeholder="All Wings"
+                    className="w-full h-10"
                     allowClear
+                    suffixIcon={<ChevronDown size={16} className="text-slate-400" />}
                   >
                     {wingList.map(wing => (
-                      <Option key={wing} value={wing}>
-                        {wing}
-                      </Option>
+                      <Option key={wing} value={wing}>{wing}</Option>
                     ))}
                   </Select>
                 </div>
-              </Col>
 
-              {/* Office Name */}
-              <Col xs={24} sm={12} md={8}>
                 <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Office Name
-                  </label>
+                  <Text strong className="text-slate-700 ml-1 flex items-center gap-2">
+                    <Building size={14} className="text-indigo-500" /> Office Location
+                  </Text>
                   <Select
                     value={selectedOffice}
                     onChange={setSelectedOffice}
-                    placeholder="Select Office Name"
-                    className="w-full"
+                    placeholder="All Offices"
+                    className="w-full h-10"
                     allowClear
+                    suffixIcon={<ChevronDown size={16} className="text-slate-400" />}
                   >
                     {officeList.map(office => (
-                      <Option key={office} value={office}>
-                        {office}
-                      </Option>
+                      <Option key={office} value={office}>{office}</Option>
                     ))}
                   </Select>
                 </div>
-              </Col>
 
-              {/* Generate Button */}
-              <Col xs={24} sm={12} md={8}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700 invisible">
-                    Action
-                  </label>
+                <div className="flex items-end h-full">
                   <Button
                     type="primary"
-                    icon={<SearchOutlined />}
+                    size="large"
+                    icon={loading ? <Spin size="small" className="mr-2" /> : <Search size={18} />}
                     onClick={handleGenerateReport}
                     loading={loading}
-                    block
+                    className="w-full h-10 bg-indigo-600 hover:bg-indigo-700 flex items-center justify-center font-semibold"
                   >
-                    Generate Report
+                    Generate Preview
                   </Button>
                 </div>
-              </Col>
-            </Row>
+              </div>
 
-            {/* Third Row - Output Type (Optional, kept if needed) */}
-            <Row gutter={[12, 12]} align="middle">
-              <Col xs={24} sm={12} md={8}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Output Type
-                  </label>
+              <Divider className="my-6 border-slate-100" />
+
+              <div className="flex flex-wrap items-center gap-6">
+                <div className="space-y-1">
+                  <Text type="secondary" className="text-[10px] uppercase tracking-wider block ml-1">Output Mode</Text>
                   <Radio.Group
                     value={outputType}
-                    onChange={(e) => setOutputType(e.target.value)}
+                    onChange={e => setOutputType(e.target.value)}
+                    className="bg-slate-50 p-1 rounded-lg border border-slate-200"
                   >
-                    <Space>
-                      <Radio value="screen">
-                        <Space size="small">
-                          <DesktopOutlined className="text-green-600" />
-                          <span className="text-slate-700">Screen</span>
-                        </Space>
-                      </Radio>
-                      <Radio value="printer">
-                        <Space size="small">
-                          <PrinterOutlined className="text-purple-600" />
-                          <span className="text-slate-700">Printer</span>
-                        </Space>
-                      </Radio>
-                    </Space>
+                    <Radio.Button value="screen" className="border-none rounded-md flex-1">
+                      <div className="flex items-center gap-2 px-2">
+                        <Monitor size={14} className={outputType === 'screen' ? 'text-indigo-600' : 'text-slate-400'} />
+                        <span>Screen</span>
+                      </div>
+                    </Radio.Button>
+                    <Radio.Button value="printer" className="border-none rounded-md flex-1">
+                      <div className="flex items-center gap-2 px-2">
+                        <Printer size={14} className={outputType === 'printer' ? 'text-indigo-600' : 'text-slate-400'} />
+                        <span>Printer</span>
+                      </div>
+                    </Radio.Button>
                   </Radio.Group>
                 </div>
-              </Col>
-            </Row>
-          </div>
-        </Card>
+              </div>
+            </Card>
+          </motion.div>
 
-        {/* Main Content Area */}
-        <div>
-          <Card className="shadow" styles={{ body: { padding: '16px', minHeight: '400px' } }}>
-          {reportData.length > 0 ? (
-            <>
-            <Table
-              columns={columns}
-              dataSource={reportData}
-              size="small"
-              bordered
-              pagination={{
-                pageSize: 20,
-                showSizeChanger: true,
-                showQuickJumper: true,
-                showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} items`
-              }}
-            />
-            
-            {/* Screen Summary */}
-            <div style={{ marginTop: '16px', padding: '12px', backgroundColor: '#f8f9fa', borderRadius: '6px', border: '1px solid #e9ecef' }}>
-              <div className="flex justify-between font-bold text-sm">
-                <span>Total Members: {reportData.length}</span>
-                <span>Total Balance: ₹{reportData.reduce((sum, item) => sum + item.balance, 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-              </div>
-            </div>
-            </>
-          ) : (
-            <div className="border-2 border-dashed border-slate-200 rounded p-4 h-full flex items-center justify-center min-h-[300px]">
-              <div className="text-center space-y-3">
-                <div className="w-12 h-12 bg-cyan-100 rounded-full flex items-center justify-center mx-auto">
-                  <FileTextOutlined className="text-xl text-cyan-600" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-sm font-semibold text-slate-700">
-                    Jotting Report Content
-                  </h3>
-                  <p className="text-xs text-slate-500 max-w-md mx-auto">
-                    Select head, date, and other filters above to generate the jotting report.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-          </Card>
+          {/* Results Section */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.2 }}
+          >
+            <Card className="border-slate-200 shadow-lg overflow-hidden min-h-[500px]">
+              <AnimatePresence mode="wait">
+                {reportData.length > 0 ? (
+                  <motion.div
+                    key="data"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="space-y-6"
+                  >
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                      <div className="flex gap-4">
+                        <div className="px-4 py-2 bg-indigo-50 border border-indigo-100 rounded-xl">
+                          <Text type="secondary" className="text-[10px] uppercase block">Total Members</Text>
+                          <Text strong className="text-indigo-600 text-lg">{reportData.length}</Text>
+                        </div>
+                        <div className="px-4 py-2 bg-emerald-50 border border-emerald-100 rounded-xl">
+                          <Text type="secondary" className="text-[10px] uppercase block">Total Balance</Text>
+                          <Text strong className="text-emerald-600 text-lg">
+                            ₹{reportData.reduce((sum, item) => sum + item.balance, 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          </Text>
+                        </div>
+                      </div>
+                      <Tag color="cyan" className="m-0 rounded-full px-4 border-none shadow-sm flex items-center gap-2 py-1">
+                        <div className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+                        Previewing {reportData.length} Records
+                      </Tag>
+                    </div>
+
+                    <Table
+                      columns={columns}
+                      dataSource={reportData}
+                      size="middle"
+                      pagination={{
+                        pageSize: 15,
+                        showSizeChanger: true,
+                        showQuickJumper: true,
+                        position: ['bottomRight']
+                      }}
+                      className="border border-slate-100 rounded-xl overflow-hidden"
+                      scroll={{ x: 'max-content' }}
+                    />
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="empty"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="flex flex-col items-center justify-center py-20 text-center space-y-4"
+                  >
+                    <div className="w-24 h-24 bg-slate-100 rounded-full flex items-center justify-center text-slate-300">
+                      <FileText size={48} />
+                    </div>
+                    <div className="space-y-2">
+                      <Title level={4} style={{ margin: 0, color: '#64748b' }}>No Data Available</Title>
+                      <Text className="text-slate-400 block max-w-sm">
+                        Select an account head and generate the report to see the balance snapshot preview here.
+                      </Text>
+                      <div className="flex items-center justify-center gap-3 mt-4">
+                        <div className="flex items-center gap-1 text-xs text-slate-400">
+                          <div className="w-2 h-2 rounded-full bg-indigo-300" /> Filter
+                        </div>
+                        <ArrowRight size={12} className="text-slate-200" />
+                        <div className="flex items-center gap-1 text-xs text-slate-400">
+                          <div className="w-2 h-2 rounded-full bg-emerald-300" /> Generate
+                        </div>
+                        <ArrowRight size={12} className="text-slate-200" />
+                        <div className="flex items-center gap-1 text-xs text-slate-400">
+                          <div className="w-2 h-2 rounded-full bg-cyan-300" /> Preview
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </Card>
+          </motion.div>
+
         </div>
       </div>
-    </div>
-    </>
+    </ConfigProvider>
   );
 };
 

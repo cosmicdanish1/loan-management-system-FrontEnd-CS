@@ -1,13 +1,13 @@
-// components/JournalTransferForm.tsx
-
-import React from 'react';
+import React, { useState } from 'react';
 import {
     ConfigProvider,
     Input,
     Select,
     Table,
     Radio,
-    Spin
+    Spin,
+    Modal,
+    Button
 } from 'antd';
 import {
     ArrowLeftRight,
@@ -21,10 +21,13 @@ import {
     Plus,
     Trash2,
     BookOpen,
-    Scale
+    Scale,
+    Search
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { JournalTransferHookReturn, JournalEntry } from '../interface/JournalTransferInterfaces';
+import MemberLookup from '../../../../components/shared/MemberLookup/MemberLookup';
+import { apiService } from '../../../../services/api';
 
 const { Option } = Select;
 const { TextArea } = Input;
@@ -43,28 +46,86 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
     handleReset,
     handleExit,
 }) => {
+    const [showLookupModal, setShowLookupModal] = useState(false);
+    const [lookupRowKey, setLookupRowKey] = useState<string | null>(null);
+
+    const handleMemberSelect = (member: any) => {
+        if (lookupRowKey) {
+            updateRow(lookupRowKey, 'mbno', member.memberNo.toString());
+            const fullName = `${member.firstName} ${member.lastName}`;
+            updateRow(lookupRowKey, 'name', fullName);
+            setShowLookupModal(false);
+            setLookupRowKey(null);
+        }
+    };
+
+    const fetchMemberName = async (key: string, mbno: string) => {
+        if (!mbno) return;
+        try {
+            const res = await apiService.getMemberDetails(mbno);
+            if (res.success && res.data) {
+                const fullName = `${res.data.firstName} ${res.data.lastName}`;
+                updateRow(key, 'name', fullName);
+            } else {
+                updateRow(key, 'name', 'Not Found');
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    };
 
     const columns = [
         {
             title: <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">Associate No</span>,
             dataIndex: 'mbno',
             key: 'mbno',
-            width: '12%',
+            width: '15%',
             render: (text: string, record: JournalEntry) => (
-                <Input
-                    variant="borderless"
-                    placeholder="Member No"
-                    className="text-[11px] font-mono font-bold text-slate-700 p-0"
-                    value={text}
-                    onChange={(e) => updateRow(record.key, 'mbno', e.target.value)}
-                />
+                <div className="flex gap-1 items-center">
+                    <Input
+                        variant="borderless"
+                        placeholder="Member No"
+                        className="text-[11px] font-mono font-bold text-slate-700 p-0 flex-1"
+                        value={text}
+                        onChange={(e) => updateRow(record.key, 'mbno', e.target.value)}
+                        onBlur={(e) => fetchMemberName(record.key, e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter') fetchMemberName(record.key, (e.target as HTMLInputElement).value);
+                            if (e.key === 'F2') {
+                                setLookupRowKey(record.key);
+                                setShowLookupModal(true);
+                            }
+                        }}
+                    />
+                    <Button
+                        size="small"
+                        type="text"
+                        icon={<Search size={12} />}
+                        className="text-slate-400 hover:text-violet-600 min-w-[20px] px-0"
+                        onClick={() => {
+                            setLookupRowKey(record.key);
+                            setShowLookupModal(true);
+                        }}
+                    />
+                </div>
+            )
+        },
+        {
+            title: <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">Name</span>,
+            dataIndex: 'name',
+            key: 'name',
+            width: '18%',
+            render: (text: string) => (
+                <span className="text-[10px] font-bold text-slate-600 truncate block max-w-[150px]" title={text}>
+                    {text}
+                </span>
             )
         },
         {
             title: <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">GL Code</span>,
             dataIndex: 'code',
             key: 'code',
-            width: '12%',
+            width: '10%',
             render: (text: string, record: JournalEntry) => (
                 <Input
                     variant="borderless"
@@ -76,10 +137,21 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
             )
         },
         {
+            title: <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">Account Name</span>,
+            dataIndex: 'accountName',
+            key: 'accountName',
+            width: '12%',
+            render: (text: string) => (
+                <span className="text-[10px] font-medium text-slate-500 truncate block max-w-[120px]">
+                    {text || '-'}
+                </span>
+            )
+        },
+        {
             title: <span className="text-[9px] font-black uppercase tracking-widest text-slate-500 text-right">Debit (Dr)</span>,
             dataIndex: 'debit',
             key: 'debit',
-            width: '15%',
+            width: '12%',
             align: 'right' as const,
             render: (val: string, record: JournalEntry) => (
                 <Input
@@ -95,7 +167,7 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
             title: <span className="text-[9px] font-black uppercase tracking-widest text-slate-500 text-right">Credit (Cr)</span>,
             dataIndex: 'credit',
             key: 'credit',
-            width: '15%',
+            width: '12%',
             align: 'right' as const,
             render: (val: string, record: JournalEntry) => (
                 <Input
@@ -111,7 +183,7 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
             title: <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">Row Narration</span>,
             dataIndex: 'narration',
             key: 'narration',
-            width: '38%',
+            width: '16%',
             render: (text: string, record: JournalEntry) => (
                 <Input
                     variant="borderless"
@@ -125,7 +197,7 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
         {
             title: '',
             key: 'actions',
-            width: '8%',
+            width: '5%',
             align: 'center' as const,
             render: (_: any, record: JournalEntry) => (
                 <button
@@ -178,8 +250,8 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
                             onClick={handleSave}
                             disabled={isLoading}
                             className={`h-7 px-4 rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg ${isBalanced && totalDebit > 0
-                                    ? 'bg-violet-600 hover:bg-violet-500 text-white shadow-violet-600/20'
-                                    : 'bg-slate-700 text-slate-400 cursor-not-allowed'
+                                ? 'bg-violet-600 hover:bg-violet-500 text-white shadow-violet-600/20'
+                                : 'bg-slate-700 text-slate-400 cursor-not-allowed'
                                 }`}
                         >
                             {isLoading ? <Spin size="small" className="invert" /> : <Save size={12} />}
@@ -364,45 +436,59 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
                         <ShieldCheck size={12} /> Real-time Equilibrium Engine Active
                     </div>
                 </div>
+
+                <Modal
+                    open={showLookupModal}
+                    onCancel={() => setShowLookupModal(false)}
+                    footer={null}
+                    width={900}
+                    destroyOnClose
+                >
+                    <MemberLookup
+                        isModal={true}
+                        onClose={() => setShowLookupModal(false)}
+                        onSelect={handleMemberSelect}
+                    />
+                </Modal>
             </div>
 
             <style>{`
         .inset-shadow-input {
-          box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.04) !important;
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.04) !important;
         }
         
         .ant-input:focus, .ant-picker-focused, .ant-select-focused .ant-select-selector {
-          box-shadow: none !important;
-          border-color: #8b5cf6 !important;
+            box-shadow: none !important;
+            border-color: #8b5cf6 !important;
         }
 
         .premium-journal-table .ant-table-thead > tr > th {
-          background: #f8fafc !important;
-          color: #64748b !important;
-          font-size: 8px !important;
-          font-weight: 900 !important;
-          text-transform: uppercase !important;
-          letter-spacing: 0.1em !important;
-          border-bottom: 2px solid #f1f5f9 !important;
-          padding: 12px 16px !important;
+            background: #f8fafc !important;
+            color: #64748b !important;
+            font-size: 8px !important;
+            font-weight: 900 !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.1em !important;
+            border-bottom: 2px solid #f1f5f9 !important;
+            padding: 12px 16px !important;
         }
 
         .premium-journal-table .ant-table-tbody > tr > td {
-          padding: 8px 16px !important;
-          border-bottom: 1px solid #f8fafc !important;
+            padding: 8px 16px !important;
+            border-bottom: 1px solid #f8fafc !important;
         }
 
         .premium-journal-table .ant-table-tbody > tr:hover > td {
-          background: #f5f3ff !important;
+            background: #f5f3ff !important;
         }
 
         .ant-radio-wrapper {
-           margin-right: 0 !important;
-           display: flex !important;
-           align-items: center !important;
-           justify-content: center !important;
+            margin-right: 0 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
         }
-      `}</style>
+`}</style>
         </ConfigProvider>
     );
 };

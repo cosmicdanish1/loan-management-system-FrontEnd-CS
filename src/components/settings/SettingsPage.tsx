@@ -8,8 +8,7 @@ import {
   message,
   Modal,
   Badge,
-  Slider,
-  Tooltip
+  Slider
 } from 'antd';
 import {
   Settings,
@@ -31,6 +30,10 @@ import {
   Check
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useDispatch, useSelector } from 'react-redux';
+import { RootState } from '../../store';
+import { setTheme } from '../../store/slices/themeSlice';
+import { apiService } from '../../services/api';
 
 // --- Types & Defaults ---
 
@@ -116,10 +119,21 @@ const MAX_ATTEMPTS = 3;
 // --- Main Component ---
 
 const SettingsPage: React.FC = () => {
+  const dispatch = useDispatch();
+  const theme = useSelector((state: RootState) => state.theme);
+
   // State
   const [settings, setSettings] = useState<AppSettings>(() => {
-    const saved = localStorage.getItem('appSettings');
-    return saved ? { ...defaultSettings, ...JSON.parse(saved) } : defaultSettings;
+    // Merge Redux theme into the structure
+    return {
+      ...defaultSettings,
+      themeMode: theme.interfaceMode,
+      accentColor: theme.accentColor,
+      borderRadius: theme.cornerRadius,
+      welcomeText: typeof theme.welcomeText === 'string' ? theme.welcomeText : (theme.welcomeText as any)?.value || '',
+      fontSize: theme.fontScale <= 0.9 ? 'small' : theme.fontScale >= 1.2 ? 'large' : 'medium',
+      density: theme.density <= 0.9 ? 'compact' : 'comfortable'
+    };
   });
 
   const [activeTab, setActiveTab] = useState('appearance');
@@ -144,34 +158,67 @@ const SettingsPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    // Sync settings
-    const saveSettings = () => {
-      localStorage.setItem('appSettings', JSON.stringify(settings));
+    // 1. Fetch latest settings from server ensures we display the "Truth"
+    const fetchLatestSettings = async () => {
+      try {
+        const [prefRes, welcomeRes] = await Promise.all([
+          apiService.getUserPreferences(),
+          apiService.getSystemSetting('welcomeText')
+        ]);
 
-      if (settings.syncAcrossWindows) {
-        const event = new CustomEvent('settings-updated', { detail: settings });
-        window.dispatchEvent(event);
+        if (prefRes.success && prefRes.data) {
+          const remotePrefs = prefRes.data;
+          setSettings(prev => ({
+            ...prev,
+            themeMode: remotePrefs.interfaceMode || prev.themeMode,
+            accentColor: remotePrefs.accentColor || prev.accentColor,
+            fontScale: remotePrefs.fontScale !== undefined ? (remotePrefs.fontScale <= 0.9 ? 'small' : remotePrefs.fontScale >= 1.2 ? 'large' : 'medium') : prev.fontSize,
+            density: remotePrefs.density !== undefined ? (remotePrefs.density <= 0.9 ? 'compact' : 'comfortable') : prev.density,
+            borderRadius: remotePrefs.cornerRadius !== undefined ? remotePrefs.cornerRadius : prev.borderRadius,
 
-        // Electron IPC (if available)
-        if ((window as any).electronAPI) {
-          if ((window as any).electronAPI.send) {
-            (window as any).electronAPI.send('update-settings', settings);
-          }
+            // Map New Fields
+            fontFamily: remotePrefs.fontFamily || prev.fontFamily,
+            backgroundType: remotePrefs.backgroundType || prev.backgroundType,
+            backgroundColor1: remotePrefs.backgroundColor1 || prev.backgroundColor1,
+            backgroundColor2: remotePrefs.backgroundColor2 || prev.backgroundColor2,
+            backgroundImage: remotePrefs.backgroundImage || prev.backgroundImage,
+            textColor: remotePrefs.textColor || prev.textColor,
+            notifications: remotePrefs.notifications !== undefined ? remotePrefs.notifications : prev.notifications,
+            syncAcrossWindows: remotePrefs.syncAcrossWindows !== undefined ? remotePrefs.syncAcrossWindows : prev.syncAcrossWindows,
+            soundEffects: remotePrefs.soundEffects !== undefined ? remotePrefs.soundEffects : prev.soundEffects,
+            inactivityLogout: remotePrefs.inactivityLogout !== undefined ? remotePrefs.inactivityLogout : prev.inactivityLogout,
+            inactivityTimeoutMinutes: remotePrefs.inactivityTimeoutMinutes !== undefined ? remotePrefs.inactivityTimeoutMinutes : prev.inactivityTimeoutMinutes
+          }));
+
+          // Also sync global Redux state as a side effect
+          dispatch(setTheme(remotePrefs));
         }
 
-        // Broadcast Channel for cross-window sync (Web API fallback)
-        try {
-          const bc = new BroadcastChannel('app_settings_channel');
-          bc.postMessage(settings);
-          bc.close();
-        } catch (e) {
-          // Fallback
+        if (welcomeRes.success && welcomeRes.data) {
+          const text = typeof welcomeRes.data === 'string' ? welcomeRes.data : (welcomeRes.data as any).value;
+          setSettings(prev => ({ ...prev, welcomeText: text || prev.welcomeText }));
         }
+
+      } catch (error) {
+        console.error('Failed to load settings in SettingsPage', error);
       }
     };
 
-    saveSettings();
-  }, [settings]);
+    fetchLatestSettings();
+  }, []); // Run ONCE on mount
+
+  useEffect(() => {
+    // 2. Also listen for Redux updates (e.g., from other windows via BroadcastChannel/IPC)
+    setSettings(prev => ({
+      ...prev,
+      themeMode: theme.interfaceMode,
+      accentColor: theme.accentColor,
+      borderRadius: theme.cornerRadius,
+      welcomeText: typeof theme.welcomeText === 'string' ? theme.welcomeText : (theme.welcomeText as any)?.value || theme.welcomeText || '',
+      fontSize: theme.fontScale <= 0.9 ? 'small' : theme.fontScale >= 1.2 ? 'large' : 'medium',
+      density: theme.density <= 0.9 ? 'compact' : 'comfortable'
+    }));
+  }, [theme]);
 
   // --- Handlers ---
 
@@ -214,15 +261,70 @@ const SettingsPage: React.FC = () => {
     }
   };
 
-  const handleSaveWithAnimation = () => {
+  const handleSaveWithAnimation = async () => {
     setIsSaving(true);
-    setTimeout(() => {
+
+    // Map local UI settings back to the global ThemeState
+    const userPreferences = {
+      interfaceMode: settings.themeMode,
+      accentColor: settings.accentColor,
+      fontScale: settings.fontSize === 'small' ? 0.9 : settings.fontSize === 'large' ? 1.2 : 1.0,
+      density: settings.density === 'compact' ? 0.8 : 1.0,
+      cornerRadius: settings.borderRadius,
+
+      // New Fields
+      fontFamily: settings.fontFamily,
+      backgroundType: settings.backgroundType,
+      backgroundColor1: settings.backgroundColor1,
+      backgroundColor2: settings.backgroundColor2,
+      backgroundImage: settings.backgroundImage,
+      textColor: settings.textColor,
+      notifications: settings.notifications,
+      syncAcrossWindows: settings.syncAcrossWindows,
+      soundEffects: settings.soundEffects,
+      inactivityLogout: settings.inactivityLogout,
+      inactivityTimeoutMinutes: settings.inactivityTimeoutMinutes
+    };
+
+    const systemSettings = {
+      welcomeText: settings.welcomeText
+    };
+
+    try {
+      const [prefRes, welcomeRes] = await Promise.all([
+        apiService.updateUserPreferences(userPreferences),
+        apiService.updateSystemSetting('welcomeText', systemSettings.welcomeText)
+      ]);
+
+      if (prefRes.success && welcomeRes.success) {
+        const fullThemeState = { ...userPreferences, ...systemSettings };
+        dispatch(setTheme(fullThemeState));
+        if (window.electronAPI?.send) {
+          window.electronAPI.send('update-settings', fullThemeState);
+        }
+
+        // Secondary broadcast (cross-window sync fallback)
+        try {
+          const bc = new BroadcastChannel('theme_sync');
+          bc.postMessage(fullThemeState);
+          bc.close();
+        } catch (e) {
+          console.warn('BroadcastChannel sync failed:', e);
+        }
+
+        const CheckCircle2 = ({ className }: { className?: string }) => (
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></svg>
+        );
+        message.success({ content: 'Configuration saved & broadcasted', icon: <CheckCircle2 className="text-emerald-500" /> });
+      } else {
+        message.error('Failed to persist settings to server');
+      }
+    } catch (error) {
+      console.error('Save error:', error);
+      message.error('Connection error while saving');
+    } finally {
       setIsSaving(false);
-      const CheckCircle2 = ({ className }: { className?: string }) => (
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></svg>
-      );
-      message.success({ content: 'Configuration saved & broadcasted', icon: <CheckCircle2 className="text-emerald-500" /> });
-    }, 800);
+    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -243,16 +345,16 @@ const SettingsPage: React.FC = () => {
 
   // --- Electron / Window Handlers ---
   const openWindow = (url: string, title: string, width: number = 1200, height: number = 850) => {
-    if ((window as any).electronAPI?.openNewWindow) {
-      (window as any).electronAPI.openNewWindow(url);
+    if (window.electronAPI?.openNewWindow) {
+      window.electronAPI.openNewWindow(url);
     } else {
       window.open(`/#${url}`, title, `width=${width},height=${height},scrollbars=yes,resizable=yes`);
     }
   };
 
   const resetWindowStates = () => {
-    if ((window as any).electronAPI?.send) {
-      (window as any).electronAPI.send('reset-window-states');
+    if (window.electronAPI?.send) {
+      window.electronAPI.send('reset-window-states');
       message.success('Window layouts reset to default');
     } else {
       message.warning('Only available in desktop app');
@@ -307,11 +409,13 @@ const SettingsPage: React.FC = () => {
                   <button
                     key={color}
                     onClick={() => setSettings(prev => ({ ...prev, accentColor: color }))}
-                    className={`w-8 h-8 rounded-full transition-all flex items-center justify-center ${settings.accentColor === color ? 'ring-2 ring-offset-2 ring-slate-300 scale-110' : 'hover:scale-105'
+                    className={`w-8 h-8 rounded-full transition-all flex items-center justify-center ${settings.accentColor?.toLowerCase() === color.toLowerCase()
+                      ? 'ring-2 ring-offset-2 ring-slate-300 scale-110'
+                      : 'hover:scale-105'
                       }`}
                     style={{ backgroundColor: color }}
                   >
-                    {settings.accentColor === color && <Check size={14} className="text-white" />}
+                    {settings.accentColor?.toLowerCase() === color.toLowerCase() && <Check size={14} className="text-white" />}
                   </button>
                 ))}
                 <div className="w-px h-8 bg-slate-200 mx-2"></div>
@@ -341,7 +445,7 @@ const SettingsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Typography & Layout */}
+        {/* Layout & Type */}
         <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
           <div className="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
             <div className="bg-pink-100 p-2 rounded-lg text-pink-600">

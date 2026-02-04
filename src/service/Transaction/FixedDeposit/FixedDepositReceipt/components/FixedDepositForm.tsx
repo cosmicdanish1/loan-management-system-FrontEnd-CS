@@ -8,8 +8,8 @@ import {
     Table,
     Radio,
     DatePicker,
-    Button,
-    Checkbox
+    Checkbox,
+    Modal
 } from 'antd';
 import {
     Landmark,
@@ -18,28 +18,30 @@ import {
     X,
     ShieldCheck,
     Building2,
-    Calendar,
     CreditCard,
     User,
     Wallet,
     Users,
     Printer,
-    FileText,
     BadgePercent,
     TrendingUp,
     Clock,
-    Briefcase
+    Briefcase,
+    Search
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { FixedDepositHookReturn, NomineeEntry } from '../interface/FixedDepositReceiptInterfaces';
+import { FixedDepositHookReturn } from '../interface/FixedDepositReceiptInterfaces';
 import dayjs from 'dayjs';
 
 const { Option } = Select;
+import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
 
 const FixedDepositForm: React.FC<FixedDepositHookReturn> = ({
     formData,
     nomineeData,
-    bankBalance,
+    isLoading,
+    showLookupModal,
+    setShowLookupModal,
     updateField,
     handleSave,
     handlePrint,
@@ -139,15 +141,24 @@ const FixedDepositForm: React.FC<FixedDepositHookReturn> = ({
                                 </div>
                                 <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Member Identification</label>
-                                        <div className="relative group">
-                                            <CreditCard size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-violet-500 transition-colors" />
-                                            <Input
-                                                value={formData.memberNo}
-                                                onChange={(e) => updateField('memberNo', e.target.value)}
-                                                placeholder="Membership No..."
-                                                className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
-                                            />
+                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Member Identification</label>
+                                        <div className="relative group flex gap-2">
+                                            <div className="relative flex-1">
+                                                <CreditCard size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-violet-500 transition-colors" />
+                                                <Input
+                                                    value={formData.memberNo}
+                                                    onChange={(e) => updateField('memberNo', e.target.value)}
+                                                    placeholder="Membership No..."
+                                                    className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
+                                                    disabled={isLoading}
+                                                />
+                                            </div>
+                                            <button
+                                                onClick={() => setShowLookupModal(true)}
+                                                className="h-8 w-8 bg-violet-50 hover:bg-violet-100 text-violet-500 rounded-lg flex items-center justify-center transition-all active:scale-95 border border-violet-100"
+                                            >
+                                                <Search size={14} />
+                                            </button>
                                         </div>
                                     </div>
                                     <div className="col-span-1 grid grid-cols-4 gap-2">
@@ -198,7 +209,7 @@ const FixedDepositForm: React.FC<FixedDepositHookReturn> = ({
                                     </div>
 
                                     <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Operational Flag</label>
+                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Operational Flag</label>
                                         <div className="h-8 bg-slate-50 border border-slate-100 rounded-lg px-3 flex items-center gap-4">
                                             {['Modify', 'Adjustment', 'Renewal'].map((label, idx) => (
                                                 <Checkbox
@@ -260,7 +271,7 @@ const FixedDepositForm: React.FC<FixedDepositHookReturn> = ({
                             <div className="p-4 grid grid-cols-1 lg:grid-cols-4 gap-4">
 
                                 <div className="space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Certificate ID</label>
+                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Certificate ID</label>
                                     <Input
                                         value={formData.certificateNo}
                                         onChange={(e) => updateField('certificateNo', e.target.value)}
@@ -270,7 +281,7 @@ const FixedDepositForm: React.FC<FixedDepositHookReturn> = ({
                                 </div>
 
                                 <div className="space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Interest Logic</label>
+                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Interest Logic</label>
                                     <div className="grid grid-cols-2 gap-2">
                                         <div className="relative">
                                             <BadgePercent size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" />
@@ -294,7 +305,7 @@ const FixedDepositForm: React.FC<FixedDepositHookReturn> = ({
                                 </div>
 
                                 <div className="space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Investment Horizon</label>
+                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Investment Horizon</label>
                                     <div className="grid grid-cols-2 gap-2">
                                         <Input
                                             value={formData.depositPeriod}
@@ -314,7 +325,7 @@ const FixedDepositForm: React.FC<FixedDepositHookReturn> = ({
                                 </div>
 
                                 <div className="space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Timeline</label>
+                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Timeline</label>
                                     <div className="grid grid-cols-2 gap-2">
                                         <DatePicker
                                             value={formData.depositDate ? dayjs(formData.depositDate) : null}
@@ -351,7 +362,7 @@ const FixedDepositForm: React.FC<FixedDepositHookReturn> = ({
 
                                 {/* Payment Mode Selector */}
                                 <div className="lg:col-span-1 space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Settlement Instrument</label>
+                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Settlement Instrument</label>
                                     <div className="h-8 bg-slate-50 border border-slate-200 rounded-lg p-1 flex items-center">
                                         <Radio.Group
                                             value={formData.paymentMode}
@@ -368,7 +379,7 @@ const FixedDepositForm: React.FC<FixedDepositHookReturn> = ({
                                 {formData.paymentMode === 'bank' && (
                                     <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-4 animate-in fade-in slide-in-from-top-2 duration-300">
                                         <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Instrument Date</label>
+                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Instrument Date</label>
                                             <DatePicker
                                                 value={formData.chequeDate ? dayjs(formData.chequeDate) : null}
                                                 onChange={(date) => updateField('chequeDate', date)}
@@ -377,7 +388,7 @@ const FixedDepositForm: React.FC<FixedDepositHookReturn> = ({
                                             />
                                         </div>
                                         <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Cheque / Ref No.</label>
+                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Cheque / Ref No.</label>
                                             <Input
                                                 value={formData.chequeNo}
                                                 onChange={(e) => updateField('chequeNo', e.target.value)}
@@ -386,7 +397,7 @@ const FixedDepositForm: React.FC<FixedDepositHookReturn> = ({
                                             />
                                         </div>
                                         <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Originating Bank</label>
+                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Originating Bank</label>
                                             <Select
                                                 value={formData.bankName}
                                                 onChange={(val) => updateField('bankName', val)}
@@ -453,6 +464,29 @@ const FixedDepositForm: React.FC<FixedDepositHookReturn> = ({
                     </div>
                 </div>
             </div>
+
+            <Modal
+                open={showLookupModal}
+                onCancel={() => setShowLookupModal(false)}
+                footer={null}
+                width={900}
+                centered
+                destroyOnClose
+                className="premium-lookup-modal"
+                styles={{ content: { padding: 0, borderRadius: 16, overflow: 'hidden' } }}
+            >
+                <MemberLookup
+                    isModal={true}
+                    onClose={() => setShowLookupModal(false)}
+                    onSelect={(member) => {
+                        updateField('memberNo', member.memberNo.toString());
+                        updateField('firstName', member.memberName.split(' ')[0] || ''); // Simple assumption
+                        updateField('lastName', member.memberName.split(' ').slice(1).join(' ') || '');
+                        updateField('prefix', 'Mr'); // Default
+                        setShowLookupModal(false);
+                    }}
+                />
+            </Modal>
 
             <style>{`
         .inset-shadow-input {

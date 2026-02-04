@@ -5,7 +5,7 @@ export interface RowData {
     code: string;
     name: string;
     amount: string;
-    rdNo: string;
+    rdSrNo: string;
 }
 
 export interface PaymentVoucherData {
@@ -13,6 +13,7 @@ export interface PaymentVoucherData {
     transDate: string;
     paymentType: 'payment' | 'general';
     memberNo: string;
+    memberName?: string; // Added for UI display
     officeNo: string;
     narration: string;
 }
@@ -28,4 +29,6 @@ export interface PaymentVoucherHookReturn {
     handleSave: () => void;
     handleClear: () => void;
     handleExit: () => void;
+    loading: boolean;
+    pendingVouchers: any[];
 }

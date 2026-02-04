@@ -22,6 +22,13 @@ export interface PendingVoucher {
     narration: string;
     createdDate: string;
     createdBy: string;
+    breakdown?: Array<{
+        srNo: string;
+        code: string;
+        name: string;
+        amount: number;
+        rp: string;
+    }>;
 }
 
 export interface VoucherPaymentData {

@@ -1,7 +1,7 @@
-// hook/useFixedDepositReceipt.ts
-
 import { useState, useCallback } from 'react';
 import dayjs from 'dayjs';
+import { message } from 'antd';
+import apiService from '../../../../../services/api';
 import {
     FixedDepositData,
     FixedDepositHookReturn,
@@ -26,19 +26,21 @@ export const useFixedDepositReceipt = (): FixedDepositHookReturn => {
         intCalculationMethod: '',
         depositAmount: '',
         maturityAmount: '',
-        depositDate: dayjs('2015-04-01'),
+        depositDate: dayjs(),
         depositUnit: 'Months',
-        maturityDate: dayjs('2015-04-01'),
+        maturityDate: dayjs().add(12, 'month'),
         modeOfPayment: '',
         intAmount: '',
         paymentMode: 'cash',
-        chequeDate: dayjs('2015-04-01'),
+        chequeDate: dayjs(),
         chequeNo: '',
         bankName: '',
         customerBankName: ''
     });
 
     const [bankBalance] = useState(0);
+    const [isLoading, setIsLoading] = useState(false);
+    const [showLookupModal, setShowLookupModal] = useState(false);
     const nomineeData: NomineeEntry[] = [];
 
     const updateField = useCallback((field: keyof FixedDepositData, value: any) => {
@@ -48,52 +50,81 @@ export const useFixedDepositReceipt = (): FixedDepositHookReturn => {
         }));
     }, []);
 
-    const handleSave = useCallback(() => {
-        console.log('Save fixed deposit receipt', formData);
-        alert('Fixed deposit receipt saved successfully!');
+    const handleSave = useCallback(async () => {
+        if (!formData.memberNo || !formData.depositAmount) {
+            message.warning('Please fill in all mandatory fields');
+            return;
+        }
+
+        setIsLoading(true);
+        try {
+            const payload = {
+                ...formData,
+                depositDate: formData.depositDate ? formData.depositDate.toISOString() : null,
+                maturityDate: formData.maturityDate ? formData.maturityDate.toISOString() : null,
+                chequeDate: formData.chequeDate ? formData.chequeDate.toISOString() : null,
+                // Add nominee details if available in state, currently hardcoded empty in hook
+                nomineeName: '',
+                nomineeAge: '',
+                nomineeAddress: '',
+                nomineeRelation: ''
+            };
+
+            const response = await apiService.createFixedDeposit(payload);
+            if (response.success) {
+                message.success('Fixed Deposit created successfully');
+                handleReset();
+            } else {
+                message.error(response.message || 'Failed to create Fixed Deposit');
+            }
+        } catch (error) {
+            console.error('Error saving FD:', error);
+            message.error('An error occurred while saving');
+        } finally {
+            setIsLoading(false);
+        }
     }, [formData]);
 
     const handlePrint = useCallback(() => {
-        console.log('Print fixed deposit receipt');
         window.print();
     }, []);
 
     const handleReset = useCallback(() => {
-        if (window.confirm('Are you sure you want to reset the form? All changes will be lost.')) {
-            setFormData({
-                memberNo: '',
-                referenceMemberNo: '',
-                prefix: '',
-                firstName: '',
-                middleName: '',
-                lastName: '',
-                fdHeadName: '',
-                isModify: false,
-                isAdjustment: false,
-                isRenewal: false,
-                certificateNo: '',
-                rate: '',
-                depositPeriod: '',
-                intCalculationMethod: '',
-                depositAmount: '',
-                maturityAmount: '',
-                depositDate: dayjs('2015-04-01'),
-                depositUnit: 'Months',
-                maturityDate: dayjs('2015-04-01'),
-                modeOfPayment: '',
-                intAmount: '',
-                paymentMode: 'cash',
-                chequeDate: dayjs('2015-04-01'),
-                chequeNo: '',
-                bankName: '',
-                customerBankName: ''
-            });
-        }
+        setFormData({
+            memberNo: '',
+            referenceMemberNo: '',
+            prefix: '',
+            firstName: '',
+            middleName: '',
+            lastName: '',
+            fdHeadName: '',
+            isModify: false,
+            isAdjustment: false,
+            isRenewal: false,
+            certificateNo: '',
+            rate: '',
+            depositPeriod: '',
+            intCalculationMethod: '',
+            depositAmount: '',
+            maturityAmount: '',
+            depositDate: dayjs(),
+            depositUnit: 'Months',
+            maturityDate: dayjs().add(12, 'month'),
+            modeOfPayment: '',
+            intAmount: '',
+            paymentMode: 'cash',
+            chequeDate: dayjs(),
+            chequeNo: '',
+            bankName: '',
+            customerBankName: ''
+        });
     }, []);
 
     const handleExit = useCallback(() => {
         if (window.electron?.ipcRenderer) {
             window.electron.ipcRenderer.send('close-window');
+        } else {
+            console.log('Close window requested');
         }
     }, []);
 
@@ -101,6 +132,9 @@ export const useFixedDepositReceipt = (): FixedDepositHookReturn => {
         formData,
         nomineeData,
         bankBalance,
+        isLoading,
+        showLookupModal,
+        setShowLookupModal,
         updateField,
         handleSave,
         handlePrint,

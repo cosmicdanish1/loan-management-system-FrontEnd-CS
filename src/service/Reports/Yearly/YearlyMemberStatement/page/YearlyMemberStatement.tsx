@@ -13,21 +13,30 @@ import {
     Table,
     Typography,
     Divider,
-    Modal
+    Modal,
+    Tag,
+    Tooltip
 } from 'antd';
 import {
-    FileTextOutlined,
-    PrinterOutlined,
-    SearchOutlined,
-    ClearOutlined,
-    UserOutlined
-} from '@ant-design/icons';
+    FileText,
+    Printer,
+    Search,
+    RotateCcw,
+    User,
+    Calendar,
+    Filter,
+    ChevronRight,
+    ArrowUpDown,
+    Building,
+    Layers,
+    ArrowRight
+} from 'lucide-react';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
 import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
+import { motion, AnimatePresence } from 'framer-motion';
 
-const { Option } = Select;
 const { Title, Text } = Typography;
 
 interface WingData {
@@ -51,6 +60,7 @@ interface YearlyStatementData {
 }
 
 const YearlyMemberStatement: React.FC = () => {
+    // State
     const [fromDate, setFromDate] = useState<dayjs.Dayjs>(dayjs().startOf('year'));
     const [toDate, setToDate] = useState<dayjs.Dayjs>(dayjs());
     const [wings, setWings] = useState<WingData[]>([]);
@@ -70,56 +80,41 @@ const YearlyMemberStatement: React.FC = () => {
         address: 'Sector 27A, Nigdi, Pradhikaran, Pune - 411044'
     });
 
-    const sortOptions = ['MBNO', 'Name'];
+    const sortOptions = [
+        { label: 'Member Number', value: 'MBNO' },
+        { label: 'Alphabetical Name', value: 'Name' }
+    ];
 
-    // Load wings on mount
+    // Effects
     useEffect(() => {
-        loadWings();
-        loadOffices();
+        loadFilterData();
     }, []);
 
-    const loadWings = async () => {
+    const loadFilterData = async () => {
         try {
-            const response = await apiService.getWingList();
-            if (response.success && Array.isArray(response.data)) {
-                setWings(response.data);
-            } else if (Array.isArray(response)) {
-                setWings(response);
-            }
-        } catch (error) {
-            console.error('Error loading wings:', error);
-            message.error('Failed to load wings');
-        }
-    };
+            const [wingsRes, officesRes] = await Promise.all([
+                apiService.getWingList(),
+                apiService.getOfficeList()
+            ]);
 
-    const loadOffices = async () => {
-        try {
-            const response = await apiService.getOfficeList();
-            if (response.success && Array.isArray(response.data)) {
-                setOffices(response.data);
-            } else if (Array.isArray(response)) {
-                setOffices(response);
-            }
+            if (wingsRes.success && Array.isArray(wingsRes.data)) setWings(wingsRes.data);
+            if (officesRes.success && Array.isArray(officesRes.data)) setOffices(officesRes.data);
         } catch (error) {
-            console.error('Error loading offices:', error);
-            message.error('Failed to load offices');
+            console.error('Error loading filtering context:', error);
         }
     };
 
     const handleGenerate = async () => {
         if (!fromMemberNo || !toMemberNo) {
-            message.error('Please enter member number range');
+            message.error('Please define member range for statement generation');
             return;
         }
 
         setLoading(true);
         try {
-            const formattedFromDate = fromDate.format('YYYY-MM-DD');
-            const formattedToDate = toDate.format('YYYY-MM-DD');
-
             const response = await apiService.getYearlyMemberStatement(
-                formattedFromDate,
-                formattedToDate,
+                fromDate.format('YYYY-MM-DD'),
+                toDate.format('YYYY-MM-DD'),
                 fromMemberNo,
                 toMemberNo,
                 selectedWing,
@@ -127,38 +122,27 @@ const YearlyMemberStatement: React.FC = () => {
                 sortBy
             );
 
-            // Correctly unwrap updated backend response structure
             if (response.success && response.data) {
-                const result: any = response.data;
-
+                const result = response.data;
                 if (result.societyName) {
                     setSocietyInfo({
                         name: result.societyName,
                         address: result.societyAddress
                     });
                 }
-
-                if (Array.isArray(result.data)) {
-                    setStatementData(result.data);
-                    message.success(`Generated ${result.data.length} statements`);
-                    if (result.isFallback) {
-                        message.info('Showing latest 50 records (Fallback)');
-                    }
-                } else if (Array.isArray(result)) {
-                    // Handle legacy literal array return
-                    setStatementData(result);
-                    message.success(`Generated ${result.length} statements`);
+                setStatementData(Array.isArray(result.data) ? result.data : []);
+                if (result.data?.length > 0) {
+                    message.success(`Audit complete: Found ${result.data.length} records`);
                 } else {
-                    setStatementData([]);
-                    message.info('No data found');
+                    message.info('No financial records found for given parameters');
                 }
             } else {
                 setStatementData([]);
-                message.error(response.message || 'Failed to fetch data');
+                message.warning(response.message || 'Server returned no data');
             }
         } catch (error) {
-            console.error('Error generating statement:', error);
-            message.error('Failed to generate yearly member statement');
+            console.error('Error generating yearly statement:', error);
+            message.error('System Error: Failed to generate yearly aggregate');
             setStatementData([]);
         } finally {
             setLoading(false);
@@ -174,7 +158,6 @@ const YearlyMemberStatement: React.FC = () => {
         setToDate(dayjs());
         setStatementData([]);
         setOutputType('screen');
-        setSortBy('MBNO');
     };
 
     const openLookup = (target: 'from' | 'to') => {
@@ -183,17 +166,23 @@ const YearlyMemberStatement: React.FC = () => {
     };
 
     const handleMemberSelect = (member: any) => {
+        const mNo = member.mbno || member.memberNo;
         if (lookupTarget === 'from') {
-            setFromMemberNo(member.memberNo);
+            setFromMemberNo(mNo);
         } else {
-            setToMemberNo(member.memberNo);
+            setToMemberNo(mNo);
         }
         setShowLookup(false);
     };
 
     const formatCurrency = (val: string | number) => {
         const num = typeof val === 'string' ? parseFloat(val) : val;
-        return (num || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return (num || 0).toLocaleString('en-IN', {
+            style: 'currency',
+            currency: 'INR',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
     };
 
     const columns: ColumnsType<YearlyStatementData> = [
@@ -203,314 +192,374 @@ const YearlyMemberStatement: React.FC = () => {
             key: 'memberNo',
             width: 90,
             align: 'center',
-            className: 'font-semibold'
+            render: (val) => <span className="font-bold text-slate-700 italic">{val}</span>
         },
         {
-            title: 'Member Name',
+            title: 'Client Name',
             dataIndex: 'memberName',
             key: 'memberName',
-            width: 250,
-            ellipsis: true
+            width: 280,
+            render: (val) => (
+                <div className="flex items-center gap-2 italic">
+                    <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center italic">
+                        <User className="text-slate-400" size={14} />
+                    </div>
+                    <span className="font-semibold text-slate-900 italic">{val}</span>
+                </div>
+            )
         },
         {
-            title: 'Shares',
+            title: 'Share Capital',
             dataIndex: 'shares',
             key: 'shares',
-            width: 120,
+            width: 140,
             align: 'right',
-            render: (val) => formatCurrency(val)
+            render: (val) => <span className="font-medium text-emerald-700 italic">{formatCurrency(val)}</span>
         },
         {
-            title: 'Compulsory Dep.',
+            title: 'CD Balance',
             dataIndex: 'compulsoryDeposit',
             key: 'compulsoryDeposit',
             width: 140,
             align: 'right',
-            render: (val) => formatCurrency(val)
+            render: (val) => <span className="font-bold text-blue-800 italic">{formatCurrency(val)}</span>
         },
         {
             title: 'Regular Loan',
             dataIndex: 'regularLoan',
             key: 'regularLoan',
-            width: 130,
+            width: 140,
             align: 'right',
-            render: (val) => formatCurrency(val)
+            render: (val) => <span className="font-semibold text-red-600 italic">{formatCurrency(val)}</span>
         },
         {
             title: 'Emergency Loan',
             dataIndex: 'emergencyLoan',
             key: 'emergencyLoan',
-            width: 130,
+            width: 140,
             align: 'right',
-            render: (val) => formatCurrency(val)
+            render: (val) => <span className="font-bold text-rose-700 italic">{formatCurrency(val)}</span>
         }
     ];
 
     return (
-        <div className="report-container min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
+        <div className="report-container min-h-screen bg-[#F8FAFC]">
             <style>{`
+                @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+                
+                body {
+                  font-family: 'Outfit', sans-serif;
+                }
+
+                .corporate-navy-base {
+                   background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
+                }
+
+                .premium-glass-card {
+                   background: #FFFFFF;
+                   border-radius: 24px;
+                   border: 1px solid #E2E8F0;
+                   box-shadow: 0 4px 30px rgba(0, 0, 0, 0.02);
+                }
+
+                .custom-table .ant-table-thead > tr > th {
+                  background: #F8FAFC !important;
+                  color: #64748B !important;
+                  font-weight: 700 !important;
+                  text-transform: uppercase;
+                  font-size: 10px;
+                  letter-spacing: 0.15em;
+                  border-bottom: 2px solid #E2E8F0 !important;
+                  padding: 16px !important;
+                }
+
+                .custom-table .ant-table-tbody > tr > td {
+                   padding: 16px !important;
+                   border-bottom: 1px solid #F1F5F9 !important;
+                }
+
                 @media print {
-                    @page { size: portrait; margin: 10mm; }
-                    body { background: white !important; }
+                    @page { size: portrait; margin: 12mm; }
+                    body { background: white !important; font-family: 'Outfit', sans-serif; }
                     .no-print { display: none !important; }
-                    .report-header { display: block !important; margin-bottom: 20px; text-align: center; }
-                    .report-footer { display: block !important; margin-top: 40px; }
+                    .report-header { display: block !important; margin-bottom: 30px; text-align: center; border-bottom: 3px solid #0F172A; padding-bottom: 20px; }
+                    .report-footer { display: block !important; margin-top: 60px; }
+                    .ant-table { font-size: 9pt !important; }
                     .ant-table-thead > tr > th { 
-                        background: #f8fafc !important; 
+                        background: #F1F5F9 !important; 
                         color: black !important; 
-                        font-weight: bold !important;
-                        border-bottom: 2px solid #e2e8f0 !important;
+                        border: 1px solid #94A3B8 !important;
                     }
-                    .ant-card { border: none !important; box-shadow: none !important; }
-                    .ant-card-body { padding: 0 !important; }
+                    .ant-table-tbody > tr > td {
+                        border: 1px solid #E2E8F0 !important;
+                    }
+                    .premium-glass-card { box-shadow: none !important; border: none !important; }
                 }
                 .report-header { display: none; }
                 .report-footer { display: none; }
-                .premium-card {
-                    border-radius: 12px;
-                    border: 1px solid rgba(226, 232, 240, 0.8);
-                    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-                }
             `}</style>
 
-            <div className="max-w-7xl mx-auto space-y-6">
-                {/* Header */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
-                    <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-200">
-                            <FileTextOutlined className="text-2xl text-white" />
+            <div className="max-w-[1500px] mx-auto p-6 md:p-10 space-y-10">
+
+                {/* Header Evolution */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 no-print">
+                    <motion.div
+                        initial={{ opacity: 0, x: -40 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        className="flex items-center gap-6"
+                    >
+                        <div className="w-16 h-16 corporate-navy-base rounded-3xl flex items-center justify-center shadow-2xl shadow-slate-300 italic">
+                            <Layers size={32} className="text-white" />
                         </div>
                         <div>
-                            <Title level={3} className="!m-0 text-slate-800">Yearly Member Statement</Title>
-                            <Text className="text-slate-500">Annual statement of member balances and loans</Text>
+                            <Title level={2} className="!m-0 text-slate-800 font-black tracking-tight italic">Yearly Member Aggregate</Title>
+                            <div className="flex items-center gap-2 text-slate-400 mt-2 uppercase text-[10px] font-black tracking-[0.2em] italic">
+                                <Calendar size={12} className="text-blue-500" />
+                                Financial Year Audit & Analysis
+                            </div>
                         </div>
-                    </div>
-                    <Space>
+                    </motion.div>
+
+                    <div className="flex gap-4 italic">
                         <Button
-                            icon={<PrinterOutlined />}
+                            icon={<RotateCcw size={18} />}
+                            onClick={handleReset}
+                            className="h-12 px-6 rounded-2xl border-slate-200 text-slate-500 hover:text-blue-600 font-bold italic"
+                        >
+                            Restart
+                        </Button>
+                        <Button
+                            type="primary"
+                            icon={<Printer size={18} />}
                             onClick={() => window.print()}
                             disabled={statementData.length === 0}
-                            className="flex items-center gap-2"
+                            className="h-12 px-8 rounded-2xl bg-slate-900 border-none hover:bg-slate-800 shadow-xl shadow-slate-200 font-bold italic"
                         >
-                            Print Report
+                            Export PDF
                         </Button>
-                    </Space>
+                    </div>
                 </div>
 
-                {/* Filters */}
-                <Card className="premium-card no-print">
-                    <Row gutter={[16, 16]} align="bottom">
-                        <Col xs={24} sm={12} md={4}>
-                            <div className="space-y-1">
-                                <Text strong className="text-slate-600 text-xs">From Date</Text>
-                                <DatePicker
-                                    value={fromDate}
-                                    onChange={(date) => date && setFromDate(date)}
-                                    className="w-full"
-                                    format="DD-MMM-YYYY"
-                                />
-                            </div>
-                        </Col>
-                        <Col xs={24} sm={12} md={4}>
-                            <div className="space-y-1">
-                                <Text strong className="text-slate-600 text-xs">To Date</Text>
-                                <DatePicker
-                                    value={toDate}
-                                    onChange={(date) => date && setToDate(date)}
-                                    className="w-full"
-                                    format="DD-MMM-YYYY"
-                                />
-                            </div>
-                        </Col>
-                        <Col xs={24} sm={12} md={4}>
-                            <div className="space-y-1">
-                                <Text strong className="text-slate-600 text-xs">Wing</Text>
-                                <Select
-                                    value={selectedWing}
-                                    onChange={setSelectedWing}
-                                    className="w-full"
-                                    placeholder="All Wings"
-                                    allowClear
-                                >
-                                    {wings.map(wing => (
-                                        <Option key={wing.wingno} value={wing.wingno}>{wing.wname}</Option>
-                                    ))}
-                                </Select>
-                            </div>
-                        </Col>
-                        <Col xs={24} sm={12} md={4}>
-                            <div className="space-y-1">
-                                <Text strong className="text-slate-600 text-xs">Office</Text>
-                                <Select
-                                    value={selectedOffice}
-                                    onChange={setSelectedOffice}
-                                    className="w-full"
-                                    placeholder="All Offices"
-                                    allowClear
-                                >
-                                    {offices.map(office => (
-                                        <Option key={office.officeno} value={office.officeno}>{office.officeName || `Office ${office.officeno}`}</Option>
-                                    ))}
-                                </Select>
-                            </div>
-                        </Col>
-                        <Col xs={24} sm={12} md={4}>
-                            <div className="space-y-1">
-                                <Text strong className="text-slate-600 text-xs">Sort By</Text>
-                                <Select
-                                    value={sortBy}
-                                    onChange={setSortBy}
-                                    className="w-full"
-                                >
-                                    {sortOptions.map(option => (
-                                        <Option key={option} value={option}>{option}</Option>
-                                    ))}
-                                </Select>
-                            </div>
-                        </Col>
-                        <Col xs={24} sm={12} md={4}>
-                            <div className="space-y-1">
-                                <Text strong className="text-slate-600 text-xs">Output Type</Text>
-                                <Radio.Group
-                                    value={outputType}
-                                    onChange={(e) => setOutputType(e.target.value)}
-                                    className="h-8 flex items-center"
-                                >
-                                    <Radio value="screen" className="text-xs">Screen</Radio>
-                                    <Radio value="printer" className="text-xs">Printer</Radio>
-                                </Radio.Group>
-                            </div>
-                        </Col>
-                    </Row>
-                    <Divider dashed style={{ margin: '16px 0' }} />
-                    <Row gutter={[16, 16]} align="bottom">
-                        <Col xs={24} sm={12} md={8}>
-                            <div className="space-y-1">
-                                <Text strong className="text-slate-600 text-xs">From Member <span className="text-red-500">*</span></Text>
-                                <Input.Search
-                                    value={fromMemberNo}
-                                    onChange={(e) => setFromMemberNo(e.target.value)}
-                                    onSearch={() => openLookup('from')}
-                                    enterButton={<SearchOutlined />}
-                                    placeholder="Select Member"
-                                    prefix={<UserOutlined className="text-slate-400" />}
-                                />
-                            </div>
-                        </Col>
-                        <Col xs={24} sm={12} md={8}>
-                            <div className="space-y-1">
-                                <Text strong className="text-slate-600 text-xs">To Member <span className="text-red-500">*</span></Text>
-                                <Input.Search
-                                    value={toMemberNo}
-                                    onChange={(e) => setToMemberNo(e.target.value)}
-                                    onSearch={() => openLookup('to')}
-                                    enterButton={<SearchOutlined />}
-                                    placeholder="Select Member"
-                                    prefix={<UserOutlined className="text-slate-400" />}
-                                />
-                            </div>
-                        </Col>
-                        <Col xs={24} sm={12} md={8}>
-                            <div className="flex gap-2 justify-end">
-                                <Button onClick={handleReset} icon={<ClearOutlined />} className="flex-1">Reset</Button>
-                                <Button
-                                    type="primary"
-                                    icon={<SearchOutlined />}
-                                    onClick={handleGenerate}
-                                    loading={loading}
-                                    className="flex-1 bg-blue-600 hover:bg-blue-700"
-                                >
-                                    Generate Report
-                                </Button>
-                            </div>
-                        </Col>
-                    </Row>
-                </Card>
+                {/* Intelligent Filter Bench */}
+                <motion.div
+                    initial={{ opacity: 0, y: 30 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.1 }}
+                >
+                    <Card className="premium-glass-card p-2 no-print">
+                        <Row gutter={[24, 24]}>
+                            <Col xs={24} md={12} lg={6}>
+                                <div className="space-y-4 italic">
+                                    <div className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest italic mx-1">
+                                        <Calendar size={14} className="text-blue-500" /> Date Range
+                                    </div>
+                                    <div className="flex gap-2 italic">
+                                        <DatePicker
+                                            className="flex-1 h-10 rounded-xl"
+                                            placeholder="From"
+                                            value={fromDate}
+                                            onChange={d => d && setFromDate(d)}
+                                            format="DD-MM-YYYY"
+                                        />
+                                        <DatePicker
+                                            className="flex-1 h-10 rounded-xl"
+                                            placeholder="To"
+                                            value={toDate}
+                                            onChange={d => d && setToDate(d)}
+                                            format="DD-MM-YYYY"
+                                        />
+                                    </div>
+                                </div>
+                            </Col>
+                            <Col xs={24} md={12} lg={6}>
+                                <div className="space-y-4 italic">
+                                    <div className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest italic mx-1">
+                                        <Building size={14} className="text-indigo-500" /> Structural Filters
+                                    </div>
+                                    <div className="flex gap-2 italic">
+                                        <Select
+                                            className="flex-1 h-10 rounded-xl italic"
+                                            placeholder="Wing"
+                                            allowClear
+                                            value={selectedWing}
+                                            onChange={setSelectedWing}
+                                            options={wings.map(w => ({ value: w.wingno, label: w.wname }))}
+                                        />
+                                        <Select
+                                            className="flex-1 h-10 rounded-xl italic"
+                                            placeholder="Office"
+                                            allowClear
+                                            value={selectedOffice}
+                                            onChange={setSelectedOffice}
+                                            options={offices.map(o => ({ value: o.officeno, label: o.officeName || `Ofc ${o.officeno}` }))}
+                                        />
+                                    </div>
+                                </div>
+                            </Col>
+                            <Col xs={24} md={12} lg={6}>
+                                <div className="space-y-4 italic">
+                                    <div className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest italic mx-1">
+                                        <User size={14} className="text-emerald-500" /> Member Segment
+                                    </div>
+                                    <div className="flex gap-2 italic">
+                                        <Input.Search
+                                            className="flex-1 h-10 italic"
+                                            placeholder="Start"
+                                            value={fromMemberNo}
+                                            onChange={e => setFromMemberNo(e.target.value)}
+                                            onSearch={() => openLookup('from')}
+                                        />
+                                        <Input.Search
+                                            className="flex-1 h-10 italic"
+                                            placeholder="Finish"
+                                            value={toMemberNo}
+                                            onChange={e => setToMemberNo(e.target.value)}
+                                            onSearch={() => openLookup('to')}
+                                        />
+                                    </div>
+                                </div>
+                            </Col>
+                            <Col xs={24} md={12} lg={6}>
+                                <div className="space-y-4 italic">
+                                    <div className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest italic mx-1">
+                                        <ArrowUpDown size={14} className="text-amber-500" /> Sorting & View
+                                    </div>
+                                    <div className="flex gap-2 italic">
+                                        <Select
+                                            className="flex-1 h-10 italic"
+                                            value={sortBy}
+                                            onChange={setSortBy}
+                                            options={sortOptions}
+                                        />
+                                        <Radio.Group
+                                            value={outputType}
+                                            onChange={e => setOutputType(e.target.value)}
+                                            optionType="button"
+                                            buttonStyle="solid"
+                                            className="flex italic"
+                                        >
+                                            <Radio.Button value="screen" className="px-4 h-10 flex items-center italic">SCR</Radio.Button>
+                                            <Radio.Button value="printer" className="px-4 h-10 flex items-center italic">PTR</Radio.Button>
+                                        </Radio.Group>
+                                    </div>
+                                </div>
+                            </Col>
+                        </Row>
+                        <div className="mt-8 pt-6 border-t border-slate-50 flex justify-end px-2 italic">
+                            <Button
+                                type="primary"
+                                icon={<Search size={18} />}
+                                loading={loading}
+                                onClick={handleGenerate}
+                                className="h-12 px-12 rounded-2xl bg-blue-600 font-black italic tracking-wider flex items-center gap-2 shadow-lg shadow-blue-100 italic"
+                            >
+                                PROCESS REPORT <ArrowRight size={18} />
+                            </Button>
+                        </div>
+                    </Card>
+                </motion.div>
 
-                {/* Report Content */}
+                {/* Audit Content Workspace */}
                 <div className="printing-content">
-                    {/* Print Header */}
-                    <div className="report-header text-center space-y-1 mb-8">
-                        <Title level={2} className="!m-0 text-blue-800">{societyInfo.name}</Title>
-                        <Text className="text-slate-600 block">{societyInfo.address}</Text>
-                        <div className="h-px bg-slate-300 w-full my-4" />
-                        <Title level={3} className="!m-0 uppercase" style={{ fontSize: '16pt' }}>Yearly Member Statement</Title>
-                        <div className="flex justify-center gap-8 font-semibold mt-2">
-                            <Text>Period: {fromDate.format('DD-MMM-YYYY')} to {toDate.format('DD-MMM-YYYY')}</Text>
-                            <Text>Date: {dayjs().format('DD-MMM-YYYY')}</Text>
+                    {/* Corporate Print Identity */}
+                    <div className="report-header italic">
+                        <Title level={1} className="!m-0 text-slate-900 font-black tracking-tight italic uppercase">{societyInfo.name}</Title>
+                        <Text className="text-slate-500 font-bold italic">{societyInfo.address}</Text>
+                        <div className="mt-10 py-5 border-y-2 border-slate-900 flex items-center justify-between px-10 italic">
+                            <Title level={4} className="!m-0 uppercase font-black text-slate-800 tracking-[0.3em] italic">Yearly Financial Summary</Title>
+                            <div className="flex gap-8 text-[10px] font-black uppercase italic italic">
+                                <div>Audit Period: {fromDate.format('DD-MMM-YY')} to {toDate.format('DD-MMM-YY')}</div>
+                                <div>Identity: {societyInfo.name.substring(0, 3)}/YMS/{dayjs().format('YY')}</div>
+                            </div>
                         </div>
                     </div>
 
-                    <Card className="premium-card overflow-hidden">
+                    <Card className={`${statementData.length > 0 ? '' : 'no-print'} premium-glass-card border-none overflow-hidden italic`}>
                         {statementData.length > 0 ? (
                             <Table
                                 columns={columns}
                                 dataSource={statementData}
-                                pagination={outputType === 'screen' ? { pageSize: 50, showSizeChanger: true, className: "no-print" } : false}
-                                {...(outputType === 'screen' ? { scroll: { x: 900 } } : {})}
+                                pagination={outputType === 'screen' ? {
+                                    pageSize: 50,
+                                    className: "no-print px-10 italic",
+                                    showTotal: (total) => <span className="font-black text-slate-400 italic">Financial Summary: {total} Records Audited</span>
+                                } : false}
+                                scroll={outputType === 'screen' ? { x: 1000, y: 700 } : {}}
                                 size="middle"
                                 loading={loading}
-                                rowClassName={(_, index) => index % 2 === 0 ? 'bg-white' : 'bg-slate-50/30'}
+                                className="custom-table italic"
+                                rowKey="key"
                             />
                         ) : (
-                            <div className="py-24 text-center space-y-4 no-print">
-                                <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto">
-                                    <FileTextOutlined className="text-3xl text-slate-300" />
+                            <div className="py-48 text-center no-print italic">
+                                <div className="w-24 h-24 bg-slate-50 rounded-[2rem] flex items-center justify-center mx-auto mb-8 shadow-inner italic">
+                                    <FileText className="text-5xl text-slate-200" />
                                 </div>
-                                <div className="space-y-1">
-                                    <Title level={4} className="text-slate-700">No Data to Display</Title>
-                                    <Text className="text-slate-500">Provide criteria and click Generate Report</Text>
-                                </div>
+                                <Title level={4} className="text-slate-400 font-bold italic">Analytical Report Ready</Title>
+                                <Text className="text-slate-300 italic block mt-2">Adjust your financial filters and click 'PROCESS'</Text>
                             </div>
                         )}
                     </Card>
 
-                    {/* Print Footer */}
-                    <div className="report-footer mt-12">
-                        <Row justify="space-between" align="bottom" gutter={48}>
-                            <Col span={8} className="text-center">
-                                <div className="border-t border-slate-400 pt-2">
-                                    <Text strong>Prepared By</Text>
-                                </div>
-                            </Col>
-                            <Col span={8} className="text-center">
-                                <div className="border-t border-slate-400 pt-2">
-                                    <Text strong>Checked By</Text>
-                                </div>
-                            </Col>
-                            <Col span={8} className="text-center">
-                                <div className="border-t border-slate-400 pt-2">
-                                    <Text strong>Authorized Signatory</Text>
-                                </div>
-                            </Col>
-                        </Row>
-                        <div className="mt-8 text-center text-xs text-slate-400">
-                            Printed on {dayjs().format('DD-MMM-YYYY HH:mm:ss')}
+                    {/* Legal Print Footer */}
+                    <div className="report-footer italic">
+                        <div className="grid grid-cols-3 gap-24 px-10 italic">
+                            <div className="text-center italic">
+                                <div className="h-20 border-b border-slate-300 mb-4 italic"></div>
+                                <Text strong className="text-slate-700 uppercase italic text-[10px] tracking-widest italic">Operations Auditor</Text>
+                            </div>
+                            <div className="text-center italic">
+                                <div className="h-20 border-b border-slate-300 mb-4 italic"></div>
+                                <Text strong className="text-slate-700 uppercase italic text-[10px] tracking-widest italic">Financial Controller</Text>
+                            </div>
+                            <div className="text-center italic">
+                                <div className="h-20 border-b border-slate-300 mb-4 italic"></div>
+                                <Text strong className="text-slate-700 uppercase italic text-[10px] tracking-widest italic">Society Secretary</Text>
+                            </div>
+                        </div>
+                        <div className="mt-20 flex justify-between items-center text-[9px] text-slate-400 font-black uppercase tracking-widest italic">
+                            <div>* Verified Analytical Statement - System Generated on {dayjs().format('DD-MMM-YYYY HH:mm')}</div>
+                            <div>Sahkari Core Module 2024 - Confidential</div>
                         </div>
                     </div>
                 </div>
+
             </div>
 
-            <Modal
-                title={
-                    <div className="flex items-center gap-2">
-                        <UserOutlined className="text-blue-600" />
-                        <span>Select Member {lookupTarget === 'from' ? 'From' : 'To'}</span>
-                    </div>
-                }
-                open={showLookup}
-                onCancel={() => setShowLookup(false)}
-                footer={null}
-                width={800}
-                styles={{ body: { padding: 0 } }}
-                destroyOnClose
-            >
-                <MemberLookup
-                    isModal={true}
-                    onSelect={handleMemberSelect}
-                    onClose={() => setShowLookup(false)}
-                />
-            </Modal>
+            {/* Member Search Matrix */}
+            <AnimatePresence>
+                {showLookup && (
+                    <Modal
+                        title={
+                            <div className="flex items-center gap-4 py-2 border-b border-slate-100 italic">
+                                <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-200 italic">
+                                    <Search size={20} className="text-white" />
+                                </div>
+                                <div>
+                                    <div className="text-lg font-black text-slate-800 italic">Global Member Directory</div>
+                                    <div className="text-[10px] text-slate-400 font-bold uppercase italic tracking-[0.2em] italic">Lookup: {lookupTarget === 'from' ? 'Range Start' : 'Range End'}</div>
+                                </div>
+                            </div>
+                        }
+                        open={showLookup}
+                        onCancel={() => setShowLookup(false)}
+                        footer={null}
+                        width={1000}
+                        styles={{ body: { padding: 0 } }}
+                        centered
+                        className="premium-lookup font-['Outfit'] italic"
+                        destroyOnClose
+                    >
+                        <div className="p-4 bg-slate-50 italic">
+                            <MemberLookup
+                                isModal={true}
+                                onSelect={handleMemberSelect}
+                                onClose={() => setShowLookup(false)}
+                            />
+                        </div>
+                    </Modal>
+                )}
+            </AnimatePresence>
         </div>
     );
 };

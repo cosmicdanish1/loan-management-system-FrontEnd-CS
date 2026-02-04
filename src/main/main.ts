@@ -68,6 +68,14 @@ function createWindow(): void {
     skipTaskbar: false, // Keep in taskbar for easy access
   })
 
+  // UPDATE STACK: Add main window to stack
+  updateActiveWindow('/dashboard', mainWindow);
+
+  // TRACK ACTIVE WINDOW: Update stack when main window gets focus
+  mainWindow.on('focus', () => {
+    updateActiveWindow('/dashboard', mainWindow!);
+  });
+
   // Set up CSP headers - more permissive for development
   let csp = [
     "default-src 'self'",
@@ -452,6 +460,32 @@ const PRELOAD_PATH = path.join(__dirname, 'preload.js');
 // Window registry for all windows (singleton and duplicate prevention)
 const windowRegistry = new Map<string, BrowserWindow>();
 
+// ===== WINDOW STACK MANAGEMENT =====
+// Stack to track active windows (Last element is the active/topmost window)
+const windowStack: { route: string; window: BrowserWindow }[] = [];
+
+// Promote window to top of active stack
+const updateActiveWindow = (route: string, window: BrowserWindow) => {
+  // Remove if exists
+  const index = windowStack.findIndex(item => item.window === window);
+  if (index !== -1) {
+    windowStack.splice(index, 1);
+  }
+  // Push to top
+  windowStack.push({ route, window });
+  console.log('[DEBUG] Active Window Stack Updated:', windowStack.map(i => i.route));
+};
+
+// Remove window from active stack
+const removeActiveWindow = (window: BrowserWindow) => {
+  const index = windowStack.findIndex(item => item.window === window);
+  if (index !== -1) {
+    const removed = windowStack.splice(index, 1);
+    const route = removed[0] ? removed[0].route : 'unknown';
+    console.log(`[DEBUG] Window Removed from Stack (${route}). Remaining:`, windowStack.map(i => i.route));
+  }
+};
+
 // ===== WINDOW STATE PERSISTENCE =====
 
 interface WindowState {
@@ -780,6 +814,14 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
 
   const newWindow = new BrowserWindow(windowOptions);
 
+  // UPDATE STACK: Add new window to stack immediately
+  updateActiveWindow(route, newWindow);
+
+  // TRACK ACTIVE WINDOW: Update stack when window gets focus
+  newWindow.on('focus', () => {
+    updateActiveWindow(route, newWindow);
+  });
+
   // Set the window title explicitly after creation
   newWindow.setTitle(config.title);
 
@@ -798,6 +840,11 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
 
   // Setup event handlers
   setupWindowEventHandlers(newWindow, route);
+
+  // Custom Closed Handler for Stack Management
+  newWindow.on('closed', () => {
+    removeActiveWindow(newWindow);
+  });
 
   // Load URL
   const url = constructURL(route);
@@ -957,6 +1004,7 @@ ipcMain.on('open-new-window', (_event, route: string) => {
     console.error(`[ERROR] Failed to create window for route ${route}:`, error);
   }
 });
+
 
 // Generic window opener handler (for backward compatibility and new usage)
 ipcMain.on('open-window', (_event, options: { route: string; title?: string; width?: number; height?: number; modal?: boolean; resizable?: boolean }) => {
@@ -1227,8 +1275,30 @@ ipcMain.on('window-unmaximize', (event) => {
 ipcMain.on('window-close', (event) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   if (win) {
+    console.log('[DEBUG] IPC window-close received. Current Stack Size:', windowStack.length);
     win.close();
+    // The 'closed' event listener added in createWindowWithConfig/createWindow will handle removal from stack
   }
+});
+
+// FIXED: Handler to close the latest active window (excluding dashboard)
+// This allows the "Exit" button on the dashboard to close active child windows
+ipcMain.on('close-latest-window', () => {
+  console.log('[DEBUG] IPC close-latest-window received.');
+  console.log('[DEBUG] Current Window Stack Routes:', JSON.stringify(windowStack.map(w => w?.route), null, 2));
+
+  // Iterate backwards through the stack to find the first non-main window
+  for (let i = windowStack.length - 1; i >= 0; i--) {
+    const item = windowStack[i];
+    // Check if window is valid and NOT the main window
+    if (item && item.window && item.window !== mainWindow && !item.window.isDestroyed()) {
+      console.log(`[DEBUG] Closing latest child window: ${item.route}`);
+      item.window.close();
+      return;
+    }
+  }
+
+  console.log('[DEBUG] No child windows found to close.');
 });
 
 app.whenReady().then(() => {

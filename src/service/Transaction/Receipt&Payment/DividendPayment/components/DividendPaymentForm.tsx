@@ -8,16 +8,14 @@ import {
     Table,
     Radio,
     DatePicker,
-    Button
+    Modal
 } from 'antd';
 import {
     Banknote,
     RotateCcw,
-    Save,
     X,
     ShieldCheck,
     Building2,
-    Calendar,
     CreditCard,
     User,
     Wallet,
@@ -26,20 +24,25 @@ import {
     FileText,
     PieChart,
     DollarSign,
-    AlertCircle
+    Search
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { DividendPaymentHookReturn, DividendEntry } from '../interface/DividendPaymentInterfaces';
+import { DividendPaymentHookReturn } from '../interface/DividendPaymentInterfaces';
 import dayjs from 'dayjs';
 
 const { Option } = Select;
 const { TextArea } = Input;
+
+import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
 
 const DividendPaymentForm: React.FC<DividendPaymentHookReturn> = ({
     formData,
     actualAmount,
     bankBalance,
     data,
+    isLoading,
+    showLookupModal,
+    setShowLookupModal,
     updateField,
     handleSave,
     handleReset,
@@ -138,22 +141,31 @@ const DividendPaymentForm: React.FC<DividendPaymentHookReturn> = ({
                                 </div>
                                 <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Member Identification</label>
-                                        <div className="relative group">
-                                            <CreditCard size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-emerald-500 transition-colors" />
-                                            <Input
-                                                value={formData.memberNo}
-                                                onChange={(e) => updateField('memberNo', e.target.value)}
-                                                placeholder="Membership No..."
-                                                className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
-                                            />
-                                            <div className="absolute right-2 top-1/2 -translate-y-1/2 text-[8px] font-black bg-slate-200 text-slate-500 px-1.5 py-0.5 rounded">
-                                                PGUP
+                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Member Identification</label>
+                                        <div className="relative group flex gap-2">
+                                            <div className="relative flex-1">
+                                                <CreditCard size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-emerald-500 transition-colors" />
+                                                <Input
+                                                    value={formData.memberNo}
+                                                    onChange={(e) => updateField('memberNo', e.target.value)}
+                                                    placeholder="Membership No..."
+                                                    className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
+                                                    disabled={isLoading}
+                                                />
+                                                <div className="absolute right-2 top-1/2 -translate-y-1/2 text-[8px] font-black bg-slate-200 text-slate-500 px-1.5 py-0.5 rounded">
+                                                    PGUP
+                                                </div>
                                             </div>
+                                            <button
+                                                onClick={() => setShowLookupModal(true)}
+                                                className="h-8 w-8 bg-indigo-50 hover:bg-indigo-100 text-indigo-500 rounded-lg flex items-center justify-center transition-all active:scale-95 border border-indigo-100"
+                                            >
+                                                <Search size={14} />
+                                            </button>
                                         </div>
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Organizational Unit</label>
+                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Organizational Unit</label>
                                         <div className="relative group">
                                             <Building2 size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-emerald-500 transition-colors" />
                                             <Input
@@ -348,6 +360,26 @@ const DividendPaymentForm: React.FC<DividendPaymentHookReturn> = ({
                 </div>
             </div>
 
+            <Modal
+                open={showLookupModal}
+                onCancel={() => setShowLookupModal(false)}
+                footer={null}
+                width={900}
+                centered
+                destroyOnClose
+                className="premium-lookup-modal"
+                styles={{ content: { padding: 0, borderRadius: 16, overflow: 'hidden' } }}
+            >
+                <MemberLookup
+                    isModal={true}
+                    onClose={() => setShowLookupModal(false)}
+                    onSelect={(member) => {
+                        updateField('memberNo', member.memberNo.toString());
+                        setShowLookupModal(false);
+                    }}
+                />
+            </Modal>
+
             <style>{`
         .inset-shadow-input {
           box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.04) !important;
@@ -385,6 +417,7 @@ const DividendPaymentForm: React.FC<DividendPaymentHookReturn> = ({
 
         .premium-monitor-table .ant-table-tbody > tr > td {
           padding: 4px 12px !important;
+          border-bottom: 1px solid #f8fafc !important;
           border-bottom: 1px solid #f8fafc !important;
         }
 

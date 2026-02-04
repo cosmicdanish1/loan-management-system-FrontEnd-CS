@@ -41,6 +41,9 @@ export interface FixedDepositHookReturn {
     formData: FixedDepositData;
     nomineeData: NomineeEntry[];
     bankBalance: number;
+    isLoading: boolean;
+    showLookupModal: boolean;
+    setShowLookupModal: (show: boolean) => void;
     updateField: (field: keyof FixedDepositData, value: any) => void;
     handleSave: () => void;
     handlePrint: () => void;

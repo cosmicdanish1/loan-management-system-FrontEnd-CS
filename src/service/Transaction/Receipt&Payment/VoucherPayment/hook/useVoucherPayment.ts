@@ -1,6 +1,4 @@
-// hook/useVoucherPayment.ts
-
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import dayjs from 'dayjs';
 import {
     VoucherPaymentData,
@@ -8,7 +6,8 @@ import {
     VoucherPaymentHookReturn,
     PaymentEntry
 } from '../interface/VoucherPaymentInterfaces';
-import { API_ROUTES, API_BASE_URL } from '../../../../../services/apiVersionConfig';
+import apiService from '../../../../../services/api';
+import { message } from 'antd';
 
 export const useVoucherPayment = (): VoucherPaymentHookReturn => {
     const [formData, setFormData] = useState<VoucherPaymentData>({
@@ -17,38 +16,23 @@ export const useVoucherPayment = (): VoucherPaymentHookReturn => {
         subDivision: '',
         paymentType: 'payment',
         paymentMode: 'cash',
-        chequeDate: dayjs('2015-04-01'),
+        chequeDate: dayjs(),
         chequeNo: '',
         bankName: ''
     });
 
-    const [actualAmount] = useState(0);
-    const [bankBalance] = useState(0);
     const [pendingVouchers, setPendingVouchers] = useState<PendingVoucher[]>([]);
     const [isLoadingVouchers, setIsLoadingVouchers] = useState(false);
     const [selectedVoucher, setSelectedVoucher] = useState<PendingVoucher | null>(null);
     const [isPassModalOpen, setIsPassModalOpen] = useState(false);
-    const data: PaymentEntry[] = [];
-
-    const updateField = useCallback((field: keyof VoucherPaymentData, value: any) => {
-        setFormData(prev => ({
-            ...prev,
-            [field]: value
-        }));
-    }, []);
 
     const fetchPendingVouchers = useCallback(async () => {
         setIsLoadingVouchers(true);
         try {
-            console.log('📋 Fetching pending vouchers for Pass Transaction...');
-            const endpoint = API_ROUTES.transactions.pendingVouchers();
-            const response = await fetch(`${API_BASE_URL}${endpoint}`);
-            if (response.ok) {
-                const vouchers = await response.json();
-                setPendingVouchers(Array.isArray(vouchers) ? vouchers : []);
-                console.log(`✅ Fetched ${Array.isArray(vouchers) ? vouchers.length : 0} pending vouchers`);
+            const response = await apiService.getPendingVouchers();
+            if (response.success && response.data) {
+                setPendingVouchers(response.data);
             } else {
-                console.error('Failed to fetch pending vouchers');
                 setPendingVouchers([]);
             }
         } catch (error) {
@@ -63,55 +47,74 @@ export const useVoucherPayment = (): VoucherPaymentHookReturn => {
         fetchPendingVouchers();
     }, [fetchPendingVouchers]);
 
+    // Derived State: Transaction breakdown rows for the selected voucher
+    const data = useMemo<PaymentEntry[]>(() => {
+        if (!formData.voucherNo) return [];
+        const voucher = pendingVouchers.find(v => v.voucherNo === formData.voucherNo);
+        if (!voucher || !voucher.breakdown) return [];
+
+        return voucher.breakdown.map(b => ({
+            key: b.srNo,
+            code: b.code || 'GL-ACC',
+            name: b.name,
+            amount: b.amount
+        }));
+    }, [formData.voucherNo, pendingVouchers]);
+
+    const actualAmount = useMemo(() => {
+        return data.reduce((acc, curr) => acc + curr.amount, 0);
+    }, [data]);
+
+    const bankBalance = 2450000; // This should ideally come from an API if needed
+
+    const updateField = useCallback((field: keyof VoucherPaymentData, value: any) => {
+        setFormData(prev => {
+            const next = { ...prev, [field]: value };
+
+            // Auto-populate when voucher is selected
+            if (field === 'voucherNo' && value) {
+                const selected = pendingVouchers.find(v => v.voucherNo === value);
+                if (selected) {
+                    return {
+                        ...next,
+                        memberNo: selected.memberNo || '',
+                        subDivision: selected.loanType || 'GENERAL',
+                        paymentMode: selected.paymentMode?.toLowerCase() || 'cash'
+                    };
+                }
+            }
+            return next;
+        });
+    }, [pendingVouchers]);
+
     const handlePassTransaction = useCallback((voucher: PendingVoucher) => {
         setSelectedVoucher(voucher);
+        // Also update form to show what's being passed
+        updateField('voucherNo', voucher.voucherNo);
         setIsPassModalOpen(true);
-    }, []);
+    }, [updateField]);
 
     const confirmPassTransaction = useCallback(async () => {
         if (!selectedVoucher) return;
 
+        setIsLoadingVouchers(true);
         try {
-            console.log(`🔒 Posting transaction for voucher: ${selectedVoucher.voucherNo}`);
+            const response = await apiService.passTransaction(selectedVoucher.voucherNo);
 
-            const endpoint = API_ROUTES.transactions.passTransaction(selectedVoucher.voucherNo);
-            const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ postedBy: 'admin' })
-            });
-
-            if (!response.ok) {
-                const errorText = await response.text();
-                throw new Error(`Failed to post transaction: ${response.status} - ${errorText}`);
+            if (response.success) {
+                message.success(`Transaction ${selectedVoucher.voucherNo} posted and locked successfully.`);
+                setIsPassModalOpen(false);
+                setSelectedVoucher(null);
+                setFormData(prev => ({ ...prev, voucherNo: '' })); // Reset selection
+                fetchPendingVouchers();
+            } else {
+                message.error(response.error || 'Failed to post transaction');
             }
-
-            const result = await response.json();
-            console.log('✅ Transaction posted successfully:', result);
-
-            alert(
-                `✅ Transaction Posted Successfully!\n\n` +
-                `🔒 LOAN IS NOW ACTIVE AND LOCKED\n\n` +
-                `📋 Loan Case: ${result.loanCaseNo}\n` +
-                `🧾 Voucher: ${result.voucherNo}\n` +
-                `👤 Member: ${result.memberName}\n` +
-                `💰 Amount: ₹${result.amount.toLocaleString('en-IN')}\n` +
-                `📅 Posted Date: ${new Date(result.postedDate).toLocaleString()}\n\n` +
-                `⚠️ This action is IRREVERSIBLE\n` +
-                `✅ Loan is now active in the system\n` +
-                `✅ Financial entries posted to ledger\n` +
-                `✅ Cash book updated`
-            );
-
-            setIsPassModalOpen(false);
-            setSelectedVoucher(null);
-            fetchPendingVouchers();
-
         } catch (error: any) {
-            console.error('❌ Error posting transaction:', error);
-            alert(`❌ Failed to post transaction.\n\nError: ${error.message}`);
+            console.error('Posting Error:', error);
+            message.error('Critical failure during transaction posting phase');
+        } finally {
+            setIsLoadingVouchers(false);
         }
     }, [selectedVoucher, fetchPendingVouchers]);
 
@@ -126,20 +129,30 @@ export const useVoucherPayment = (): VoucherPaymentHookReturn => {
             subDivision: '',
             paymentType: 'payment',
             paymentMode: 'cash',
-            chequeDate: dayjs('2015-04-01'),
+            chequeDate: dayjs(),
             chequeNo: '',
             bankName: ''
         });
-    }, []);
+        fetchPendingVouchers();
+    }, [fetchPendingVouchers]);
 
     const handleSave = useCallback(() => {
-        console.log("Saving Voucher Payment:", formData);
-        alert("Functionality to be implemented");
-    }, [formData]);
+        if (!formData.voucherNo) {
+            message.warning('Please select a voucher to commit payment');
+            return;
+        }
+        // In this screen, "Save" is equivalent to "Pass" if we are authorizing
+        // Or if it's meant to record additional payment info, we'd call a different API.
+        // Given the UI, let's trigger the pass workflow.
+        const voucher = pendingVouchers.find(v => v.voucherNo === formData.voucherNo);
+        if (voucher) handlePassTransaction(voucher);
+    }, [formData.voucherNo, pendingVouchers, handlePassTransaction]);
 
     const handleExit = useCallback(() => {
-        if (window.electron?.ipcRenderer) {
-            window.electron.ipcRenderer.send('close-window');
+        if (window.electronAPI?.closeWindow) {
+            window.electronAPI.closeWindow();
+        } else {
+            console.warn('Close window only available in Electron');
         }
     }, []);
 

@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
   Calculator,
-  DollarSign,
-  Users,
   TrendingUp,
   AlertCircle,
   CheckCircle,
@@ -15,7 +13,6 @@ import {
   ShieldCheck,
   Building2,
   Calendar,
-  ChevronRight,
   ArrowRight,
   Database,
   Settings
@@ -27,15 +24,12 @@ import {
   ConfigProvider,
   message,
   Spin,
-  Button,
   Input,
-  Badge,
   Empty,
   Modal,
   Table,
   Tag,
   Tooltip,
-  Divider,
   DatePicker
 } from 'antd';
 
@@ -239,8 +233,8 @@ const UpdateSavingInterest: React.FC = () => {
     <ConfigProvider
       theme={{
         token: {
-          colorPrimary: '#8b5cf6',
-          borderRadius: 12,
+          colorPrimary: 'var(--accent-color)',
+          borderRadius: parseInt(document.documentElement.style.getPropertyValue('--corner-radius')) || 12,
         },
       }}
     >
@@ -250,26 +244,27 @@ const UpdateSavingInterest: React.FC = () => {
           {/* Header */}
           <div className="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between z-10 shadow-sm shrink-0">
             <div className="flex items-center gap-3">
-              <div className="bg-purple-600 p-2 rounded-xl text-white shadow-lg shadow-purple-100 ring-2 ring-purple-50">
+              <div className="p-2 rounded-xl text-white shadow-lg shadow-purple-100 ring-2 ring-purple-50" style={{ backgroundColor: 'var(--accent-color)' }}>
                 <Calculator size={18} />
               </div>
               <div>
                 <h1 className="text-sm font-black text-slate-800 tracking-tight leading-none uppercase">Saving Interest Ledger</h1>
                 <div className="flex items-center gap-1.5 mt-1 text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">
-                  <Building2 size={10} className="text-purple-500" /> Financial Yield Configuration
+                  <Building2 size={10} style={{ color: 'var(--accent-color)' }} /> Financial Yield Configuration
                 </div>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="hidden sm:flex items-center gap-2 bg-purple-50 px-3 py-1.5 rounded-full border border-purple-100">
-                <TrendingUp size={12} className="text-purple-600" />
-                <span className="text-[10px] font-black text-purple-700 uppercase tracking-tighter">Current Rate: {currentRate}%</span>
+              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full border border-purple-100" style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent-soft)' }}>
+                <TrendingUp size={12} style={{ color: 'var(--accent-color)' }} />
+                <span className="text-[10px] font-black uppercase tracking-tighter" style={{ color: 'var(--accent-color)' }}>Current Rate: {currentRate}%</span>
               </div>
               <button
                 onClick={processInterest}
                 disabled={isProcessing || !validationResult?.valid}
-                className="h-9 px-4 bg-purple-600 hover:bg-purple-700 disabled:bg-slate-300 text-white rounded-xl text-[10px] font-black shadow-md shadow-purple-100 transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest"
+                className="h-9 px-4 disabled:bg-slate-300 text-white rounded-xl text-[10px] font-black shadow-md transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest"
+                style={{ backgroundColor: 'var(--accent-color)' }}
               >
                 {isProcessing ? <RefreshCw className="animate-spin" size={14} /> : <Play size={14} />}
                 Execute Interest Posting

@@ -1,23 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { Select, Card, Row, Col, DatePicker, Button, Table, message, Typography, Space, Tag, Divider, Empty } from 'antd';
+import { Select, Button, Table, message, DatePicker, Spin, Empty, ConfigProvider } from 'antd';
 import {
-  SearchOutlined,
-  PrinterOutlined,
-  ReloadOutlined,
-  CalendarOutlined,
-  DashboardOutlined
-} from '@ant-design/icons';
+  Printer,
+  Search,
+  RefreshCw,
+  Filter,
+  Calendar,
+  TrendingUp,
+  TrendingDown,
+  DollarSign,
+  BarChart2
+} from 'lucide-react';
 import dayjs, { Dayjs } from 'dayjs';
 import { apiService } from '../../../../../../services/api';
 
 const { Option } = Select;
-const { Text, Title } = Typography;
 
 interface Schedule {
   id: number;
   schedule_name: string;
   template_name: string;
-  created_at: string;
 }
 
 interface LineItem {
@@ -44,7 +46,6 @@ const OpenProfitLoss: React.FC = () => {
   const [financialYearStart, setFinancialYearStart] = useState<Dayjs | null>(dayjs().startOf('year').month(3).date(1));
 
   const [loading, setLoading] = useState<boolean>(false);
-  const [isPrinting, setIsPrinting] = useState<boolean>(false);
   const [data, setData] = useState<LineItem[]>([]);
   const [grandTotals, setGrandTotals] = useState<any>(null);
   const [societyInfo, setSocietyInfo] = useState<{ name: string; address: string } | null>(null);
@@ -61,7 +62,7 @@ const OpenProfitLoss: React.FC = () => {
       }
     } catch (error) {
       console.error('Error fetching schedules:', error);
-      message.error('Failed to load P&L schedules');
+      message.error('Failed to load schedules');
     }
   };
 
@@ -87,11 +88,11 @@ const OpenProfitLoss: React.FC = () => {
           name: response.data.societyName,
           address: response.data.societyAddress
         });
-        message.success('Profit & Loss statement generated');
+        message.success('Report generated successfully');
       } else {
         setData([]);
         setGrandTotals(null);
-        message.warning(response.error || 'No data found for this period');
+        message.warning(response.error || 'No data found');
       }
     } catch (error) {
       console.error('Error executing report:', error);
@@ -101,303 +102,322 @@ const OpenProfitLoss: React.FC = () => {
     }
   };
 
-  const handlePrint = () => {
-    setIsPrinting(true);
-    setTimeout(() => {
-      window.print();
-      setIsPrinting(false);
-    }, 500);
-  };
-
-  const formatCurrency = (val: number) => {
-    return (val || 0).toLocaleString('en-IN', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
-  };
+  const formatCurrency = (val: number) =>
+    (val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const columns = [
     {
-      title: 'Schedule Particulars',
+      title: 'INCOME / EXPENSE HEAD',
       dataIndex: 'particulars',
-      key: 'particulars',
-      width: 250,
-      fixed: (isPrinting ? undefined : 'left') as any,
-      render: (text: string) => (
-        <Text strong className="text-slate-800 text-[12px]">{text}</Text>
-      )
+      width: 300,
+      fixed: 'left',
+      render: (text: string) => <span className="font-bold text-slate-700 text-[11px] uppercase tracking-tight">{text}</span>
     },
     {
-      title: 'Range',
-      key: 'codeRange',
+      title: 'CODES',
       width: 100,
-      align: 'center' as const,
       render: (_: any, record: LineItem) => (
-        <Tag color="purple" className="rounded-full border-none px-2 text-[10px] m-0">
-          {record.codeFrom} - {record.codeTo}
-        </Tag>
+        <span className="px-2 py-0.5 bg-slate-100 rounded text-[9px] font-bold text-slate-500 border border-slate-200">
+          {record.codeFrom}-{record.codeTo}
+        </span>
       )
     },
     {
-      title: <span className={isPrinting ? "" : "text-purple-700"}>Current Period</span>,
+      title: 'CURRENT YEAR',
+      className: 'bg-indigo-50/30',
       children: [
         {
-          title: 'Debit',
-          dataIndex: ['current', 'receipts'],
-          key: 'currReceipts',
-          width: 120,
-          align: 'right' as const,
-          render: (val: number) => <span className="text-[11px]">{formatCurrency(val)}</span>
-        },
-        {
-          title: 'Credit',
-          dataIndex: ['current', 'payments'],
-          key: 'currPayments',
-          width: 120,
-          align: 'right' as const,
-          render: (val: number) => <span className="text-[11px]">{formatCurrency(val)}</span>
-        },
-        {
-          title: 'Net Result',
+          title: 'AMOUNT',
           dataIndex: ['current', 'balance'],
-          key: 'currBalance',
           width: 130,
-          align: 'right' as const,
+          align: 'right',
           render: (val: number) => (
-            <div className={`font-bold text-[11px] ${val < 0 ? 'text-rose-500' : 'text-cyan-600'}`}>
-              {formatCurrency(val)}
-            </div>
+            <span className={`text-[11px] font-bold ${val < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+              {formatCurrency(Math.abs(val))} {val < 0 ? 'Dr' : 'Cr'}
+            </span>
           )
-        },
+        }
       ]
     },
     {
-      title: <span className={isPrinting ? "" : "text-purple-800"}>Year To Date (YTD)</span>,
+      title: 'PREVIOUS YEAR (YTD)',
       children: [
         {
-          title: 'Debit',
-          dataIndex: ['progressive', 'receipts'],
-          key: 'progReceipts',
-          width: 120,
-          align: 'right' as const,
-          render: (val: number) => <span className="text-[11px]">{formatCurrency(val)}</span>
-        },
-        {
-          title: 'Credit',
-          dataIndex: ['progressive', 'payments'],
-          key: 'progPayments',
-          width: 120,
-          align: 'right' as const,
-          render: (val: number) => <span className="text-[11px]">{formatCurrency(val)}</span>
-        },
-        {
-          title: 'Net Result',
+          title: 'AMOUNT',
           dataIndex: ['progressive', 'balance'],
-          key: 'progBalance',
           width: 130,
-          align: 'right' as const,
+          align: 'right',
           render: (val: number) => (
-            <div className={`font-bold text-[11px] ${val < 0 ? 'text-red-700' : 'text-green-700'}`}>
-              {formatCurrency(val)}
-            </div>
+            <span className={`text-[11px] font-bold ${val < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+              {formatCurrency(Math.abs(val))} {val < 0 ? 'Dr' : 'Cr'}
+            </span>
           )
-        },
+        }
       ]
     }
   ];
 
   return (
-    <div className="min-h-screen flex flex-col overflow-auto bg-[#f8fafc] p-6">
-      <style>{`
-        @media print { 
-          @page { size: portrait; margin: 10mm; }
-          body { background: white !important; }
-          .no-print { display: none !important; } 
-          .print-header { display: block !important; text-align: center; margin-bottom: 20px; }
-          .ant-table { font-size: 9px !important; }
-          .ant-table-cell { padding: 4px 4px !important; }
-          .ant-card { border: none !important; box-shadow: none !important; }
-          .p-6 { padding: 0 !important; }
-          .ant-table-summary { background-color: #f8fafc !important; font-weight: bold; }
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#4f46e5',
+          fontFamily: "'Inter', sans-serif",
+          borderRadius: 6
         }
-        .print-header { display: none; }
-        .ant-table-thead > tr > th {
-          background-color: #f5f3ff !important;
-          font-weight: 600 !important;
-        }
-        .ant-table-summary {
-          background-color: #f8fafc !important;
-        }
-      `}</style>
+      }}
+    >
+      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden">
 
-      <div className="max-w-7xl mx-auto w-full">
-        {/* Header Section */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 no-print">
-          <div className="flex items-center space-x-4 mb-4 md:mb-0">
-            <div className="w-12 h-12 bg-purple-700 rounded-2xl flex items-center justify-center shadow-lg transform rotate-3">
-              <DashboardOutlined className="text-white text-2xl -rotate-3" />
+        {/* Print Styles */}
+        <style>{`
+          @media print {
+            @page { size: landscape; margin: 5mm; }
+            body { background: white !important; -webkit-print-color-adjust: exact; }
+            .no-print { display: none !important; }
+            .print-header { display: block !important; }
+            .ant-table-wrapper { width: 100% !important; }
+            .ant-table-thead > tr > th { background: #f1f5f9 !important; color: #000 !important; }
+            .ant-table-content { overflow: visible !important; }
+            .h-screen { height: auto !important; overflow: visible !important; }
+          }
+          .print-header { display: none; }
+          .custom-table .ant-table-thead > tr > th {
+            background: #ffffff;
+            font-size: 10px;
+            font-weight: 900;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 8px 8px;
+            border-bottom: 2px solid #f1f5f9;
+          }
+           .custom-table .ant-table-tbody > tr > td {
+             padding: 4px 8px;
+           }
+             .custom-table .ant-table-summary {
+               background: #f8fafc;
+             }
+        `}</style>
+
+        {/* Header */}
+        <div className="bg-white border-b border-slate-200 px-5 py-3 flex items-center justify-between z-20 shadow-sm shrink-0 no-print">
+          <div className="flex items-center gap-4">
+            <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-100 ring-4 ring-indigo-50">
+              <TrendingUp className="text-white" size={20} />
             </div>
             <div>
-              <Title level={2} style={{ margin: 0, color: '#2d3748' }}>Profit & Loss Analysis</Title>
-              <Text type="secondary" style={{ fontSize: '15px' }}>Custom schedule based P&L statement</Text>
+              <h1 className="text-sm font-black text-slate-800 tracking-tight uppercase leading-none">Profit & Loss A/c</h1>
+              <div className="flex items-center gap-2 mt-1">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none">Financial Statements</span>
+                {data.length > 0 && (
+                  <span className="px-2 py-0.5 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded text-[9px] font-bold uppercase">
+                    Generated
+                  </span>
+                )}
+              </div>
             </div>
           </div>
-          <Space>
-            <button
-              onClick={fetchSchedules}
-              className="flex items-center space-x-2 px-4 py-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors text-slate-600 font-medium"
-            >
-              <ReloadOutlined />
-              <span>Sync</span>
+          <div className="flex items-center gap-3">
+            <button onClick={fetchSchedules} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 hover:text-indigo-600 transition-colors">
+              <RefreshCw size={14} />
             </button>
-            {data.length > 0 && (
-              <Button type="primary" icon={<PrinterOutlined />} onClick={handlePrint} className="bg-slate-800 border-none shadow-md h-10 px-6 rounded-lg font-bold">
-                Print Report
-              </Button>
-            )}
-          </Space>
+            <button
+              onClick={() => window.print()}
+              disabled={data.length === 0}
+              className="h-9 px-4 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-[10px] font-bold shadow-md shadow-slate-200 transition-all flex items-center gap-2 uppercase tracking-wide disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Printer size={14} /> Print Report
+            </button>
+          </div>
         </div>
 
-        {/* Filters Card */}
-        <Card className="mb-6 shadow-sm border-none rounded-2xl no-print">
-          <Row gutter={[24, 24]} align="bottom">
-            <Col xs={24} lg={8}>
-              <Text strong className="text-[11px] uppercase tracking-wider text-slate-400 mb-2 block">P&L Schedule Definition</Text>
-              <Select
-                value={selectedSchedule}
-                onChange={setSelectedSchedule}
-                className="w-full h-11"
-                placeholder="Choose schedule..."
-                dropdownClassName="rounded-xl shadow-xl"
-              >
-                {schedules.map(s => <Option key={s.id} value={s.id}>{s.schedule_name}</Option>)}
-              </Select>
-            </Col>
-            <Col xs={12} lg={4}>
-              <Text strong className="text-[11px] uppercase tracking-wider text-slate-400 mb-2 block">Period Start</Text>
-              <DatePicker value={fromDate} onChange={setFromDate} className="w-full h-11 rounded-xl" format="DD-MMM-YYYY" />
-            </Col>
-            <Col xs={12} lg={4}>
-              <Text strong className="text-[11px] uppercase tracking-wider text-slate-400 mb-2 block">Period End</Text>
-              <DatePicker value={toDate} onChange={setToDate} className="w-full h-11 rounded-xl" format="DD-MMM-YYYY" />
-            </Col>
-            <Col xs={24} lg={4}>
-              <Text strong className="text-[11px] uppercase tracking-wider text-slate-400 mb-2 block">FY Calculation</Text>
-              <DatePicker value={financialYearStart} onChange={setFinancialYearStart} className="w-full h-11 rounded-xl" format="DD-MMM-YYYY" />
-            </Col>
-            <Col xs={24} lg={4}>
-              <Button
-                type="primary"
-                icon={<SearchOutlined />}
-                onClick={handleSearch}
-                loading={loading}
-                block
-                className="h-11 font-bold bg-purple-600 hover:bg-purple-700 border-none rounded-xl shadow-purple-100 shadow-xl"
-              >
-                Execute
-              </Button>
-            </Col>
-          </Row>
-        </Card>
-
-        {/* Report Section */}
-        {data.length > 0 ? (
-          <Card
-            className={`border-none ${isPrinting ? "" : "shadow-xl rounded-2xl overflow-hidden mb-10"}`}
-            styles={{ body: { padding: isPrinting ? 0 : 20 } }}
-          >
-            {/* Print Only Header */}
-            <div className="print-header">
-              <h1 className="text-xl font-bold uppercase">{societyInfo?.name}</h1>
-              <p className="text-xs">{societyInfo?.address}</p>
-              <div className="border-b-2 border-slate-800 my-2"></div>
-              <h2 className="text-lg font-bold">Profit & Loss Account</h2>
-              <p className="text-sm">
-                Period: {fromDate?.format('DD-MMM-YYYY')} to {toDate?.format('DD-MMM-YYYY')} |
-                FY Start: {financialYearStart?.format('DD-MMM-YYYY')}
-              </p>
-            </div>
-
-            <Table
-              dataSource={data}
-              columns={columns}
-              rowKey="particulars"
-              pagination={false}
-              size="small"
-              bordered={isPrinting}
-              loading={loading}
-              scroll={isPrinting ? undefined : { x: 1000 }}
-              className="custom-table"
-              summary={() => (
-                grandTotals && (
-                  <Table.Summary fixed={isPrinting ? false : "bottom"}>
-                    <Table.Summary.Row className="bg-slate-50">
-                      <Table.Summary.Cell index={0} className="font-bold text-slate-900 text-[12px]">
-                        GRAND TOTAL Result
-                      </Table.Summary.Cell>
-                      <Table.Summary.Cell index={1}></Table.Summary.Cell>
-                      <Table.Summary.Cell index={2} align="right" className="font-bold text-slate-600 text-[11px]">
-                        {formatCurrency(grandTotals.currentReceipts)}
-                      </Table.Summary.Cell>
-                      <Table.Summary.Cell index={3} align="right" className="font-bold text-slate-600 text-[11px]">
-                        {formatCurrency(grandTotals.currentPayments)}
-                      </Table.Summary.Cell>
-                      <Table.Summary.Cell index={4} align="right" className={`font-black text-[11px] ${grandTotals.currentBalance < 0 ? 'text-rose-600' : 'text-cyan-600'}`}>
-                        {formatCurrency(grandTotals.currentBalance)}
-                      </Table.Summary.Cell>
-                      <Table.Summary.Cell index={5} align="right" className="font-bold text-slate-600 text-[11px]">
-                        {formatCurrency(grandTotals.progressiveReceipts)}
-                      </Table.Summary.Cell>
-                      <Table.Summary.Cell index={6} align="right" className="font-bold text-slate-600 text-[11px]">
-                        {formatCurrency(grandTotals.progressivePayments)}
-                      </Table.Summary.Cell>
-                      <Table.Summary.Cell index={7} align="right" className={`font-black text-[11px] ${grandTotals.progressiveBalance < 0 ? 'text-rose-600' : 'text-green-600'}`}>
-                        {formatCurrency(grandTotals.progressiveBalance)}
-                      </Table.Summary.Cell>
-                    </Table.Summary.Row>
-                  </Table.Summary>
-                )
-              )}
-            />
-
-            {/* Print Footer */}
-            <div className="print-header p-10 mt-10">
-              <Row justify="space-between">
-                <Col span={6} className="text-center">
-                  <Divider className="border-slate-800" />
-                  <Text strong>Prepared By</Text>
-                </Col>
-                <Col span={6} className="text-center">
-                  <Divider className="border-slate-800" />
-                  <Text strong>Checked By</Text>
-                </Col>
-                <Col span={6} className="text-center">
-                  <Divider className="border-slate-800" />
-                  <Text strong>Manager / Secretary</Text>
-                </Col>
-              </Row>
-            </div>
-          </Card>
-        ) : (
-          <div className="py-24 flex flex-col items-center justify-center bg-white rounded-3xl shadow-sm border border-slate-100">
-            <div className="w-16 h-16 bg-purple-50 rounded-full flex items-center justify-center mb-4">
-              <DashboardOutlined className="text-purple-300 text-3xl" />
-            </div>
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={
-                <div className="space-y-2">
-                  <p className="text-slate-500 font-medium">Statement Not Generated</p>
-                  <p className="text-slate-400 text-xs">Define your parameters above to load the P&L Analysis</p>
-                </div>
-              }
+        {/* Filter Bar */}
+        <div className="bg-white border-b border-slate-100 px-5 py-3 grid grid-cols-12 gap-4 items-end shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] z-10 shrink-0 no-print">
+          <div className="col-span-3 space-y-1.5">
+            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-1">
+              <Filter size={10} /> Report Schedule
+            </label>
+            <Select
+              showSearch
+              className="w-full !h-9"
+              placeholder="Select Schedule"
+              value={selectedSchedule}
+              onChange={setSelectedSchedule}
+              variant="borderless"
+              popupClassName="!rounded-xl !shadow-xl !p-1"
+              dropdownStyle={{ padding: '4px' }}
             >
-              {!selectedSchedule && <Tag color="warning" className="rounded-full">Schedule Required</Tag>}
-            </Empty>
+              {schedules.map(s => <Option key={s.id} value={s.id}>{s.schedule_name}</Option>)}
+            </Select>
           </div>
-        )}
+
+          <div className="col-span-2 space-y-1.5">
+            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-1">
+              <Calendar size={10} /> From Date
+            </label>
+            <DatePicker
+              value={fromDate}
+              onChange={setFromDate}
+              className="w-full h-9 border-slate-200 rounded-lg text-xs font-bold"
+              format="DD-MMM-YYYY"
+              allowClear={false}
+            />
+          </div>
+
+          <div className="col-span-2 space-y-1.5">
+            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-1">
+              <Calendar size={10} /> To Date
+            </label>
+            <DatePicker
+              value={toDate}
+              onChange={setToDate}
+              className="w-full h-9 border-slate-200 rounded-lg text-xs font-bold"
+              format="DD-MMM-YYYY"
+              allowClear={false}
+            />
+          </div>
+
+          <div className="col-span-2 space-y-1.5">
+            <label className="text-[9px] font-black text-indigo-400 uppercase tracking-widest ml-1 flex items-center gap-1">
+              <Calendar size={10} /> FY Start
+            </label>
+            <DatePicker
+              value={financialYearStart}
+              onChange={setFinancialYearStart}
+              className="w-full h-9 bg-indigo-50/50 border-indigo-100 rounded-lg text-xs font-bold"
+              format="DD-MMM-YYYY"
+              allowClear={false}
+            />
+          </div>
+
+          <div className="col-span-3">
+            <Button
+              type="primary"
+              icon={<Search size={14} />}
+              loading={loading}
+              onClick={handleSearch}
+              block
+              className="h-9 bg-indigo-600 hover:bg-indigo-700 border-none rounded-xl shadow-md shadow-indigo-100 text-[10px] font-black uppercase tracking-widest"
+            >
+              Load Data
+            </Button>
+          </div>
+        </div>
+
+        {/* Main Content */}
+        <div className="flex-1 overflow-hidden flex flex-col bg-slate-50/50 p-5 relative">
+
+          {/* Print Header */}
+          <div className="print-header text-center mb-6">
+            <h1 className="text-xl font-black uppercase tracking-wide text-slate-800">{societyInfo?.name}</h1>
+            <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mb-4">{societyInfo?.address}</p>
+            <div className="border-b-2 border-slate-800 w-1/3 mx-auto mb-4"></div>
+            <h2 className="text-lg font-bold uppercase mb-1">Profit & Loss A/c</h2>
+            <p className="text-[11px] font-medium text-slate-600">
+              Period: {fromDate?.format('DD-MMM-YYYY')} to {toDate?.format('DD-MMM-YYYY')}
+            </p>
+          </div>
+
+          {/* Metrics Overview (No Print) */}
+          {grandTotals && (
+            <div className="grid grid-cols-4 gap-4 mb-4 no-print shrink-0">
+              <div className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm flex items-center justify-between">
+                <div>
+                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Total Income</p>
+                  <p className="text-sm font-black text-slate-700 mt-1">{formatCurrency(grandTotals.currentAssets || grandTotals.currentReceipts)}</p>
+                </div>
+                <div className="bg-emerald-50 p-2 rounded-lg text-emerald-600">
+                  <TrendingUp size={16} />
+                </div>
+              </div>
+
+              <div className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm flex items-center justify-between">
+                <div>
+                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Total Expense</p>
+                  <p className="text-sm font-black text-slate-700 mt-1">
+                    {formatCurrency(grandTotals.currentLiabilities || grandTotals.currentPayments)}
+                  </p>
+                </div>
+                <div className="bg-rose-50 p-2 rounded-lg text-rose-600">
+                  <TrendingDown size={16} />
+                </div>
+              </div>
+
+              <div className="bg-slate-800 p-3 rounded-xl border border-slate-700 shadow-lg flex items-center justify-between col-span-2">
+                <div>
+                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Net Profit / (Loss)</p>
+                  <p className={`text-base font-black mt-1 ${grandTotals.currentBalance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                    {formatCurrency(Math.abs(grandTotals.currentBalance))} {grandTotals.currentBalance >= 0 ? '(Profit)' : '(Loss)'}
+                  </p>
+                </div>
+                <div className="bg-white/10 p-2 rounded-lg text-white">
+                  <BarChart2 size={16} />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {data.length > 0 ? (
+            <div className="flex-1 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+              <div className="flex-1 overflow-auto">
+                <Table
+                  dataSource={data}
+                  columns={columns as any}
+                  pagination={false}
+                  size="small"
+                  className="custom-table"
+                  scroll={{ x: 1000, y: 500 }}
+                  bordered={false}
+                  summary={() => (
+                    grandTotals && (
+                      <Table.Summary fixed="bottom">
+                        <Table.Summary.Row className="bg-slate-50 font-black">
+                          <Table.Summary.Cell index={0} className="text-[11px] uppercase p-3">TOTAL</Table.Summary.Cell>
+                          <Table.Summary.Cell index={1}></Table.Summary.Cell>
+                          <Table.Summary.Cell index={2} align="right" className="text-[11px] p-2">
+                            {formatCurrency(grandTotals.currentReceipts)}
+                          </Table.Summary.Cell>
+                          <Table.Summary.Cell index={3} align="right" className="text-[11px] p-2">
+                            {formatCurrency(grandTotals.progressiveReceipts)}
+                          </Table.Summary.Cell>
+                        </Table.Summary.Row>
+                      </Table.Summary>
+                    )
+                  )}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center bg-white rounded-2xl border border-slate-200 border-dashed">
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={<span className="text-slate-400 font-bold text-xs uppercase">No Data Generated</span>}
+              />
+            </div>
+          )}
+
+          {/* Print Footer */}
+          <div className="print-header mt-8 pt-8 border-t border-slate-200">
+            <div className="flex justify-between text-[10px] font-bold uppercase text-slate-800">
+              <div className="text-center">
+                <p className="mb-8">______________________</p>
+                <p>Prepared By</p>
+              </div>
+              <div className="text-center">
+                <p className="mb-8">______________________</p>
+                <p>Checked By</p>
+              </div>
+              <div className="text-center">
+                <p className="mb-8">______________________</p>
+                <p>Secretary / Manager</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
       </div>
-    </div>
+    </ConfigProvider>
   );
 };
 

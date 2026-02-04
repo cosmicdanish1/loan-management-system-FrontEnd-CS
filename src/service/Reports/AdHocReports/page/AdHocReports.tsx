@@ -1,85 +1,85 @@
+// AdHocReports.tsx
 import React, { useState, useEffect } from 'react';
-import { Input, Select, Card, Row, Col, Typography, Space, Button, message, Tag, Table, DatePicker } from 'antd';
-import { PrinterOutlined, UserOutlined, EyeOutlined, LoadingOutlined, FileTextOutlined, SafetyOutlined, SearchOutlined, BarChartOutlined } from '@ant-design/icons';
+import {
+  BarChart2,
+  Search,
+  Database,
+  Download,
+  Printer,
+  Filter,
+  ChevronRight,
+  AlertCircle,
+  Table as TableIcon,
+  Layers,
+  Activity,
+  User,
+  ShieldCheck,
+  Calendar
+} from 'lucide-react';
+import {
+  Input,
+  Card,
+  Button,
+  message,
+  Tag,
+  Table,
+  DatePicker,
+  Tooltip
+} from 'antd';
+import { motion, AnimatePresence } from 'framer-motion';
 import dayjs from 'dayjs';
 import { apiService } from '../../../../services/api';
 
-const { Text, Title } = Typography;
 const { TextArea } = Input;
-const { Option } = Select;
 
 interface AdHocReportData {
   reportType: string;
-  fromDate?: string;
-  toDate?: string;
-  memberNo?: string;
-  accountType?: string;
   totalRecords: number;
   data: any[];
   generatedAt: string;
 }
 
 const AdHocReports: React.FC = () => {
-  const [reportType, setReportType] = useState<string>('');
+  const [reportType, setReportType] = useState<string>('member_wise');
   const [memberNo, setMemberNo] = useState<string>('');
-  const [memberName, setMemberName] = useState<string>('');
   const [fromDate, setFromDate] = useState(dayjs().subtract(1, 'month'));
   const [toDate, setToDate] = useState(dayjs());
-  const [accountType, setAccountType] = useState<string>('');
   const [customQuery, setCustomQuery] = useState<string>('');
-  const [outputType, setOutputType] = useState<string>('screen');
   const [loading, setLoading] = useState(false);
   const [reportData, setReportData] = useState<AdHocReportData | null>(null);
 
   const reportTypes = [
-    { value: 'member_wise', label: 'Member Wise Report' },
-    { value: 'account_wise', label: 'Account Wise Report' },
-    { value: 'transaction_wise', label: 'Transaction Wise Report' },
-    { value: 'balance_summary', label: 'Balance Summary' },
-    { value: 'loan_summary', label: 'Loan Summary' },
-    { value: 'deposit_summary', label: 'Deposit Summary' },
-    { value: 'custom', label: 'Custom Query' }
+    { value: 'member_wise', label: 'Member Master Report', icon: <User size={14} />, desc: 'General member information' },
+    { value: 'account_wise', label: 'Account Summary', icon: <Layers size={14} />, desc: 'FD/RD account details' },
+    { value: 'transaction_wise', label: 'Transaction Archive', icon: <Activity size={14} />, desc: 'Ledger transaction history' },
+    { value: 'balance_summary', label: 'Balance Overview', icon: <Database size={14} />, desc: 'Category-wise balance summary' },
+    { value: 'custom', label: 'Advanced Explorer', icon: <Search size={14} />, desc: 'Execute secure custom SQL queries' }
   ];
 
-  const accountTypes = [
-    { value: 'F', label: 'Fixed Deposit' },
-    { value: 'R', label: 'Recurring Deposit' },
-    { value: 'S', label: 'Savings' }
-  ];
-
-  // Listen for member selection from lookup window
   useEffect(() => {
     const handleMemberSelected = (_event: any, memberData: any) => {
-      console.log('✅ [ADHOC-REPORTS] Member auto-fill data received:', memberData);
       if (memberData && memberData.memberNo) {
         setMemberNo(memberData.memberNo);
-        if (memberData.name) setMemberName(memberData.name);
       }
     };
 
-    if (window.electronAPI && window.electronAPI.ipcRenderer) {
+    if (window.electronAPI?.ipcRenderer) {
       window.electronAPI.ipcRenderer.on('member-selected', handleMemberSelected);
     }
 
     return () => {
-      if (window.electronAPI && window.electronAPI.ipcRenderer) {
+      if (window.electronAPI?.ipcRenderer) {
         window.electronAPI.ipcRenderer.removeAllListeners('member-selected');
       }
     };
   }, []);
 
   const handleMemberLookup = () => {
-    if (window.electronAPI && window.electronAPI.openNewWindow) {
+    if (window.electronAPI?.openNewWindow) {
       window.electronAPI.openNewWindow('/common/member-lookup');
     } else {
       message.warning('Member Lookup is only available in Electron app');
     }
-  };
-
-  const handleMemberNoChange = (value: string) => {
-    const numbersOnly = value.replace(/[^0-9]/g, '');
-    setMemberNo(numbersOnly);
-    setMemberName(''); // Clear member name when number changes
   };
 
   const handleGenerate = async () => {
@@ -94,297 +94,370 @@ const AdHocReports: React.FC = () => {
     }
 
     setLoading(true);
-    setReportData(null);
     try {
       const requestData: any = {
         reportType,
-        outputType
+        fromDate: fromDate.format('YYYY-MM-DD'),
+        toDate: toDate.format('YYYY-MM-DD'),
+        memberNo: memberNo.trim() || undefined,
+        customQuery: reportType === 'custom' ? customQuery : undefined
       };
-
-      if (fromDate && toDate && ['transaction_wise', 'account_wise'].includes(reportType)) {
-        requestData.fromDate = fromDate.format('YYYY-MM-DD');
-        requestData.toDate = toDate.format('YYYY-MM-DD');
-      }
-
-      if (memberNo && ['member_wise', 'transaction_wise'].includes(reportType)) {
-        requestData.memberNo = memberNo;
-      }
-
-      if (accountType && reportType === 'account_wise') {
-        requestData.accountType = accountType;
-      }
-
-      if (reportType === 'custom') {
-        requestData.customQuery = customQuery;
-      }
 
       const response = await apiService.getAdHocReports(requestData);
 
       if (response.success && response.data) {
         setReportData(response.data);
-        message.success('AdHoc Report generated successfully');
+        message.success(`Report synchronized: ${response.data.totalRecords} records found.`);
       } else {
         message.error(response.error || 'Failed to generate report');
       }
     } catch (error) {
       console.error('AdHoc Report Error:', error);
-      message.error('Failed to generate report');
+      message.error('Internal connection error');
     } finally {
       setLoading(false);
     }
   };
 
   const getColumns = () => {
-    if (!reportData || !reportData.data || reportData.data.length === 0) return [];
+    if (!reportData?.data?.length) return [];
 
     const firstRow = reportData.data[0];
     return Object.keys(firstRow).map(key => ({
-      title: key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase()),
+      title: (
+        <span className="text-[10px] font-black uppercase tracking-tight text-slate-500">
+          {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
+        </span>
+      ),
       dataIndex: key,
       key: key,
+      ellipsis: true,
       render: (value: any) => {
-        if (typeof value === 'number' && key.toLowerCase().includes('balance') || key.toLowerCase().includes('amount')) {
-          return `₹${value.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+        if (typeof value === 'number' && (key.toLowerCase().includes('balance') || key.toLowerCase().includes('amount'))) {
+          return <span className="font-mono font-bold text-slate-700">₹{value.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>;
         }
         if (key.toLowerCase().includes('date') && value) {
-          return dayjs(value).format('DD-MMM-YYYY');
+          return <span className="text-slate-500">{dayjs(value).format('DD MMM YYYY')}</span>;
         }
-        return value || '-';
+        if (key.toLowerCase() === 'status') {
+          return <Tag color={statusColorMap(value)} className="rounded-full px-3 text-[10px] font-bold uppercase">{value}</Tag>;
+        }
+        return <span className="text-slate-600">{value?.toString() || '-'}</span>;
       }
     }));
   };
 
-  const exportToExcel = () => {
-    if (!reportData || !reportData.data) {
-      message.warning('No data to export');
-      return;
-    }
-    
-    // Create CSV content
+  const statusColorMap = (status: any) => {
+    const s = String(status).toLowerCase();
+    if (['active', 'open', '0'].includes(s)) return 'green';
+    if (['closed', 'matured', '1'].includes(s)) return 'orange';
+    return 'blue';
+  };
+
+  const exportCSV = () => {
+    if (!reportData?.data) return;
     const columns = getColumns();
-    const headers = columns.map(col => col.title).join(',');
-    const rows = reportData.data.map(row => 
+    const headers = columns.map(col => col.key).join(',');
+    const rows = reportData.data.map(row =>
       columns.map(col => {
-        const value = row[col.dataIndex];
+        const value = row[col.key || ''];
         return typeof value === 'string' && value.includes(',') ? `"${value}"` : value || '';
       }).join(',')
     ).join('\n');
-    
-    const csvContent = `${headers}\n${rows}`;
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
+
+    const blob = new Blob([`${headers}\n${rows}`], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `adhoc_report_${reportData.reportType}_${dayjs().format('YYYY-MM-DD')}.csv`;
+    a.download = `Report_${reportType}_${dayjs().format('YYYYMMDD')}.csv`;
     a.click();
-    window.URL.revokeObjectURL(url);
   };
 
   return (
-    <div className="h-screen flex flex-col bg-white overflow-hidden p-2">
-      <div className="max-w-[1200px] mx-auto w-full flex flex-col h-full space-y-2">
+    <div className="h-screen bg-slate-50 font-sans p-4 overflow-hidden flex flex-col">
+      <div className="max-w-[1400px] mx-auto w-full flex-1 flex flex-col gap-4 overflow-hidden">
 
-        {/* Header */}
-        <div className="bg-white px-4 py-2 rounded-lg border border-slate-100 shadow-sm flex justify-between items-center">
-          <div className="flex items-center space-x-3">
-            <div className="bg-cyan-50 p-2 rounded-lg">
-              <BarChartOutlined className="text-cyan-600 text-xl" />
+        {/* Header Section */}
+        <div className="flex items-center justify-between no-print">
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-indigo-600 rounded-2xl shadow-lg shadow-indigo-200">
+              <BarChart2 className="text-white" size={24} />
             </div>
             <div>
-              <Title level={5} style={{ margin: 0, fontWeight: 700 }}>13. ADHOC REPORTS</Title>
-              <Text type="secondary" style={{ fontSize: '11px' }}>Generate custom and predefined reports</Text>
+              <h1 className="text-xl font-black text-slate-800 tracking-tight leading-none mb-1 uppercase">ADHOC REPORTING ENGINE</h1>
+              <p className="text-slate-500 text-xs font-medium uppercase tracking-tighter">Dynamic Data Analytics & Exploration Hub</p>
             </div>
           </div>
-          <Tag color="cyan" className="rounded-full border-0 bg-cyan-50 text-cyan-600 font-bold px-4 py-0.5">ANALYTICS</Tag>
+          <div className="flex items-center gap-2 text-right">
+            {reportData && (
+              <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
+                <Button
+                  icon={<Download size={14} />}
+                  onClick={exportCSV}
+                  className="rounded-xl font-black text-[10px] h-10 border-slate-200 transition-all hover:border-indigo-500 hover:text-indigo-600 shadow-sm uppercase tracking-widest"
+                >
+                  EXPORT CSV
+                </Button>
+              </motion.div>
+            )}
+            <Tag color="blue" className="rounded-full border-0 bg-indigo-100 text-indigo-700 font-black px-4 py-1.5 flex items-center gap-2">
+              <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full animate-pulse" />
+              VERIFIED SECURE
+            </Tag>
+          </div>
         </div>
 
-        {/* Control Panel */}
-        <Card className="border border-slate-100 shadow-md rounded-lg" styles={{ body: { padding: '12px' } }}>
-          <Row gutter={[16, 12]} align="bottom">
-            <Col xs={24} sm={12} md={6} lg={6}>
-              <div className="space-y-1">
-                <Text strong className="text-slate-500 text-[10px] uppercase">Report Type</Text>
-                <Select
-                  value={reportType}
-                  onChange={setReportType}
-                  className="w-full h-9"
-                  placeholder="Select report type"
-                >
-                  {reportTypes.map(type => (
-                    <Option key={type.value} value={type.value}>{type.label}</Option>
-                  ))}
-                </Select>
+        {/* Workspace Layout */}
+        <div className="flex-1 flex gap-4 overflow-hidden">
+
+          {/* Sidebar Filters */}
+          <div className="w-80 flex flex-col gap-4 overflow-y-auto pr-1 no-print">
+            <Card className="rounded-2xl border-slate-200 shadow-sm overflow-hidden" bodyStyle={{ padding: 16 }}>
+              <div className="flex items-center gap-2 mb-6">
+                <Filter size={16} className="text-indigo-500" />
+                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none">Configuration</h3>
               </div>
-            </Col>
 
-            {['member_wise', 'transaction_wise'].includes(reportType) && (
-              <Col xs={24} sm={12} md={6} lg={6}>
-                <div className="space-y-1">
-                  <Text strong className="text-slate-500 text-[10px] uppercase">Member Number</Text>
-                  <div className="flex">
-                    <Input
-                      value={memberNo}
-                      onChange={(e) => handleMemberNoChange(e.target.value)}
-                      className="h-9 rounded-r-none flex-1"
-                      placeholder="Enter member number"
-                      prefix={<UserOutlined className="text-slate-400" />}
-                    />
-                    <Button
-                      onClick={handleMemberLookup}
-                      className="h-9 rounded-l-none border-l-0"
-                      icon={<SearchOutlined />}
-                      title="Open Member Lookup"
-                    />
-                  </div>
-                  {memberName && (
-                    <div className="text-xs text-green-600 font-medium">
-                      Member: {memberName}
-                    </div>
-                  )}
-                </div>
-              </Col>
-            )}
-
-            {['transaction_wise', 'account_wise'].includes(reportType) && (
-              <>
-                <Col xs={24} sm={12} md={4} lg={4}>
-                  <div className="space-y-1">
-                    <Text strong className="text-slate-500 text-[10px] uppercase">From Date</Text>
-                    <DatePicker
-                      value={fromDate}
-                      onChange={(date) => setFromDate(date || dayjs())}
-                      format="DD-MMM-YYYY"
-                      className="w-full h-9"
-                    />
-                  </div>
-                </Col>
-                <Col xs={24} sm={12} md={4} lg={4}>
-                  <div className="space-y-1">
-                    <Text strong className="text-slate-500 text-[10px] uppercase">To Date</Text>
-                    <DatePicker
-                      value={toDate}
-                      onChange={(date) => setToDate(date || dayjs())}
-                      format="DD-MMM-YYYY"
-                      className="w-full h-9"
-                    />
-                  </div>
-                </Col>
-              </>
-            )}
-
-            {reportType === 'account_wise' && (
-              <Col xs={24} sm={12} md={4} lg={4}>
-                <div className="space-y-1">
-                  <Text strong className="text-slate-500 text-[10px] uppercase">Account Type</Text>
-                  <Select
-                    value={accountType}
-                    onChange={setAccountType}
-                    className="w-full h-9"
-                    placeholder="Select account type"
-                    allowClear
-                  >
-                    {accountTypes.map(type => (
-                      <Option key={type.value} value={type.value}>{type.label}</Option>
+              <div className="space-y-5">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-500 uppercase ml-1">Report Explorer</label>
+                  <div className="grid grid-cols-1 gap-2">
+                    {reportTypes.map(type => (
+                      <button
+                        key={type.value}
+                        onClick={() => setReportType(type.value)}
+                        className={`
+                            flex items-center justify-between p-3 rounded-xl border transition-all text-left
+                            ${reportType === type.value
+                            ? 'bg-indigo-50 border-indigo-200 shadow-sm ring-1 ring-indigo-500/10'
+                            : 'bg-white border-slate-100 hover:border-slate-200 text-slate-600 hover:text-slate-800'}
+                          `}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className={`p-2 rounded-lg transition-colors ${reportType === type.value ? 'bg-indigo-600 text-white shadow-md shadow-indigo-100' : 'bg-slate-100 text-slate-400'}`}>
+                            {type.icon}
+                          </div>
+                          <div>
+                            <div className={`text-[11px] font-black ${reportType === type.value ? 'text-indigo-900' : 'text-slate-700'} uppercase leading-none mb-1`}>
+                              {type.label}
+                            </div>
+                            <div className="text-[9px] text-slate-400 font-medium uppercase tracking-tighter">{type.desc}</div>
+                          </div>
+                        </div>
+                        {reportType === type.value && <ChevronRight size={14} className="text-indigo-600" />}
+                      </button>
                     ))}
-                  </Select>
+                  </div>
                 </div>
-              </Col>
-            )}
 
-            <Col xs={24} sm={24} md={4} lg={4}>
-              <Button
-                type="primary"
-                block
-                icon={loading ? <LoadingOutlined /> : <EyeOutlined />}
-                onClick={handleGenerate}
-                loading={loading}
-                className="bg-cyan-600 h-9 rounded font-bold shadow-sm"
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={reportType}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    className="space-y-4 pt-4 border-t border-slate-50"
+                  >
+                    {['member_wise', 'transaction_wise', 'account_wise'].includes(reportType) && (
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] font-black text-slate-500 uppercase ml-1">Member Reference</label>
+                        <div className="relative group">
+                          <User size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                          <Input
+                            placeholder="All Records"
+                            value={memberNo}
+                            onChange={(e) => setMemberNo(e.target.value.replace(/\D/g, ''))}
+                            className="h-10 pl-9 pr-10 rounded-xl border-slate-100 text-xs font-bold"
+                          />
+                          <button
+                            onClick={handleMemberLookup}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 transition-colors"
+                          >
+                            <Search size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {['transaction_wise', 'account_wise'].includes(reportType) && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-1.5">
+                          <label className="text-[10px] font-black text-slate-500 uppercase ml-1">Start Date</label>
+                          <DatePicker
+                            value={fromDate}
+                            onChange={d => setFromDate(d || dayjs())}
+                            format="DD/MM/YY"
+                            className="w-full h-10 rounded-xl border-slate-100 text-xs font-bold"
+                            suffixIcon={<Calendar size={12} className="text-slate-300" />}
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-[10px] font-black text-slate-500 uppercase ml-1">End Date</label>
+                          <DatePicker
+                            value={toDate}
+                            onChange={d => setToDate(d || dayjs())}
+                            format="DD/MM/YY"
+                            className="w-full h-10 rounded-xl border-slate-100 text-xs font-bold"
+                            suffixIcon={<Calendar size={12} className="text-slate-300" />}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {reportType === 'custom' && (
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between ml-1">
+                          <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">SQL Pipeline</label>
+                          <Tooltip title="ReadOnly SELECT statements are mandatory. System enforcement active.">
+                            <AlertCircle size={10} className="text-slate-300" />
+                          </Tooltip>
+                        </div>
+                        <TextArea
+                          value={customQuery}
+                          onChange={e => setCustomQuery(e.target.value)}
+                          placeholder="SELECT * FROM main_ledger WHERE amount > 5000..."
+                          rows={6}
+                          className="rounded-xl border-slate-200 text-[11px] font-mono bg-slate-900 text-indigo-300 selection:bg-indigo-500 selection:text-white p-4"
+                        />
+                      </div>
+                    )}
+                  </motion.div>
+                </AnimatePresence>
+
+                <Button
+                  type="primary"
+                  onClick={handleGenerate}
+                  loading={loading}
+                  className="w-full h-11 bg-indigo-600 hover:bg-indigo-700 border-0 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-indigo-100 flex items-center justify-center gap-2 mt-4"
+                >
+                  {loading ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Activity size={16} />}
+                  EXECUTE SYNC
+                </Button>
+              </div>
+            </Card>
+
+            <div className="bg-slate-100 rounded-2xl p-4 flex items-center gap-3 border border-slate-200 border-dashed">
+              <div className="p-2 bg-white rounded-lg text-indigo-500 shadow-sm">
+                <ShieldCheck size={16} />
+              </div>
+              <div>
+                <div className="text-[10px] font-black text-slate-700 uppercase tracking-tight">ENCRYPTED CHANNEL</div>
+                <div className="text-[9px] text-slate-500 uppercase tracking-tighter">Query execution is isolated and audit-ready.</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Main Content Area */}
+          <div className="flex-1 flex flex-col overflow-hidden">
+            {reportData ? (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.99 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="flex-1 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden"
               >
-                GENERATE
-              </Button>
-            </Col>
-          </Row>
+                <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-white sticky top-0 z-10">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 bg-slate-50 text-indigo-600 rounded-xl">
+                      <TableIcon size={18} />
+                    </div>
+                    <div>
+                      <h3 className="text-[12px] font-black text-slate-800 uppercase tracking-tight leading-none mb-1">
+                        {reportTypes.find(t => t.value === reportData.reportType)?.label} Preview
+                      </h3>
+                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-tighter">
+                        Archival Synchronized: <span className="text-indigo-600">{reportData.totalRecords}</span> Reference points found
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4 no-print">
+                    <div className="text-right">
+                      <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5 leading-none">Last Archive Sync</div>
+                      <div className="text-[11px] font-black text-slate-700 leading-none">{dayjs(reportData.generatedAt).format('HH:mm:ss')}</div>
+                    </div>
+                    <div className="w-px h-8 bg-slate-100" />
+                    <Button
+                      type="primary"
+                      size="small"
+                      onClick={() => window.print()}
+                      icon={<Printer size={12} />}
+                      className="rounded-lg h-9 px-4 font-black text-[10px] bg-slate-900 border-0 uppercase tracking-widest shadow-md shadow-slate-200"
+                    >
+                      PRINT
+                    </Button>
+                  </div>
+                </div>
 
-          {reportType === 'custom' && (
-            <Row className="mt-3">
-              <Col span={24}>
-                <div className="space-y-1">
-                  <Text strong className="text-slate-500 text-[10px] uppercase">Custom SQL Query</Text>
-                  <TextArea
-                    value={customQuery}
-                    onChange={(e) => setCustomQuery(e.target.value)}
-                    className="w-full"
-                    rows={4}
-                    placeholder="Enter your SELECT query here... (Only SELECT statements are allowed)"
+                <div className="flex-1 overflow-auto p-2">
+                  <Table
+                    columns={getColumns()}
+                    dataSource={reportData.data}
+                    rowKey={(_, index) => index?.toString() || '0'}
+                    pagination={{
+                      pageSize: 100,
+                      showSizeChanger: true,
+                      size: 'small',
+                      position: ['bottomRight']
+                    }}
+                    size="small"
+                    scroll={{ x: 'max-content', y: 'calc(100vh - 360px)' }}
+                    className="custom-modern-table"
                   />
                 </div>
-              </Col>
-            </Row>
-          )}
-        </Card>
-
-        {/* Content Area */}
-        <div className="flex-1 overflow-auto bg-white rounded-lg border border-slate-100 shadow-sm">
-          {reportData ? (
-            <div className="h-full flex flex-col">
-              <div className="px-4 py-2 bg-slate-50 border-b flex justify-between items-center">
-                <Space>
-                  <SafetyOutlined className="text-cyan-500" />
-                  <Text strong className="text-xs text-slate-600 uppercase">
-                    {reportTypes.find(t => t.value === reportData.reportType)?.label} - {reportData.totalRecords} record(s)
-                  </Text>
-                </Space>
-                <Space>
-                  <Button
-                    size="small"
-                    icon={<PrinterOutlined />}
-                    onClick={() => window.print()}
-                  >
-                    Print
-                  </Button>
-                  <Button
-                    size="small"
-                    icon={<FileTextOutlined />}
-                    onClick={exportToExcel}
-                  >
-                    Export CSV
-                  </Button>
-                </Space>
+              </motion.div>
+            ) : (
+              <div className="flex-1 flex flex-col items-center justify-center bg-white rounded-[32px] border border-slate-100 border-dashed m-4 no-print">
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="text-center"
+                >
+                  <div className="w-24 h-24 bg-slate-50 rounded-[40px] flex items-center justify-center mx-auto mb-8 shadow-inner relative overflow-hidden group">
+                    <div className="absolute inset-0 bg-indigo-500/5 group-hover:bg-indigo-500/10 transition-colors" />
+                    <Database className="text-slate-300 group-hover:text-indigo-500 group-hover:scale-110 transition-all duration-500" size={40} />
+                  </div>
+                  <h2 className="text-xl font-black text-slate-800 tracking-tight mb-3 uppercase">Archive Synchronization Ready</h2>
+                  <p className="text-slate-400 text-xs font-medium max-w-xs mx-auto leading-relaxed uppercase tracking-tighter">
+                    Please initialize a report engine from the configuration matrix on the left to begin analyzing archival records.
+                  </p>
+                  <div className="mt-12 flex items-center justify-center gap-8">
+                    {['Automated Audits', 'Secure Isolation', 'Live Export'].map(tag => (
+                      <div key={tag} className="text-center">
+                        <div className="text-xs font-black text-slate-300 uppercase leading-none mb-1">{tag.split(' ')[0]}</div>
+                        <div className="text-[9px] font-bold text-slate-200 uppercase tracking-[0.2em]">{tag.split(' ')[1]}</div>
+                      </div>
+                    ))}
+                  </div>
+                </motion.div>
               </div>
-
-              <div className="flex-1 p-4 overflow-auto">
-                <Table
-                  columns={getColumns()}
-                  dataSource={reportData.data}
-                  rowKey={(_, index) => index?.toString() || '0'}
-                  pagination={{
-                    pageSize: 50,
-                    showSizeChanger: true,
-                    showQuickJumper: true,
-                    showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} items`,
-                  }}
-                  size="small"
-                  scroll={{ x: 800 }}
-                />
-              </div>
-            </div>
-          ) : !loading && (
-            <div className="h-full flex flex-col items-center justify-center bg-slate-50/30">
-              <div className="text-center p-8">
-                <div className="bg-white p-6 rounded-full shadow-lg inline-block mb-4">
-                  <BarChartOutlined style={{ fontSize: 32 }} className="text-cyan-200" />
-                </div>
-                <Title level={5} className="text-slate-400 uppercase tracking-widest" style={{ marginBottom: 4 }}>Report Ready</Title>
-                <Text type="secondary" className="block mb-6">Select report type and parameters to generate report</Text>
-                <div className="flex justify-center space-x-4">
-                  <Tag icon={<SafetyOutlined />} color="processing" className="border-0 bg-cyan-50 text-cyan-600">Custom Reports</Tag>
-                  <Tag icon={<FileTextOutlined />} color="processing" className="border-0 bg-cyan-50 text-cyan-600">Data Analytics</Tag>
-                </div>
-              </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
+
+      <style>{`
+        .custom-modern-table .ant-table-thead > tr > th {
+          background: #f8fafc !important;
+          border-bottom: 2px solid #f1f5f9 !important;
+          padding: 12px 16px !important;
+        }
+        .custom-modern-table .ant-table-tbody > tr > td {
+          border-bottom: 1px solid #f8fafc !important;
+          padding: 10px 16px !important;
+          transition: all 0.2s;
+        }
+        .custom-modern-table .ant-table-tbody > tr:hover > td {
+          background-color: #f1f5f9/50 !important;
+        }
+        .ant-table-pagination {
+          margin: 16px !important;
+        }
+        @media print {
+          .no-print { display: none !important; }
+          .h-screen { height: auto !important; overflow: visible !important; }
+          .bg-slate-50 { background: white !important; }
+          .ant-table-body { max-height: none !important; }
+        }
+      `}</style>
     </div>
   );
 };

@@ -818,20 +818,33 @@ class ApiService {
   }
 
   // RD Premature Information methods
-  async searchRDAccounts(memberNo: string): Promise<ApiResponse> {
+  async getRDAccounts(memberNo: string): Promise<ApiResponse> {
     const params = new URLSearchParams({ memberNo, type: 'RD' });
-    const response = await this.request<any>(`/utilities/search/deposits?${params.toString()}`);
-    if (response.success && response.data) {
-      const resp = response.data as any;
-      if (resp.data) {
-        return {
-          success: true,
-          data: resp.data,
-          message: resp.message
-        };
-      }
-    }
-    return response;
+    return this.request(`/utilities/search/deposits?${params.toString()}`);
+  }
+
+  // User Preferences
+  async getUserPreferences(): Promise<ApiResponse> {
+    return this.request('/utilities/preferences');
+  }
+
+  async updateUserPreferences(data: any): Promise<ApiResponse> {
+    return this.request('/utilities/preferences', {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // System Settings
+  async getSystemSetting(key: string): Promise<ApiResponse> {
+    return this.request(`/utilities/system-settings/${key}`);
+  }
+
+  async updateSystemSetting(key: string, value: string): Promise<ApiResponse> {
+    return this.request(`/utilities/system-settings/${key}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ value }),
+    });
   }
 
   // ==================== Designation Master ====================
@@ -1848,6 +1861,10 @@ class ApiService {
     return this.request(`/members/lookup${queryString ? '?' + queryString : ''}`);
   }
 
+  async getMemberBalanceV2(memberNo: string): Promise<ApiResponse> {
+    return this.request(`/members/balance/${memberNo}`);
+  }
+
   // Calculator methods for enhanced loan calculations
   async getLoanRates(): Promise<ApiResponse> {
     const response = await this.request('/utilities/calculator/loan-rates');
@@ -2030,9 +2047,53 @@ class ApiService {
     return this.request<any[]>('/transactions/vouchers/pending');
   }
 
+  async createVoucher(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>('/transactions/voucher', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
   async passTransaction(voucherNo: string): Promise<ApiResponse<any>> {
     return this.request<any>(`/transactions/pass/${voucherNo}`, {
       method: 'POST'
+    });
+  }
+
+  // Dividend Payment
+  async getPendingDividends(memberNo: string): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>(`/transactions/dividend/pending/${memberNo}`);
+  }
+
+  async processDividendPayment(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>('/transactions/dividend/pay', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  async createFixedDeposit(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>('/transactions/fixed-deposit', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  async getMemberActiveFDs(memberNo: string): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>(`/transactions/fixed-deposit/member/${memberNo}`);
+  }
+
+  async createInterestVoucher(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>('/transactions/fixed-deposit/interest-voucher', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  async closeFixedDeposit(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>('/transactions/fixed-deposit/close', {
+      method: 'POST',
+      body: JSON.stringify(data)
     });
   }
 
@@ -2186,6 +2247,7 @@ class ApiService {
       body: JSON.stringify({ month, year, data, importType }),
     });
   }
+
 }
 
 export const apiService = new ApiService();

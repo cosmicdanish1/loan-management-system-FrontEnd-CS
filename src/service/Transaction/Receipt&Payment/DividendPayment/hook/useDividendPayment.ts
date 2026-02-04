@@ -1,27 +1,29 @@
-// hook/useDividendPayment.ts
-
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import dayjs from 'dayjs';
+import { message } from 'antd';
 import {
     DividendPaymentData,
     DividendPaymentHookReturn,
     DividendEntry
 } from '../interface/DividendPaymentInterfaces';
+import { apiService } from '../../../../../services/api';
 
 export const useDividendPayment = (): DividendPaymentHookReturn => {
     const [formData, setFormData] = useState<DividendPaymentData>({
         memberNo: '',
         subDivision: '',
         paymentMode: 'cash',
-        chequeDate: dayjs('2015-04-01'),
+        chequeDate: dayjs(),
         chequeNo: '',
         bankName: '',
         narration: ''
     });
 
-    const [actualAmount] = useState(0);
+    const [actualAmount, setActualAmount] = useState(0);
     const [bankBalance] = useState(0);
-    const data: DividendEntry[] = [];
+    const [data, setData] = useState<DividendEntry[]>([]);
+    const [isLoading, setIsLoading] = useState(false);
+    const [showLookupModal, setShowLookupModal] = useState(false);
 
     const updateField = useCallback((field: keyof DividendPaymentData, value: any) => {
         setFormData(prev => ({
@@ -30,28 +32,116 @@ export const useDividendPayment = (): DividendPaymentHookReturn => {
         }));
     }, []);
 
-    const handleSave = useCallback(() => {
-        console.log('Save dividend payment', formData);
-        alert('Dividend payment saved successfully!');
-    }, [formData]);
+    const fetchPendingDividends = useCallback(async (memberNo: string) => {
+        if (!memberNo) {
+            setData([]);
+            setActualAmount(0);
+            return;
+        }
 
-    const handleReset = useCallback(() => {
-        if (window.confirm('Are you sure you want to reset the form? All changes will be lost.')) {
-            setFormData({
-                memberNo: '',
-                subDivision: '',
-                paymentMode: 'cash',
-                chequeDate: dayjs('2015-04-01'),
-                chequeNo: '',
-                bankName: '',
-                narration: ''
-            });
+        setIsLoading(true);
+        try {
+            const response = await apiService.getPendingDividends(memberNo);
+            if (response.success && response.data) {
+                // Determine subdivision if available in response, or fetch member profile
+                // For now, allow user to enter or leave generic
+
+                const entries: DividendEntry[] = response.data.map((item: any, idx: number) => ({
+                    key: item.id || idx.toString(),
+                    wrNo: item.wrNo,
+                    balance: item.balance,
+                    rate: item.rate,
+                    dividend: item.dividend
+                }));
+
+                setData(entries);
+                const total = entries.reduce((sum, item) => sum + item.dividend, 0);
+                setActualAmount(total);
+
+                if (entries.length > 0) {
+                    message.success(`Found ${entries.length} pending dividend(s)`);
+                }
+            } else {
+                setData([]);
+                setActualAmount(0);
+            }
+        } catch (error) {
+            console.error('Error fetching dividends:', error);
+            message.error('Failed to fetch pending dividends');
+        } finally {
+            setIsLoading(false);
         }
     }, []);
 
+    // Debounce fetch
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            if (formData.memberNo) {
+                fetchPendingDividends(formData.memberNo);
+            }
+        }, 600);
+        return () => clearTimeout(timer);
+    }, [formData.memberNo, fetchPendingDividends]);
+
+    const handleSave = useCallback(async () => {
+        if (!formData.memberNo) {
+            message.warning('Member number is required');
+            return;
+        }
+
+        if (data.length === 0) {
+            message.warning('No pending dividends to pay');
+            return;
+        }
+
+        setIsLoading(true);
+        try {
+            const payload = {
+                memberNo: formData.memberNo,
+                paymentMode: formData.paymentMode,
+                chequeNo: formData.paymentMode === 'bank' ? formData.chequeNo : null,
+                chequeDate: formData.paymentMode === 'bank' ? (formData.chequeDate ? dayjs(formData.chequeDate).format('YYYY-MM-DD') : null) : null,
+                bankName: formData.paymentMode === 'bank' ? formData.bankName : null,
+                narration: formData.narration,
+                vouchers: data.map(d => d.wrNo),
+                totalAmount: actualAmount
+            };
+
+            const response = await apiService.processDividendPayment(payload);
+
+            if (response.success) {
+                message.success('Dividend payment processed successfully!');
+                handleReset();
+            } else {
+                message.error(response.error || 'Payment processing failed');
+            }
+        } catch (error) {
+            console.error('Save error:', error);
+            message.error('System error during payment processing');
+        } finally {
+            setIsLoading(false);
+        }
+    }, [formData, data, actualAmount]);
+
+    const handleReset = useCallback(() => {
+        setFormData({
+            memberNo: '',
+            subDivision: '',
+            paymentMode: 'cash',
+            chequeDate: dayjs(),
+            chequeNo: '',
+            bankName: '',
+            narration: ''
+        });
+        setData([]);
+        setActualAmount(0);
+    }, []);
+
     const handleExit = useCallback(() => {
-        if (window.electron?.ipcRenderer) {
-            window.electron.ipcRenderer.send('close-window');
+        if (window.electronAPI?.closeWindow) {
+            window.electronAPI.closeWindow();
+        } else {
+            console.warn('Exit only supported in desktop environment');
         }
     }, []);
 
@@ -60,6 +150,9 @@ export const useDividendPayment = (): DividendPaymentHookReturn => {
         actualAmount,
         bankBalance,
         data,
+        isLoading,
+        showLookupModal,
+        setShowLookupModal,
         updateField,
         handleSave,
         handleReset,

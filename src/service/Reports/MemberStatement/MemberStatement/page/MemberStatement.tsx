@@ -1,10 +1,37 @@
-import React, { useState, useEffect } from 'react';
-import { Card, Typography, Row, Col, DatePicker, Radio, Input, Space, Button, Table, message, Tag, Statistic, Divider, Modal } from 'antd';
-import { UserOutlined, PrinterOutlined, DesktopOutlined, SearchOutlined, WalletOutlined, TransactionOutlined, ClearOutlined } from '@ant-design/icons';
+import React, { useState } from 'react';
+import {
+  Card,
+  Typography,
+  Row,
+  Col,
+  DatePicker,
+  Radio,
+  Input,
+  Button,
+  Table,
+  message,
+  Tag,
+  Statistic,
+  Modal
+} from 'antd';
+import {
+  History,
+  Printer,
+  Search,
+  Wallet,
+  Database,
+  Calendar,
+  Layers,
+  User,
+  Activity,
+  CreditCard,
+  FileText
+} from 'lucide-react';
 import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
 import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
 import type { ColumnsType } from 'antd/es/table';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const { Title, Text } = Typography;
 
@@ -26,6 +53,7 @@ interface SummaryItem {
 }
 
 const MemberStatement: React.FC = () => {
+  // State
   const [accountNumber, setAccountNumber] = useState<string>('');
   const [memberName, setMemberName] = useState<string>('');
   const [fromDate, setFromDate] = useState<dayjs.Dayjs>(dayjs().startOf('year'));
@@ -41,31 +69,6 @@ const MemberStatement: React.FC = () => {
     address: 'Sector 27A, Nigdi, Pradhikaran, Pune - 411044'
   });
 
-  useEffect(() => {
-    // Listener for member selection from lookup window
-    const handleMemberSelected = (_event: any, memberData: any) => {
-      console.log('✅ [MemberStatement] Member auto-fill data received:', memberData);
-      if (memberData && memberData.memberNo) {
-        setAccountNumber(memberData.memberNo);
-        if (memberData.name) setMemberName(memberData.name);
-      }
-    };
-
-    if (window.electronAPI && window.electronAPI.ipcRenderer) {
-      window.electronAPI.ipcRenderer.on('member-selected', handleMemberSelected);
-    }
-
-    return () => {
-      if (window.electronAPI && window.electronAPI.ipcRenderer) {
-        window.electronAPI.ipcRenderer.removeAllListeners('member-selected');
-      }
-    };
-  }, []);
-
-  const handleMemberLookup = () => {
-    setShowLookup(true);
-  };
-
   const handleMemberSelect = (member: any) => {
     setAccountNumber(member.memberNo || member.mbno);
     setMemberName(member.memberName || member.name || `${member.prefix || ''} ${member.f_name || ''} ${member.l_name || ''}`.trim());
@@ -79,26 +82,22 @@ const MemberStatement: React.FC = () => {
     setToDate(dayjs());
     setReportData([]);
     setSummaryData([]);
-    setOutputType('screen');
   };
 
   const handleGenerate = async () => {
     if (!accountNumber) {
-      message.warning('Please enter Member Number');
+      message.error('Please specify a Member ID or perform a search');
       return;
     }
 
     setLoading(true);
-    setReportData([]);
-    setSummaryData([]);
     try {
       const response = await apiService.getMemberStatement({
         memberNo: accountNumber,
-        fromDate: fromDate.startOf('day').toISOString(),
-        toDate: toDate.endOf('day').toISOString()
+        fromDate: fromDate.toISOString(),
+        toDate: toDate.toISOString()
       });
 
-      // Handle both wrapped and direct responses
       const data = response.success ? response.data : (response.data || response);
 
       if (data) {
@@ -106,488 +105,477 @@ const MemberStatement: React.FC = () => {
         setSummaryData(data.summary || []);
         if (data.memberName) setMemberName(data.memberName);
 
-        if (data.transactions?.length > 0 || data.summary?.length > 0) {
-          message.success(`Statement generated successfully - ${data.transactions?.length || 0} transactions found`);
+        if ((data.transactions?.length || 0) > 0 || (data.summary?.length || 0) > 0) {
+          message.success('Comprehensive statement compiled successfully');
         } else {
-          message.info('No activity found for the selected member in the specified period');
+          message.info('No financial records found for this member in given period');
         }
       }
     } catch (error) {
-      console.error('Failed to generate member statement', error);
-      message.error('Failed to generate member statement');
+      console.error('Audit generation failed:', error);
+      message.error('Failed to compile member financial history');
     } finally {
       setLoading(false);
     }
   };
 
-  const totalBalance = summaryData.reduce((acc, curr) => acc + curr.balance, 0);
+  const totalExposure = summaryData.reduce((acc, curr) => acc + curr.balance, 0);
 
-  const columns: ColumnsType<TransactionItem> = [
+  const txColumns: ColumnsType<TransactionItem> = [
     {
-      title: 'Date',
+      title: 'Post Date',
       dataIndex: 'date',
       key: 'date',
       width: 120,
-      render: (val: string) => dayjs(val).format('DD-MMM-YYYY')
+      render: (val: string) => (
+        <span className="font-semibold text-slate-600 italic">
+          {dayjs(val).format('DD-MMM-YYYY')}
+        </span>
+      )
     },
     {
-      title: 'Head / Account',
+      title: 'Financial Head',
       dataIndex: 'headName',
       key: 'headName',
       render: (text, record) => (
         <div className="flex flex-col">
-          <Text strong className="text-sm">{text}</Text>
-          <Text type="secondary" className="text-xs">{record.headCode}</Text>
+          <Text className="font-bold text-slate-800 italic">{text}</Text>
+          <Text className="text-[10px] uppercase font-black text-slate-400 tracking-tighter italic">ID: {record.headCode}</Text>
         </div>
       )
     },
-    { title: 'Voucher', dataIndex: 'voucherNo', key: 'voucherNo', width: 100 },
     {
-      title: 'Action',
-      dataIndex: 'narration',
-      key: 'particulars',
-      render: (text) => <Text className="text-sm">{text}</Text>
+      title: 'Voucher',
+      dataIndex: 'voucherNo',
+      key: 'voucherNo',
+      width: 100,
+      render: (val) => <span className="font-mono text-xs text-slate-400 italic">#{val}</span>
     },
     {
-      title: 'Withdrawal (DR)',
+      title: 'Particulars',
+      dataIndex: 'narration',
+      key: 'narration',
+      render: (text) => <Text className="text-xs text-slate-500 italic leading-relaxed">{text}</Text>
+    },
+    {
+      title: 'Debit (DR)',
       dataIndex: 'withdrawal',
       key: 'withdrawal',
       align: 'right',
-      width: 130,
+      width: 140,
       render: (val: number) => val > 0 ? (
-        <Text type="danger">{val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</Text>
-      ) : '-'
+        <span className="font-black text-rose-600 italic">₹ {val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+      ) : <span className="text-slate-200">--</span>
     },
     {
-      title: 'Deposit (CR)',
+      title: 'Credit (CR)',
       dataIndex: 'deposit',
       key: 'deposit',
       align: 'right',
-      width: 130,
+      width: 140,
       render: (val: number) => val > 0 ? (
-        <Text type="success" className="font-medium text-green-600">{val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</Text>
-      ) : '-'
+        <span className="font-black text-emerald-600 italic">₹ {val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+      ) : <span className="text-slate-200">--</span>
     },
   ];
 
   const summaryColumns: ColumnsType<SummaryItem> = [
-    { title: 'Account Head', dataIndex: 'headName', key: 'headName' },
-    { title: 'Code', dataIndex: 'headCode', key: 'headCode', width: 100 },
     {
-      title: 'Current Balance',
+      title: 'Account Detail',
+      dataIndex: 'headName',
+      key: 'headName',
+      render: (val) => <span className="font-bold text-slate-700 italic">{val}</span>
+    },
+    {
+      title: 'Exposure',
       dataIndex: 'balance',
       key: 'balance',
       align: 'right',
+      width: 150,
       render: (val: number) => (
-        <Text strong className={val < 0 ? 'text-red-500' : 'text-blue-600'}>
+        <span className={`font-black italic ${val < 0 ? 'text-red-500' : 'text-blue-700'}`}>
           ₹ {val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-        </Text>
+        </span>
       )
     },
   ];
 
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-4">
+    <div className="report-container min-h-screen bg-[#F8FAFC]">
       <style>{`
-        @media print {
-          @page { size: portrait; margin: 5mm; }
-          
-          /* Nuclear option - override everything */
-          * {
-            box-sizing: border-box !important;
-            max-width: none !important;
-            overflow: visible !important;
-          }
-          
-          body { 
-            background: white !important; 
-            margin: 0 !important;
-            padding: 0 !important;
-            font-family: Arial, sans-serif !important;
-            font-size: 8px !important;
-            line-height: 1.1 !important;
-            width: 100% !important;
-            max-width: none !important;
-          }
-          
-          .no-print { display: none !important; }
-          .print-header { display: block !important; margin-bottom: 8px; text-align: center; }
-          .print-footer { display: block !important; margin-top: 10px; }
-          
-          /* Force simple layout */
-          .print-container {
-            width: 100% !important;
-            max-width: none !important;
-            margin: 0 !important;
-            padding: 0 !important;
-          }
-          
-          /* Simple two-column layout */
-          .print-grid { 
-            display: table !important;
-            width: 100% !important;
-            table-layout: fixed !important;
-            border-spacing: 2mm !important;
-          }
-          
-          .print-grid .ant-col:first-child { 
-            display: table-cell !important;
-            width: 35% !important;
-            vertical-align: top !important;
-          }
-          
-          .print-grid .ant-col:last-child { 
-            display: table-cell !important;
-            width: 65% !important;
-            vertical-align: top !important;
-          }
-          
-          /* Override all Ant Design styles */
-          .ant-card,
-          .ant-card-head,
-          .ant-card-body,
-          .ant-table,
-          .ant-table-container,
-          .ant-table-thead,
-          .ant-table-tbody,
-          .ant-table-thead th,
-          .ant-table-tbody td {
-            all: unset !important;
-            display: block !important;
-            width: 100% !important;
-            box-sizing: border-box !important;
-          }
-          
-          /* Rebuild table structure */
-          .ant-table {
-            display: table !important;
-            width: 100% !important;
-            border-collapse: collapse !important;
-            font-size: 6px !important;
-            margin-bottom: 5px !important;
-          }
-          
-          .ant-table-thead {
-            display: table-header-group !important;
-          }
-          
-          .ant-table-tbody {
-            display: table-row-group !important;
-          }
-          
-          .ant-table-thead tr,
-          .ant-table-tbody tr {
-            display: table-row !important;
-          }
-          
-          .ant-table-thead th,
-          .ant-table-tbody td {
-            display: table-cell !important;
-            border: 1px solid #ccc !important;
-            padding: 1px 2px !important;
-            font-size: 6px !important;
-            line-height: 1.0 !important;
-            overflow: hidden !important;
-            white-space: nowrap !important;
-            text-overflow: ellipsis !important;
-          }
-          
-          .ant-table-thead th {
-            background: #f5f5f5 !important;
-            font-weight: bold !important;
-          }
-          
-          /* Card headers */
-          .ant-card-head {
-            display: block !important;
-            background: #f0f0f0 !important;
-            padding: 2px 4px !important;
-            font-size: 7px !important;
-            font-weight: bold !important;
-            border: 1px solid #ccc !important;
-            margin-bottom: 2px !important;
-          }
-          
-          .ant-card-body {
-            display: block !important;
-            padding: 0 !important;
-          }
-          
-          /* Hide pagination */
-          .ant-pagination { display: none !important; }
-          
-          /* Column widths for summary table */
-          .summary-table th:nth-child(1),
-          .summary-table td:nth-child(1) { width: 45% !important; }
-          .summary-table th:nth-child(2),
-          .summary-table td:nth-child(2) { width: 15% !important; }
-          .summary-table th:nth-child(3),
-          .summary-table td:nth-child(3) { width: 40% !important; text-align: right !important; }
-          
-          /* Column widths for transaction table */
-          .transaction-table th:nth-child(1),
-          .transaction-table td:nth-child(1) { width: 8% !important; }
-          .transaction-table th:nth-child(2),
-          .transaction-table td:nth-child(2) { width: 20% !important; }
-          .transaction-table th:nth-child(3),
-          .transaction-table td:nth-child(3) { width: 8% !important; }
-          .transaction-table th:nth-child(4),
-          .transaction-table td:nth-child(4) { width: 24% !important; }
-          .transaction-table th:nth-child(5),
-          .transaction-table td:nth-child(5) { width: 20% !important; text-align: right !important; }
-          .transaction-table th:nth-child(6),
-          .transaction-table td:nth-child(6) { width: 20% !important; text-align: right !important; }
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+        
+        body {
+          font-family: 'Outfit', sans-serif;
         }
-        .print-header { display: none; }
-        .print-footer { display: none; }
+
+        .dark-navy-accent {
+           background: linear-gradient(135deg, #0F172A 0%, #334155 100%);
+        }
+
+        .premium-card-ui {
+           background: #FFFFFF;
+           border-radius: 20px;
+           border: 1px solid #F1F5F9;
+           box-shadow: 0 10px 40px rgba(0, 0, 0, 0.02);
+        }
+
+        .custom-table-ui .ant-table-thead > tr > th {
+          background: #F8FAFC !important;
+          color: #64748B !important;
+          font-weight: 700 !important;
+          text-transform: uppercase;
+          font-size: 10px;
+          letter-spacing: 0.15em;
+          border-bottom: 2px solid #E2E8F0 !important;
+          padding: 16px !important;
+        }
+
+        .custom-table-ui .ant-table-tbody > tr > td {
+           padding: 14px 16px !important;
+           border-bottom: 1px solid #F8FAFC !important;
+        }
+
+        .run-statement-btn {
+           background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+           border: none;
+           box-shadow: 0 10px 25px rgba(37, 99, 235, 0.2);
+        }
+
+        @media print {
+            @page { size: portrait; margin: 10mm; }
+            body { background: white !important; font-family: 'Outfit', sans-serif; }
+            .no-print { display: none !important; }
+            .print-header-ui { display: block !important; margin-bottom: 30px; text-align: center; border-bottom: 3px solid #0F172A; padding-bottom: 20px; }
+            .print-footer-ui { display: block !important; margin-top: 60px; }
+            .ant-table { font-size: 8pt !important; }
+            .ant-table-thead > tr > th { 
+                background: #F1F5F9 !important; 
+                color: black !important; 
+                border: 1px solid #94A3B8 !important;
+            }
+            .ant-table-tbody > tr > td {
+                border: 1px solid #E2E8F0 !important;
+            }
+            .premium-card-ui { box-shadow: none !important; border: none !important; }
+            .print-summary-grid { display: grid !important; grid-template-columns: 1fr !important; gap: 20px !important; }
+        }
+        .print-header-ui { display: none; }
+        .print-footer-ui { display: none; }
       `}</style>
-      
-      <div className="max-w-7xl mx-auto w-full space-y-4 print-container">
 
-        {/* Print Header */}
-        <div className="print-header text-center space-y-2 mb-6">
-          <Title level={4} className="!m-0 !mb-1 text-blue-800 uppercase font-bold">{societyInfo.name}</Title>
-          <Text className="text-slate-600 text-xs block">{societyInfo.address}</Text>
-          <Divider className="my-3" />
-          <Title level={5} className="!m-0 !mb-2 uppercase font-semibold">Member Consolidated Statement</Title>
-          <div className="flex justify-center gap-8 text-xs mt-3 text-slate-700 font-medium">
-            <Text><strong>Member:</strong> {accountNumber} - {memberName}</Text>
-            <Text><strong>Period:</strong> {fromDate.format('DD-MMM-YYYY')} to {toDate.format('DD-MMM-YYYY')}</Text>
-          </div>
-          <div className="mt-2 text-xs text-slate-500">
-            <Text>Generated on: {dayjs().format('DD-MMM-YYYY HH:mm:ss')}</Text>
-          </div>
-        </div>
+      <div className="max-w-[1550px] mx-auto p-6 md:p-10 space-y-10">
 
-        {/* Header Section */}
-        <div className="flex justify-between items-center bg-white p-6 rounded-2xl shadow-sm border border-slate-100 no-print">
-          <div>
-            <Title level={3} style={{ margin: 0, color: '#1e293b' }}>Member Consolidated Statement</Title>
-            <Text type="secondary">Detailed financial summary and transaction history for membership</Text>
-          </div>
-          <div className="flex space-x-3">
-            <Button 
-              icon={<PrinterOutlined />} 
-              size="large"
+        {/* Supreme Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 no-print">
+          <motion.div
+            initial={{ opacity: 0, x: -30 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="flex items-center gap-6"
+          >
+            <div className="w-16 h-16 dark-navy-accent rounded-3xl flex items-center justify-center shadow-2xl shadow-slate-200">
+              <FileText size={32} className="text-white" />
+            </div>
+            <div>
+              <Title level={2} className="!m-0 text-slate-800 font-black tracking-tight italic">Consolidated Member Statement</Title>
+              <div className="flex items-center gap-2 text-slate-400 mt-2 uppercase text-[10px] font-black tracking-[0.2em] italic">
+                <Database size={12} className="text-blue-500" /> Unified Financial Engagement Registry
+              </div>
+            </div>
+          </motion.div>
+
+          <div className="flex gap-4">
+            <Button
+              icon={<History size={18} />}
+              onClick={handleReset}
+              className="h-12 px-6 rounded-2xl border-slate-200 text-slate-500 hover:text-blue-600 font-bold italic"
+            >
+              Reset Bench
+            </Button>
+            <Button
+              type="primary"
+              icon={<Printer size={18} />}
               onClick={() => window.print()}
               disabled={reportData.length === 0 && summaryData.length === 0}
+              className="h-12 px-10 rounded-2xl bg-slate-900 border-none hover:bg-slate-800 shadow-xl shadow-slate-200 font-black italic tracking-wider"
             >
-              Print Report
-            </Button>
-            <Button type="primary" size="large" onClick={handleGenerate} loading={loading} icon={<SearchOutlined />} className="bg-indigo-600 hover:bg-indigo-700 shadow-md">
-              Generate Statement
+              Export Audit
             </Button>
           </div>
         </div>
 
-        {/* Filters and Inputs */}
-        <Card className="rounded-2xl shadow-sm border-0 bg-white no-print">
-          <Row gutter={[24, 24]}>
-            <Col xs={24} md={6}>
-              <div className="space-y-2">
-                <Text strong className="text-slate-500 uppercase tracking-wider text-[10px]">Member Statistics</Text>
-                <Statistic
-                  title="Consolidated Exposure"
-                  value={totalBalance}
-                  precision={2}
-                  prefix="₹"
-                  valueStyle={{ color: totalBalance >= 0 ? '#10b981' : '#ef4444', fontWeight: 'bold' }}
-                />
-              </div>
-            </Col>
-
-            <Col xs={24} md={18}>
-              <Row gutter={[16, 16]}>
-                <Col xs={24} sm={8}>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-2">Member / Account No</label>
+        {/* Audit Filter Logic */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+        >
+          <Card className="premium-card-ui p-2 no-print">
+            <Row gutter={[32, 32]} align="bottom">
+              <Col xs={24} lg={8}>
+                <div className="px-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 italic flex items-center gap-2">
+                    <User size={12} className="text-blue-500" /> Identification Token
+                  </label>
                   <Input.Search
+                    placeholder="Search Member ID or Name"
                     size="large"
                     value={accountNumber}
-                    onChange={(e) => {
-                      setAccountNumber(e.target.value.replace(/[^0-9]/g, ''));
-                      if (e.target.value !== accountNumber) setMemberName('');
-                    }}
+                    onChange={e => setAccountNumber(e.target.value)}
                     onSearch={() => setShowLookup(true)}
-                    enterButton={<SearchOutlined />}
-                    placeholder="Enter or Search Member"
-                    prefix={<UserOutlined className="text-slate-400" />}
-                    className="rounded-xl border-slate-200"
+                    className="rounded-xl overflow-hidden"
+                    prefix={<Search size={18} className="text-slate-300" />}
+                    suffix={memberName && <Tag color="blue" className="rounded-md font-bold italic">{memberName}</Tag>}
                   />
-                </Col>
-
-                <Col xs={24} sm={16}>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-2">Member Full Name (Auto-fill)</label>
-                  <Input
-                    size="large"
-                    readOnly
-                    value={memberName}
-                    placeholder="Select member using search or enter ID"
-                    className="bg-slate-50 rounded-xl border-slate-100 text-slate-700 font-medium"
-                    addonAfter={memberName ? <span className="text-green-600 text-xs font-semibold">✓ Selected</span> : null}
-                  />
-                </Col>
-
-                <Col xs={24} sm={8}>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-2">From Date</label>
+                </div>
+              </Col>
+              <Col xs={24} md={12} lg={4}>
+                <div className="px-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 italic flex items-center gap-2">
+                    <Calendar size={12} className="text-indigo-500" /> Audit Start
+                  </label>
                   <DatePicker
-                    size="large"
+                    className="w-full h-11 rounded-xl"
                     value={fromDate}
-                    onChange={(date) => date && setFromDate(date)}
-                    className="w-full rounded-xl border-slate-200"
-                    format="DD-MMM-YYYY"
+                    onChange={d => d && setFromDate(d)}
+                    format="DD-MM-YYYY"
                   />
-                </Col>
-
-                <Col xs={24} sm={8}>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-2">To Date</label>
+                </div>
+              </Col>
+              <Col xs={24} md={12} lg={4}>
+                <div className="px-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 italic flex items-center gap-2">
+                    <Calendar size={12} className="text-indigo-500" /> Audit End
+                  </label>
                   <DatePicker
-                    size="large"
+                    className="w-full h-11 rounded-xl"
                     value={toDate}
-                    onChange={(date) => date && setToDate(date)}
-                    className="w-full rounded-xl border-slate-200"
-                    format="DD-MMM-YYYY"
+                    onChange={d => d && setToDate(d)}
+                    format="DD-MM-YYYY"
                   />
-                </Col>
-
-                <Col xs={24} sm={8}>
-                  <div className="flex gap-2">
-                    <Button onClick={handleReset} icon={<ClearOutlined />} className="flex-1">Reset</Button>
-                    <Button
-                      type="primary"
-                      icon={<SearchOutlined />}
-                      onClick={handleGenerate}
-                      loading={loading}
-                      className="flex-1 bg-blue-600 hover:bg-blue-700"
+                </div>
+              </Col>
+              <Col xs={24} lg={8}>
+                <div className="flex gap-4 px-2">
+                  <div className="flex-1 bg-slate-50 p-1.5 rounded-2xl border border-slate-100 italic">
+                    <Radio.Group
+                      value={outputType}
+                      onChange={e => setOutputType(e.target.value)}
+                      optionType="button"
+                      buttonStyle="solid"
+                      className="w-full flex italic"
                     >
-                      Generate
-                    </Button>
+                      <Radio.Button value="screen" className="flex-1 text-center h-8 flex items-center justify-center rounded-l-xl italic">SCREEN</Radio.Button>
+                      <Radio.Button value="printer" className="flex-1 text-center h-8 flex items-center justify-center rounded-r-xl italic">PRINTER</Radio.Button>
+                    </Radio.Group>
                   </div>
-                </Col>
-              </Row>
-            </Col>
-          </Row>
-        </Card>
-
-        {loading ? (
-          <div className="py-20 flex flex-col items-center justify-center bg-white rounded-2xl shadow-sm">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mb-4"></div>
-            <Text type="secondary">Gathering all account details and transactions...</Text>
-          </div>
-        ) : reportData.length > 0 || summaryData.length > 0 ? (
-          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-
-            {/* Summary Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 print-grid">
-              <Card
-                title={<div className="flex items-center space-x-2"><WalletOutlined className="text-indigo-500" /><span>Account Balances</span></div>}
-                className="lg:col-span-1 rounded-2xl shadow-sm border-0 border-t-4 border-indigo-500"
-                styles={{ body: { padding: 0 } }}
-              >
-                <Table
-                  columns={summaryColumns}
-                  dataSource={summaryData}
-                  pagination={false}
-                  size="small"
-                  rowKey="headCode"
-                  className="summary-table"
-                />
-              </Card>
-
-              <Card
-                title={<div className="flex items-center space-x-2"><TransactionOutlined className="text-emerald-500" /><span>Full Transaction Journal</span></div>}
-                className="lg:col-span-2 rounded-2xl shadow-sm border-0 border-t-4 border-emerald-500"
-                styles={{ body: { padding: 0 } }}
-              >
-                <Table
-                  columns={columns}
-                  dataSource={reportData}
-                  pagination={{ pageSize: 15, showSizeChanger: false }}
-                  size="middle"
-                  className="member-statement-table transaction-table"
-                />
-              </Card>
-            </div>
-
-            {/* Detailed Summary Section at bottom */}
-            <Card className="rounded-2xl border-0 shadow-sm bg-indigo-900 text-white">
-              <Row gutter={[48, 24]} align="middle">
-                <Col xs={24} md={12}>
-                  <Title level={4} style={{ color: '#fff', marginBottom: 8 }}>Consolidated Statement Summary</Title>
-                  <Text style={{ color: '#c7d2fe' }}>This statement provides a verified log of all financial interactions across Shares, Thrift, Deposits, and Loans within the selected period.</Text>
-                </Col>
-                <Col xs={12} md={6}>
-                  <Statistic title={<span style={{ color: '#c7d2fe' }}>Total Transactions</span>} value={reportData.length} valueStyle={{ color: '#fff' }} />
-                </Col>
-                <Col xs={12} md={6}>
-                  <Statistic title={<span style={{ color: '#c7d2fe' }}>Active Accounts</span>} value={summaryData.length} valueStyle={{ color: '#fff' }} />
-                </Col>
-              </Row>
-            </Card>
-          </div>
-        ) : (
-          <div className="py-24 text-center bg-white rounded-2xl shadow-sm border-2 border-dashed border-slate-200">
-            <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-6">
-              <UserOutlined style={{ fontSize: 32 }} className="text-slate-300" />
-            </div>
-            <Title level={5} className="text-slate-500">Search for a Member to View Statement</Title>
-            <Text className="text-slate-400 max-w-sm mx-auto block px-4 italic">
-              The consolidated statement shows all transactions across all individual heads for the specified duration.
-            </Text>
-          </div>
-        )}
-
-        {/* Print Footer */}
-        <div className="print-footer mt-12">
-          <div className="border-t border-slate-300 pt-8">
-            <Row justify="space-between" className="mb-8">
-              <Col span={8} className="text-center">
-                <div className="border-t border-slate-400 w-40 mx-auto pt-2">
-                  <Text className="text-xs font-semibold">Prepared By</Text>
-                  <div className="mt-1 text-[10px] text-slate-500">Date: ___________</div>
-                </div>
-              </Col>
-              <Col span={8} className="text-center">
-                <div className="border-t border-slate-400 w-40 mx-auto pt-2">
-                  <Text className="text-xs font-semibold">Checked By</Text>
-                  <div className="mt-1 text-[10px] text-slate-500">Date: ___________</div>
-                </div>
-              </Col>
-              <Col span={8} className="text-center">
-                <div className="border-t border-slate-400 w-40 mx-auto pt-2">
-                  <Text className="text-xs font-semibold">Secretary</Text>
-                  <div className="mt-1 text-[10px] text-slate-500">Date: ___________</div>
+                  <Button
+                    type="primary"
+                    icon={<Activity size={18} />}
+                    onClick={handleGenerate}
+                    loading={loading}
+                    className="h-11 px-10 rounded-2xl run-statement-btn font-black italic tracking-widest"
+                  >
+                    COMPILE DATA
+                  </Button>
                 </div>
               </Col>
             </Row>
-            <div className="text-center text-[10px] text-slate-400 border-t border-slate-200 pt-3">
-              <Text>System Generated Report • Printed on {dayjs().format('DD-MMM-YYYY HH:mm:ss')} • Page 1 of 1</Text>
-            </div>
-          </div>
-        </div>
-      </div>
+          </Card>
+        </motion.div>
 
-      {/* Member Lookup Modal */}
-      <Modal
+        {/* Audit Content Workspace */}
+        <AnimatePresence mode="wait">
+          {loading ? (
+            <motion.div
+              key="loader"
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              className="py-60 flex flex-col items-center justify-center italic"
+            >
+              <div className="w-20 h-20 relative">
+                <div className="absolute inset-0 border-4 border-blue-50 rounded-full"></div>
+                <div className="absolute inset-0 border-t-4 border-blue-600 rounded-full animate-spin"></div>
+              </div>
+              <Text className="mt-8 text-slate-400 font-bold uppercase tracking-widest italic">Aggregating Financial Modules...</Text>
+            </motion.div>
+          ) : (reportData.length > 0 || summaryData.length > 0) ? (
+            <motion.div
+              key="data"
+              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+              className="space-y-10"
+            >
+              {/* Print Profile Ident */}
+              <div className="print-header-ui">
+                <Title level={1} className="!m-0 text-slate-900 font-black tracking-tighter uppercase">{societyInfo.name}</Title>
+                <Text className="text-slate-500 font-bold italic">{societyInfo.address}</Text>
+                <div className="mt-10 py-5 border-y-2 border-slate-900 flex justify-between items-center px-10">
+                  <Title level={3} className="!m-0 uppercase font-black tracking-widest">Consolidated Audit Statement</Title>
+                  <div className="font-bold text-slate-700">VALUATION PERIOD: {fromDate.format('DD-MMM-YY')} → {toDate.format('DD-MMM-YY')}</div>
+                </div>
+                <div className="mt-8 grid grid-cols-2 gap-10 text-left px-10">
+                  <div className="p-4 bg-slate-50 border-l-4 border-slate-900 rounded-xl">
+                    <div className="text-[10px] font-black text-slate-400 uppercase">Client Signature Identity</div>
+                    <div className="text-xl font-bold text-slate-900">{accountNumber} - {memberName}</div>
+                  </div>
+                  <div className="p-4 bg-slate-50 border-l-4 border-slate-300 rounded-xl">
+                    <div className="text-[10px] font-black text-slate-400 uppercase">Statement Authentication</div>
+                    <div className="text-xl font-bold text-slate-900">{dayjs().format('DD MMMM YYYY | HH:mm')}</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Performance HUD */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 no-print">
+                <Card className="premium-card-ui border-l-4 border-l-blue-600">
+                  <Statistic
+                    title={<span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Consolidated Position</span>}
+                    value={totalExposure}
+                    precision={2}
+                    prefix={<CreditCard size={18} className="mr-2 text-slate-300" />}
+                    suffix={<span className="text-xs text-slate-300 ml-2 italic">INR</span>}
+                    valueStyle={{ color: totalExposure >= 0 ? '#1D4ED8' : '#BE123C', fontWeight: 900, fontStyle: 'italic' }}
+                  />
+                </Card>
+                <Card className="premium-card-ui border-l-4 border-l-emerald-600">
+                  <Statistic
+                    title={<span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Tx Density</span>}
+                    value={reportData.length}
+                    prefix={<Activity size={18} className="mr-2 text-slate-300" />}
+                    valueStyle={{ color: '#059669', fontWeight: 900, fontStyle: 'italic' }}
+                  />
+                </Card>
+                <Card className="premium-card-ui border-l-4 border-l-indigo-600 italic">
+                  <Statistic
+                    title={<span className="text-[10px] font-black text-slate-400 uppercase tracking-widest italic">Active Heads</span>}
+                    value={summaryData.length}
+                    prefix={<Layers size={18} className="mr-2 text-slate-300" />}
+                    valueStyle={{ color: '#4F46E5', fontWeight: 900, fontStyle: 'italic' }}
+                  />
+                </Card>
+              </div>
+
+              {/* Audit Workspaces */}
+              <div className="flex flex-col xl:flex-row gap-8">
+                {/* Balances Manifest */}
+                <Card
+                  title={
+                    <div className="flex items-center gap-3 py-1 italic">
+                      <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center italic">
+                        <Wallet size={16} className="text-blue-600" />
+                      </div>
+                      <span className="text-sm font-black text-slate-700 uppercase tracking-wider italic">Financial Liquidity Matrix</span>
+                    </div>
+                  }
+                  className="xl:w-[400px] premium-card-ui flex-shrink-0 italic"
+                  styles={{ body: { padding: 0 } }}
+                >
+                  <Table
+                    columns={summaryColumns}
+                    dataSource={summaryData}
+                    pagination={false}
+                    size="middle"
+                    rowKey="headCode"
+                    className="custom-table-ui italic"
+                  />
+                </Card>
+
+                {/* Transaction Ledger */}
+                <Card
+                  title={
+                    <div className="flex items-center gap-3 py-1 italic">
+                      <div className="w-8 h-8 bg-emerald-50 rounded-lg flex items-center justify-center italic">
+                        <History size={16} className="text-emerald-600" />
+                      </div>
+                      <span className="text-sm font-black text-slate-700 uppercase tracking-wider italic">Transactional Journal Audit</span>
+                    </div>
+                  }
+                  className="flex-1 premium-card-ui"
+                  styles={{ body: { padding: 0 } }}
+                >
+                  <Table
+                    columns={txColumns}
+                    dataSource={reportData}
+                    pagination={outputType === 'screen' ? {
+                      pageSize: 15,
+                      className: "no-print px-10 italic",
+                      showTotal: (total) => <span className="font-black text-slate-400 italic">Archived {total} Posting records</span>
+                    } : false}
+                    size="middle"
+                    className="custom-table-ui italic"
+                  />
+                </Card>
+              </div>
+
+              {/* Executive Print Sign-off */}
+              <div className="print-footer-ui italic">
+                <div className="grid grid-cols-3 gap-24 px-10 italic">
+                  <div className="text-center italic">
+                    <div className="h-20 border-b border-slate-300 mb-4"></div>
+                    <Text strong className="text-slate-800 uppercase italic text-[10px] tracking-widest">Compliance Officer</Text>
+                  </div>
+                  <div className="text-center italic">
+                    <div className="h-20 border-b border-slate-300 mb-4"></div>
+                    <Text strong className="text-slate-800 uppercase italic text-[10px] tracking-widest">Chartered Accountant</Text>
+                  </div>
+                  <div className="text-center italic">
+                    <div className="h-20 border-b border-slate-300 mb-4"></div>
+                    <Text strong className="text-slate-800 uppercase italic text-[10px] tracking-widest">Secretary / MD</Text>
+                  </div>
+                </div>
+                <div className="mt-20 flex justify-between items-center text-[9px] text-slate-400 font-black uppercase tracking-widest italic">
+                  <div>* Statutorily Audited Documentation - System Identity Confirmed</div>
+                  <div>Ref: CSM-STMT-{accountNumber}-{dayjs().format('YYYY')}-AU</div>
+                </div>
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="empty"
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+              className="py-60 text-center premium-card-ui border-2 border-dashed border-slate-200 italic"
+            >
+              <div className="w-24 h-24 bg-slate-50 rounded-[3rem] flex items-center justify-center mx-auto mb-10 shadow-inner italic">
+                <Search size={48} className="text-slate-200" />
+              </div>
+              <Title level={4} className="text-slate-400 font-black italic">No Statement Compiled</Title>
+              <Text className="text-slate-300 mt-4 italic">Adjust your audit parameters and click 'COMPILE DATA' to proceed.</Text>
+            </motion.div>
+          )
+          }
+        </AnimatePresence >
+      </div >
+
+      {/* Profile Lookup Registry */}
+      < Modal
         title={
-          <div className="flex items-center gap-2">
-            <UserOutlined className="text-blue-600" />
-            <span>Member Lookup</span>
-          </div>
+          < div className="flex items-center gap-4 py-3 border-b border-slate-100 italic" >
+            <div className="w-10 h-10 bg-blue-600 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-200 italic">
+              <User size={20} className="text-white" />
+            </div>
+            <div>
+              <div className="text-lg font-black text-slate-800 italic">Global Profile Registry</div>
+              <div className="text-[10px] text-slate-400 font-bold uppercase tracking-widest italic">Identity Verification & Retrieval</div>
+            </div>
+          </div >
         }
         open={showLookup}
         onCancel={() => setShowLookup(false)}
         footer={null}
-        width={800}
+        width={1000}
         styles={{ body: { padding: 0 } }}
+        centered
+        className="premium-lookup font-['Outfit'] italic"
         destroyOnClose
       >
-        <MemberLookup
-          isModal={true}
-          onSelect={handleMemberSelect}
-          onClose={() => setShowLookup(false)}
-        />
-      </Modal>
-    </div>
+        <div className="p-4 bg-slate-50 italic">
+          <MemberLookup
+            isModal={true}
+            onSelect={handleMemberSelect}
+            onClose={() => setShowLookup(false)}
+          />
+        </div>
+      </Modal >
+    </div >
   );
 };
 

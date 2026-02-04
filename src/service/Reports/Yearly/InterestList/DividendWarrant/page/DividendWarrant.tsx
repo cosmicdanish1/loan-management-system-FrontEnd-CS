@@ -1,343 +1,234 @@
 import React, { useState, useEffect } from 'react';
-import { Select, Card, Row, Col, DatePicker, Input, Button, Table, message } from 'antd';
-import { FileTextOutlined, PrinterOutlined, SearchOutlined } from '@ant-design/icons';
-import dayjs, { Dayjs } from 'dayjs';
+import { Select, Button, Input, Table, message, ConfigProvider, DatePicker } from 'antd';
+import { motion } from 'framer-motion';
+import {
+  ScrollText, Printer, Search, RefreshCcw,
+  MapPin, User, FileCheck, Banknote
+} from 'lucide-react';
 import { apiService } from '../../../../../../services/api';
+import dayjs, { Dayjs } from 'dayjs';
 
 const { Option } = Select;
 
 interface WarrantData {
   memberNo: string;
   memberName: string;
-  wing: string;
-  office: string;
-  designation: string;
-  basicPay: number;
-  shareAmount: number;
+  address: string;
+  officeName: string;
+  shareBalance: number;
   dividendAmount: number;
+  dividendRate: number;
   chequeNo: string;
-  bankName: string;
-  issueDate: string;
+  paymentDate: string;
+  year: number;
 }
 
 const DividendWarrant: React.FC = () => {
-  const currentYear = dayjs().year();
-  const currentMonth = dayjs().month(); // 0-11
-  const fyStartYear = currentMonth >= 3 ? currentYear : currentYear - 1;
-
+  const currentYear = new Date().getFullYear();
   const [selectedWing, setSelectedWing] = useState<string>('');
-  const [selectedOffice, setSelectedOffice] = useState<string>('');
-  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs(`${fyStartYear}-04-01`));
-  const [uptoDate, setUptoDate] = useState<Dayjs | null>(dayjs());
-  const [sortBy, setSortBy] = useState<string>('MBNO');
   const [memberNo, setMemberNo] = useState<string>('');
+  const [dateRange, setDateRange] = useState<[Dayjs | null, Dayjs | null]>([
+    dayjs(`${currentYear}-04-01`),
+    dayjs()
+  ]);
   const [loading, setLoading] = useState<boolean>(false);
   const [data, setData] = useState<WarrantData[]>([]);
-  const [summary, setSummary] = useState<any>(null);
-  const [wings, setWings] = useState<string[]>([]);
-  const [offices, setOffices] = useState<string[]>([]);
-
-  useEffect(() => {
-    fetchFilters();
-  }, []);
-
-  const fetchFilters = async () => {
-    try {
-      const response = await apiService.getDividendWarrant();
-      if (response.success && response.data?.data) {
-        const uniqueWings = [...new Set(response.data.data.map((m: any) => m.wing).filter(Boolean))] as string[];
-        const uniqueOffices = [...new Set(response.data.data.map((m: any) => m.office).filter(Boolean))] as string[];
-        setWings(uniqueWings.sort());
-        setOffices(uniqueOffices.sort());
-      }
-    } catch (error) {
-      console.error('Error fetching filters:', error);
-    }
-  };
+  const [wings, setWings] = useState<string[]>(["NAGPUR", "AMRAVATI", "PUNE", "MUMBAI"]);
 
   const handleSearch = async () => {
     setLoading(true);
     try {
       const response = await apiService.getDividendWarrant(
         selectedWing,
-        selectedOffice,
-        fromDate?.format('YYYY-MM-DD'),
-        uptoDate?.format('YYYY-MM-DD'),
-        memberNo,
-        sortBy
+        undefined, // office
+        dateRange[0]?.format('YYYY-MM-DD'),
+        dateRange[1]?.format('YYYY-MM-DD'),
+        memberNo
       );
 
-      if (response.success && response.data) {
-        const warrants = response.data.data || [];
-        const summaryData = response.data.summary || {};
-
-        setData(warrants);
-        setSummary(summaryData);
-
-        if (warrants.length > 0) {
-          const warrantsWithDividend = warrants.filter((w: WarrantData) => w.dividendAmount > 0);
-          message.success(`Loaded ${warrants.length} warrants (${warrantsWithDividend.length} with dividend)`);
-        } else {
-          message.info('No dividend warrants found for the selected criteria');
-        }
+      if (response.success && response.data?.data) {
+        setData(response.data.data);
+        message.success(`Loaded ${response.data.data.length} warrants`);
       } else {
         setData([]);
-        setSummary(null);
-        message.error('Failed to load dividend warrants. Please check your filters and try again.');
+        message.info('No warrants found');
       }
     } catch (error) {
-      console.error('Error loading warrants:', error);
-      message.error('Failed to load dividend warrants. Please check your connection and try again.');
-      setData([]);
-      setSummary(null);
+      console.error(error);
+      message.error('Failed to load warrants');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleReset = () => {
-    setSelectedWing('');
-    setSelectedOffice('');
-    setFromDate(dayjs(`${fyStartYear}-04-01`));
-    setUptoDate(dayjs());
-    setSortBy('MBNO');
-    setMemberNo('');
-    setData([]);
-    setSummary(null);
-    message.info('Filters reset to default values');
-  };
-
-  const [isPrinting, setIsPrinting] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (isPrinting) {
-      const timer = setTimeout(() => {
-        window.print();
-        setIsPrinting(false);
-      }, 500);
-      return () => clearTimeout(timer);
-    }
-  }, [isPrinting]);
-
   const handlePrint = () => {
-    setIsPrinting(true);
+    if (data.length === 0) return;
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+
+    const html = `
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <title>Dividend Warrants</title>
+            <style>
+              @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Outfit:wght@400;700&display=swap');
+              body { margin: 0; padding: 0; background: #e2e8f0; font-family: 'Courier Prime', monospace; }
+              .page { 
+                 width: 210mm; /* A4 Width */
+                 height: 99mm; /* 1/3 A4 approx or separate slip */
+                 background: white;
+                 padding: 20px;
+                 margin: 20px auto;
+                 border: 1px dashed #cbd5e1;
+                 page-break-after: always;
+                 position: relative;
+                 box-sizing: border-box;
+              }
+              @media print {
+                 body { background: white; }
+                 .page { border: none; margin: 0; }
+              }
+              .warrant-header { display: flex; justify-content: space-between; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
+              .society-name { font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 16px; text-transform: uppercase; }
+              .warrant-title { font-size: 14px; font-weight: 700; border: 1px solid #000; padding: 5px 10px; }
+              
+              .row { display: flex; margin-bottom: 10px; }
+              .col { flex: 1; }
+              .label { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; }
+              .val { font-size: 12px; font-weight: 700; color: #000; }
+              
+              .cheque-box { border: 2px solid #000; padding: 15px; margin-top: 20px; display: flex; justify-content: space-between; align-items: center; }
+              .amount-box { font-size: 18px; font-weight: 700; }
+              .signature { border-top: 1px solid #000; width: 200px; text-align: center; font-size: 10px; margin-top: 30px; margin-left: auto; }
+            </style>
+          </head>
+          <body>
+            ${data.map(w => `
+              <div class="page">
+                 <div class="warrant-header">
+                    <div class="society-name">Espat Employees Co-Op Society Ltd.<br><span style="font-size: 10px; font-weight: 400;">Regd. No. 12345 • Nagpur</span></div>
+                    <div class="warrant-title">DIVIDEND WARRANT ${w.year}</div>
+                 </div>
+                 
+                 <div class="row">
+                    <div class="col">
+                       <div class="label">Warrant No</div>
+                       <div class="val">${w.chequeNo || '__________'}</div>
+                    </div>
+                    <div class="col" style="text-align: right;">
+                       <div class="label">Date</div>
+                       <div class="val">${w.paymentDate ? dayjs(w.paymentDate).format('DD/MM/YYYY') : dayjs().format('DD/MM/YYYY')}</div>
+                    </div>
+                 </div>
+
+                 <div class="row" style="margin-top: 20px;">
+                    <div class="col" style="flex: 2;">
+                       <div class="label">pay to</div>
+                       <div class="val" style="font-size: 14px;">${w.memberName} (M.No: ${w.memberNo})</div>
+                       <div class="val" style="font-size: 10px; margin-top: 5px;">${w.address || 'Address on record'}</div>
+                    </div>
+                    <div class="col">
+                       <div class="label">Office</div>
+                       <div class="val">${w.officeName}</div>
+                    </div>
+                 </div>
+
+                 <div class="cheque-box">
+                    <div>
+                       <div class="label">Sum of Rupees</div>
+                       <div class="val" style="text-transform: uppercase;">** Rupees ${w.dividendAmount} Only **</div>
+                    </div>
+                    <div class="amount-box">₹${w.dividendAmount.toFixed(2)}</div>
+                 </div>
+
+                 <div class="signature">Authorized Signatory</div>
+              </div>
+            `).join('')}
+             <script>window.onload = () => { window.print(); window.close(); }</script>
+          </body>
+          </html>
+        `;
+    printWindow.document.write(html);
+    printWindow.document.close();
   };
 
   const columns = [
-    { title: 'S.No', key: 'sno', width: 60, render: (_: any, __: any, index: number) => index + 1 },
     {
-      title: 'Cheque No',
-      dataIndex: 'chequeNo',
-      key: 'chequeNo',
-      width: 120,
-      render: (val: string) => val || 'N/A'
+      title: 'Member Details', dataIndex: 'memberName', render: (t: string, r: WarrantData) => (
+        <div>
+          <div className="font-bold text-slate-700 text-xs">{t}</div>
+          <div className="text-[10px] text-slate-400 font-mono">#{r.memberNo} • {r.officeName}</div>
+        </div>
+      )
     },
-    {
-      title: 'Member No',
-      dataIndex: 'memberNo',
-      key: 'memberNo',
-      width: 100,
-      render: (val: string) => val || 'N/A'
-    },
-    {
-      title: 'Member Name',
-      dataIndex: 'memberName',
-      key: 'memberName',
-      width: 250,
-      render: (val: string) => {
-        if (!val || val.trim() === '') return 'Name Not Available';
-        // Clean up extra spaces in the name
-        return val.replace(/\s+/g, ' ').trim();
-      }
-    },
-    {
-      title: 'Wing',
-      dataIndex: 'wing',
-      key: 'wing',
-      width: 80,
-      render: (val: string) => val || 'N/A'
-    },
-    {
-      title: 'Share Amount',
-      dataIndex: 'shareAmount',
-      key: 'shareAmount',
-      width: 120,
-      align: 'right' as const,
-      render: (val: number) => {
-        if (!val || val === 0) return 'No Shares';
-        return `₹${val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
-      }
-    },
-    {
-      title: 'Dividend Amount',
-      dataIndex: 'dividendAmount',
-      key: 'dividendAmount',
-      width: 150,
-      align: 'right' as const,
-      render: (val: number) => {
-        if (!val || val === 0) return 'No Dividend';
-        return (
-          <span className="font-semibold text-green-700">
-            ₹{val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-          </span>
-        );
-      }
-    },
-    {
-      title: 'Bank',
-      dataIndex: 'bankName',
-      key: 'bankName',
-      width: 180,
-      render: (val: string) => val || 'Bank Not Specified'
-    },
-    {
-      title: 'Issue Date',
-      dataIndex: 'issueDate',
-      key: 'issueDate',
-      width: 120,
-      render: (val: string) => val ? dayjs(val).format('DD-MMM-YYYY') : 'Date Not Set'
-    },
+    { title: 'Share Bal', dataIndex: 'shareBalance', align: 'right' as const, render: (v: number) => <span className="font-mono text-xs">₹{v}</span> },
+    { title: 'Div Amt', dataIndex: 'dividendAmount', align: 'right' as const, render: (v: number) => <span className="font-mono font-black text-emerald-600">₹{v}</span> },
+    { title: 'Cheque No', dataIndex: 'chequeNo', align: 'right' as const, render: (v: string) => <span className="font-mono text-xs">{v || '-'}</span> }
   ];
 
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
-      <style>{`
-        @media print {
-          @page { size: portrait; margin: 8mm; }
-          body { -webkit-print-color-adjust: exact; }
-          
-          .no-print, 
-          .ant-layout-sider, 
-          .ant-layout-header,
-          .ant-pagination, 
-          .ant-table-pagination { display: none !important; }
-          
-          .print-title { display: block !important; margin-bottom: 20px; }
-          
-          .h-screen { height: auto !important; }
-          .overflow-auto { overflow: visible !important; }
-          .bg-slate-50 { background-color: white !important; }
-          .max-w-full { margin: 0 !important; padding: 0 !important; }
-          
-          .ant-card { box-shadow: none !important; border: none !important; }
-          .ant-card-body { padding: 0 !important; }
-          
-          .ant-table { font-size: 8px !important; }
-          .ant-table-thead > tr > th, .ant-table-tbody > tr > td { padding: 1px 2px !important; }
-          
-          th { background-color: #f3f4f6 !important; color: black !important; font-weight: bold !important; }
-        }
-      `}</style>
-
-      <div className="max-w-full mx-auto w-full">
-        <Card
-          className="mb-3 shadow-sm no-print"
-          extra={
-            <Button
-              icon={<PrinterOutlined />}
-              onClick={handlePrint}
-              disabled={data.length === 0}
-            >
-              Print
-            </Button>
-          }
-        >
-          <div className="space-y-3">
-            <Row gutter={12}>
-              <Col xs={24} sm={12} md={4}><div className="space-y-1">
-                <label className="text-xs font-medium text-slate-700">Wing Name</label>
-                <Select value={selectedWing} onChange={setSelectedWing} placeholder="All" className="w-full" size="small" allowClear>
-                  {wings.map(w => <Option key={w} value={w}>{w}</Option>)}
-                </Select></div></Col>
-              <Col xs={24} sm={12} md={4}><div className="space-y-1">
-                <label className="text-xs font-medium text-slate-700">Office Name</label>
-                <Select value={selectedOffice} onChange={setSelectedOffice} placeholder="All" className="w-full" size="small" allowClear>
-                  {offices.map(o => <Option key={o} value={o}>{o}</Option>)}
-                </Select></div></Col>
-              <Col xs={24} sm={12} md={4}><div className="space-y-1">
-                <label className="text-xs font-medium text-slate-700">From Date</label>
-                <DatePicker value={fromDate} onChange={setFromDate} className="w-full" size="small" format="DD-MMM-YYYY" /></div></Col>
-              <Col xs={24} sm={12} md={4}><div className="space-y-1">
-                <label className="text-xs font-medium text-slate-700">Upto Date</label>
-                <DatePicker value={uptoDate} onChange={setUptoDate} className="w-full" size="small" format="DD-MMM-YYYY" /></div></Col>
-              <Col xs={24} sm={12} md={3}><div className="space-y-1">
-                <label className="text-xs font-medium text-slate-700">Member No</label>
-                <Input value={memberNo} onChange={(e) => setMemberNo(e.target.value)} placeholder="Optional" size="small" /></div></Col>
-              <Col xs={24} sm={12} md={3}><div className="space-y-1">
-                <label className="text-xs font-medium text-slate-700">Sort By</label>
-                <Select value={sortBy} onChange={setSortBy} className="w-full" size="small">
-                  <Option value="MBNO">Member No</Option>
-                  <Option value="NAME">Name</Option>
-                  <Option value="AMOUNT">Amount</Option>
-                </Select></div></Col>
-              <Col xs={24} sm={12} md={2}><div className="space-y-1">
-                <label className="text-xs font-medium text-slate-700">&nbsp;</label>
-                <div className="flex space-x-1">
-                  <Button onClick={handleReset} size="small">Reset</Button>
-                  <Button icon={<SearchOutlined />} onClick={handleSearch} loading={loading} type="primary" size="small" className="flex-1">Load</Button>
-                </div></div></Col>
-            </Row>
-          </div>
-        </Card>
-
-        {data.length > 0 ? (
-          <Card className="shadow-sm">
-            <div className="print-title text-center mb-4" style={{ display: 'none' }}>
-              <div className="text-lg font-bold uppercase tracking-wide">{summary?.societyName || 'EMP ESPAT EMPLOYEES CO-OP CREDIT SOCIETY LTD.'}</div>
-              <div className="text-xs mb-2">{summary?.societyAddress || 'Sector 27A, Nigdi, Pradhikaran, Pune - 411044'}</div>
-              <h2 className="text-xl font-bold border-b-2 border-slate-800 inline-block pb-1 mb-2">Dividend Warrant</h2>
-              <div className="text-sm">Period: {fromDate?.format('DD-MMM-YYYY')} to {uptoDate?.format('DD-MMM-YYYY')}</div>
-            </div>
-
-            <div className="mb-3 no-print">
-              <Row gutter={16}>
-                <Col span={8}><div className="bg-blue-50 p-3 rounded text-center">
-                  <div className="text-xs text-slate-600">Total Warrants</div>
-                  <div className="text-lg font-bold text-blue-700">{summary?.totalWarrants}</div>
-                </div></Col>
-                <Col span={8}><div className="bg-purple-50 p-3 rounded text-center">
-                  <div className="text-xs text-slate-600">Dividend Rate</div>
-                  <div className="text-lg font-bold text-purple-700">{summary?.dividendRate}%</div>
-                </div></Col>
-                <Col span={8}><div className="bg-green-50 p-3 rounded text-center">
-                  <div className="text-xs text-slate-600">Total Amount</div>
-                  <div className="text-lg font-bold text-green-700">₹{(summary?.totalAmount || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</div>
-                </div></Col>
-              </Row>
-            </div>
-
-            <Table dataSource={data} columns={columns} rowKey="memberNo"
-              pagination={isPrinting ? false : { pageSize: 50, showSizeChanger: true }}
-              size="small" bordered loading={loading}
-              scroll={{ x: (isPrinting ? undefined : 1200) as any }}
-              summary={() => (
-                <Table.Summary.Row className="bg-slate-100 font-bold">
-                  <Table.Summary.Cell index={0} colSpan={6}>TOTAL</Table.Summary.Cell>
-                  <Table.Summary.Cell index={6} align="right" className="text-green-700">
-                    ₹{(summary?.totalAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                  </Table.Summary.Cell>
-                  <Table.Summary.Cell index={7} colSpan={2}></Table.Summary.Cell>
-                </Table.Summary.Row>
-              )}
-            />
-          </Card>
-        ) : (
-          <Card className="shadow" styles={{ body: { padding: '16px', minHeight: '400px' } }}>
-            <div className="border-2 border-dashed border-slate-200 rounded p-4 h-full flex items-center justify-center">
-              <div className="text-center space-y-3">
-                <div className="w-12 h-12 bg-rose-100 rounded-full flex items-center justify-center mx-auto">
-                  <FileTextOutlined className="text-xl text-rose-600" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-sm font-semibold text-slate-700">No Data Found</h3>
-                  <p className="text-xs text-slate-500 max-w-md mx-auto">Click "Load" to fetch dividend warrant data.</p>
+    <ConfigProvider theme={{ token: { colorPrimary: '#3b82f6', borderRadius: 8 } }}>
+      <div className="min-h-screen bg-[#f8fbff] p-6 font-sans">
+        <div className="max-w-6xl mx-auto space-y-6">
+          {/* Header */}
+          <div className="flex items-center justify-between pb-6 border-b border-slate-200/60">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-blue-500 rounded-2xl shadow-lg shadow-blue-200 text-white">
+                <ScrollText size={24} strokeWidth={2.5} />
+              </div>
+              <div>
+                <h1 className="text-xl font-black text-slate-800 uppercase italic tracking-tight">Dividend Warrants</h1>
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1">
+                  <FileCheck size={10} /> Printing Registry • 5.3.4
                 </div>
               </div>
             </div>
-          </Card>
-        )}
+            <Button onClick={handlePrint} icon={<Printer size={16} />} disabled={data.length === 0}>Print Warrants</Button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            {/* Filters */}
+            <div className="lg:col-span-1">
+              <div className="bg-white p-6 rounded-[2rem] shadow-xl border border-white space-y-4">
+                <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-800 mb-4">
+                  <Search size={14} className="text-blue-500" /> Warrant Search
+                </h3>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Date Range</label>
+                  <DatePicker.RangePicker className="w-full" value={dateRange} onChange={setDateRange} format="DD-MMM-YYYY" />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Wing</label>
+                  <Select className="w-full" value={selectedWing} onChange={setSelectedWing} allowClear placeholder="Select Wing">
+                    {wings.map(w => <Option key={w} value={w}>{w}</Option>)}
+                  </Select>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Member No</label>
+                  <Input value={memberNo} onChange={e => setMemberNo(e.target.value)} placeholder="Specific Member" />
+                </div>
+                <Button onClick={handleSearch} block type="primary" size="large" className="bg-slate-900 border-none rounded-xl font-black uppercase tracking-widest text-[10px] h-12">
+                  {loading ? <RefreshCcw className="animate-spin" /> : 'Find Warrants'}
+                </Button>
+              </div>
+            </div>
+
+            {/* List */}
+            <div className="lg:col-span-3">
+              <div className="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden min-h-[400px]">
+                <Table
+                  dataSource={data}
+                  columns={columns}
+                  pagination={{ pageSize: 8 }}
+                  locale={{ emptyText: <div className="py-20 text-center opacity-40 text-xs font-bold uppercase tracking-widest">No warrants generated</div> }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+    </ConfigProvider>
   );
 };
 

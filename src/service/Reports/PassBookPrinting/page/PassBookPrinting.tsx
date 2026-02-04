@@ -1,11 +1,32 @@
+// PassBookPrinting.tsx
 import React, { useState, useEffect } from 'react';
-import { Input, Select, Card, Row, Col, Typography, Space, Button, message, Tag, Table, DatePicker, Checkbox, InputNumber, Descriptions } from 'antd';
-import { PrinterOutlined, UserOutlined, EyeOutlined, LoadingOutlined, FileTextOutlined, SafetyOutlined, SearchOutlined, BookOutlined } from '@ant-design/icons';
+import {
+  BookOpen,
+  User as UserIcon,
+  Search,
+  Printer,
+  CreditCard,
+  History,
+  ArrowRight,
+  CheckCircle2,
+  DollarSign
+} from 'lucide-react';
+import {
+  Input,
+  Card,
+  Row,
+  Col,
+  Button,
+  message,
+  Tag,
+  Table,
+  DatePicker,
+  Checkbox,
+  Badge
+} from 'antd';
+import { motion, AnimatePresence } from 'framer-motion';
 import dayjs from 'dayjs';
 import { apiService } from '../../../../services/api';
-
-const { Text, Title } = Typography;
-const { Option } = Select;
 
 interface PassBookData {
   memberDetails: {
@@ -16,12 +37,10 @@ interface PassBookData {
   };
   accounts: Array<{
     accountNo: string;
-    certificateNo: string;
     accountType: string;
     currentBalance: number;
     interestRate: number;
     openDate: string;
-    maturityDate: string;
     status: string;
     transactions: Array<{
       transactionDate: string;
@@ -35,9 +54,6 @@ interface PassBookData {
     totalCredits: number;
     totalDebits: number;
   }>;
-  fromDate?: string;
-  toDate?: string;
-  includeZeroBalance: boolean;
   totalAccounts: number;
   totalTransactions: number;
   generatedAt: string;
@@ -45,590 +61,477 @@ interface PassBookData {
 
 const PassBookPrinting: React.FC = () => {
   const [memberNo, setMemberNo] = useState<string>('');
-  const [memberName, setMemberName] = useState<string>('');
   const [accountNo, setAccountNo] = useState<string>('');
-  const [accountType, setAccountType] = useState<string>('');
   const [fromDate, setFromDate] = useState(dayjs().subtract(1, 'year'));
   const [toDate, setToDate] = useState(dayjs());
   const [includeZeroBalance, setIncludeZeroBalance] = useState(false);
-  const [printCopies, setPrintCopies] = useState(1);
-  const [outputType] = useState<string>('screen');
   const [loading, setLoading] = useState(false);
   const [passBookData, setPassBookData] = useState<PassBookData | null>(null);
   const [selectedAccount, setSelectedAccount] = useState<string>('');
 
-  const accountTypes = [
-    { value: 'F', label: 'Fixed Deposit' },
-    { value: 'R', label: 'Recurring Deposit' },
-    { value: 'S', label: 'Savings' }
-  ];
-
-  // Listen for member selection from lookup window
   useEffect(() => {
     const handleMemberSelected = (_event: any, memberData: any) => {
-      console.log('✅ [PASSBOOK-PRINTING] Member auto-fill data received:', memberData);
       if (memberData && memberData.memberNo) {
         setMemberNo(memberData.memberNo);
-        if (memberData.name) setMemberName(memberData.name);
       }
     };
 
-    if (window.electronAPI && window.electronAPI.ipcRenderer) {
+    if (window.electronAPI?.ipcRenderer) {
       window.electronAPI.ipcRenderer.on('member-selected', handleMemberSelected);
     }
 
     return () => {
-      if (window.electronAPI && window.electronAPI.ipcRenderer) {
+      if (window.electronAPI?.ipcRenderer) {
         window.electronAPI.ipcRenderer.removeAllListeners('member-selected');
       }
     };
   }, []);
 
   const handleMemberLookup = () => {
-    if (window.electronAPI && window.electronAPI.openNewWindow) {
+    if (window.electronAPI?.openNewWindow) {
       window.electronAPI.openNewWindow('/common/member-lookup');
     } else {
       message.warning('Member Lookup is only available in Electron app');
     }
   };
 
-  const handleMemberNoChange = (value: string) => {
-    const numbersOnly = value.replace(/[^0-9]/g, '');
-    setMemberNo(numbersOnly);
-    setMemberName(''); // Clear member name when number changes
-  };
-
   const handleGenerate = async () => {
     if (!memberNo.trim()) {
-      message.error('Please enter member number');
+      message.error('Please enter member identification number');
       return;
     }
 
     setLoading(true);
-    setPassBookData(null);
     try {
       const requestData: any = {
         memberNo: memberNo.trim(),
-        includeZeroBalance,
-        printCopies: printCopies.toString(),
-        outputType
+        accountNo: accountNo.trim() || undefined,
+        fromDate: fromDate.format('YYYY-MM-DD'),
+        toDate: toDate.format('YYYY-MM-DD'),
+        includeZeroBalance
       };
-
-      if (accountNo.trim()) {
-        requestData.accountNo = accountNo.trim();
-      }
-
-      if (accountType) {
-        requestData.accountType = accountType;
-      }
-
-      if (fromDate && toDate) {
-        requestData.fromDate = fromDate.format('YYYY-MM-DD');
-        requestData.toDate = toDate.format('YYYY-MM-DD');
-      }
 
       const response = await apiService.getPassBookPrinting(requestData);
 
       if (response.success && response.data) {
         setPassBookData(response.data);
-        setMemberName(response.data.memberDetails.memberName);
         if (response.data.accounts.length > 0) {
           setSelectedAccount(response.data.accounts[0].accountNo);
         }
-        message.success('PassBook data loaded successfully');
+        message.success('Account archives synchronized successfully');
       } else {
-        message.error(response.error || 'Failed to load passbook data');
+        message.error(response.error || 'Identity not found or unauthorized');
       }
     } catch (error) {
-      console.error('PassBook Printing Error:', error);
-      message.error('Failed to load passbook data');
+      console.error('PassBook Error:', error);
+      message.error('Data pipeline connection failed');
     } finally {
       setLoading(false);
     }
   };
 
   const handlePrint = () => {
-    if (!passBookData) {
-      message.warning('No passbook data to print');
-      return;
-    }
-
-    const selectedAccountData = passBookData.accounts.find(acc => acc.accountNo === selectedAccount);
-    if (!selectedAccountData) {
-      message.warning('Please select an account to print');
-      return;
-    }
-
-    // Simple direct print like other reports
+    if (!passBookData || !selectedAccount) return;
     window.print();
-    message.success('Print dialog opened');
   };
 
   const transactionColumns = [
     {
-      title: 'Date',
+      title: <span className="text-[10px] font-black uppercase text-slate-400">Date</span>,
       dataIndex: 'transactionDate',
       key: 'transactionDate',
       width: 100,
-      render: (date: string) => dayjs(date).format('DD-MMM-YYYY'),
+      render: (date: string) => <span className="font-medium text-slate-600">{dayjs(date).format('DD MMM YYYY')}</span>,
     },
     {
-      title: 'Particulars',
+      title: <span className="text-[10px] font-black uppercase text-slate-400">Description</span>,
       dataIndex: 'narration',
       key: 'narration',
-      width: 200,
+      render: (text: string) => <span className="text-xs font-bold text-slate-700">{text}</span>,
     },
     {
-      title: 'Vch. No',
+      title: <span className="text-[10px] font-black uppercase text-slate-400">Ref No</span>,
       dataIndex: 'voucherNo',
       key: 'voucherNo',
-      width: 80,
+      width: 100,
+      render: (text: string) => <Tag className="rounded font-mono text-[10px] bg-slate-100 border-0">{text || '-'}</Tag>,
     },
     {
-      title: 'Debit',
-      dataIndex: 'amount',
+      title: <span className="text-[10px] font-black uppercase text-slate-400 text-right">Debit</span>,
       key: 'debit',
-      width: 100,
-      render: (amount: number, record: any) => 
-        record.transactionType === 'DR' ? `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : '-',
+      width: 120,
+      align: 'right' as const,
+      render: (_: any, record: any) =>
+        record.transactionType === 'DR' ?
+          <span className="font-mono font-black text-rose-600">₹{record.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span> : '-',
     },
     {
-      title: 'Credit',
-      dataIndex: 'amount',
+      title: <span className="text-[10px] font-black uppercase text-slate-400 text-right">Credit</span>,
       key: 'credit',
-      width: 100,
-      render: (amount: number, record: any) => 
-        record.transactionType === 'CR' ? `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : '-',
+      width: 120,
+      align: 'right' as const,
+      render: (_: any, record: any) =>
+        record.transactionType === 'CR' ?
+          <span className="font-mono font-black text-emerald-600">₹{record.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span> : '-',
     },
     {
-      title: 'Balance',
+      title: <span className="text-[10px] font-black uppercase text-slate-400 text-right">Balance</span>,
       dataIndex: 'runningBalance',
       key: 'runningBalance',
-      width: 120,
-      render: (balance: number) => `₹${balance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+      width: 140,
+      align: 'right' as const,
+      render: (balance: number) =>
+        <span className="font-mono font-black text-indigo-700">₹{balance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>,
     },
   ];
 
   const selectedAccountData = passBookData?.accounts.find(acc => acc.accountNo === selectedAccount);
 
   return (
-    <div className="h-screen flex flex-col bg-white overflow-hidden p-2">
-      <style>
-        {`
-          @media print {
-            @page { 
-              size: A4 portrait; 
-              margin: 0.5in; 
-            }
-            body { 
-              font-family: 'Courier New', monospace !important; 
-              font-size: 11px !important; 
-              line-height: 1.2 !important;
-              margin: 0 !important;
-              padding: 0 !important;
-              background: white !important;
-            }
-            .no-print, .ant-layout-header, .ant-layout-sider, nav, .print-hide {
-              display: none !important;
-            }
-            .print-content {
-              display: block !important;
-              width: 100% !important;
-              height: auto !important;
-              overflow: visible !important;
-              background: white !important;
-              padding: 20px !important;
-            }
-            .passbook-print { 
-              border: 2px solid #000 !important; 
-              padding: 15px !important; 
-              background: white !important; 
-              max-width: 100% !important;
-              page-break-inside: avoid !important;
-            }
-            .passbook-header { 
-              text-align: center !important; 
-              margin-bottom: 20px !important; 
-              border-bottom: 1px solid #000 !important; 
-              padding-bottom: 10px !important; 
-            }
-            .passbook-org-name { 
-              font-size: 14px !important; 
-              font-weight: bold !important; 
-              margin-bottom: 5px !important; 
-            }
-            .passbook-member-info { 
-              margin-bottom: 15px !important; 
-            }
-            .passbook-info-row { 
-              display: flex !important; 
-              justify-content: space-between !important; 
-              margin-bottom: 3px !important; 
-            }
-            .passbook-transactions-table { 
-              width: 100% !important; 
-              border-collapse: collapse !important; 
-              margin-top: 10px !important; 
-            }
-            .passbook-transactions-table th, .passbook-transactions-table td { 
-              border: 1px solid #000 !important; 
-              padding: 3px !important; 
-              text-align: left !important; 
-              font-size: 9px !important; 
-            }
-            .passbook-transactions-table th { 
-              background-color: #f0f0f0 !important; 
-              font-weight: bold !important; 
-            }
-            .passbook-amount { 
-              text-align: right !important; 
-            }
-            .passbook-footer { 
-              margin-top: 20px !important; 
-              text-align: center !important; 
-              font-size: 8px !important; 
-            }
-          }
-        `}
-      </style>
+    <div className="h-screen bg-[#f8fafc] font-sans overflow-hidden flex flex-col p-4">
+      <style>{`
+        @media print {
+          .no-print { display: none !important; }
+          .print-only { display: block !important; }
+          body { background: white !important; margin: 0 !important; padding: 0 !important; }
+          .h-screen { height: auto !important; overflow: visible !important; }
+        }
+        .passbook-card {
+          background-image: radial-gradient(at top left, #ffffff 0%, #f1f5f9 100%);
+        }
+      `}</style>
 
-      <div className="max-w-[1200px] mx-auto w-full flex flex-col h-full space-y-2">
-        {/* Header */}
-        <div className="bg-white px-4 py-2 rounded-lg border border-slate-100 shadow-sm flex justify-between items-center no-print">
-          <div className="flex items-center space-x-3">
-            <div className="bg-teal-50 p-2 rounded-lg">
-              <BookOutlined className="text-teal-600 text-xl" />
+      <div className="max-w-[1400px] mx-auto w-full flex-1 flex flex-col gap-4 overflow-hidden">
+
+        {/* Top Navigation / Branding */}
+        <div className="flex items-center justify-between no-print">
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-teal-600 rounded-2xl shadow-lg shadow-teal-100">
+              <BookOpen className="text-white" size={24} />
             </div>
             <div>
-              <Title level={5} style={{ margin: 0, fontWeight: 700 }}>14. PASS BOOK PRINTING</Title>
-              <Text type="secondary" style={{ fontSize: '11px' }}>Print member account passbooks</Text>
+              <h1 className="text-xl font-black text-slate-800 tracking-tight leading-none mb-1">PASSBOOK PRINTING TERMINAL</h1>
+              <p className="text-slate-500 text-xs font-medium">Digital Ledger System v2.1</p>
             </div>
           </div>
-          <Tag color="teal" className="rounded-full border-0 bg-teal-50 text-teal-600 font-bold px-4 py-0.5">PASSBOOK</Tag>
-        </div>
-
-        {/* Control Panel */}
-        <Card className="border border-slate-100 shadow-md rounded-lg no-print" styles={{ body: { padding: '12px' } }}>
-          <Row gutter={[16, 12]} align="bottom">
-            <Col xs={24} sm={12} md={5} lg={5}>
-              <div className="space-y-1">
-                <Text strong className="text-slate-500 text-[10px] uppercase">Member Number</Text>
-                <div className="flex">
-                  <Input
-                    value={memberNo}
-                    onChange={(e) => handleMemberNoChange(e.target.value)}
-                    className="h-9 rounded-r-none flex-1"
-                    placeholder="Enter member number"
-                    prefix={<UserOutlined className="text-slate-400" />}
-                  />
-                  <Button
-                    onClick={handleMemberLookup}
-                    className="h-9 rounded-l-none border-l-0"
-                    icon={<SearchOutlined />}
-                    title="Open Member Lookup"
-                  />
-                </div>
-                {memberName && (
-                  <div className="text-xs text-green-600 font-medium">
-                    Member: {memberName}
-                  </div>
-                )}
-              </div>
-            </Col>
-
-            <Col xs={24} sm={12} md={4} lg={4}>
-              <div className="space-y-1">
-                <Text strong className="text-slate-500 text-[10px] uppercase">Account Number</Text>
-                <Input
-                  value={accountNo}
-                  onChange={(e) => setAccountNo(e.target.value)}
-                  className="h-9 rounded"
-                  placeholder="Account number (optional)"
-                />
-              </div>
-            </Col>
-
-            <Col xs={24} sm={12} md={4} lg={4}>
-              <div className="space-y-1">
-                <Text strong className="text-slate-500 text-[10px] uppercase">Account Type</Text>
-                <Select
-                  value={accountType}
-                  onChange={setAccountType}
-                  className="w-full h-9"
-                  placeholder="Select type"
-                  allowClear
-                >
-                  {accountTypes.map(type => (
-                    <Option key={type.value} value={type.value}>{type.label}</Option>
-                  ))}
-                </Select>
-              </div>
-            </Col>
-
-            <Col xs={24} sm={12} md={3} lg={3}>
-              <div className="space-y-1">
-                <Text strong className="text-slate-500 text-[10px] uppercase">From Date</Text>
-                <DatePicker
-                  value={fromDate}
-                  onChange={(date) => setFromDate(date || dayjs())}
-                  format="DD-MMM-YYYY"
-                  className="w-full h-9"
-                />
-              </div>
-            </Col>
-
-            <Col xs={24} sm={12} md={3} lg={3}>
-              <div className="space-y-1">
-                <Text strong className="text-slate-500 text-[10px] uppercase">To Date</Text>
-                <DatePicker
-                  value={toDate}
-                  onChange={(date) => setToDate(date || dayjs())}
-                  format="DD-MMM-YYYY"
-                  className="w-full h-9"
-                />
-              </div>
-            </Col>
-
-            <Col xs={24} sm={24} md={5} lg={5}>
+          <div className="flex items-center gap-3">
+            {passBookData && (
               <Button
                 type="primary"
-                block
-                icon={loading ? <LoadingOutlined /> : <EyeOutlined />}
-                onClick={handleGenerate}
-                loading={loading}
-                className="bg-teal-600 h-9 rounded font-bold shadow-sm"
+                onClick={handlePrint}
+                icon={<Printer size={16} />}
+                className="h-10 px-6 bg-slate-900 border-0 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-slate-800 shadow-lg shadow-slate-200"
               >
-                SHOW
+                COMMIT TO PRINT
               </Button>
-            </Col>
-          </Row>
+            )}
+            <Tag color="teal" className="rounded-full border-0 bg-teal-100 text-teal-700 font-black px-4 py-1.5 flex items-center gap-2">
+              <CheckCircle2 size={12} />
+              VERIFIED SECURE
+            </Tag>
+          </div>
+        </div>
 
-          <Row gutter={[16, 12]} className="mt-3">
-            <Col xs={24} sm={12} md={4} lg={4}>
-              <div className="space-y-1">
-                <Text strong className="text-slate-500 text-[10px] uppercase">Print Copies</Text>
-                <InputNumber
-                  value={printCopies}
-                  onChange={(value) => setPrintCopies(value || 1)}
-                  min={1}
-                  max={10}
-                  className="w-full h-9"
+        {/* Input Control Deck */}
+        <Card className="rounded-2xl border-slate-200 shadow-sm no-print" bodyStyle={{ padding: 12 }}>
+          <Row gutter={[16, 12]} align="bottom">
+            <Col xs={24} md={6}>
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Member Reference</label>
+                <div className="relative">
+                  <UserIcon size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" />
+                  <Input
+                    placeholder="Member No"
+                    value={memberNo}
+                    onChange={e => setMemberNo(e.target.value.replace(/\D/g, ''))}
+                    className="h-10 pl-9 rounded-xl border-slate-100 font-bold text-xs"
+                  />
+                  <button onClick={handleMemberLookup} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-teal-600">
+                    <Search size={14} />
+                  </button>
+                </div>
+              </div>
+            </Col>
+            <Col xs={12} md={4}>
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Account No</label>
+                <Input
+                  placeholder="Optional"
+                  value={accountNo}
+                  onChange={e => setAccountNo(e.target.value)}
+                  className="h-10 rounded-xl border-slate-100 font-bold text-xs"
                 />
               </div>
             </Col>
-
-            <Col xs={24} sm={12} md={8} lg={8}>
-              <div className="flex items-end h-9">
-                <Checkbox
-                  checked={includeZeroBalance}
-                  onChange={(e) => setIncludeZeroBalance(e.target.checked)}
-                >
-                  <Text className="text-xs">Include Zero Balance Transactions</Text>
-                </Checkbox>
+            <Col xs={12} md={4}>
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Date Range</label>
+                <DatePicker.RangePicker
+                  value={[fromDate, toDate]}
+                  onChange={dates => { if (dates) { setFromDate(dates[0]!); setToDate(dates[1]!); } }}
+                  className="w-full h-10 rounded-xl border-slate-100"
+                  format="DD MMM"
+                />
               </div>
             </Col>
-
-            <Col xs={24} sm={24} md={12} lg={12}>
-              <div className="flex justify-end space-x-2">
-                <Button
-                  icon={<PrinterOutlined />}
-                  onClick={handlePrint}
-                  disabled={!passBookData}
-                  className="bg-green-600 text-white"
-                >
-                  Print PassBook
-                </Button>
+            <Col xs={24} md={10} className="flex gap-2">
+              <div className="flex-1 flex items-center px-4 bg-slate-50 border border-slate-100 rounded-xl">
+                <Checkbox checked={includeZeroBalance} onChange={e => setIncludeZeroBalance(e.target.checked)}>
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tighter">Include Null Val Transactions</span>
+                </Checkbox>
               </div>
+              <Button
+                type="primary"
+                onClick={handleGenerate}
+                loading={loading}
+                className="h-10 px-8 bg-teal-600 hover:bg-teal-700 border-0 rounded-xl font-black text-[10px] uppercase tracking-widest"
+              >
+                SYNC DATA
+              </Button>
             </Col>
           </Row>
         </Card>
 
-        {/* Content Area */}
-        <div className="flex-1 overflow-auto bg-white rounded-lg border border-slate-100 shadow-sm no-print">
+        {/* Workspace Area */}
+        <div className="flex-1 flex gap-4 overflow-hidden no-print">
           {passBookData ? (
-            <div className="h-full flex flex-col">
-              <div className="px-4 py-2 bg-slate-50 border-b flex justify-between items-center">
-                <Space>
-                  <SafetyOutlined className="text-teal-500" />
-                  <Text strong className="text-xs text-slate-600 uppercase">
-                    PassBook Details - {passBookData.totalAccounts} account(s), {passBookData.totalTransactions} transaction(s)
-                  </Text>
-                </Space>
-                {passBookData.accounts.length > 1 && (
-                  <Select
-                    value={selectedAccount}
-                    onChange={setSelectedAccount}
-                    className="w-48"
-                    size="small"
-                    placeholder="Select account"
-                  >
-                    {passBookData.accounts.map(account => (
-                      <Option key={account.accountNo} value={account.accountNo}>
-                        {account.accountNo} - {account.accountType}
-                      </Option>
-                    ))}
-                  </Select>
-                )}
-              </div>
-
-              <div className="flex-1 p-4 overflow-auto">
-                {selectedAccountData && (
-                  <div className="space-y-6">
-                    {/* Member Information */}
-                    <Card className="shadow-sm">
-                      <Title level={5} className="text-teal-600 mb-4">Member & Account Information</Title>
-                      <Row gutter={[24, 16]}>
-                        <Col xs={24} md={12}>
-                          <Descriptions column={1} size="small">
-                            <Descriptions.Item label="Member Number">{passBookData.memberDetails.memberNo}</Descriptions.Item>
-                            <Descriptions.Item label="Member Name">{passBookData.memberDetails.memberName}</Descriptions.Item>
-                            <Descriptions.Item label="Address">{passBookData.memberDetails.address}</Descriptions.Item>
-                            <Descriptions.Item label="Membership Date">
-                              {dayjs(passBookData.memberDetails.membershipDate).format('DD-MMM-YYYY')}
-                            </Descriptions.Item>
-                          </Descriptions>
-                        </Col>
-                        <Col xs={24} md={12}>
-                          <Descriptions column={1} size="small">
-                            <Descriptions.Item label="Account Number">{selectedAccountData.accountNo}</Descriptions.Item>
-                            <Descriptions.Item label="Account Type">{selectedAccountData.accountType}</Descriptions.Item>
-                            <Descriptions.Item label="Current Balance">
-                              <Text className="font-bold text-teal-600 text-lg">
-                                ₹{selectedAccountData.currentBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                              </Text>
-                            </Descriptions.Item>
-                            <Descriptions.Item label="Interest Rate">{selectedAccountData.interestRate}%</Descriptions.Item>
-                          </Descriptions>
-                        </Col>
-                      </Row>
-                    </Card>
-
-                    {/* Transaction Summary */}
-                    <Row gutter={[16, 16]}>
-                      <Col xs={24} sm={8}>
-                        <Card className="text-center bg-green-50 border-green-200">
-                          <Text className="block text-xs text-slate-500 uppercase">Total Credits</Text>
-                          <Text className="block text-xl font-bold text-green-600">
-                            ₹{selectedAccountData.totalCredits.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                          </Text>
-                        </Card>
-                      </Col>
-                      <Col xs={24} sm={8}>
-                        <Card className="text-center bg-red-50 border-red-200">
-                          <Text className="block text-xs text-slate-500 uppercase">Total Debits</Text>
-                          <Text className="block text-xl font-bold text-red-600">
-                            ₹{selectedAccountData.totalDebits.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                          </Text>
-                        </Card>
-                      </Col>
-                      <Col xs={24} sm={8}>
-                        <Card className="text-center bg-blue-50 border-blue-200">
-                          <Text className="block text-xs text-slate-500 uppercase">Transactions</Text>
-                          <Text className="block text-xl font-bold text-blue-600">
-                            {selectedAccountData.transactionCount}
-                          </Text>
-                        </Card>
-                      </Col>
-                    </Row>
-
-                    {/* Transactions Table */}
-                    <Card className="shadow-sm">
-                      <Title level={5} className="text-slate-600 mb-4">Transaction History</Title>
-                      <Table
-                        columns={transactionColumns}
-                        dataSource={selectedAccountData.transactions}
-                        rowKey={(record, index) => `${record.transactionDate}-${index}`}
-                        pagination={{
-                          pageSize: 20,
-                          showSizeChanger: true,
-                          showQuickJumper: true,
-                          showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} transactions`,
-                        }}
-                        size="small"
-                        scroll={{ x: 600 }}
-                      />
-                    </Card>
+            <AnimatePresence mode="wait">
+              {/* Sidebar Account List */}
+              <motion.div initial={{ x: -20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} className="w-80 flex flex-col gap-4">
+                <Card className="rounded-2xl border-slate-200 shadow-sm flex-1 overflow-hidden" bodyStyle={{ padding: 0 }}>
+                  <div className="p-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                    <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Active Accounts</h3>
+                    <Badge count={passBookData.accounts.length} className="site-badge-count-4" style={{ backgroundColor: '#0d9488' }} />
                   </div>
+                  <div className="p-2 space-y-1 overflow-y-auto h-[calc(100vh-320px)]">
+                    {passBookData.accounts.map(acc => (
+                      <button
+                        key={acc.accountNo}
+                        onClick={() => setSelectedAccount(acc.accountNo)}
+                        className={`
+                          w-full p-4 rounded-xl border transition-all text-left group relative overflow-hidden
+                          ${selectedAccount === acc.accountNo
+                            ? 'bg-teal-50 border-teal-200 shadow-sm ring-1 ring-teal-500/10'
+                            : 'bg-white border-transparent hover:border-slate-100 hover:bg-slate-50'}
+                        `}
+                      >
+                        <div className="flex items-center gap-3 relative z-10">
+                          <div className={`p-2.5 rounded-xl transition-colors ${selectedAccount === acc.accountNo ? 'bg-teal-600 text-white shadow-md shadow-teal-100' : 'bg-slate-100 text-slate-400'}`}>
+                            <CreditCard size={18} />
+                          </div>
+                          <div className="flex-1">
+                            <div className="text-[11px] font-black text-slate-800 leading-none mb-1">{acc.accountNo}</div>
+                            <div className="text-[9px] font-bold text-slate-400 uppercase tracking-tight">{acc.accountType}</div>
+                          </div>
+                          {selectedAccount === acc.accountNo && (
+                            <div className="text-right">
+                              <div className="text-[9px] font-black text-teal-600 uppercase tracking-widest leading-none mb-0.5">Balance</div>
+                              <div className="text-[11px] font-black text-slate-900 leading-none">₹{acc.currentBalance.toLocaleString('en-IN')}</div>
+                            </div>
+                          )}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </Card>
+              </motion.div>
+
+              {/* Main Ledger Area */}
+              <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="flex-1 flex flex-col gap-4 overflow-hidden">
+                {selectedAccountData && (
+                  <>
+                    {/* Header Summary Cards */}
+                    <div className="grid grid-cols-4 gap-4">
+                      <Card className="rounded-2xl border-transparent bg-white shadow-sm" bodyStyle={{ padding: 16 }}>
+                        <div className="flex items-center gap-3">
+                          <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl"><ArrowRight size={18} className="rotate-225" /></div>
+                          <div>
+                            <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Total Credits</div>
+                            <div className="text-lg font-black text-slate-800 leading-none">₹{selectedAccountData.totalCredits.toLocaleString('en-IN')}</div>
+                          </div>
+                        </div>
+                      </Card>
+                      <Card className="rounded-2xl border-transparent bg-white shadow-sm" bodyStyle={{ padding: 16 }}>
+                        <div className="flex items-center gap-3">
+                          <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl"><ArrowRight size={18} className="-rotate-45" /></div>
+                          <div>
+                            <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Total Debits</div>
+                            <div className="text-lg font-black text-slate-800 leading-none">₹{selectedAccountData.totalDebits.toLocaleString('en-IN')}</div>
+                          </div>
+                        </div>
+                      </Card>
+                      <Card className="rounded-2xl border-transparent bg-white shadow-sm" bodyStyle={{ padding: 16 }}>
+                        <div className="flex items-center gap-3">
+                          <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl"><History size={18} /></div>
+                          <div>
+                            <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Activity Count</div>
+                            <div className="text-lg font-black text-slate-800 leading-none">{selectedAccountData.transactionCount} <span className="text-[10px] text-slate-400">Transactions</span></div>
+                          </div>
+                        </div>
+                      </Card>
+                      <Card className="rounded-2xl border-transparent bg-indigo-600 shadow-lg shadow-indigo-100" bodyStyle={{ padding: 16 }}>
+                        <div className="flex items-center gap-3">
+                          <div className="p-2.5 bg-white/10 text-white rounded-xl"><DollarSign size={18} /></div>
+                          <div>
+                            <div className="text-[9px] font-black text-white/60 uppercase tracking-widest mb-0.5 text-right">Net Liquidity</div>
+                            <div className="text-lg font-black text-white leading-none text-right">₹{selectedAccountData.currentBalance.toLocaleString('en-IN')}</div>
+                          </div>
+                        </div>
+                      </Card>
+                    </div>
+
+                    {/* Ledger Content */}
+                    <div className="flex-1 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                      <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-1.5 h-6 bg-teal-500 rounded-full" />
+                          <div>
+                            <h3 className="text-[11px] font-black text-slate-800 uppercase tracking-tight leading-none mb-1">Transaction Archive</h3>
+                            <p className="text-[10px] text-slate-400 font-medium uppercase tracking-tighter">Account Reference: {selectedAccountData.accountNo}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-6">
+                          <div className="text-right">
+                            <span className="block text-[10px] font-black text-slate-400 uppercase truncate">Account Status</span>
+                            <Tag className="m-0 border-0 bg-emerald-50 text-emerald-700 font-black text-[9px] py-0 px-3 h-5 rounded-full flex items-center">{selectedAccountData.status || 'ACTIVE'}</Tag>
+                          </div>
+                          <div className="h-8 w-px bg-slate-100" />
+                          <div className="text-right">
+                            <span className="block text-[10px] font-black text-slate-400 uppercase truncate">Open Date</span>
+                            <span className="block text-[10px] font-bold text-slate-700 uppercase">{dayjs(selectedAccountData.openDate).format('DD MMM YYYY')}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex-1 overflow-auto p-2">
+                        <Table
+                          columns={transactionColumns}
+                          dataSource={selectedAccountData.transactions}
+                          rowKey={(record, index) => `${record.transactionDate}-${index}`}
+                          pagination={{
+                            pageSize: 50,
+                            showSizeChanger: true,
+                            size: 'small',
+                            position: ['bottomRight']
+                          }}
+                          size="small"
+                          scroll={{ y: 'calc(100vh - 480px)' }}
+                          className="passbook-ledger-table"
+                        />
+                      </div>
+                    </div>
+                  </>
                 )}
-              </div>
-            </div>
-          ) : !loading && (
-            <div className="h-full flex flex-col items-center justify-center bg-slate-50/30">
-              <div className="text-center p-8">
-                <div className="bg-white p-6 rounded-full shadow-lg inline-block mb-4">
-                  <BookOutlined style={{ fontSize: 32 }} className="text-teal-200" />
+              </motion.div>
+            </AnimatePresence>
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center bg-white rounded-3xl border border-slate-100 border-dashed m-4">
+              <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="text-center">
+                <div className="w-24 h-24 bg-slate-50 rounded-[40px] flex items-center justify-center mx-auto mb-6 shadow-inner relative group">
+                  <BookOpen size={40} className="text-slate-300 group-hover:text-teal-500 transition-all duration-500" />
                 </div>
-                <Title level={5} className="text-slate-400 uppercase tracking-widest" style={{ marginBottom: 4 }}>PassBook Ready</Title>
-                <Text type="secondary" className="block mb-6">Enter member number to load passbook data</Text>
-                <div className="flex justify-center space-x-4">
-                  <Tag icon={<SafetyOutlined />} color="processing" className="border-0 bg-teal-50 text-teal-600">Account Statements</Tag>
-                  <Tag icon={<FileTextOutlined />} color="processing" className="border-0 bg-teal-50 text-teal-600">Transaction History</Tag>
+                <h2 className="text-xl font-black text-slate-800 tracking-tight mb-2 uppercase">Ledger Synchronization System</h2>
+                <p className="text-slate-400 text-xs font-medium max-w-sm mx-auto leading-relaxed uppercase tracking-tighter">
+                  Please provide a valid member identification number to synchronize their account records and transaction archives.
+                </p>
+                <div className="mt-10 flex items-center justify-center gap-10">
+                  <div className="text-center">
+                    <div className="text-lg font-black text-slate-400 uppercase leading-none mb-1">Passbook</div>
+                    <div className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Verification</div>
+                  </div>
+                  <div className="w-px h-8 bg-slate-100" />
+                  <div className="text-center">
+                    <div className="text-lg font-black text-slate-400 uppercase leading-none mb-1">Ledger</div>
+                    <div className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Analysis</div>
+                  </div>
+                  <div className="w-px h-8 bg-slate-100" />
+                  <div className="text-center">
+                    <div className="text-lg font-black text-slate-400 uppercase leading-none mb-1">Archive</div>
+                    <div className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Export</div>
+                  </div>
                 </div>
-              </div>
+              </motion.div>
             </div>
           )}
         </div>
       </div>
-      
-      {/* Hidden print content */}
+
+      {/* Optimized Print Layout */}
       {passBookData && selectedAccountData && (
-        <div className="print-content" style={{ display: 'none' }}>
-          <div className="passbook-print">
-            <div className="passbook-header">
-              <div className="passbook-org-name">EMPLOYEE COOPERATIVE CREDIT SOCIETY LTD.</div>
-              <div>PASS BOOK</div>
-            </div>
-            
-            <div className="passbook-member-info">
-              <div className="passbook-info-row">
-                <span><strong>Member No:</strong> {passBookData.memberDetails.memberNo}</span>
-                <span><strong>Account No:</strong> {selectedAccountData.accountNo}</span>
-              </div>
-              <div className="passbook-info-row">
-                <span><strong>Name:</strong> {passBookData.memberDetails.memberName}</span>
-                <span><strong>Account Type:</strong> {selectedAccountData.accountType}</span>
-              </div>
-              <div className="passbook-info-row">
-                <span><strong>Address:</strong> {passBookData.memberDetails.address}</span>
-                <span><strong>Current Balance:</strong> ₹{selectedAccountData.currentBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-              </div>
+        <div className="hidden print-only p-10 font-mono">
+          <div className="border-[3px] border-slate-900 p-8 rounded-none">
+            <div className="text-center border-b-2 border-slate-900 pb-6 mb-8">
+              <h1 className="text-2xl font-black uppercase text-slate-900 tracking-tighter">Employee Cooperative Credit Society Ltd.</h1>
+              <h2 className="text-lg font-bold border-2 border-slate-900 inline-block px-8 py-1 mt-4">OFFICIAL PASS BOOK ARCHIVE</h2>
             </div>
 
-            <table className="passbook-transactions-table">
+            <div className="grid grid-cols-2 gap-y-2 text-sm mb-10">
+              <div><span className="font-black uppercase w-32 inline-block">Member No:</span> <span className="font-bold underline">{passBookData.memberDetails.memberNo}</span></div>
+              <div><span className="font-black uppercase w-32 inline-block">Account No:</span> <span className="font-bold underline">{selectedAccountData.accountNo}</span></div>
+              <div><span className="font-black uppercase w-32 inline-block">Member Name:</span> <span className="font-bold underline uppercase">{passBookData.memberDetails.memberName}</span></div>
+              <div><span className="font-black uppercase w-32 inline-block">Type:</span> <span className="font-bold underline uppercase">{selectedAccountData.accountType}</span></div>
+              <div className="col-span-2"><span className="font-black uppercase w-32 inline-block">Address:</span> <span className="font-bold text-xs underline uppercase">{passBookData.memberDetails.address}</span></div>
+            </div>
+
+            <table className="w-full border-collapse border-2 border-slate-900 text-xs">
               <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Particulars</th>
-                  <th>Vch. No</th>
-                  <th>Debit</th>
-                  <th>Credit</th>
-                  <th>Balance</th>
+                <tr className="bg-slate-100 uppercase font-black border-b-2 border-slate-900">
+                  <th className="border-r-2 border-slate-900 p-2 text-left">Date</th>
+                  <th className="border-r-2 border-slate-900 p-2 text-left">Narration</th>
+                  <th className="border-r-2 border-slate-900 p-2 text-left">Ref</th>
+                  <th className="border-r-2 border-slate-900 p-2 text-right">Debit</th>
+                  <th className="border-r-2 border-slate-900 p-2 text-right">Credit</th>
+                  <th className="p-2 text-right">Balance</th>
                 </tr>
               </thead>
               <tbody>
-                {selectedAccountData.transactions.map((transaction, index) => (
-                  <tr key={index}>
-                    <td>{dayjs(transaction.transactionDate).format('DD/MM/YY')}</td>
-                    <td>{transaction.narration}</td>
-                    <td>{transaction.voucherNo}</td>
-                    <td className="passbook-amount">
-                      {transaction.transactionType === 'DR' ? '₹' + transaction.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 }) : ''}
-                    </td>
-                    <td className="passbook-amount">
-                      {transaction.transactionType === 'CR' ? '₹' + transaction.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 }) : ''}
-                    </td>
-                    <td className="passbook-amount">₹{transaction.runningBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
+                {selectedAccountData.transactions.map((t, i) => (
+                  <tr key={i} className="border-b border-slate-300">
+                    <td className="border-r-2 border-slate-900 p-2">{dayjs(t.transactionDate).format('DD/MM/YY')}</td>
+                    <td className="border-r-2 border-slate-900 p-2 truncate max-w-[200px] uppercase font-bold">{t.narration}</td>
+                    <td className="border-r-2 border-slate-900 p-2 font-bold">{t.voucherNo || '-'}</td>
+                    <td className="border-r-2 border-slate-900 p-2 text-right font-bold">{t.transactionType === 'DR' ? t.amount.toLocaleString() : ''}</td>
+                    <td className="border-r-2 border-slate-900 p-2 text-right font-bold">{t.transactionType === 'CR' ? t.amount.toLocaleString() : ''}</td>
+                    <td className="p-2 text-right font-black">₹{t.runningBalance.toLocaleString()}</td>
                   </tr>
                 ))}
+                <tr className="bg-slate-50 font-black border-t-2 border-slate-900 text-sm">
+                  <td colSpan={5} className="p-3 text-right uppercase tracking-widest">Archival Liquidity Value</td>
+                  <td className="p-3 text-right underline decoration-double">₹{selectedAccountData.currentBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
+                </tr>
               </tbody>
             </table>
 
-            <div className="passbook-footer">
-              <p>This is a computer generated passbook. Generated on {dayjs().format('DD-MMM-YYYY HH:mm')}</p>
+            <div className="mt-20 flex justify-between">
+              <div className="text-center border-t-2 border-slate-900 pt-2 w-48">
+                <span className="text-[10px] font-black uppercase">Official Seal</span>
+              </div>
+              <div className="text-center border-t-2 border-slate-900 pt-2 w-48">
+                <span className="text-[10px] font-black uppercase">Verified Signatory</span>
+              </div>
+            </div>
+            <div className="mt-10 pt-4 border-t border-slate-200 text-center">
+              <p className="text-[8px] font-bold text-slate-400 uppercase tracking-[0.2em]">Generated via Enterprise Core Banking Repository • Audit Log Reference: {dayjs().valueOf()}</p>
             </div>
           </div>
         </div>
       )}
+
+      <style>{`
+        .passbook-ledger-table .ant-table-thead > tr > th {
+          background: #f8fafc !important;
+          border-bottom: 2px solid #f1f5f9 !important;
+          padding: 12px 16px !important;
+        }
+        .passbook-ledger-table .ant-table-tbody > tr > td {
+          border-bottom: 1px solid #f8fafc !important;
+          padding: 10px 16px !important;
+          transition: all 0.2s;
+        }
+        .passbook-ledger-table .ant-table-tbody > tr:hover > td {
+          background-color: #f1f5f9/50 !important;
+        }
+      `}</style>
     </div>
   );
 };

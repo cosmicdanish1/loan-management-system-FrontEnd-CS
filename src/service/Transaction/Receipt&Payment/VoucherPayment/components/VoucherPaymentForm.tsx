@@ -8,7 +8,6 @@ import {
     Table,
     Radio,
     DatePicker,
-    Button,
     Modal
 } from 'antd';
 import {
@@ -18,7 +17,6 @@ import {
     X,
     ShieldCheck,
     Building2,
-    Calendar,
     CreditCard,
     User,
     Hash,
@@ -235,37 +233,42 @@ const VoucherPaymentForm: React.FC<VoucherPaymentHookReturn> = ({
                                 </div>
                                 <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                     <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Voucher Reference</label>
+                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Voucher Reference</label>
                                         <Select
                                             value={formData.voucherNo}
                                             onChange={(val) => updateField('voucherNo', val)}
                                             placeholder="Select Voucher"
                                             className="w-full h-8 custom-select-premium"
+                                            showSearch
+                                            optionFilterProp="children"
+                                            allowClear
                                         >
-                                            <Option value="V001">Series V001</Option>
-                                            <Option value="V002">Series V002</Option>
-                                            <Option value="V003">Series V003</Option>
+                                            {pendingVouchers.map(v => (
+                                                <Option key={v.voucherNo} value={v.voucherNo}>
+                                                    {v.voucherNo} - {v.memberName}
+                                                </Option>
+                                            ))}
                                         </Select>
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Member Identification</label>
+                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Member Identification</label>
                                         <div className="relative group">
                                             <CreditCard size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-emerald-500 transition-colors" />
                                             <Input
                                                 value={formData.memberNo}
-                                                onChange={(e) => updateField('memberNo', e.target.value)}
+                                                readOnly
                                                 placeholder="Membership No..."
                                                 className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
                                             />
                                         </div>
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Organizational Unit</label>
+                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Organizational Unit</label>
                                         <div className="relative group">
                                             <Building2 size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
                                             <Input
                                                 value={formData.subDivision}
-                                                onChange={(e) => updateField('subDivision', e.target.value)}
+                                                readOnly
                                                 placeholder="Unit / Sub-Division..."
                                                 className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
                                             />
@@ -329,7 +332,7 @@ const VoucherPaymentForm: React.FC<VoucherPaymentHookReturn> = ({
                             </div>
                             <div className="p-4 grid grid-cols-1 lg:grid-cols-4 gap-4 items-end">
                                 <div className="space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Instrument Mode</label>
+                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Instrument Mode</label>
                                     <div className="h-8 bg-slate-50 border border-slate-200 rounded-lg p-1 flex items-center">
                                         <Radio.Group
                                             value={formData.paymentMode}
@@ -345,7 +348,7 @@ const VoucherPaymentForm: React.FC<VoucherPaymentHookReturn> = ({
                                 {formData.paymentMode === 'bank' && (
                                     <>
                                         <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Instrument Date</label>
+                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Instrument Date</label>
                                             <DatePicker
                                                 value={formData.chequeDate ? dayjs(formData.chequeDate) : null}
                                                 onChange={(date) => updateField('chequeDate', date)}
@@ -354,7 +357,7 @@ const VoucherPaymentForm: React.FC<VoucherPaymentHookReturn> = ({
                                             />
                                         </div>
                                         <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Cheque / Ref No.</label>
+                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Cheque / Ref No.</label>
                                             <Input
                                                 value={formData.chequeNo}
                                                 onChange={(e) => updateField('chequeNo', e.target.value)}
@@ -363,17 +366,13 @@ const VoucherPaymentForm: React.FC<VoucherPaymentHookReturn> = ({
                                             />
                                         </div>
                                         <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Banking Institution</label>
-                                            <Select
+                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Banking Institution</label>
+                                            <Input
                                                 value={formData.bankName}
-                                                onChange={(val) => updateField('bankName', val)}
-                                                className="w-full h-8 custom-select-premium"
-                                                placeholder="Select Bank"
-                                            >
-                                                <Option value="sbi">State Bank of India</Option>
-                                                <Option value="hdfc">HDFC Bank</Option>
-                                                <Option value="icici">ICICI Bank</Option>
-                                            </Select>
+                                                onChange={(e) => updateField('bankName', e.target.value)}
+                                                className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
+                                                placeholder="Enter Bank Name..."
+                                            />
                                         </div>
                                     </>
                                 )}
@@ -391,13 +390,14 @@ const VoucherPaymentForm: React.FC<VoucherPaymentHookReturn> = ({
                                 <Hash size={12} className="text-indigo-600" />
                                 <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Detailed Allocation Ledger</span>
                             </div>
-                            <div className="p-0">
+                            <div className="p-0 text-xs">
                                 <Table
                                     columns={paymentEntryColumns}
                                     dataSource={data}
                                     pagination={false}
                                     className="premium-monitor-table"
                                     size="small"
+                                    rowKey="key"
                                 />
                             </div>
                         </motion.div>

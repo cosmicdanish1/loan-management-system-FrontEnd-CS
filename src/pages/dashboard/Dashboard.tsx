@@ -1,32 +1,22 @@
-import React from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { RootState } from '../../store';
 import ConnectionStatus from '../../components/ConnectionStatus';
-import { AppSettings } from '../../components/layout/MainLayout';
 
 const Dashboard: React.FC = () => {
-  console.log('📍 [DASHBOARD] Component rendering');
-  console.log('📍 [DASHBOARD] Current URL:', window.location.href);
-  console.log('📍 [DASHBOARD] Current hash:', window.location.hash);
-  console.log('📍 [DASHBOARD] Current pathname:', window.location.pathname);
-
-  // Use useOutletContext to access settings passed from MainLayout
-  const context = useOutletContext<{ settings: AppSettings }>();
-
-  // Fallback if context is missing (though it shouldn't be if used correctly)
-  const settings = context?.settings || {
-    welcomeText: 'Welcome to the Loan Management System',
-    textColor: '#1f2937'
-  };
+  const { welcomeText, accentColor } = useSelector((state: RootState) => state.theme);
 
   return (
     <div className="flex-grow flex items-center justify-center">
       <main className="px-5 py-10 text-center">
         <h2
-          className="text-3xl font-bold mb-4"
-          style={{ color: settings.textColor }}
+          className="text-4xl font-black mb-4 tracking-tight"
+          style={{ color: accentColor }}
         >
-          {settings.welcomeText}
+          {welcomeText}
         </h2>
+        <p className="text-slate-400 font-medium uppercase tracking-[0.2em] text-[10px] mb-8">
+          Financial Management System
+        </p>
 
         {/* Connection Status */}
         <div className="mt-8">

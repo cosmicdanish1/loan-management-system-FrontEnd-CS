@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
-import { Input, Select, Radio, Table, Typography, Button } from 'antd';
-import { BankOutlined, CalendarOutlined, DollarOutlined } from '@ant-design/icons';
+import React, { useState, useEffect } from 'react';
+import { Input, Select, Radio, Table, Typography, Button, message, Modal } from 'antd';
+import { BankOutlined, CalendarOutlined, SearchOutlined } from '@ant-design/icons';
+import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
+import { apiService } from '../../../../../services/api';
+import dayjs from 'dayjs';
 
 const { Text } = Typography;
 const { Option } = Select;
@@ -21,22 +24,24 @@ const FDInterestVoucherPosting: React.FC = () => {
   const [voucherNo, setVoucherNo] = useState('');
   const [fdOption, setFdOption] = useState('interest');
   const [memberNo, setMemberNo] = useState('');
-  const [certNo, setCertNo] = useState('');
+  const [certNo, setCertNo] = useState<string | undefined>(undefined);
   const [officeNo, setOfficeNo] = useState('');
 
   // FD Details
-  const [fdCertNo, setFdCertNo] = useState('');
-  const [depositDate, setDepositDate] = useState('');
-  const [rate, setRate] = useState('');
-  const [depositUnit, setDepositUnit] = useState('');
-  const [depPer, setDepPer] = useState('');
-  const [maturityDate, setMaturityDate] = useState('');
-  const [fdInterest, setFdInterest] = useState('');
-  const [lastIntPaidDate, setLastIntPaidDate] = useState('');
-  const [fdAmount, setFdAmount] = useState('');
-  const [interestPaid, setInterestPaid] = useState('');
-  const [intPaymentMode, setIntPaymentMode] = useState('');
-  const [maturityAmount, setMaturityAmount] = useState('');
+  const [fdDetails, setFdDetails] = useState({
+    certNo: '',
+    depositDate: '',
+    rate: '',
+    depositUnit: '',
+    depPer: '',
+    maturityDate: '',
+    fdInterest: '',
+    lastIntPaidDate: '',
+    fdAmount: '',
+    interestPaid: '',
+    intPaymentMode: '',
+    maturityAmount: ''
+  });
 
   // Calculation fields
   const [applRate, setApplRate] = useState('');
@@ -47,69 +52,134 @@ const FDInterestVoucherPosting: React.FC = () => {
   const [narration, setNarration] = useState('');
   const [totalAmount, setTotalAmount] = useState(0);
 
-  const handleSave = () => {
-    console.log('Save FD Interest Voucher');
-    alert('FD Interest Voucher saved successfully!');
+  // Aux State
+  const [showLookupModal, setShowLookupModal] = useState(false);
+  const [memberFDs, setMemberFDs] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const fetchMemberFDs = async (mbNo: string) => {
+    if (!mbNo) return;
+    setLoading(true);
+    try {
+      const res = await apiService.getMemberActiveFDs(mbNo);
+      if (res.success && Array.isArray(res.data)) {
+        setMemberFDs(res.data);
+        message.success(`Found ${res.data.length} active FDs`);
+      } else {
+        setMemberFDs([]);
+        message.info('No active FDs found for this member');
+      }
+    } catch (error) {
+      console.error(error);
+      message.error('Failed to fetch FDs');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleMemberSelect = (member: any) => {
+    setMemberNo(member.memberNo.toString());
+    fetchMemberFDs(member.memberNo.toString());
+    setShowLookupModal(false);
+  };
+
+  const handleCertSelect = (val: string) => {
+    setCertNo(val);
+    if (val === 'all') {
+      // Handle All logic if needed, complex for now
+      return;
+    }
+    const fd = memberFDs.find(f => f.certNo === val);
+    if (fd) {
+      setFdDetails({
+        certNo: fd.certNo,
+        depositDate: fd.depositDate ? dayjs(fd.depositDate).format('DD-MM-YYYY') : '',
+        rate: fd.rate,
+        depositUnit: fd.depositUnit || '',
+        depPer: fd.depPer,
+        maturityDate: fd.maturityDate ? dayjs(fd.maturityDate).format('DD-MM-YYYY') : '',
+        fdInterest: fd.interest || '0',
+        lastIntPaidDate: fd.lastPayDate ? dayjs(fd.lastPayDate).format('DD-MM-YYYY') : '',
+        fdAmount: fd.amount,
+        interestPaid: fd.interestPaid || '0',
+        intPaymentMode: fd.intPaymentMode,
+        maturityAmount: fd.maturityAmount
+      });
+      setApplRate(fd.rate);
+      // Simple calc assumption
+      const amt = parseFloat(fd.amount) || 0;
+      const rt = parseFloat(fd.rate) || 0;
+      // Calculate interest since last pay date
+      // For now just putting dummy or trying to calc logic
+      setCalculatedIntt('0');
+      setInttToPay('0');
+    }
+  };
+
+  const handleSave = async () => {
+    if (!memberNo || !certNo) {
+      message.error('Please select Member and Certificate');
+      return;
+    }
+
+    try {
+      const payload = {
+        voucherNo,
+        transDate: new Date(),
+        fdOption,
+        memberNo,
+        certNo,
+        officeNo,
+        narration,
+        totalAmount: parseFloat(inttToPay) || 0,
+        calculatedIntt: parseFloat(calculatedIntt) || 0,
+        fdDetails // include details snapshot
+      };
+
+      const res = await apiService.createInterestVoucher(payload);
+      if (res.success) {
+        message.success('Voucher created successfully');
+        // Reset form
+        setMemberNo('');
+        setFdDetails({
+          certNo: '', depositDate: '', rate: '', depositUnit: '', depPer: '',
+          maturityDate: '', fdInterest: '', lastIntPaidDate: '', fdAmount: '',
+          interestPaid: '', intPaymentMode: '', maturityAmount: ''
+        });
+        setCertNo(undefined);
+        setMemberFDs([]);
+      } else {
+        message.error('Failed to create voucher');
+      }
+    } catch (e) {
+      console.error(e);
+      message.error('Error creating voucher');
+    }
   };
 
   const handlePrint = () => {
-    console.log('Print FD Interest Voucher');
     window.print();
   };
 
-  const handleReset = () => {
-    console.log('Reset form');
-  };
+  // Convert memberFDs to table data
+  const data: FDEntry[] = memberFDs.map((fd, idx) => ({
+    key: idx.toString(),
+    acNo: fd.acNo,
+    certNo: fd.certNo,
+    amount: parseFloat(fd.amount),
+    rate: parseFloat(fd.rate),
+    lastPayDate: fd.lastPayDate ? dayjs(fd.lastPayDate).format('DD-MM-YYYY') : '-',
+    interest: parseFloat(fd.interest || 0)
+  }));
 
   const columns = [
-    {
-      title: 'AcNo',
-      dataIndex: 'acNo',
-      key: 'acNo',
-      width: '15%',
-      className: 'bg-purple-50 font-medium text-purple-800',
-    },
-    {
-      title: 'CertNo',
-      dataIndex: 'certNo',
-      key: 'certNo',
-      width: '15%',
-      className: 'bg-purple-50 font-medium text-purple-800',
-    },
-    {
-      title: 'Amount',
-      dataIndex: 'amount',
-      key: 'amount',
-      width: '15%',
-      className: 'bg-purple-50 font-medium text-purple-800',
-      render: (amount: number) => `₹${amount.toFixed(2)}`,
-    },
-    {
-      title: 'Rate',
-      dataIndex: 'rate',
-      key: 'rate',
-      width: '15%',
-      className: 'bg-purple-50 font-medium text-purple-800',
-      render: (rate: number) => `${rate}%`,
-    },
-    {
-      title: 'LastPayDate',
-      dataIndex: 'lastPayDate',
-      key: 'lastPayDate',
-      width: '20%',
-      className: 'bg-purple-50 font-medium text-purple-800',
-    },
-    {
-      title: 'Interest',
-      dataIndex: 'interest',
-      key: 'interest',
-      width: '20%',
-      className: 'bg-purple-50 font-medium text-purple-800',
-      render: (interest: number) => `₹${interest.toFixed(2)}`,
-    },
+    { title: 'AcNo', dataIndex: 'acNo', key: 'acNo', width: '15%', className: 'bg-purple-50 font-medium text-purple-800' },
+    { title: 'CertNo', dataIndex: 'certNo', key: 'certNo', width: '15%', className: 'bg-purple-50 font-medium text-purple-800' },
+    { title: 'Amount', dataIndex: 'amount', key: 'amount', width: '15%', className: 'bg-purple-50 font-medium text-purple-800', render: (val: number) => `₹${val.toFixed(2)}` },
+    { title: 'Rate', dataIndex: 'rate', key: 'rate', width: '15%', className: 'bg-purple-50 font-medium text-purple-800', render: (val: number) => `${val}%` },
+    { title: 'LastPayDate', dataIndex: 'lastPayDate', key: 'lastPayDate', width: '20%', className: 'bg-purple-50 font-medium text-purple-800' },
+    { title: 'Interest', dataIndex: 'interest', key: 'interest', width: '20%', className: 'bg-purple-50 font-medium text-purple-800', render: (val: number) => `₹${val.toFixed(2)}` },
   ];
-
-  const data: FDEntry[] = [];
 
   return (
     <div className="h-screen flex flex-col overflow-auto bg-white">
@@ -129,7 +199,6 @@ const FDInterestVoucherPosting: React.FC = () => {
             >
               <Option value="V001">V001</Option>
               <Option value="V002">V002</Option>
-              <Option value="V003">V003</Option>
             </Select>
           </div>
           <div className="flex items-center space-x-3">
@@ -138,7 +207,7 @@ const FDInterestVoucherPosting: React.FC = () => {
               Trans Date :
             </Text>
             <Text className="text-base font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded">
-              01-04-2015
+              {dayjs().format('DD-MM-YYYY')}
             </Text>
           </div>
         </div>
@@ -155,16 +224,10 @@ const FDInterestVoucherPosting: React.FC = () => {
                 className="w-full"
               >
                 <div className="flex gap-3">
-                  <Radio
-                    value="interest"
-                    className="text-base font-semibold text-purple-700"
-                  >
+                  <Radio value="interest" className="text-base font-semibold text-purple-700">
                     <span className="ml-2 text-purple-700 font-semibold">FD Interest</span>
                   </Radio>
-                  <Radio
-                    value="payment"
-                    className="text-base font-semibold text-purple-700"
-                  >
+                  <Radio value="payment" className="text-base font-semibold text-purple-700">
                     <span className="ml-2 text-purple-700 font-semibold">FD Payment</span>
                   </Radio>
                 </div>
@@ -176,31 +239,41 @@ const FDInterestVoucherPosting: React.FC = () => {
               <div className="space-y-2">
                 <label className="text-xs font-semibold text-purple-700">
                   Member No.
-                  <Text className="text-xs text-gray-500 ml-2">(For List Press PgUp Key)</Text>
+                  <Text className="text-xs text-gray-500 ml-2">(F2 for Search)</Text>
                 </label>
-                <Input
-                  value={memberNo}
-                  onChange={(e) => setMemberNo(e.target.value)}
-                  className="rounded"
-                  placeholder="Enter member number"
-                />
+                <div className="flex gap-2">
+                  <Input
+                    value={memberNo}
+                    onChange={(e) => setMemberNo(e.target.value)}
+                    onBlur={() => fetchMemberFDs(memberNo)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'F2') setShowLookupModal(true);
+                      if (e.key === 'Enter') fetchMemberFDs(memberNo);
+                    }}
+                    className="rounded"
+                    placeholder="Member No"
+                  />
+                  <Button icon={<SearchOutlined />} onClick={() => setShowLookupModal(true)} />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
                   <label className="text-xs font-semibold text-purple-700">
                     Cert .No.
-                    <Text className="text-xs text-gray-500 ml-1">(For All FDR Select All Option)</Text>
                   </label>
                   <Select
-                    value={certNo}
-                    onChange={setCertNo}
+                    value={certNo || undefined}
+                    onChange={handleCertSelect}
                     className="w-full"
                     placeholder="Select Certificate"
+                    loading={loading}
+                    allowClear
                   >
                     <Option value="all">All</Option>
-                    <Option value="cert1">Certificate 1</Option>
-                    <Option value="cert2">Certificate 2</Option>
+                    {memberFDs.map(fd => (
+                      <Option key={fd.certNo} value={fd.certNo}>{fd.certNo}</Option>
+                    ))}
                   </Select>
                 </div>
                 <div className="space-y-2">
@@ -230,111 +303,51 @@ const FDInterestVoucherPosting: React.FC = () => {
                   Cert. No.
                   <span className="text-blue-500 ml-1 text-base">*</span>
                 </label>
-                <Input
-                  value={fdCertNo}
-                  onChange={(e) => setFdCertNo(e.target.value)}
-                  className="rounded"
-                  placeholder="Certificate number"
-                />
+                <Input value={fdDetails.certNo} readOnly className="rounded bg-gray-50" />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-blue-700">Deposit Date</label>
-                <Input
-                  value={depositDate}
-                  onChange={(e) => setDepositDate(e.target.value)}
-                  className="rounded"
-                  placeholder="Deposit date"
-                />
+                <Input value={fdDetails.depositDate} readOnly className="rounded bg-gray-50" />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-blue-700">Rate</label>
-                <Input
-                  value={rate}
-                  onChange={(e) => setRate(e.target.value)}
-                  className="rounded"
-                  placeholder="Interest rate"
-                />
+                <Input value={fdDetails.rate} readOnly className="rounded bg-gray-50" />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-blue-700">Deposit Unit</label>
-                <Input
-                  value={depositUnit}
-                  onChange={(e) => setDepositUnit(e.target.value)}
-                  className="rounded"
-                  placeholder="Deposit unit"
-                />
+                <Input value={fdDetails.depositUnit} readOnly className="rounded bg-gray-50" />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-blue-700">Dep. Per.</label>
-                <Input
-                  value={depPer}
-                  onChange={(e) => setDepPer(e.target.value)}
-                  className="rounded"
-                  placeholder="Deposit period"
-                />
+                <Input value={fdDetails.depPer} readOnly className="rounded bg-gray-50" />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-blue-700">Maturity Date</label>
-                <Input
-                  value={maturityDate}
-                  onChange={(e) => setMaturityDate(e.target.value)}
-                  className="rounded"
-                  placeholder="Maturity date"
-                />
+                <Input value={fdDetails.maturityDate} readOnly className="rounded bg-gray-50" />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-blue-700">FD Interest</label>
-                <Input
-                  value={fdInterest}
-                  onChange={(e) => setFdInterest(e.target.value)}
-                  className="rounded"
-                  placeholder="FD interest"
-                />
+                <Input value={fdDetails.fdInterest} readOnly className="rounded bg-gray-50" />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-blue-700">Last IntPaid Date</label>
-                <Input
-                  value={lastIntPaidDate}
-                  onChange={(e) => setLastIntPaidDate(e.target.value)}
-                  className="rounded"
-                  placeholder="Last interest paid date"
-                />
+                <Input value={fdDetails.lastIntPaidDate} readOnly className="rounded bg-gray-50" />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-blue-700">FD Amount</label>
-                <Input
-                  value={fdAmount}
-                  onChange={(e) => setFdAmount(e.target.value)}
-                  className="rounded"
-                  placeholder="FD amount"
-                />
+                <Input value={fdDetails.fdAmount} readOnly className="rounded bg-gray-50" />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-blue-700">Interest Paid</label>
-                <Input
-                  value={interestPaid}
-                  onChange={(e) => setInterestPaid(e.target.value)}
-                  className="rounded"
-                  placeholder="Interest paid"
-                />
+                <Input value={fdDetails.interestPaid} readOnly className="rounded bg-gray-50" />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-blue-700">Int Payment Mode</label>
-                <Input
-                  value={intPaymentMode}
-                  onChange={(e) => setIntPaymentMode(e.target.value)}
-                  className="rounded"
-                  placeholder="Payment mode"
-                />
+                <Input value={fdDetails.intPaymentMode} readOnly className="rounded bg-gray-50" />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-blue-700">Maturity Amount</label>
-                <Input
-                  value={maturityAmount}
-                  onChange={(e) => setMaturityAmount(e.target.value)}
-                  className="rounded"
-                  placeholder="Maturity amount"
-                />
+                <Input value={fdDetails.maturityAmount} readOnly className="rounded bg-gray-50" />
               </div>
             </div>
           </div>
@@ -396,8 +409,7 @@ const FDInterestVoucherPosting: React.FC = () => {
               emptyText: (
                 <div className="py-8 text-center">
                   <BankOutlined className="text-3xl text-gray-300 mb-3" />
-                  <p className="text-gray-500 text-base">No FD entries added yet</p>
-                  <p className="text-gray-400 text-xs">Add FD details to see them here</p>
+                  <p className="text-gray-500 text-base">No FD entries found</p>
                 </div>
               ),
             }}
@@ -428,40 +440,32 @@ const FDInterestVoucherPosting: React.FC = () => {
                 <span className="text-blue-500 ml-1 text-lg">*</span>
               </div>
               <div className="text-2xl font-bold text-green-600 bg-white px-4 py-2 rounded border border-green-300">
-                ₹{totalAmount.toFixed(2)}
+                ₹{inttToPay || '0.00'}
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Status Bar */}
-      <div className="mt-auto p-3 bg-slate-50 border-t border-slate-200">
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-2">
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <span className="text-gray-600">
-              Voucher: <span className="font-semibold text-gray-800">
-                {voucherNo || 'Not Selected'}
-              </span>
-            </span>
-            <span className="text-gray-400 hidden sm:inline">|</span>
-            <span className="text-gray-600">
-              Member: <span className="font-semibold text-gray-800">
-                {memberNo || 'Not Entered'}
-              </span>
-            </span>
-            <span className="text-gray-400 hidden sm:inline">|</span>
-            <span className="text-gray-600">
-              Type: <span className="font-semibold text-gray-800 capitalize">
-                {fdOption === 'interest' ? 'FD Interest' : 'FD Payment'}
-              </span>
-            </span>
-          </div>
-          <div className="text-gray-500 text-xs">
-            FD Voucher Creation System
-          </div>
-        </div>
+      {/* Footer Controls */}
+      <div className="p-3 border-t bg-slate-100 flex justify-end gap-2">
+        <Button onClick={handlePrint}>Print</Button>
+        <Button type="primary" onClick={handleSave}>Save</Button>
       </div>
+
+      <Modal
+        open={showLookupModal}
+        onCancel={() => setShowLookupModal(false)}
+        footer={null}
+        width={900}
+        destroyOnClose
+      >
+        <MemberLookup
+          isModal={true}
+          onClose={() => setShowLookupModal(false)}
+          onSelect={handleMemberSelect}
+        />
+      </Modal>
 
       <style dangerouslySetInnerHTML={{
         __html: `

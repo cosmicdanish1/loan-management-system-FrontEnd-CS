@@ -12,6 +12,7 @@ interface NavItem {
   id: string;
   title: string;
   items: MenuItem[];
+  action?: string;
 }
 
 const navConfig: NavItem[] = [
@@ -284,6 +285,12 @@ const navConfig: NavItem[] = [
       { title: 'Exit Option 1', action: 'EXIT_OPTION_1' },
     ]
   },
+  {
+    id: 'settings',
+    title: 'Settings',
+    items: [],
+    action: 'SETTINGS'
+  }
 ];
 
 const Navbar: React.FC = () => {
@@ -477,6 +484,7 @@ const Navbar: React.FC = () => {
       'RECOVERY_DETAILS': { route: '/reports/account-reports/recovery-details', electronMethod: 'openNewWindow' },
       'LOAN_CONTRIBUTIONS_REGISTER': { route: '/reports/account-reports/loan-contributions-register', electronMethod: 'openNewWindow' },
       'LIEN_ACCOUNT_INFORMATION': { route: '/reports/account-reports/lien-account-information', electronMethod: 'openNewWindow' },
+      'SETTINGS': { route: '/settings', electronMethod: 'openSettingsWindow' },
     };
 
     const service = serviceMap[action];
@@ -574,7 +582,11 @@ const Navbar: React.FC = () => {
                   className="no-underline text-gray-600 font-medium px-3 py-2 transition-all duration-200 whitespace-nowrap flex items-center gap-1 hover:text-blue-600 hover:bg-blue-50"
                   onClick={(e) => {
                     e.preventDefault();
-                    handleMenuClick(navItem.id);
+                    if (navItem.items.length === 0 && navItem.action) {
+                      handleMenuItemClick(navItem.action);
+                    } else {
+                      handleMenuClick(navItem.id);
+                    }
                   }}
                 >
                   {navItem.title}

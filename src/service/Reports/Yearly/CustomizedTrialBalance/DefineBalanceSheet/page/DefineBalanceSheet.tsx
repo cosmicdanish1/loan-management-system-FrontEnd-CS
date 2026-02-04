@@ -1,18 +1,29 @@
 import React, { useState, useEffect } from 'react';
-import { Input, Button, Card, Typography, Table, Checkbox, message, Select, Row, Col, Space } from 'antd';
-import { SettingOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons';
-import type { ColumnsType } from 'antd/es/table';
+import {
+  Settings,
+  Plus,
+  Trash2,
+  Save,
+  CheckSquare,
+  Square,
+  Search,
+  FileSpreadsheet,
+  LayoutTemplate,
+  RefreshCw,
+  Info,
+  Briefcase
+} from 'lucide-react';
+import { ConfigProvider, Input, Button, Table, message, Select, Spin, Checkbox } from 'antd';
 import { apiService } from '../../../../../../services/api';
 
-const { Text, Title } = Typography;
 const { Option } = Select;
 
-interface BalanceSheetItem {
+interface BSItem {
   key: string;
   srNo: number;
   particulars: string;
-  rangeFrom: string;
-  rangeTo: string;
+  codeFrom: string;
+  codeTo: string;
   selected: boolean;
 }
 
@@ -24,13 +35,13 @@ const DefineBalanceSheet: React.FC = () => {
   const [schedules, setSchedules] = useState<any[]>([]);
   const [selectedScheduleId, setSelectedScheduleId] = useState<number | null>(null);
 
-  const [tableData, setTableData] = useState<BalanceSheetItem[]>(() => {
+  const [tableData, setTableData] = useState<BSItem[]>(() => {
     return Array.from({ length: 20 }, (_, index) => ({
       key: `${index + 1}`,
       srNo: index + 1,
       particulars: '',
-      rangeFrom: '',
-      rangeTo: '',
+      codeFrom: '',
+      codeTo: '',
       selected: false
     }));
   });
@@ -42,7 +53,7 @@ const DefineBalanceSheet: React.FC = () => {
   const fetchSchedules = async () => {
     try {
       const response = await apiService.getAllReportSchedules('BS');
-      if (response.success) {
+      if (response.success && response.data) {
         setSchedules(response.data);
       }
     } catch (error) {
@@ -66,8 +77,8 @@ const DefineBalanceSheet: React.FC = () => {
             key: `${index + 1}`,
             srNo: index + 1,
             particulars: detail ? detail.particulars : '',
-            rangeFrom: detail ? detail.code_from : '',
-            rangeTo: detail ? detail.code_to : '',
+            codeFrom: detail ? detail.code_from : '',
+            codeTo: detail ? detail.code_to : '',
             selected: false
           };
         });
@@ -76,64 +87,11 @@ const DefineBalanceSheet: React.FC = () => {
         message.success(`Loaded schedule: ${schedule.schedule_name}`);
       }
     } catch (error) {
-      console.error('Error loading schedule details:', error);
-      message.error('Failed to load schedule details');
+      console.error('Error loading schedule:', error);
+      message.error('Failed to load schedule');
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleRowSelect = (key: string, checked: boolean) => {
-    setTableData(prev =>
-      prev.map(item =>
-        item.key === key ? { ...item, selected: checked } : item
-      )
-    );
-  };
-
-  const addNewRow = () => {
-    const newRow: BalanceSheetItem = {
-      key: Date.now().toString(),
-      srNo: tableData.length + 1,
-      particulars: '',
-      rangeFrom: '',
-      rangeTo: '',
-      selected: false
-    };
-    setTableData(prev => [...prev, newRow]);
-  };
-
-  const removeRow = (key: string) => {
-    setTableData(prev => {
-      const filtered = prev.filter(item => item.key !== key);
-      return filtered.map((item, index) => ({ ...item, srNo: index + 1 }));
-    });
-  };
-
-  const updateTableData = (key: string, field: keyof BalanceSheetItem, value: any) => {
-    setTableData(prev =>
-      prev.map(item =>
-        item.key === key ? { ...item, [field]: value } : item
-      )
-    );
-  };
-
-  const handleReset = () => {
-    setScheduleName('');
-    setTemplateName('');
-    setSelectedScheduleId(null);
-
-    const resetData = Array.from({ length: 20 }, (_, index) => ({
-      key: `${index + 1}`,
-      srNo: index + 1,
-      particulars: '',
-      rangeFrom: '',
-      rangeTo: '',
-      selected: false
-    }));
-
-    setTableData(resetData);
-    message.info('Form reset');
   };
 
   const handleSave = async () => {
@@ -143,11 +101,11 @@ const DefineBalanceSheet: React.FC = () => {
     }
 
     const validRows = tableData.filter(row =>
-      row.particulars.trim() && row.rangeFrom.trim() && row.rangeTo.trim()
+      row.particulars.trim() && row.codeFrom.trim() && row.codeTo.trim()
     );
 
     if (validRows.length === 0) {
-      message.error('Please add at least one valid row with Particulars and Range');
+      message.error('Please add at least one valid row');
       return;
     }
 
@@ -155,8 +113,8 @@ const DefineBalanceSheet: React.FC = () => {
     try {
       const details = validRows.map(row => ({
         particulars: row.particulars,
-        code_from: row.rangeFrom,
-        code_to: row.rangeTo
+        code_from: row.codeFrom,
+        code_to: row.codeTo
       }));
 
       const response = await apiService.createReportSchedule(
@@ -168,197 +126,279 @@ const DefineBalanceSheet: React.FC = () => {
       );
 
       if (response.success) {
-        message.success(`Balance Sheet Schedule saved successfully! ${validRows.length} line items added.`);
+        message.success(`Balance Sheet Schedule saved successfully!`);
         fetchSchedules();
       } else {
-        message.error('Failed to save schedule.');
+        message.error('Failed to save schedule');
       }
     } catch (error) {
-      console.error('Error saving schedule:', error);
-      message.error('Failed to save schedule.');
+      console.error('Error saving:', error);
+      message.error('Failed to save schedule');
     } finally {
       setSaving(false);
     }
   };
 
-  const columns: ColumnsType<BalanceSheetItem> = [
+  const updateRow = (key: string, field: keyof BSItem, value: any) => {
+    setTableData(prev =>
+      prev.map(item => item.key === key ? { ...item, [field]: value } : item)
+    );
+  };
+
+  const addNewRow = () => {
+    const newRow: BSItem = {
+      key: Date.now().toString(),
+      srNo: tableData.length + 1,
+      particulars: '',
+      codeFrom: '',
+      codeTo: '',
+      selected: false
+    };
+    setTableData(prev => [...prev, newRow]);
+  };
+
+  const handleReset = () => {
+    setScheduleName('');
+    setTemplateName('');
+    setSelectedScheduleId(null);
+    setTableData(Array.from({ length: 20 }, (_, index) => ({
+      key: `${index + 1}`,
+      srNo: index + 1,
+      particulars: '',
+      codeFrom: '',
+      codeTo: '',
+      selected: false
+    })));
+    message.info('Form reset');
+  };
+
+  const columns = [
     {
       title: '',
       dataIndex: 'selected',
-      key: 'selected',
       width: 40,
-      render: (_, record) => (
-        <Checkbox
-          checked={record.selected}
-          onChange={(e) => handleRowSelect(record.key, e.target.checked)}
-        />
-      ),
+      render: (selected: boolean, record: BSItem) => (
+        <div
+          onClick={() => updateRow(record.key, 'selected', !selected)}
+          className="cursor-pointer flex items-center justify-center text-slate-400 hover:text-indigo-600 transition-colors"
+        >
+          {selected ? <CheckSquare size={16} /> : <Square size={16} />}
+        </div>
+      )
     },
     {
-      title: 'Sr.No',
+      title: 'SR',
       dataIndex: 'srNo',
-      key: 'srNo',
-      width: 60,
-      align: 'center',
+      width: 50,
+      align: 'center' as const,
+      render: (val: number) => <span className="text-[10px] font-bold text-slate-400">{val}</span>
     },
     {
-      title: 'Particulars (Schedule Head Name)',
+      title: 'LIABILITIES / ASSETS HEAD',
       dataIndex: 'particulars',
-      key: 'particulars',
-      render: (text, record) => (
-        <Input
-          value={text}
-          onChange={(e) => updateTableData(record.key, 'particulars', e.target.value)}
-          className="hover:bg-slate-50 transition-colors"
-          placeholder="e.g. Loans and Advances"
-          size="small"
+      render: (val: string, record: BSItem) => (
+        <input
+          value={val}
+          onChange={(e) => updateRow(record.key, 'particulars', e.target.value)}
+          className="w-full h-7 px-2 bg-transparent border-b border-transparent hover:border-slate-200 focus:border-indigo-500 outline-none text-[11px] font-medium text-slate-700 transition-all placeholder:text-slate-300"
+          placeholder="Enter description..."
         />
-      ),
+      )
     },
     {
-      title: 'Range (GL Codes)',
-      children: [
-        {
-          title: 'From Code',
-          dataIndex: 'rangeFrom',
-          key: 'rangeFrom',
-          width: 120,
-          render: (text, record) => (
-            <Input
-              value={text}
-              onChange={(e) => updateTableData(record.key, 'rangeFrom', e.target.value)}
-              className="hover:bg-slate-50 transition-colors"
-              placeholder="L1001"
-              size="small"
-            />
-          ),
-        },
-        {
-          title: 'To Code',
-          dataIndex: 'rangeTo',
-          key: 'rangeTo',
-          width: 120,
-          render: (text, record) => (
-            <Input
-              value={text}
-              onChange={(e) => updateTableData(record.key, 'rangeTo', e.target.value)}
-              className="hover:bg-slate-50 transition-colors"
-              placeholder="L1999"
-              size="small"
-            />
-          ),
-        },
-      ],
+      title: 'FROM CODE',
+      dataIndex: 'codeFrom',
+      width: 120,
+      render: (val: string, record: BSItem) => (
+        <div className="relative">
+          <input
+            value={val}
+            onChange={(e) => updateRow(record.key, 'codeFrom', e.target.value)}
+            className="w-full h-7 px-2 bg-slate-50 border border-slate-100 rounded text-[10px] font-bold text-slate-600 focus:bg-white focus:border-indigo-500 outline-none transition-all uppercase text-center"
+            placeholder="L1001"
+          />
+        </div>
+      )
     },
     {
-      title: 'Actions',
-      key: 'actions',
-      width: 80,
-      align: 'center',
-      render: (_, record) => (
-        <Button
-          type="text"
-          danger
-          size="small"
-          onClick={() => removeRow(record.key)}
-          icon={<PlusOutlined rotate={45} />}
+      title: 'TO CODE',
+      dataIndex: 'codeTo',
+      width: 120,
+      render: (val: string, record: BSItem) => (
+        <input
+          value={val}
+          onChange={(e) => updateRow(record.key, 'codeTo', e.target.value)}
+          className="w-full h-7 px-2 bg-slate-50 border border-slate-100 rounded text-[10px] font-bold text-slate-600 focus:bg-white focus:border-indigo-500 outline-none transition-all uppercase text-center"
+          placeholder="L1999"
         />
-      ),
-    },
+      )
+    }
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 p-6">
-      <div className="max-w-5xl mx-auto w-full">
-        {/* Professional Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-indigo-600 rounded-lg shadow-lg">
-              <SettingOutlined className="text-white text-xl" />
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#4f46e5',
+          borderRadius: 6,
+          fontFamily: "'Inter', sans-serif",
+        },
+      }}
+    >
+      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden">
+        <Spin spinning={loading} tip="Loading definition..." size="large">
+
+          {/* Header */}
+          <div className="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between z-20 shadow-sm shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="bg-indigo-600 p-2 rounded-xl text-white shadow-lg shadow-indigo-100 ring-2 ring-indigo-50">
+                <Settings size={18} />
+              </div>
+              <div>
+                <h1 className="text-sm font-black text-slate-800 tracking-tight leading-none uppercase">Define Balance Sheet</h1>
+                <div className="flex items-center gap-1.5 mt-1 text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">
+                  <Briefcase size={10} className="text-indigo-500" /> FINANCIAL CONFIGURATION
+                </div>
+              </div>
             </div>
-            <div>
-              <Title level={3} style={{ margin: 0 }}>Balance Sheet Definition</Title>
-              <Text type="secondary">Define structural schedules for Balance Sheet items</Text>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleReset}
+                className="h-8 px-3 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg text-[10px] font-bold uppercase tracking-wide transition-all flex items-center gap-2"
+              >
+                <RefreshCw size={12} />
+                Reset
+              </button>
+              <button
+                onClick={handleSave}
+                disabled={saving}
+                className="h-9 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[10px] font-black shadow-md shadow-indigo-100 transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest"
+              >
+                {saving ? <Spin size="small" /> : <Save size={14} />}
+                Save Definition
+              </button>
             </div>
           </div>
-          <Space>
-            <Button onClick={handleReset}>Clear All</Button>
-            <Button
-              type="primary"
-              icon={<SaveOutlined />}
-              onClick={handleSave}
-              loading={saving}
-              className="bg-indigo-600 border-none shadow-md hover:bg-indigo-700 font-bold"
-            >
-              Save Definition
-            </Button>
-          </Space>
-        </div>
 
-        {/* Control Panel */}
-        <Card className="mb-6 shadow-sm border-t-4 border-indigo-600 rounded-xl">
-          <Row gutter={[24, 16]}>
-            <Col xs={24} md={12}>
-              <Text strong className="block mb-1 text-slate-500 text-[10px] uppercase tracking-wider">LOAD EXISTING SCHEDULE</Text>
+          {/* Control Bar */}
+          <div className="bg-white border-b border-slate-100 px-4 py-3 grid grid-cols-12 gap-4 items-end shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] z-10 shrink-0">
+            <div className="col-span-4 space-y-1.5">
+              <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-1">
+                <Search size={10} /> Load Existing Schedule
+              </label>
               <Select
                 showSearch
-                className="w-full"
-                placeholder="Search to edit existing schedule..."
+                className="w-full !h-9"
+                placeholder="Search schedule to edit..."
                 optionFilterProp="children"
                 onChange={loadScheduleDetails}
-                value={selectedScheduleId as any}
-                loading={loading}
+                value={selectedScheduleId}
+                variant="borderless"
+                popupClassName="!rounded-xl !shadow-xl !p-1"
+                dropdownStyle={{ padding: '4px' }}
               >
-                {schedules.map(s => (
-                  <Option key={s.id} value={s.id}>{s.schedule_name}</Option>
-                ))}
+                {schedules.map(s => <Option key={s.id} value={s.id}>{s.schedule_name}</Option>)}
               </Select>
-            </Col>
-            <Col xs={24} md={6}>
-              <Text strong className="block mb-1 text-slate-500 text-[10px] uppercase tracking-wider text-indigo-700">NEW SCHEDULE NAME</Text>
-              <Input
-                value={scheduleName}
-                onChange={(e) => setScheduleName(e.target.value)}
-                placeholder="e.g. Liabilities 2024"
-              />
-            </Col>
-            <Col xs={24} md={6}>
-              <Text strong className="block mb-1 text-slate-500 text-[10px] uppercase tracking-wider">TEMPLATE NAME</Text>
-              <Input
-                value={templateName}
-                onChange={(e) => setTemplateName(e.target.value)}
-                placeholder="e.g. Standard Version"
-              />
-            </Col>
-          </Row>
-        </Card>
+            </div>
 
-        {/* Configuration Table */}
-        <Card className="shadow-lg border-none rounded-xl overflow-hidden p-0">
-          <div className="p-4 bg-white border-b border-slate-100 flex justify-between items-center">
-            <Text strong className="text-slate-700">Line Items Configuration</Text>
-            <Button
-              type="dashed"
-              icon={<PlusOutlined />}
-              onClick={addNewRow}
-              size="small"
-              className="border-indigo-400 text-indigo-600 hover:text-indigo-700"
-            >
-              Add New Line
-            </Button>
+            <div className="col-span-4 space-y-1.5">
+              <label className="text-[9px] font-black text-indigo-400 uppercase tracking-widest ml-1 flex items-center gap-1">
+                <LayoutTemplate size={10} /> Schedule Name
+              </label>
+              <input
+                value={scheduleName}
+                onChange={e => setScheduleName(e.target.value)}
+                className="w-full h-9 px-3 bg-indigo-50/50 border border-indigo-100 rounded-lg text-xs font-bold text-slate-700 focus:bg-white focus:border-indigo-500 outline-none transition-all placeholder:text-indigo-200"
+                placeholder="e.g. FY 2024-25 Liabilities"
+              />
+            </div>
+
+            <div className="col-span-4 space-y-1.5">
+              <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-1">
+                Template Name
+              </label>
+              <input
+                value={templateName}
+                onChange={e => setTemplateName(e.target.value)}
+                className="w-full h-9 px-3 bg-slate-50 border border-slate-100 rounded-lg text-xs font-bold text-slate-700 focus:bg-white focus:border-indigo-500 outline-none transition-all"
+                placeholder="e.g. Standard BS"
+              />
+            </div>
           </div>
-          <Table
-            dataSource={tableData}
-            columns={columns}
-            pagination={false}
-            size="small"
-            scroll={{ y: 500 }}
-            className="border-none"
-            rowClassName={() => 'hover:bg-indigo-50/30 transition-colors'}
-          />
-        </Card>
+
+          {/* Main Content Area */}
+          <div className="flex-1 overflow-hidden flex flex-col bg-slate-50/50 p-4">
+            <div className="flex-1 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+              {/* Table Header Action */}
+              <div className="px-4 py-2 border-b border-slate-100 flex justify-between items-center bg-slate-50/30">
+                <div className="flex items-center gap-2">
+                  <div className="w-1.5 h-1.5 rounded-full bg-indigo-500"></div>
+                  <span className="text-[10px] font-black text-slate-500 uppercase tracking-wide">Balance Sheet Details</span>
+                </div>
+                <button
+                  onClick={addNewRow}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-dashed border-indigo-200 text-indigo-600 rounded-lg hover:bg-indigo-50 hover:border-indigo-300 transition-all text-[10px] font-bold uppercase"
+                >
+                  <Plus size={12} /> Add Line
+                </button>
+              </div>
+
+              {/* Grid */}
+              <div className="flex-1 overflow-auto">
+                <Table
+                  dataSource={tableData}
+                  columns={columns as any}
+                  pagination={false}
+                  size="small"
+                  className="custom-table border-none"
+                  rowClassName="hover:bg-slate-50/80 transition-colors group"
+                  sticky
+                />
+              </div>
+
+              {/* Stats Footer */}
+              <div className="px-4 py-2 border-t border-slate-100 bg-slate-50 text-[10px] font-bold text-slate-400 flex justify-between items-center">
+                <span>Total Rows: {tableData.length}</span>
+                <div className="flex items-center gap-2">
+                  <Info size={12} />
+                  <span>Define Liability and Asset ranges separately</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </Spin>
+
+        {/* Custom Styles for Ant Design overrides */}
+        <style>{`
+          .custom-table .ant-table-thead > tr > th {
+            background: #ffffff !important;
+            border-bottom: 2px solid #f1f5f9 !important;
+            color: #64748b !important;
+            font-size: 10px !important;
+            font-weight: 900 !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.05em !important;
+            padding: 10px 8px !important;
+          }
+          .custom-table .ant-table-tbody > tr > td {
+            padding: 4px 8px !important;
+            border-bottom: 1px solid #f8fafc !important;
+          }
+          .custom-table .ant-table-tbody > tr:hover > td {
+            background: #f8fafc !important;
+          }
+          .ant-select-selector {
+            background-color: #f8fafc !important;
+            border: 1px solid #f1f5f9 !important;
+            font-size: 12px !important;
+            font-weight: 600 !important;
+            color: #334155 !important;
+          }
+        `}</style>
       </div>
-    </div>
+    </ConfigProvider>
   );
 };
 

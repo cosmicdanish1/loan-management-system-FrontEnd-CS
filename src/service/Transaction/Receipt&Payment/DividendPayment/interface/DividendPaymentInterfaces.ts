@@ -23,6 +23,9 @@ export interface DividendPaymentHookReturn {
     actualAmount: number;
     bankBalance: number;
     data: DividendEntry[];
+    isLoading: boolean;
+    showLookupModal: boolean;
+    setShowLookupModal: (show: boolean) => void;
     updateField: (field: keyof DividendPaymentData, value: any) => void;
     handleSave: () => void;
     handleReset: () => void;
