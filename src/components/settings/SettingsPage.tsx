@@ -618,139 +618,17 @@ const SettingsPage: React.FC = () => {
               borderRadius: settings.borderRadius
             }}
           >
-<<<<<<< HEAD
-            <div className="flex items-center mb-4">
-              <div className="bg-blue-100 p-2 rounded-lg mr-3">
-                <FiMessageSquare className="w-5 h-5 text-blue-600" />
-              </div>
-              <h2 className="text-xl font-semibold text-gray-800">Welcome Message</h2>
-            </div>
-            
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Welcome Text
-                </label>
-                <input
-                  type="text"
-                  value={settings.welcomeText}
-                  onChange={handleWelcomeTextChange}
-                  className="block w-full rounded-lg border-gray-300 shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm p-2.5 border"
-                  placeholder="Enter welcome message"
-                />
-                <p className="mt-1 text-xs text-gray-500">
-                  This text will be displayed on the dashboard
-                </p>
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Text Color
-                </label>
-                <div className="flex items-center space-x-4">
-                  <input
-                    type="color"
-                    value={settings.textColor}
-                    onChange={(e) => handleColorChange(e.target.value, 'text')}
-                    className="h-10 w-16 rounded-lg border border-gray-300 cursor-pointer"
-                  />
-                  <span className="text-sm text-gray-600">
-                    {settings.textColor.toUpperCase()}
-                  </span>
-                </div>
-              </div>
-              
-              {/* Preview Section */}
-              <div className="mt-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                <h3 className="text-sm font-medium text-gray-700 mb-3">Preview</h3>
-                <div 
-                  className="p-4 rounded-lg text-center"
-                  style={{
-                    background: settings.backgroundType === 'solid' 
-                      ? settings.backgroundColor1 
-                      : settings.backgroundType === 'gradient'
-                        ? `linear-gradient(135deg, ${settings.backgroundColor1}, ${settings.backgroundColor2})`
-                        : 'white',
-                    color: settings.textColor,
-                    minHeight: '100px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    border: '1px solid #e5e7eb'
-                  }}
-                >
-                  <p className="text-xl font-semibold">
-                    {settings.welcomeText || "Welcome to the application!"}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Notifications Setting */}
-          <div className="border-b pb-4">
-            <h2 className="text-lg font-medium text-gray-900 mb-3">Notifications</h2>
-            <div className="flex items-center justify-between">
-              <span className="text-gray-700">Enable notifications</span>
-              <label className="inline-flex items-center cursor-pointer">
-                <input 
-                  type="checkbox" 
-                  checked={settings.notifications}
-                  onChange={(e) => setSettings(prev => ({ ...prev, notifications: e.target.checked }))}
-                  className="sr-only peer"
-                />
-                <div className="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-              </label>
-            </div>
-          </div>
-
-          {/* Font Size Setting */}
-          <div className="border-b pb-4">
-            <h2 className="text-lg font-medium text-gray-900 mb-3">Display</h2>
-            <div className="space-y-2">
-              <label className="flex items-center space-x-2">
-                <span className="text-gray-700 w-32">Font Size:</span>
-                <select 
-                  value={settings.fontSize}
-                  onChange={(e) => setSettings(prev => ({ ...prev, fontSize: e.target.value }))}
-                  className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
-                >
-                  <option value="small">Small</option>
-                  <option value="medium">Medium</option>
-                  <option value="large">Large</option>
-                </select>
-              </label>
-            </div>
-          </div>
-
-              {/* Action Buttons */}
-              <div className="flex justify-end space-x-3 pt-4">
-                <button
-                  onClick={() => window.close()}
-                  className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                >
-                  Cancels
-                </button>
-                <button
-                  onClick={handleSaveSettings}
-                  disabled={isSaving}
-                  className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isSaving ? 'Saving...' : 'Save Settings'}
-                </button>
-              </div>
-=======
             <div className="bg-white/90 backdrop-blur-sm px-4 py-2 shadow-sm border border-white/50" style={{ borderRadius: settings.borderRadius }}>
               <span style={{ color: settings.textColor, fontFamily: settings.fontFamily, fontSize: settings.fontSize === 'small' ? 12 : settings.fontSize === 'large' ? 16 : 14 }} className="font-bold">
                 {settings.welcomeText || 'Preview Text'}
               </span>
->>>>>>> recover-merge
             </div>
           </div>
         </div>
       </div>
-
     </div>
+
+
   );
 
   const renderSystem = () => (
