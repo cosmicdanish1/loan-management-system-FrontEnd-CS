@@ -10,6 +10,10 @@ export interface LoanDetails {
   loanAmount: string;
   formNumber: string;
   reason: string;
+  surety1: string;
+  surety1Name?: string;
+  surety2: string;
+  surety2Name?: string;
 }
 
 export interface LoanApplicationState {
@@ -35,9 +39,13 @@ export interface FormFieldProps {
   type?: 'text' | 'number' | 'date' | 'select' | 'textarea';
   value: string;
   onChange: (value: string) => void;
+  onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+  onClick?: (e: React.MouseEvent<HTMLInputElement>) => void;
   required?: boolean;
   options?: { value: string; label: string }[];
   className?: string;
+  placeholder?: string;
+  readOnly?: boolean;
 }
 
 export interface DataTableProps<T> {

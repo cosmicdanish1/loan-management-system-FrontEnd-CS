@@ -1,12 +1,15 @@
+// page/VoucherPayment.tsx
+
 import React from 'react';
+import { useVoucherPayment } from '../hook/useVoucherPayment';
+import VoucherPaymentForm from '../components/VoucherPaymentForm';
 
 const VoucherPayment: React.FC = () => {
+  const voucherProps = useVoucherPayment();
+
   return (
-    <div className="p-6">
-      <h2 className="text-2xl font-semibold mb-4">Voucher Payment</h2>
-      <div className="bg-white p-6 rounded-lg shadow">
-        <p>Voucher Payment form will be implemented here.</p>
-      </div>
+    <div className="h-screen bg-slate-50 overflow-hidden">
+      <VoucherPaymentForm {...voucherProps} />
     </div>
   );
 };

@@ -1,6 +1,8 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, shell, dialog } from 'electron';
 import * as path from 'path';
 import * as isDev from 'electron-is-dev';
+import * as fs from 'fs';
+import * as os from 'os';
 
 // Global references to windows
 let mainWindow: BrowserWindow | null = null;
@@ -25,9 +27,10 @@ function getMainWindow(): BrowserWindow {
 
 function createWindow(): void {
   // Create the browser window with security-focused settings
+  // FIXED: Only dashboard should be full screen, other windows should use normal sizes
   mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 800,
+    width: 1400,  // Dashboard default size (will be maximized)
+    height: 900,  // Dashboard default size (will be maximized)
     webPreferences: {
       // Security settings
       nodeIntegration: false,
@@ -35,52 +38,65 @@ function createWindow(): void {
       sandbox: true,
       webSecurity: true,
       allowRunningInsecureContent: false,
-      
+
       // Performance settings
       webgl: false,
       plugins: false,
       experimentalFeatures: false,
-      
+
       // Required settings
       preload: isDev
         ? path.join(__dirname, 'preload.js')
         : path.join(__dirname, 'preload.js'),
-      
+
       // Additional security settings
       nodeIntegrationInWorker: false,
       nodeIntegrationInSubFrames: false,
-      
+
       // Disable features that could be exploited
       webviewTag: false,
       navigateOnDragDrop: false,
-      
+
       // Enable additional security features
       disableBlinkFeatures: 'Auxclick'
     },
     show: false,
     titleBarStyle: 'default',
-    autoHideMenuBar: true
+    autoHideMenuBar: true,
+    // FIXED: Dashboard window management
+    alwaysOnTop: false, // Dashboard should not be always on top
+    skipTaskbar: false, // Keep in taskbar for easy access
   })
 
-  // Set up CSP headers
+  // UPDATE STACK: Add main window to stack
+  updateActiveWindow('/dashboard', mainWindow);
+
+  // TRACK ACTIVE WINDOW: Update stack when main window gets focus
+  mainWindow.on('focus', () => {
+    updateActiveWindow('/dashboard', mainWindow!);
+  });
+
+  // Set up CSP headers - more permissive for development
   let csp = [
     "default-src 'self'",
-    // Restrict script sources to only what's necessary
+    // Script sources - allow unsafe-eval in dev for HMR
     "script-src 'self' 'unsafe-inline'" + (isDev ? " 'unsafe-eval'" : "") + " https://unpkg.com",
-    // Restrict style sources
+    // Style sources
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     // Font sources
     "font-src 'self' https://fonts.gstatic.com data:",
     // Image sources
     "img-src 'self' data: blob: https:",
-    // Connect sources - restrict to necessary domains
-    "connect-src 'self' http://localhost:* ws://localhost:5177 https://api.example.com",
+    // Connect sources - allow all localhost connections in dev, restrict in prod
+    isDev
+      ? "connect-src 'self' http://localhost:* ws://localhost:* wss://localhost:*"
+      : "connect-src 'self' http://localhost:3001 ws://localhost:5177",
     // Media sources
     "media-src 'self'",
     // Object sources
     "object-src 'none'",
     // Frame sources
-    "frame-src 'self' https://www.youtube.com",
+    "frame-src 'self'",
     // Form actions
     "form-action 'self'",
     // Base URI
@@ -89,8 +105,8 @@ function createWindow(): void {
 
   // Set CSP and other security headers
   mainWindow.webContents.session.webRequest.onHeadersReceived(
-    (details: Electron.OnHeadersReceivedListenerDetails, 
-     callback: (response: Electron.HeadersReceivedResponse) => void) => {
+    (details: Electron.OnHeadersReceivedListenerDetails,
+      callback: (response: Electron.HeadersReceivedResponse) => void) => {
       callback({
         responseHeaders: {
           ...details.responseHeaders,
@@ -125,83 +141,65 @@ function createWindow(): void {
         });
     }
   };
-  
+
   // Initial load
   loadApp();
 
   // Show window when ready
   mainWindow.once('ready-to-show', () => {
-    mainWindow?.show()
+    mainWindow?.show();
+    mainWindow?.maximize(); // Maximize the dashboard window
+    mainWindow?.focus(); // Ensure main window has focus
+
+    // FIXED: Dashboard should be maximized but not always on top
+    // This allows other windows to appear above it when needed
+    mainWindow?.setAlwaysOnTop(false);
+
+    console.log('[DEBUG] Dashboard window opened in maximized mode');
   })
 
-  // Handle window closed
+  // Handle window closed - CRITICAL: Dashboard is main window, closing it should quit entire app
   mainWindow.on('closed', () => {
-    mainWindow = null
-  })
-  
-  // IPC handler for opening settings window
-  ipcMain.on('open-settings-window', () => {
-    if (settingsWindow) {
-      settingsWindow.focus();
-      return;
-    }
+    console.log('[DEBUG] Main dashboard window closed - shutting down entire application');
 
-    const settingsWindowOptions: Electron.BrowserWindowConstructorOptions = {
-      width: 800,
-      height: 600,
-      webPreferences: {
-        nodeIntegration: false,
-        contextIsolation: true,
-        preload: path.join(__dirname, 'preload.js'),
-        webSecurity: true
-      },
-      show: false,
-      title: 'Settings',
-      modal: true
-    };
-    
-    // Only add parent if mainWindow exists and is not destroyed
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      settingsWindowOptions.parent = mainWindow;
-    }
-    
-    settingsWindow = new BrowserWindow(settingsWindowOptions);
-
-    // Handle settings updates from the settings window
-    ipcMain.on('update-settings', (_event, settings) => {
-      // Broadcast to all windows
-      const windows = BrowserWindow.getAllWindows();
-      windows.forEach(win => {
-        if (win.webContents && !win.isDestroyed()) {
-          win.webContents.send('settings-updated', settings);
+    // Close all other windows immediately
+    const allWindows = BrowserWindow.getAllWindows();
+    allWindows.forEach(window => {
+      if (window && !window.isDestroyed()) {
+        try {
+          window.close();
+        } catch (error) {
+          console.error('[ERROR] Failed to close window:', error);
         }
-      });
-      
-      // Also update the main window directly
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('settings-updated', settings);
       }
     });
 
-    // Load the settings page
-    if (isDev) {
-      settingsWindow.loadURL('http://localhost:5177/settings');
-      settingsWindow.webContents.openDevTools();
-    } else {
-      settingsWindow.loadFile(path.join(__dirname, '../renderer/index.html'), {
-        hash: '/settings'
-      });
+    // Clear window registry
+    windowRegistry.clear();
+
+    // Set main window to null
+    mainWindow = null;
+    settingsWindow = null;
+
+    // Force quit the application
+    console.log('[DEBUG] Forcing application quit after main window closed');
+    app.quit();
+  })
+
+  // Settings update handler (moved here to avoid duplication)
+  ipcMain.on('update-settings', (_event, settings) => {
+    // Broadcast to all windows
+    const windows = BrowserWindow.getAllWindows();
+    windows.forEach(win => {
+      if (win.webContents && !win.isDestroyed()) {
+        win.webContents.send('settings-updated', settings);
+      }
+    });
+
+    // Also update the main window directly
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('settings-updated', settings);
     }
-
-    // Show window when ready
-    settingsWindow.once('ready-to-show', () => {
-      settingsWindow?.show();
-    });
-
-    // Handle window closed
-    settingsWindow.on('closed', () => {
-      settingsWindow = null;
-    });
   });
 
   // Handle external links
@@ -230,139 +228,389 @@ ipcMain.on('app-quit-force', () => {
 });
 
 // IPC Handlers for window management
-ipcMain.handle('open-loan-app-window', () => {
-  const win = new BrowserWindow({
-    width: 800,
-    height: 600,
-    webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true,
-      preload: path.join(__dirname, 'preload.js')
-    }
-  });
-  
-  if (isDev) {
-    win.loadURL('http://localhost:3000/loan-application');
-    win.webContents.openDevTools();
-  } else {
-    win.loadFile(path.join(__dirname, '../renderer/index.html'), {
-      hash: '/loan-application'
-    });
+// Removed duplicate 'open-loan-app-window' handler - now using unified window system below
+
+
+// ===== OPTIMIZED WINDOW MANAGEMENT =====
+
+// ===== COMPREHENSIVE WINDOW CONFIGURATIONS =====
+// All window configurations for the entire application
+// Modify any window's size, type, and behavior here
+const WINDOW_CONFIGS: Record<string, {
+  title: string;
+  frameless: boolean;
+  width?: number;
+  height?: number;
+  modal?: boolean;
+  resizable?: boolean;
+  alwaysOnTop?: boolean;
+  singleton?: boolean; // Only one instance allowed
+}> = {
+
+  // Common Components
+  '/common/member-lookup': { title: 'Member Lookup', frameless: false, width: 900, height: 600, modal: true, alwaysOnTop: true }, // AGGRESSIVE FIX: Force modal and alwaysOnTop to ensure it appears above maximized dashboard
+
+  // ===== ADMINISTRATION SECTION =====
+
+  // Loan Management
+  '/loan-application': { title: 'Loan Application', frameless: false, width: 1100, height: 800 },
+  '/change-loan-surety': { title: 'Change Loan Surety', frameless: false, width: 900, height: 700 },
+  '/interest-calculation-posting': { title: 'Interest Calculation / Posting', frameless: false, width: 1000, height: 750 },
+
+  // Daily Operations
+  '/day-end': { title: 'Day End', frameless: false, width: 800, height: 600 },
+  '/interest-calculation': { title: 'Interest Calculation', frameless: false, width: 1000, height: 700 },
+  '/deposit-loan-slab': { title: 'Deposit/Loan Slab', frameless: false, width: 900, height: 700 },
+  '/head-addition-modification': { title: 'Head Addition / Modification', frameless: false, width: 900, height: 650 },
+  '/head-opening-balance': { title: 'Head Opening Balance', frameless: false, width: 900, height: 650 },
+
+  // Security Management
+  '/user-management': { title: 'Create / Modify Users', frameless: false, width: 1000, height: 700, modal: true },
+  '/role-management': { title: 'Configure UserLevel Default Rights', frameless: false, width: 900, height: 650, modal: true },
+  '/change-password': { title: 'Change Password', frameless: false, width: 500, height: 400, modal: true, singleton: true },
+  '/logout-user': { title: 'LogOut User', frameless: false, width: 600, height: 450, modal: true },
+
+  // Financial Year Management
+  '/financial-year/transfer-entries': { title: 'Transfer Entries For Closing', frameless: false, width: 1100, height: 800 },
+  '/financial-year/closing': { title: 'Financial Year Closing', frameless: false, width: 1000, height: 750 },
+  '/financial-year/balance-transfer': { title: 'Balance Transfer', frameless: false, width: 900, height: 700 },
+  '/financial-year/pl-process': { title: 'P and L Year End Process', frameless: false, width: 1000, height: 750 },
+
+  // Business Rules & Printing
+  '/modify-business-rules': { title: 'Modify Business Rules', frameless: false, width: 1000, height: 700 },
+  '/demand-print-order': { title: 'Demand Print Order', frameless: false, width: 800, height: 600 },
+
+  // Certificate Setting and Printing
+  '/certificate/parameter-setting': { title: 'Certificate Parameter Setting', frameless: false, width: 900, height: 650 },
+  '/certificate/fd-printing': { title: 'Fixed Deposit Certificate Printing', frameless: false, width: 1000, height: 700 },
+  '/certificate/share-printing': { title: 'Share Certificate Printing', frameless: false, width: 1000, height: 700 },
+  '/certificate/passbook-parameter': { title: 'Passbook Parameter Setting', frameless: false, width: 900, height: 650 },
+
+  // Member Statement Reports
+  '/reports/member-statement/saving-statement': { title: 'Saving Statement', frameless: false, width: 1000, height: 750 },
+  '/reports/member-statement/rd-statement': { title: 'RD Statement', frameless: false, width: 1000, height: 750 },
+  '/reports/member-statement/fd-statement': { title: 'FD Statement', frameless: false, width: 1000, height: 750 },
+  '/reports/member-statement/member-statement': { title: 'Member Statement', frameless: false, width: 1000, height: 750 },
+  '/reports/member-statement/rd-statement-new': { title: 'RD Statement New', frameless: false, width: 1000, height: 750 },
+  '/reports/member-statement/fd-statement-new': { title: 'FD Statement New', frameless: false, width: 1000, height: 750 },
+  '/reports/member-statement/new-share-certificate': { title: 'New Share Certificate', frameless: false, width: 1000, height: 750 },
+  '/reports/member-statement/interest-certificate': { title: 'Interest Certificate', frameless: false, width: 1000, height: 750 },
+  '/reports/member-statement/loan-nil-certificate': { title: 'Loan Nil Certificate', frameless: false, width: 1000, height: 750 },
+
+  // ===== MASTERS SECTION =====
+
+  '/masters/member': { title: 'Member Master', frameless: false, width: 1200, height: 850 },
+  '/masters/signature-scanning': { title: 'Signature Scanning', frameless: false, width: 1000, height: 700 },
+  '/masters/rd-account/opening': { title: 'RD A/c Opening', frameless: false, width: 1000, height: 750 },
+  '/masters/rd-account/pass': { title: 'Pass RD A/C', frameless: false, width: 900, height: 650 },
+  '/masters/saving-account-opening': { title: 'Saving A/c Opening', frameless: false, width: 1000, height: 750 },
+  '/masters/wing-office': { title: 'Wing / Office Master', frameless: false, width: 800, height: 600 },
+  '/masters/modify-fd-account': { title: 'Modify FD A/cr', frameless: false, width: 900, height: 700 },
+  '/masters/modify-member-balance': { title: 'Modify Member Balance', frameless: false, width: 800, height: 600 },
+  '/masters/cast-category': { title: 'Cast Category', frameless: false, width: 700, height: 500 },
+  '/masters/designation': { title: 'Designation Master', frameless: false, width: 700, height: 500 },
+  '/masters/data-entry': { title: 'Data Entry', frameless: false, width: 900, height: 700 },
+  '/masters/data-entry/option1': { title: 'Data Entry Option 1', frameless: false, width: 900, height: 700 },
+
+  // ===== TRANSACTION SECTION =====
+
+  // Receipt & Payment
+  '/transaction/receipt-payment/payment-voucher-creation': { title: 'Payment Voucher Creation', frameless: false, width: 1000, height: 750 },
+  '/transaction/receipt-payment/voucher-payment': { title: 'Voucher Payment', frameless: false, width: 900, height: 700 },
+  '/transaction/receipt-payment/receipt': { title: 'Receipt', frameless: false, width: 900, height: 700 },
+  '/transaction/receipt-payment/dividend-payment': { title: 'Dividend Payment', frameless: false, width: 1000, height: 750 },
+
+  // Fixed Deposit
+  '/transaction/fixed-deposit/receipt': { title: 'Fixed Deposit Receipt', frameless: false, width: 1000, height: 750 },
+  '/transaction/fixed-deposit/interest-voucher-posting': { title: 'FD / Interest Voucher Posting', frameless: false, width: 1100, height: 800 },
+  '/transaction/fixed-deposit/withdrawal-interest-payment': { title: 'FD Withdrawal / Int. Payment', frameless: false, width: 1100, height: 800 },
+
+  // Other Transactions
+  '/transaction/saving': { title: 'Saving [Receipt -- Payment]', frameless: false, width: 1000, height: 750 },
+  '/transaction/journal-transfer': { title: 'Journal / Transfer Entry', frameless: false, width: 1000, height: 750 },
+  '/transaction/loan-payment': { title: 'Loan Payment', frameless: false, width: 900, height: 700 },
+  '/transaction/loan-sanction': { title: 'Loan Sanction', frameless: false, width: 1200, height: 800 },
+  '/loan-sanction': { title: 'Loan Sanction', frameless: false, width: 1200, height: 800 },
+  '/transaction/compulsory-deposit': { title: 'Compulsory Deposit Transaction', frameless: false, width: 1000, height: 750 },
+  '/transaction/member-balance-transfer': { title: 'Member Balance Transfer', frameless: false, width: 900, height: 700 },
+  '/transaction/pass-transactions': { title: 'Pass Transactions', frameless: false, width: 1000, height: 750 },
+
+  // Demand / Recovery List
+  '/transaction/demand-recovery/import-demand-list': { title: 'Import Demand List', frameless: false, width: 1000, height: 750 },
+  '/transaction/demand-recovery/generate': { title: 'Generate', frameless: false, width: 800, height: 600 },
+  '/transaction/demand-recovery/updation-ledger-posting': { title: 'Updation / Ledger Posting', frameless: false, width: 1100, height: 800 },
+  '/transaction/demand-recovery/print-members-demand-list': { title: 'Print Members Demand List', frameless: false, width: 1000, height: 750 },
+  '/transaction/demand-recovery/change-member-office': { title: 'Change Member Office', frameless: false, width: 800, height: 600 },
+  '/transaction/demand-recovery/modify-short-recovery': { title: 'Modify Short Recovery', frameless: false, width: 900, height: 700 },
+
+  // ===== REPORTS SECTION =====
+
+  // Daily Reports
+  '/reports/daily/cash-book': { title: 'Cash-Book', frameless: false, width: 1300, height: 900 },
+  '/reports/daily/day-book': { title: 'Day-Book', frameless: false, width: 1300, height: 900 },
+  '/reports/daily/day-book-sb': { title: 'Day-Book [SB]', frameless: false, width: 1300, height: 900 },
+  '/reports/daily/consolidation': { title: 'Consolidation Of Daily A/c', frameless: false, width: 1300, height: 900 },
+
+  // General Reports
+  '/reports/member-ledger': { title: 'Member Ledger Report', frameless: false, width: 1400, height: 950 },
+  '/reports/general-ledger': { title: 'General Ledger', frameless: false, width: 1400, height: 950 },
+  '/reports/member-detail-ledger': { title: 'Member Detail Ledger', frameless: false, width: 1300, height: 900 },
+  '/reports/jotting-report': { title: 'Jotting Report', frameless: false, width: 1200, height: 850 },
+  '/reports/account-balance': { title: 'Account Balance', frameless: false, width: 1200, height: 850 },
+  '/reports/surety-register': { title: 'Surety Register', frameless: false, width: 1300, height: 900 },
+  '/reports/deposit-due-date-register': { title: 'Deposit Due Date Register', frameless: false, width: 1300, height: 900 },
+  '/reports/adhoc-reports': { title: 'AdHoc Reports', frameless: false, width: 1200, height: 850 },
+  '/reports/pass-book-printing': { title: 'Pass Book Printing', frameless: false, width: 1000, height: 750 },
+
+  // Monthly Reports
+  '/reports/monthly/cash-book-monthly': { title: 'Cash Book Monthly', frameless: false, width: 1300, height: 900 },
+  '/reports/monthly/detail-ledger': { title: 'Detail Ledger', frameless: false, width: 1300, height: 900 },
+  '/reports/monthly/bank-detail-ledger': { title: 'Bank Detail Ledger', frameless: false, width: 1300, height: 900 },
+  '/reports/monthly/defaulter-list': { title: 'Defaulter List', frameless: false, width: 1200, height: 850 },
+  '/reports/monthly/new-loan-disbursed': { title: 'New Loan Disbursed', frameless: false, width: 1200, height: 850 },
+  '/reports/monthly/member-loan-ledger': { title: 'Member Loan Ledger', frameless: false, width: 1300, height: 900 },
+
+  // Print Vouchers
+  '/reports/monthly/print-vouchers/receipt-payment': { title: 'Receipt/Payment Voucher', frameless: false, width: 1100, height: 800 },
+  '/reports/monthly/print-vouchers/journal-transfer': { title: 'Journal/Transfer Voucher', frameless: false, width: 1100, height: 800 },
+
+  // Yearly Reports
+  '/reports/yearly/pl-balance-sheet': { title: 'P & L/ Balance Sheet', frameless: false, width: 1400, height: 950 },
+  '/reports/yearly/voters-withdrawal-list': { title: 'Voters/Withdrawal List', frameless: false, width: 1300, height: 900 },
+
+  // Interest List Reports
+  '/reports/yearly/interest-list/dividend-report': { title: 'Dividend Report', frameless: false, width: 1300, height: 900 },
+  '/reports/yearly/interest-list/dividend-paid': { title: 'Dividend Paid', frameless: false, width: 1300, height: 900 },
+  '/reports/yearly/interest-list/cd-md-shrt': { title: 'Int. List CD/MD/SHRt', frameless: false, width: 1300, height: 900 },
+  '/reports/yearly/interest-list/dividend-warrant': { title: 'Dividend Warrant', frameless: false, width: 1200, height: 850 },
+
+  // Customized Trial Balance
+  '/reports/yearly/customized-trial-balance/define-trial-balance': { title: 'Define Trial Balance', frameless: false, width: 1200, height: 850 },
+  '/reports/yearly/customized-trial-balance/open-trial-balance': { title: 'Open Trial Balance', frameless: false, width: 1300, height: 900 },
+  '/reports/yearly/customized-trial-balance/define-balance-sheet': { title: 'Define BalanceSheet', frameless: false, width: 1200, height: 850 },
+  '/reports/yearly/customized-trial-balance/open-balance-sheet': { title: 'Open BalanceSheet', frameless: false, width: 1300, height: 900 },
+  '/reports/yearly/customized-trial-balance/define-pl': { title: 'Define P & L', frameless: false, width: 1200, height: 850 },
+  '/reports/yearly/customized-trial-balance/open-pl': { title: 'Open P & L', frameless: false, width: 1300, height: 900 },
+
+  // Member Reports
+  '/reports/yearly/member-loan-detail': { title: 'Member Loan Detail', frameless: false, width: 1300, height: 900 },
+  '/reports/yearly/share-warrant-printing': { title: 'Share Warrent Printing', frameless: false, width: 1100, height: 800 },
+  '/reports/yearly/annual-member-statement': { title: 'Annual Member Statement', frameless: false, width: 1200, height: 850 },
+  '/reports/yearly/yearly-member-statement': { title: 'Yearly Member Statement', frameless: false, width: 1200, height: 850 },
+  '/reports/yearly/member-ledger': { title: 'Member Ledger', frameless: false, width: 1300, height: 900 },
+  '/reports/yearly/member-statement': { title: 'Member Statement', frameless: false, width: 1200, height: 850 },
+
+  // Member Statement Sub-Reports
+  '/reports/yearly/member-statement/saving-statement': { title: 'Saving Statement', frameless: false, width: 1200, height: 850 },
+  '/reports/yearly/member-statement/rd-statement': { title: 'RD Statement', frameless: false, width: 1200, height: 850 },
+  '/reports/yearly/member-statement/fd-statement': { title: 'FD Statement', frameless: false, width: 1200, height: 850 },
+  '/reports/yearly/member-statement/rd-statement-new': { title: 'RD Statement New', frameless: false, width: 1200, height: 850 },
+  '/reports/yearly/member-statement/fd-statement-new': { title: 'FD Statement New', frameless: false, width: 1200, height: 850 },
+  '/reports/yearly/member-statement/new-share-certificate': { title: 'New Share Certificate', frameless: false, width: 1000, height: 750 },
+  '/reports/yearly/member-statement/interest-certificate': { title: 'Interest Certificate', frameless: false, width: 1000, height: 750 },
+  '/reports/yearly/member-statement/loan-nil-certificate': { title: 'Loan Nil Certificate', frameless: false, width: 1000, height: 750 },
+
+  // Account Reports
+  '/reports/account-reports/account-closing-register': { title: 'Account Closing Register', frameless: false, width: 1300, height: 900 },
+  '/reports/account-reports/fixed-deposit-certificate': { title: 'Fixed Deposit Certificate', frameless: false, width: 1100, height: 800 },
+  '/reports/account-reports/share-certificate': { title: 'Share Certificate', frameless: false, width: 1100, height: 800 },
+  '/reports/account-reports/recurring-details': { title: 'Recurring Details', frameless: false, width: 1200, height: 850 },
+  '/reports/account-reports/recovery-details': { title: 'Recovery Details', frameless: false, width: 1200, height: 850 },
+  '/reports/account-reports/loan-contributions-register': { title: 'Loan Contributions Register', frameless: false, width: 1300, height: 900 },
+  '/reports/account-reports/lien-account-information': { title: 'Lien Account Information', frameless: false, width: 1100, height: 800 },
+
+  // ===== UTILITY SECTION =====
+
+  // Premature Information
+  '/utility/premature-information/rd': { title: 'Premature Information For RD A/c', frameless: false, width: 900, height: 700 },
+  '/utility/premature-information/sb': { title: 'Premature Information For SB A/c', frameless: false, width: 900, height: 700 },
+
+  // Utility Tools
+  '/utility/calculator': { title: 'Loan Calculator', frameless: false, width: 1200, height: 800, resizable: true, alwaysOnTop: false, singleton: true },
+  '/utility/find': { title: 'Find & Search', frameless: false, width: 1000, height: 700, resizable: true, alwaysOnTop: false, singleton: true },
+  '/utility/member-balance': { title: 'Member Balance', frameless: false, width: 900, height: 700 },
+  '/utility/emi-chart': { title: 'EMI Chart', frameless: false, width: 800, height: 600 },
+  '/utility/database-backup': { title: 'Database BackUp', frameless: false, width: 1200, height: 900 },
+  '/utility/update-saving-interest': { title: 'Update Saving Intt.', frameless: false, width: 800, height: 600 },
+  '/utility/interest-receivable-received-statement': { title: 'Interest Receivable/Received Statement', frameless: false, width: 1200, height: 850 },
+
+  // ===== HELP SECTION =====
+
+  '/help/about': { title: 'About', frameless: false, width: 600, height: 500, modal: true, singleton: true },
+  '/help/contents': { title: 'Contents', frameless: false, width: 800, height: 700, singleton: true },
+
+  // ===== EXIT SECTION =====
+
+  '/exit/option1': { title: 'Exit Option 1', frameless: false, width: 500, height: 400, modal: true },
+
+  // ===== SPECIAL WINDOWS =====
+
+  '/settings': { title: 'Settings', frameless: false, width: 900, height: 700, modal: true, singleton: true },
+
+  // ===== ANALYTICS WINDOWS =====
+
+  '/analytics-dashboard': { title: 'Analytics Dashboard', frameless: false, width: 1200, height: 850, resizable: true, singleton: true },
+  '/analytics-realtime': { title: 'Real-time Analytics Dashboard', frameless: false, width: 1600, height: 1000, resizable: true, singleton: true },
+};
+
+// Constants
+const DEV_SERVER_URL = 'http://localhost:5177';
+const PRELOAD_PATH = path.join(__dirname, 'preload.js');
+
+// Window registry for all windows (singleton and duplicate prevention)
+const windowRegistry = new Map<string, BrowserWindow>();
+
+// ===== WINDOW STACK MANAGEMENT =====
+// Stack to track active windows (Last element is the active/topmost window)
+const windowStack: { route: string; window: BrowserWindow }[] = [];
+
+// Promote window to top of active stack
+const updateActiveWindow = (route: string, window: BrowserWindow) => {
+  // Remove if exists
+  const index = windowStack.findIndex(item => item.window === window);
+  if (index !== -1) {
+    windowStack.splice(index, 1);
   }
-  
-  return win.id;
-});
+  // Push to top
+  windowStack.push({ route, window });
+  console.log('[DEBUG] Active Window Stack Updated:', windowStack.map(i => i.route));
+};
 
-// Remove this duplicate handler as it's using the wrong port (3000)
-// The main implementation is in the ipcMain.on('open-new-window', ...) handler below
+// Remove window from active stack
+const removeActiveWindow = (window: BrowserWindow) => {
+  const index = windowStack.findIndex(item => item.window === window);
+  if (index !== -1) {
+    const removed = windowStack.splice(index, 1);
+    const route = removed[0] ? removed[0].route : 'unknown';
+    console.log(`[DEBUG] Window Removed from Stack (${route}). Remaining:`, windowStack.map(i => i.route));
+  }
+};
 
+// ===== WINDOW STATE PERSISTENCE =====
 
-// Handle new window requests from renderer
-ipcMain.on('open-new-window', (event, route: string) => {
-  console.log('[DEBUG] open-new-window handler called with route:', route);
+interface WindowState {
+  width: number;
+  height: number;
+  x?: number;
+  y?: number;
+  isMaximized?: boolean;
+}
+
+interface WindowStates {
+  [route: string]: WindowState;
+}
+
+// Path to store window states
+const WINDOW_STATES_PATH = path.join(os.homedir(), '.loan-management-window-states.json');
+
+// Load saved window states
+const loadWindowStates = (): WindowStates => {
   try {
-    if (typeof route !== 'string') {
-      console.error('Invalid route provided to open-new-window');
-      return;
+    if (fs.existsSync(WINDOW_STATES_PATH)) {
+      const data = fs.readFileSync(WINDOW_STATES_PATH, 'utf8');
+      return JSON.parse(data);
     }
-
-    const windowOptions: Electron.BrowserWindowConstructorOptions = {
-      width: 1000,
-      height: 800,
-      show: false,
-      webPreferences: {
-        nodeIntegration: false,
-        contextIsolation: true,
-        sandbox: true,
-        preload: path.join(__dirname, 'preload.js')
-      }
-    };
-
-    // Only set parent if mainWindow exists and is not destroyed
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      windowOptions.parent = mainWindow;
-    }
-
-    const newWindow = new BrowserWindow(windowOptions);
-
-    console.log('[DEBUG] Creating new browser window for route:', route);
-
-    // Handle external links
-    newWindow.webContents.setWindowOpenHandler(({ url }) => {
-      if (!url.startsWith('http://localhost') && !url.startsWith('app://')) {
-        shell.openExternal(url);
-        return { action: 'deny' };
-      }
-      return { action: 'allow' };
-    });
-
-    // Ensure route starts with a slash and remove any duplicate slashes
-    const normalizedRoute = `/${route.replace(/^\/+/, '')}`;
-    console.log(`[DEBUG] Normalized route: '${normalizedRoute}'`);
-    
-    // Construct the URL based on the environment
-    let url: string;
-    if (isDev) {
-      url = new URL(normalizedRoute, 'http://localhost:5177').toString();
-    } else {
-      const filePath = path.join(__dirname, '../renderer/index.html');
-      url = `file://${filePath}#${normalizedRoute}`;
-    }
-    
-    console.log(`[DEBUG] Constructed URL: '${url}'`);
-    
-    console.log('[DEBUG] Loading URL in new window:', url);
-    newWindow.loadURL(url);
-    
-    // Log when the window is ready to show
-    newWindow.on('ready-to-show', () => {
-      console.log('[DEBUG] Window ready to show for route:', route);
-    });
-    
-    // Log any window errors
-    newWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription) => {
-      console.error(`[ERROR] Failed to load window for route ${route}:`, {
-        errorCode,
-        errorDescription,
-        url
-      });
-    });
-
-    newWindow.once('ready-to-show', () => {
-      newWindow.show();
-    });
-
-    newWindow.on('closed', () => {
-      // Clean up references if needed
-    });
   } catch (error) {
-    console.error('Error creating new window:', error);
+    console.error('[ERROR] Failed to load window states:', error);
   }
-});
+  return {};
+};
 
-// Handle loan app window requests
-ipcMain.on('open-loan-app-window', () => {
-  const windowOptions: Electron.BrowserWindowConstructorOptions = {
-    width: 1000,
-    height: 800,
-    show: false,
-    webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true,
-      sandbox: true,
-      preload: path.join(__dirname, 'preload.js')
-    }
+// Save window states
+const saveWindowStates = (states: WindowStates): void => {
+  try {
+    fs.writeFileSync(WINDOW_STATES_PATH, JSON.stringify(states, null, 2));
+    console.log('[DEBUG] Window states saved successfully');
+  } catch (error) {
+    console.error('[ERROR] Failed to save window states:', error);
+  }
+};
+
+// Get current window state
+const getWindowState = (window: BrowserWindow): WindowState => {
+  const bounds = window.getBounds();
+  return {
+    width: bounds.width,
+    height: bounds.height,
+    x: bounds.x,
+    y: bounds.y,
+    isMaximized: window.isMaximized()
+  };
+};
+
+
+
+// Save window state when window changes
+const setupWindowStateTracking = (window: BrowserWindow, route: string): void => {
+  const saveState = () => {
+    const states = loadWindowStates();
+    states[route] = getWindowState(window);
+    saveWindowStates(states);
   };
 
-  // Only set parent if mainWindow exists and is not destroyed
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    windowOptions.parent = mainWindow;
+  // Save state on resize, move, and maximize/unmaximize
+  window.on('resize', saveState);
+  window.on('move', saveState);
+  window.on('maximize', saveState);
+  window.on('unmaximize', saveState);
+};
+
+// Reset all window states
+const resetWindowStates = (): void => {
+  try {
+    if (fs.existsSync(WINDOW_STATES_PATH)) {
+      fs.unlinkSync(WINDOW_STATES_PATH);
+      console.log('[DEBUG] Window states reset successfully');
+    }
+  } catch (error) {
+    console.error('[ERROR] Failed to reset window states:', error);
+  }
+};
+
+// Utility functions
+const isValidRoute = (route: string): boolean => {
+  return typeof route === 'string' && route.length > 0;
+};
+
+const normalizeRoute = (route: string): string => {
+  return `/${route.replace(/^\/+/, '')}`;
+};
+
+const constructURL = (route: string): string => {
+  const normalizedRoute = normalizeRoute(route);
+  if (isDev) {
+    // Force hash routing for consistency with HashRouter in renderer
+    return `${DEV_SERVER_URL}/#${normalizedRoute}`;
+  } else {
+    const filePath = path.join(__dirname, '../renderer/index.html');
+    return `file://${filePath}#${normalizedRoute}`;
+  }
+};
+
+const getWindowConfig = (route: string) => {
+  // Normalize route for lookup (trim spaces and trailing slashes)
+  const normalizedKey = route.trim().replace(/\/$/, '');
+
+  const config = WINDOW_CONFIGS[normalizedKey];
+  if (config) {
+    return config;
   }
 
-  const loanAppWindow = new BrowserWindow(windowOptions);
+  // Generate default configuration for unknown routes
+  const routeParts = route.split('/');
+  const title = routeParts.pop()?.replace(/-/g, ' ') || 'Window';
 
+  return {
+    title: `${title.charAt(0).toUpperCase()}${title.slice(1)}`,
+    frameless: false,
+    width: 1000,
+    height: 800
+  };
+};
+
+const setupWindowEventHandlers = (window: BrowserWindow, route: string) => {
   // Handle external links
-  loanAppWindow.webContents.setWindowOpenHandler(({ url }) => {
+  window.webContents.setWindowOpenHandler(({ url }) => {
     if (!url.startsWith('http://localhost') && !url.startsWith('app://')) {
       shell.openExternal(url);
       return { action: 'deny' };
@@ -370,74 +618,534 @@ ipcMain.on('open-loan-app-window', () => {
     return { action: 'allow' };
   });
 
-  const url = isDev 
-    ? 'http://localhost:5177/loan-application'
-    : `file://${path.join(__dirname, '../renderer/index.html')}#/loan-application`;
+  // Error handling
+  window.webContents.on('did-fail-load', (_event, errorCode, errorDescription) => {
+    console.error(`[ERROR] Failed to load window for route ${route}:`, {
+      errorCode,
+      errorDescription
+    });
+  });
 
-  loanAppWindow.loadURL(url);
+  // Ready to show
+  window.once('ready-to-show', () => {
+    console.log(`[DEBUG] Window ready to show for route: ${route}`);
+    console.log(`[DEBUG] Window bounds before show:`, window.getBounds());
+    console.log(`[DEBUG] Window visible before show:`, window.isVisible());
 
-  if (isDev) {
-    loanAppWindow.webContents.openDevTools();
+    window.show();
+    window.focus(); // Ensure window gets focus
+
+    // FIXED: Improved z-index management for different window types
+    const windowConfig = getWindowConfig(route);
+
+    if (route.includes('member-lookup')) {
+      // AGGRESSIVE FIX: Member lookup must always appear on top of dashboard
+      window.setAlwaysOnTop(true);
+      window.moveTop();
+      window.focus();
+      // Temporarily disable alwaysOnTop after a short delay to allow normal interaction
+      setTimeout(() => {
+        if (!window.isDestroyed()) {
+          window.setAlwaysOnTop(false);
+          window.moveTop(); // Keep it on top but not sticky
+        }
+      }, 500);
+      console.log(`[DEBUG] Member lookup window set to always on top temporarily`);
+    } else if (windowConfig.modal) {
+      // Modal windows should be on top temporarily
+      window.moveTop();
+      window.focus();
+      console.log(`[DEBUG] Modal window moved to top`);
+    } else {
+      // Regular windows should appear above dashboard but allow normal stacking
+      window.moveTop();
+      window.focus();
+      console.log(`[DEBUG] Regular window moved to top`);
+    }
+
+    console.log(`[DEBUG] Window shown for route: ${route}`);
+    console.log(`[DEBUG] Window bounds after show:`, window.getBounds());
+    console.log(`[DEBUG] Window visible after show:`, window.isVisible());
+  });
+
+  // Cleanup on close
+  window.on('closed', () => {
+    windowRegistry.delete(route);
+    console.log(`[DEBUG] Window closed for route: ${route}`);
+
+    // FIXED: Improved focus management when child window closes
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      // Special handling for member lookup windows
+      if (route.includes('member-lookup')) {
+        // Find the parent window that opened the member lookup
+        const allWindows = BrowserWindow.getAllWindows();
+        const parentWindow = allWindows.find(w =>
+          w !== mainWindow &&
+          w !== window &&
+          !w.isDestroyed() &&
+          w.isVisible()
+        );
+
+        if (parentWindow) {
+          // Focus the parent window first
+          setTimeout(() => {
+            if (!parentWindow.isDestroyed()) {
+              parentWindow.show();
+              parentWindow.focus();
+              parentWindow.moveTop();
+              console.log('[DEBUG] Parent window focused after member lookup closed');
+            }
+          }, 100);
+        } else {
+          // Fallback to main window
+          setTimeout(() => {
+            if (mainWindow && !mainWindow.isDestroyed()) {
+              mainWindow.show();
+              mainWindow.focus();
+              console.log('[DEBUG] Main window focused after member lookup closed (no parent found)');
+            }
+          }, 100);
+        }
+      } else {
+        // For other windows, briefly focus main window then let user control
+        setTimeout(() => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.show();
+            mainWindow.focus();
+            console.log('[DEBUG] Main window focused after child window closed');
+          }
+        }, 100);
+      }
+    }
+  });
+};
+
+const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
+  console.log(`[DEBUG] Creating window for route: ${route} with config:`, config);
+
+  // Load saved window states
+  const savedStates = loadWindowStates();
+  const savedState = savedStates[route];
+
+  // For modal windows, ensure they appear in the center of the screen
+  let windowX: number | undefined = savedState?.x;
+  let windowY: number | undefined = savedState?.y;
+
+  if (config.modal && (!windowX || !windowY)) {
+    // Center modal windows on screen
+    const { screen } = require('electron');
+    const primaryDisplay = screen.getPrimaryDisplay();
+    const { width: screenWidth, height: screenHeight } = primaryDisplay.workAreaSize;
+    const windowWidth = config.width || 1000;
+    const windowHeight = config.height || 800;
+
+    windowX = Math.round((screenWidth - windowWidth) / 2);
+    windowY = Math.round((screenHeight - windowHeight) / 2);
+    console.log(`[DEBUG] Centering modal window at: ${windowX}, ${windowY}`);
   }
 
-  loanAppWindow.once('ready-to-show', () => {
-    loanAppWindow.show();
+  const windowOptions: Electron.BrowserWindowConstructorOptions = {
+    // Use saved dimensions or default config
+    width: savedState?.width || config.width || 1000,
+    height: savedState?.height || config.height || 800,
+    ...(windowX !== undefined && { x: windowX }),
+    ...(windowY !== undefined && { y: windowY }),
+    show: false,
+    frame: !config.frameless,
+    titleBarStyle: config.frameless ? 'hidden' : 'default',
+    title: config.title,
+    resizable: config.resizable !== false, // Default to true unless explicitly false
+    minimizable: true,
+    maximizable: config.resizable !== false,
+    modal: config.modal || false,
+    alwaysOnTop: config.alwaysOnTop || false,
+    autoHideMenuBar: true, // Hide the menu bar (File, Edit, View, Window, Help)
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+      preload: PRELOAD_PATH
+    }
+  };
+
+  console.log(`[DEBUG] Window options:`, windowOptions);
+
+  // FIXED: Set parent for modal windows
+  if (config.modal) {
+    // For loan-application child windows, set loan-application as parent
+    if (route.startsWith('/loan-application/')) {
+      const loanAppWindow = windowRegistry.get('/loan-application');
+      if (loanAppWindow && !loanAppWindow.isDestroyed()) {
+        windowOptions.parent = loanAppWindow;
+      }
+    }
+    // For member-balance child windows, set member-balance as parent
+    else if (route.startsWith('/utility/member-balance/')) {
+      const memberBalanceWindow = windowRegistry.get('/utility/member-balance');
+      if (memberBalanceWindow && !memberBalanceWindow.isDestroyed()) {
+        windowOptions.parent = memberBalanceWindow;
+      }
+    }
+    // For other modals, set main window as parent
+    else if (mainWindow && !mainWindow.isDestroyed()) {
+      windowOptions.parent = mainWindow;
+    }
+  }
+
+  // AGGRESSIVE FIX: Special handling for member lookup windows to ensure they appear above maximized dashboard
+  if (route.includes('member-lookup')) {
+    // Find the most recent non-main window to use as parent
+    const allWindows = BrowserWindow.getAllWindows();
+    const parentWindow = allWindows.find(w =>
+      w !== mainWindow &&
+      !w.isDestroyed() &&
+      w.isVisible()
+    );
+
+    if (parentWindow) {
+      windowOptions.parent = parentWindow;
+      console.log(`[DEBUG] Setting parent window for member lookup to ensure proper z-index`);
+    }
+
+    // Force member lookup to be modal to ensure it appears on top
+    windowOptions.modal = true;
+    windowOptions.alwaysOnTop = true; // Will be disabled after showing
+  }
+
+  const newWindow = new BrowserWindow(windowOptions);
+
+  // UPDATE STACK: Add new window to stack immediately
+  updateActiveWindow(route, newWindow);
+
+  // TRACK ACTIVE WINDOW: Update stack when window gets focus
+  newWindow.on('focus', () => {
+    updateActiveWindow(route, newWindow);
   });
+
+  // Set the window title explicitly after creation
+  newWindow.setTitle(config.title);
+
+  // Remove the menu bar completely for all windows
+  newWindow.setMenuBarVisibility(false);
+
+  // ADDED: Setup window state tracking
+  setupWindowStateTracking(newWindow, route);
+
+  // Apply saved maximized state after window is ready
+  if (savedState?.isMaximized) {
+    newWindow.once('ready-to-show', () => {
+      newWindow.maximize();
+    });
+  }
+
+  // Setup event handlers
+  setupWindowEventHandlers(newWindow, route);
+
+  // Custom Closed Handler for Stack Management
+  newWindow.on('closed', () => {
+    removeActiveWindow(newWindow);
+  });
+
+  // Load URL
+  const url = constructURL(route);
+  console.log(`[DEBUG] Loading URL: ${url} with saved state:`, savedState);
+  console.log(`[DEBUG] Window bounds:`, newWindow.getBounds());
+  console.log(`[DEBUG] Window visible:`, newWindow.isVisible());
+
+  newWindow.loadURL(url).then(() => {
+    console.log(`[DEBUG] URL loaded successfully for route: ${route}`);
+  }).catch(error => {
+    console.error(`[ERROR] Failed to load URL for route ${route}:`, error);
+  });
+
+  // Add additional debugging for page load events
+  newWindow.webContents.on('did-start-loading', () => {
+    console.log(`[DEBUG] Started loading page for route: ${route}`);
+  });
+
+  newWindow.webContents.on('did-finish-load', () => {
+    console.log(`[DEBUG] Finished loading page for route: ${route}`);
+    newWindow.setTitle(config.title);
+  });
+
+  newWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
+    console.error(`[ERROR] Failed to load page for route ${route}:`, {
+      errorCode,
+      errorDescription,
+      validatedURL
+    });
+  });
+
+  // Force set title after page loads (prevents page from overriding it)
+  newWindow.webContents.on('did-finish-load', () => {
+    newWindow.setTitle(config.title);
+  });
+
+  // Also set title when page title changes (prevents React from overriding it)
+  newWindow.webContents.on('page-title-updated', (event) => {
+    event.preventDefault();
+    newWindow.setTitle(config.title);
+  });
+
+  // Open DevTools in development
+  if (isDev && !config.modal) {
+    newWindow.webContents.openDevTools();
+  }
+
+  return newWindow;
+};
+
+// ===== UNIFIED IPC HANDLERS =====
+
+// FIXED: Add handler to bring windows to front
+ipcMain.on('bring-window-to-front', (event) => {
+  const senderWindow = BrowserWindow.fromWebContents(event.sender);
+  if (senderWindow && !senderWindow.isDestroyed()) {
+    senderWindow.show();
+    senderWindow.focus();
+    senderWindow.moveTop();
+    console.log('[DEBUG] Window brought to front via IPC');
+  }
+});
+
+// FIXED: Add handler for member selection completed
+ipcMain.on('member-selected-completed', (event) => {
+  // Close member lookup window and focus parent
+  const senderWindow = BrowserWindow.fromWebContents(event.sender);
+  if (senderWindow && !senderWindow.isDestroyed()) {
+    // Find parent window
+    const allWindows = BrowserWindow.getAllWindows();
+    const parentWindow = allWindows.find(w =>
+      w !== mainWindow &&
+      w !== senderWindow &&
+      !w.isDestroyed() &&
+      w.isVisible()
+    );
+
+    // Close member lookup
+    senderWindow.close();
+
+    // FIXED: Improved focus management after member selection
+    if (parentWindow) {
+      setTimeout(() => {
+        if (!parentWindow.isDestroyed()) {
+          parentWindow.show();
+          parentWindow.focus();
+          parentWindow.moveTop();
+          console.log('[DEBUG] Parent window focused after member selection');
+        }
+      }, 150); // Slightly longer delay for better focus management
+    } else {
+      // Fallback to main window if no parent found
+      setTimeout(() => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.show();
+          mainWindow.focus();
+          console.log('[DEBUG] Main window focused after member selection (no parent found)');
+        }
+      }, 150);
+    }
+  }
+});
+
+// Main window creation handler
+ipcMain.on('open-new-window', (_event, route: string) => {
+  console.log(`[DEBUG] Opening new window for route: ${route}`);
+
+  try {
+    if (!isValidRoute(route)) {
+      console.error('Invalid route provided to open-new-window');
+      return;
+    }
+
+    const config = getWindowConfig(route);
+    console.log(`[DEBUG] Window config for ${route}:`, config);
+
+    // ===== MULTIPLE WINDOWS ALLOWED =====
+    // FIXED: Allow multiple windows to be open simultaneously as requested by user
+    // Only prevent duplicate windows of the same route
+
+    console.log(`[DEBUG] Allowing multiple windows - checking for duplicates only`);
+
+    // FIXED: Prevent duplicate windows for all windows (not just singletons)
+    const existingWindow = windowRegistry.get(route);
+    if (existingWindow && !existingWindow.isDestroyed()) {
+      console.log(`[DEBUG] Window already exists for route: ${route}, focusing existing window`);
+      existingWindow.focus();
+      existingWindow.show();
+      return;
+    }
+
+    const newWindow = createWindowWithConfig(route, config);
+
+    // FIXED: Register all windows to prevent duplicates
+    windowRegistry.set(route, newWindow);
+
+    // If this is a Feature Window (non-modal), we want to ensure Main Window is accessible but maybe visually indicates it's "parent"
+    // But for "Single Active Window" strictly, we just let it be.
+
+    // When a Feature Window closes, ensure proper focus management
+    if (!config.modal) {
+      newWindow.on('closed', () => {
+        // Special handling for member lookup
+        if (route.includes('member-lookup')) {
+          // Focus is handled by the member-selected-completed event
+          return;
+        }
+
+        // For other windows, focus main window
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.focus();
+        }
+      });
+    }
+
+  } catch (error) {
+    console.error(`[ERROR] Failed to create window for route ${route}:`, error);
+  }
+});
+
+
+// Generic window opener handler (for backward compatibility and new usage)
+ipcMain.on('open-window', (_event, options: { route: string; title?: string; width?: number; height?: number; modal?: boolean; resizable?: boolean }) => {
+  console.log(`[DEBUG] Opening window with options:`, options);
+
+  if (!options || !options.route) {
+    console.error('Invalid options provided to open-window');
+    return;
+  }
+
+  // Use the unified window system
+  ipcMain.emit('open-new-window', null as any, options.route);
+});
+
+// Advanced window opener handler for analytics and other special windows
+ipcMain.on('open-advanced-window', (_event, options: {
+  url: string;
+  title: string;
+  width: number;
+  height: number;
+  minWidth?: number;
+  minHeight?: number;
+  maximizable?: boolean;
+  resizable?: boolean;
+  webPreferences?: any;
+}) => {
+  console.log(`[DEBUG] Opening advanced window with options:`, options);
+
+  if (!options || !options.url) {
+    console.error('Invalid options provided to open-advanced-window');
+    return;
+  }
+
+  // Extract route from URL
+  const route = options.url.replace(/^\/+/, '/');
+
+  // Check if window already exists
+  const existingWindow = windowRegistry.get(route);
+  if (existingWindow && !existingWindow.isDestroyed()) {
+    console.log(`[DEBUG] Advanced window already exists for route: ${route}, focusing existing window`);
+    existingWindow.focus();
+    existingWindow.show();
+    return;
+  }
+
+  // Create custom window configuration
+  const customConfig = {
+    title: options.title,
+    frameless: false,
+    width: options.width,
+    height: options.height,
+    resizable: options.resizable !== false,
+    maximizable: options.maximizable !== false,
+    singleton: true, // Analytics windows should be singleton
+  };
+
+  try {
+    const newWindow = createWindowWithConfig(route, customConfig);
+    windowRegistry.set(route, newWindow);
+
+    // Set minimum size if provided
+    if (options.minWidth && options.minHeight) {
+      newWindow.setMinimumSize(options.minWidth, options.minHeight);
+    }
+
+    console.log(`[DEBUG] Advanced window created for route: ${route}`);
+  } catch (error) {
+    console.error(`[ERROR] Failed to create advanced window for route ${route}:`, error);
+  }
+});
+
+// Specific handlers that use the unified system
+ipcMain.on('open-loan-app-window', () => {
+  ipcMain.emit('open-new-window', null as any, '/loan-application');
 });
 
 ipcMain.on('open-settings-window', () => {
-  // If settings window already exists, focus it
+  // Handle settings window specially since it has existing logic
   if (settingsWindow && !settingsWindow.isDestroyed()) {
     settingsWindow.focus();
     return;
   }
 
-  const windowOptions: Electron.BrowserWindowConstructorOptions = {
-    width: 800,
-    height: 600,
-    show: false,
-    webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true,
-      sandbox: true,
-      preload: path.join(__dirname, 'preload.js')
-    },
-    modal: true
-  };
+  const config = getWindowConfig('/settings');
+  settingsWindow = createWindowWithConfig('/settings', config);
 
-  // Only set parent if mainWindow exists and is not destroyed
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    windowOptions.parent = mainWindow;
-  }
-
-  settingsWindow = new BrowserWindow(windowOptions);
-
-  // Handle external links
-  settingsWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (!url.startsWith('http://localhost') && !url.startsWith('app://')) {
-      shell.openExternal(url);
-      return { action: 'deny' };
-    }
-    return { action: 'allow' };
-  });
-
-  const url = isDev 
-    ? 'http://localhost:5177/settings'
-    : `file://${path.join(__dirname, '../renderer/index.html')}#/settings`;
-
-  settingsWindow.loadURL(url);
-
-  if (isDev) {
-    settingsWindow.webContents.openDevTools();
-  }
-
-  settingsWindow.once('ready-to-show', () => {
-    settingsWindow?.show();
-  });
-
+  // Settings-specific cleanup
   settingsWindow.on('closed', () => {
     settingsWindow = null;
   });
+});
+
+// Handle member selection from lookup window
+ipcMain.on('member-selected', (_event, memberData) => {
+  console.log('[DEBUG] Member selected:', memberData);
+
+  // Broadcast to EVERY registered window
+  windowRegistry.forEach((win, route) => {
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('member-selected', memberData);
+      console.log(`[DEBUG] Broadcasted member-selected to: ${route}`);
+    }
+  });
+
+  // Also send to main window, just in case it's not in the registry
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('member-selected', memberData);
+  }
+
+  // Close all known lookup window types
+  const lookupRoutes = [
+    '/common/member-lookup',
+    '/common/member-lookup',
+    '/common/member-lookup'
+  ];
+
+  lookupRoutes.forEach(route => {
+    const lookupWin = windowRegistry.get(route);
+    if (lookupWin && !lookupWin.isDestroyed()) {
+      lookupWin.close();
+      console.log(`[DEBUG] Closed lookup window: ${route}`);
+    }
+  });
+});
+
+// Handle loan sanctioned event
+ipcMain.on('loan-sanctioned', (_event, loanData) => {
+  console.log('[DEBUG] Loan sanctioned:', loanData);
+
+  // Broadcast to ALL registered windows
+  windowRegistry.forEach((win, route) => {
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('loan-sanctioned', loanData);
+      console.log(`[DEBUG] Broadcasted loan-sanctioned to: ${route}`);
+    }
+  });
+
+  // Also send to main window
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('loan-sanctioned', loanData);
+  }
 });
 
 // Handle graceful quit
@@ -449,7 +1157,7 @@ ipcMain.on('app-quit', () => {
       win.close();
     }
   });
-  
+
   // Give some time for cleanup
   setTimeout(() => {
     app.quit();
@@ -460,6 +1168,137 @@ ipcMain.on('app-quit', () => {
 ipcMain.on('app-quit-force', () => {
   // Force quit the application
   app.exit(0);
+});
+
+// ===== WINDOW STATE MANAGEMENT IPC HANDLERS =====
+
+// Reset all window states
+ipcMain.on('reset-window-states', () => {
+  console.log('[DEBUG] Resetting all window states');
+  resetWindowStates();
+
+  // Close all open windows except main window to apply reset
+  const windows = BrowserWindow.getAllWindows();
+  windows.forEach(win => {
+    if (win !== mainWindow && !win.isDestroyed()) {
+      win.close();
+    }
+  });
+
+  // Clear window registry
+  windowRegistry.clear();
+});
+
+// Get current window states (for settings display)
+ipcMain.handle('get-window-states', () => {
+  return loadWindowStates();
+});
+
+// Print content handler
+ipcMain.handle('print-content', async (_event, htmlContent: string) => {
+  try {
+    // Create a new hidden window for printing
+    const printWindow = new BrowserWindow({
+      width: 800,
+      height: 600,
+      show: false,
+      webPreferences: {
+        nodeIntegration: false,
+        contextIsolation: true,
+        sandbox: false, // Need to disable sandbox for printing
+      },
+    });
+
+    // Load the HTML content
+    await printWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(htmlContent)}`);
+
+    // Wait for content to load
+    await new Promise<void>(resolve => {
+      printWindow.webContents.once('dom-ready', () => resolve());
+    });
+
+    // Print the content with correct options
+    return new Promise<{ success: boolean }>((resolve, reject) => {
+      printWindow.webContents.print({
+        silent: false,
+        printBackground: true
+      }, (success, failureReason) => {
+        printWindow.close();
+        if (success) {
+          resolve({ success: true });
+        } else {
+          reject(new Error(failureReason));
+        }
+      });
+    });
+  } catch (error) {
+    console.error('Print error:', error);
+    throw error;
+  }
+});
+
+// Message Box Handler
+ipcMain.handle('show-message-box', async (event, options: Electron.MessageBoxOptions) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (win) {
+    return await dialog.showMessageBox(win, options);
+  }
+  return await dialog.showMessageBox(options);
+});
+
+// Window control handlers for frameless windows
+ipcMain.on('window-minimize', (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (win) {
+    win.minimize();
+  }
+});
+
+ipcMain.on('window-maximize', (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (win) {
+    if (win.isMaximized()) {
+      win.unmaximize();
+    } else {
+      win.maximize();
+    }
+  }
+});
+
+ipcMain.on('window-unmaximize', (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (win) {
+    win.unmaximize();
+  }
+});
+
+ipcMain.on('window-close', (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (win) {
+    console.log('[DEBUG] IPC window-close received. Current Stack Size:', windowStack.length);
+    win.close();
+    // The 'closed' event listener added in createWindowWithConfig/createWindow will handle removal from stack
+  }
+});
+
+// FIXED: Handler to close the latest active window (excluding dashboard)
+// This allows the "Exit" button on the dashboard to close active child windows
+ipcMain.on('close-latest-window', () => {
+  console.log('[DEBUG] IPC close-latest-window received.');
+  console.log('[DEBUG] Current Window Stack Routes:', JSON.stringify(windowStack.map(w => w?.route), null, 2));
+
+  // Iterate backwards through the stack to find the first non-main window
+  for (let i = windowStack.length - 1; i >= 0; i--) {
+    const item = windowStack[i];
+    // Check if window is valid and NOT the main window
+    if (item && item.window && item.window !== mainWindow && !item.window.isDestroyed()) {
+      console.log(`[DEBUG] Closing latest child window: ${item.route}`);
+      item.window.close();
+      return;
+    }
+  }
+
+  console.log('[DEBUG] No child windows found to close.');
 });
 
 app.whenReady().then(() => {

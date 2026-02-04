@@ -1,143 +1,337 @@
 import React from 'react';
-import FormField from '../compoenets/FormField';
-import SelectField from '../compoenets/SelectField';
+import { Save, Search, Database, User, ShieldCheck, Info, Users, Calendar, DollarSign, Loader2, RefreshCcw } from 'lucide-react';
+import MemberLookup from '@/components/shared/MemberLookup/MemberLookup';
 import { useChangeLoanSuretyForm } from '../hooks/useChangeLoanSuretyForm';
-import { loanTypes } from '../constants/loanTypes';
+import { motion } from 'framer-motion';
 
 const ChangeLoanSuretyForm: React.FC = () => {
   const {
     formData,
     errors,
+    loanCases,
+    isSubmitting,
+    isLoadingCases,
+    isLookupOpen,
+    setIsLookupOpen,
     handleInputChange,
     handleSubmit,
     resetForm,
-    handleLookup
+    handleLookup,
+    handleMemberSelect,
+    fetchLoanDetails
   } = useChangeLoanSuretyForm();
 
   return (
-    <div className="max-w-3xl mx-auto p-2 bg-white rounded-sm">
-      <div className="bg-blue-700 text-white px-2 py-1 rounded-t-sm mb-2">
-        <h1 className="text-sm font-bold">CHANGE LOAN SURETY</h1>
-      </div>
+    <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden text-slate-900 border border-slate-200">
 
-      <div className="space-y-2">
-        {/* Loan Information Section */}
-        <div className="border border-gray-200 rounded-sm p-2">
-          <h2 className="text-xs font-semibold text-gray-800 mb-1">Loan Information</h2>
-          
-          <SelectField
-            label="Loan Type"
-            name="loanType"
-            value={formData.loanType}
-            onChange={handleInputChange}
-            options={loanTypes}
-            required
-            error={errors.loanType ?? ""}
-          />
-
-          <FormField
-            label="Member No."
-            name="memberNumber"
-            value={formData.memberNumber}
-            onChange={handleInputChange}
-            hasLookup
-            onLookup={() => handleLookup('memberNumber')}
-            required
-            error={errors.memberNumber ?? ""}
-          />
-
-          <FormField
-            label="Office"
-            name="office"
-            value={formData.office}
-            onChange={handleInputChange}
-            hasLookup
-            onLookup={() => handleLookup('office')}
-            error={errors.office ?? ""}
-          />
+      {/* Header */}
+      <div className="bg-white border-b border-slate-200 px-4 py-2.5 flex items-center justify-between z-10 shadow-sm shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="bg-indigo-600 p-2 rounded-xl text-white shadow-lg shadow-indigo-100 ring-2 ring-indigo-50">
+            <Database size={18} />
+          </div>
+          <div>
+            <h1 className="text-sm font-black text-slate-800 tracking-tight leading-none uppercase">Change Loan Surety</h1>
+            <div className="flex items-center gap-1.5 mt-1 text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">
+              <ShieldCheck size={10} className="text-indigo-500" /> Administrative Guarantor Update
+            </div>
+          </div>
         </div>
 
-        {/* Loan Details Section */}
-        <div className="border border-gray-200 rounded-sm p-2">
-          <h2 className="text-xs font-semibold text-gray-800 mb-1">Loan Details</h2>
-          
-          <FormField
-            label="Loan Case No"
-            name="loanCaseNo"
-            value={formData.loanCaseNo}
-            onChange={handleInputChange}
-            required
-            error={errors.loanCaseNo ?? ""}
-          />
-
-          <FormField
-            label="Sanction Date"
-            name="sanctionDate"
-            value={formData.sanctionDate}
-            onChange={handleInputChange}
-            type="date"
-            required
-            error={errors.sanctionDate ?? ""}
-          />
-
-          <FormField
-            label="Sanction Amt"
-            name="sanctionAmount"
-            value={formData.sanctionAmount}
-            onChange={handleInputChange}
-            type="number"
-            required
-            error={errors.sanctionAmount ?? ""}
-          />
-        </div>
-
-        {/* Surety Information Section */}
-        <div className="border border-gray-200 rounded-sm p-2">
-          <h2 className="text-xs font-semibold text-gray-800 mb-1">Surety Information</h2>
-          
-          <FormField
-            label="Surety 1"
-            name="surety1"
-            value={formData.surety1}
-            onChange={handleInputChange}
-            hasLookup
-            onLookup={() => handleLookup('surety1')}
-            required
-            error={errors.surety1 ?? ""}
-          />
-
-          <FormField
-            label="Surety 2"
-            name="surety2"
-            value={formData.surety2}
-            onChange={handleInputChange}
-            hasLookup
-            onLookup={() => handleLookup('surety2')}
-            error={errors.surety2 ?? ""}
-          />
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex justify-center space-x-2 pt-1">
+        <div className="flex items-center gap-2">
           <button
             onClick={handleSubmit}
-            className="px-3 py-1 text-[11px] bg-blue-600 text-white rounded-sm hover:bg-blue-700 focus:outline-none"
+            disabled={isSubmitting}
+            className={`h-9 px-4 rounded-xl text-[10px] font-black shadow-md transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest ${isSubmitting
+              ? 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200'
+              : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-100'
+              }`}
           >
-            Save
-          </button>
-          <button
-            onClick={resetForm}
-            className="px-3 py-1 text-[11px] bg-gray-500 text-white rounded-sm hover:bg-gray-600 focus:outline-none"
-          >
-            Reset
-          </button>
-          <button
-            className="px-3 py-1 text-[11px] bg-red-500 text-white rounded-sm hover:bg-red-600 focus:outline-none"
-          >
-            Cancel
+            {isSubmitting ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : (
+              <Save size={14} />
+            )}
+            {isSubmitting ? 'Processing...' : 'Commit Changes'}
           </button>
         </div>
       </div>
+
+      {/* Workspace */}
+      <div className="flex-1 overflow-auto p-4 bg-slate-50/50">
+        <div className="max-w-6xl mx-auto space-y-4">
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 text-slate-900">
+
+            {/* Borrower & Loan Reference Card */}
+            <div className="lg:col-span-12 xl:col-span-8 space-y-4">
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm"
+              >
+                <div className="bg-slate-50 border-b border-slate-100 px-4 py-2.5 flex items-center justify-between">
+                  <h3 className="text-[10px] font-black text-slate-700 tracking-widest uppercase flex items-center gap-2">
+                    <User size={14} className="text-indigo-500" />
+                    Borrower Identity & Case Reference
+                  </h3>
+                </div>
+                <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-tight ml-1">Member Reference</label>
+                    <div className="flex gap-2">
+                      <div className="relative flex-1">
+                        <input
+                          type="text"
+                          value={formData.memberNumber}
+                          onChange={(e) => handleInputChange('memberNumber', e.target.value)}
+                          className={`w-full h-9 pl-3 pr-2 bg-slate-50 border ${errors.memberNumber ? 'border-red-400' : 'border-slate-100'} rounded-lg text-xs font-bold text-slate-700 outline-none focus:bg-white focus:border-indigo-500 transition-all shadow-inner uppercase`}
+                          placeholder="Enter MBNO..."
+                        />
+                      </div>
+                      <button
+                        onClick={() => handleLookup('memberNumber')}
+                        className="h-9 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition-all flex items-center justify-center shadow-lg active:scale-95"
+                      >
+                        <Search size={14} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-tight ml-1">Legal Signature Name</label>
+                    <input
+                      type="text"
+                      value={formData.memberName}
+                      readOnly
+                      className="w-full h-9 px-3 bg-slate-100 border border-slate-200 rounded-lg text-xs font-bold text-slate-500 outline-none cursor-not-allowed"
+                      placeholder="Verified borrower name"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5 md:col-span-2">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-tight ml-1">Loan Case Resolution</label>
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1 relative">
+                        {isLoadingCases && (
+                          <div className="absolute inset-0 z-10 bg-white/50 flex items-center justify-center rounded-lg">
+                            <Loader2 size={16} className="animate-spin text-indigo-600" />
+                          </div>
+                        )}
+                        {loanCases.length > 0 ? (
+                          <select
+                            className={`w-full h-9 px-3 bg-slate-50 border ${errors.loanCaseNo ? 'border-red-400' : 'border-slate-100'} rounded-lg text-[11px] font-bold text-slate-700 outline-none focus:bg-white focus:border-indigo-500 transition-all shadow-inner appearance-none cursor-pointer`}
+                            value={formData.loanCaseNo || ''}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              if (val) fetchLoanDetails(val);
+                              else handleInputChange('loanCaseNo', '');
+                            }}
+                          >
+                            <option value="">Select Loan Case</option>
+                            {loanCases.map(lc => (
+                              <option key={lc.loanCaseNo || lc.loancaseno} value={lc.loanCaseNo || lc.loancaseno}>
+                                #{lc.loanCaseNo || lc.loancaseno} - {lc.loanType || lc.loantype} | Bal: ₹{parseFloat(lc.loanAmount || lc.loan_amt || '0').toLocaleString()}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <div className="relative w-full">
+                            <input
+                              type="text"
+                              value={formData.loanCaseNo}
+                              readOnly
+                              className="w-full h-9 px-3 bg-slate-100 border border-slate-200 rounded-lg text-xs font-bold text-slate-400 cursor-not-allowed"
+                              placeholder={isLoadingCases ? "Loading cases..." : "Choose member to load cases"}
+                            />
+                          </div>
+                        )}
+                      </div>
+                      {formData.loanCaseNo && (
+                        <div className="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-lg font-black text-[10px] shadow-sm flex items-center gap-2">
+                          <ShieldCheck size={12} />
+                          FOUND: {formData.loanCaseNo}
+                        </div>
+                      )}
+                      {!formData.loanCaseNo && formData.memberNumber && (
+                        <button
+                          onClick={() => handleInputChange('memberNumber', formData.memberNumber)}
+                          className="h-9 px-3 bg-slate-50 hover:bg-white border border-slate-200 text-indigo-600 rounded-lg transition-all flex items-center justify-center shadow-sm active:scale-95"
+                          title="Refresh Case List"
+                        >
+                          <RefreshCcw size={14} className={isLoadingCases ? 'animate-spin' : ''} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-tight ml-1">Sanction Date</label>
+                    <div className="relative">
+                      <Calendar size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="text"
+                        value={formData.sanctionDate}
+                        readOnly
+                        className="w-full h-9 pl-9 pr-3 bg-slate-50 border border-slate-100 rounded-lg text-xs font-bold text-slate-600 outline-none cursor-not-allowed shadow-inner"
+                        placeholder="YYYY-MM-DD"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-tight ml-1">Sanction Amount</label>
+                    <div className="relative">
+                      <DollarSign size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="text"
+                        value={formData.sanctionAmount ? `₹ ${parseFloat(formData.sanctionAmount).toLocaleString()}` : ''}
+                        readOnly
+                        className="w-full h-9 pl-9 pr-3 bg-slate-50 border border-slate-100 rounded-lg text-xs font-black text-emerald-600 outline-none cursor-not-allowed shadow-inner text-right"
+                        placeholder="0.00"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5 md:col-span-2">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-tight ml-1">Office / Unit Mapping</label>
+                    <input
+                      type="text"
+                      value={formData.office}
+                      readOnly
+                      className="w-full h-9 px-3 bg-slate-100 border border-slate-200 rounded-lg text-xs font-bold text-slate-500 outline-none cursor-not-allowed"
+                      placeholder="Organizational unit..."
+                    />
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Additional Info Capsule */}
+              <div className="bg-indigo-50 border border-indigo-100 rounded-2xl p-4 flex items-center gap-4 shadow-sm opacity-80">
+                <div className="bg-white p-2 rounded-xl text-indigo-600 shadow-sm">
+                  <Info size={18} />
+                </div>
+                <p className="text-[10px] text-indigo-900 font-bold leading-relaxed uppercase tracking-tighter">
+                  Surety reconfiguration requires verified member status. Once committed, the new guarantor data will be synchronized across the live ledger and pending tables.
+                </p>
+              </div>
+            </div>
+
+            {/* Guarantor Protocol Registry */}
+            <div className="lg:col-span-12 xl:col-span-4 space-y-4">
+              <motion.div
+                initial={{ opacity: 0, x: 10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.1 }}
+                className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm h-full flex flex-col"
+              >
+                <div className="bg-slate-900 px-4 py-2.5 flex items-center justify-between shrink-0">
+                  <h3 className="text-[10px] font-black text-white tracking-widest uppercase flex items-center gap-2">
+                    <Users size={14} className="text-indigo-400" />
+                    Guarantor Protocol
+                  </h3>
+                </div>
+                <div className="p-4 space-y-4 flex-1">
+                  {/* Surety 1 */}
+                  <div className="space-y-2.5 p-3 rounded-xl bg-slate-50 border border-slate-100 transition-all hover:border-indigo-200">
+                    <div className="flex items-center justify-between">
+                      <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Guarantor 01 *</label>
+                      <button
+                        onClick={() => handleLookup('surety1')}
+                        className="text-[8px] font-black text-indigo-600 hover:text-indigo-700 uppercase tracking-tighter"
+                      >
+                        Lookup Registry
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={formData.surety1}
+                      onChange={(e) => handleInputChange('surety1', e.target.value)}
+                      className={`w-full h-9 px-3 bg-white border ${errors.surety1 ? 'border-red-400' : 'border-slate-200'} rounded-lg text-xs font-mono font-black text-indigo-600 outline-none focus:border-indigo-500 transition-all uppercase`}
+                      placeholder="MBNO"
+                    />
+                    {formData.surety1Name && (
+                      <div className="px-2 py-1.5 bg-indigo-50/50 rounded-lg border border-indigo-100/30 text-[10px] font-black text-indigo-900 truncate">
+                        {formData.surety1Name}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Surety 2 */}
+                  <div className="space-y-2.5 p-3 rounded-xl bg-slate-50 border border-slate-100 transition-all hover:border-indigo-200">
+                    <div className="flex items-center justify-between">
+                      <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Guarantor 02</label>
+                      <button
+                        onClick={() => handleLookup('surety2')}
+                        className="text-[8px] font-black text-indigo-600 hover:text-indigo-700 uppercase tracking-tighter"
+                      >
+                        Lookup Registry
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={formData.surety2}
+                      onChange={(e) => handleInputChange('surety2', e.target.value)}
+                      className="w-full h-9 px-3 bg-white border border-slate-200 rounded-lg text-xs font-mono font-black text-indigo-600 outline-none focus:border-indigo-500 transition-all uppercase"
+                      placeholder="MBNO"
+                    />
+                    {formData.surety2Name && (
+                      <div className="px-2 py-1.5 bg-indigo-50/50 rounded-lg border border-indigo-100/30 text-[10px] font-black text-indigo-900 truncate">
+                        {formData.surety2Name}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </motion.div>
+
+              <button
+                onClick={resetForm}
+                className="w-full h-10 px-6 bg-white border border-slate-200 text-slate-500 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 transition-all active:scale-95 shadow-sm"
+              >
+                Reset Ledger
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Global Footer */}
+      <div className="px-6 py-3 bg-white border-t border-slate-100 flex items-center justify-between opacity-60 shrink-0">
+        <div className="flex items-center gap-2">
+          <Database size={12} className="text-slate-400" />
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Financial Governance - Nagpur Terminal</span>
+        </div>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-1.5 text-indigo-500">
+            <ShieldCheck size={12} />
+            <span className="text-[9px] font-black uppercase">Standard Compliant</span>
+          </div>
+          <div className="w-px h-3 bg-slate-200"></div>
+          <span className="text-[9px] font-bold text-slate-300 uppercase tracking-widest">SURETY_UPDATE_V1.1</span>
+        </div>
+      </div>
+
+      {/* Member Lookup Modal - Tailwind Implementation */}
+      {isLookupOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-4xl overflow-hidden border border-slate-200 relative">
+            <button
+              onClick={() => setIsLookupOpen(false)}
+              className="absolute top-4 right-4 z-[110] p-2 bg-slate-100 hover:bg-slate-200 rounded-full transition-colors"
+            >
+              <Database size={16} className="text-slate-600" />
+            </button>
+            <MemberLookup
+              isModal={true}
+              onSelect={(member) => {
+                handleMemberSelect(member);
+                setIsLookupOpen(false);
+              }}
+              onClose={() => setIsLookupOpen(false)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

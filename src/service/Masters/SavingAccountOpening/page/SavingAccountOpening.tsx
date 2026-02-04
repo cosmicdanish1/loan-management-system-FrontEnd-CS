@@ -1,9 +1,15 @@
+// page/SavingAccountOpening.tsx
+
 import React from 'react';
+import { useSavingAccountOpening } from '../hooks/useSavingAccountOpening';
+import SavingAccountForm from '../components/SavingAccountForm';
 
 const SavingAccountOpening: React.FC = () => {
+  const saProps = useSavingAccountOpening();
+
   return (
-    <div className="flex items-center justify-center h-screen">
-      <h1 className="text-4xl font-bold">Saving A/c Opening</h1>
+    <div className="h-screen bg-slate-50 overflow-hidden">
+      <SavingAccountForm {...saProps} />
     </div>
   );
 };

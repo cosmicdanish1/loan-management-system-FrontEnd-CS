@@ -1,119 +1,124 @@
+// components/OfficeMaster.tsx
+
 import React from 'react';
-import { ChevronDown } from 'lucide-react';
-import { useOfficeMaster } from '../hook/useOfficeMaster';
+import { Input, Select, Alert } from 'antd';
+import {
+  Hash,
+  Building2,
+  Layers,
+  MapPin,
+  Navigation,
+  Info
+} from 'lucide-react';
+import { motion } from 'framer-motion';
+import { OfficeMasterHookReturn } from '../interface/interface';
 
-const OfficeMaster: React.FC = () => {
-  const {
-    data,
-    updateBranchNo,
-    updateName,
-    updateDivisionRO,
-    updateAddress,
-    updateCity
-  } = useOfficeMaster();
+const { Option } = Select;
+const { TextArea } = Input;
 
+const OfficeMaster: React.FC<OfficeMasterHookReturn> = ({
+  data,
+  updateBranchNo,
+  updateName,
+  updateDivisionRO,
+  updateAddress,
+  updateCity
+}) => {
   return (
-    <div className="w-full max-w-4xl mx-auto bg-gray-200 border-2 border-gray-400 shadow-lg">
-      {/* Header */}
-      <div className="bg-gradient-to-b from-blue-300 to-blue-400 px-4 py-3 border-b-2 border-gray-400">
-        <h1 className="text-black font-bold text-lg">OFFICE MASTER</h1>
-      </div>
-
-      {/* Form Content */}
-      <div className="p-6 space-y-6 bg-gray-200">
-        {/* Branch No */}
-        <div className="flex items-center">
-          <label className="text-gray-800 font-medium w-32 text-sm">
-            BRANCH NO
-          </label>
-          <input
-            type="text"
-            value={data.branchNo}
-            onChange={(e) => updateBranchNo(e.target.value)}
-            className="px-2 py-1 border-2 border-gray-400 bg-gray-100 text-black text-sm w-48 focus:outline-none focus:bg-white"
-          />
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="space-y-3"
+    >
+      {/* Primary Office Attributes */}
+      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
+          <Building2 size={12} className="text-indigo-600" />
+          <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest leading-none">Office Schema</span>
         </div>
 
-        {/* Name */}
-        <div className="flex items-center">
-          <label className="text-gray-800 font-medium w-32 text-sm">
-            NAME
-          </label>
-          <input
-            type="text"
-            value={data.name}
-            onChange={(e) => updateName(e.target.value)}
-            className="px-2 py-1 border-2 border-gray-400 bg-gray-100 text-black text-sm flex-1 mr-8 focus:outline-none focus:bg-white"
-          />
-        </div>
-
-        {/* Division/RO */}
-        <div className="flex items-center">
-          <label className="text-gray-800 font-medium w-32 text-sm">
-            DIVISION/RO
-          </label>
-          <div className="flex-1 mr-8 relative">
-            <input
-              type="text"
-              value={data.divisionRO}
-              onChange={(e) => updateDivisionRO(e.target.value)}
-              className="px-2 py-1 border-2 border-gray-400 bg-gray-100 text-black text-sm w-full pr-8 focus:outline-none focus:bg-white"
-            />
-            <div className="absolute right-0 top-0 h-full w-6 bg-gray-300 border-l-2 border-gray-400 flex items-center justify-center">
-              <ChevronDown className="w-3 h-3 text-gray-600" />
-            </div>
-          </div>
-          <button className="w-8 h-6 bg-gray-300 border-2 border-gray-400 text-xs flex items-center justify-center hover:bg-gray-400">
-            ...
-          </button>
-        </div>
-
-        {/* Address */}
-        <div className="flex items-start">
-          <label className="text-gray-800 font-medium w-32 text-sm pt-1">
-            ADDRESS:
-          </label>
-          <div className="flex-1 mr-8 relative">
-            <textarea
-              value={data.address}
-              onChange={(e) => updateAddress(e.target.value)}
-              className="px-2 py-1 border-2 border-gray-400 bg-gray-100 text-black text-sm w-full h-32 resize-none focus:outline-none focus:bg-white"
-              rows={5}
-            />
-            {/* Scrollbar */}
-            <div className="absolute right-0 top-0 bottom-0 w-4 bg-gray-300 border-l-2 border-gray-400 flex flex-col">
-              <div className="h-4 bg-gray-400 border-b border-gray-500 flex items-center justify-center">
-                <div className="w-0 h-0 border-l border-r border-b-2 border-transparent border-b-gray-600 text-xs"></div>
+        <div className="p-4 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-1">
+              <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Branch Number</label>
+              <div className="relative group">
+                <Hash size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                <Input
+                  value={data.branchNo}
+                  onChange={(e) => updateBranchNo(e.target.value)}
+                  placeholder="AUTO-GEN"
+                  className="h-8 pl-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-indigo-600 focus:bg-white"
+                />
               </div>
-              <div className="flex-1 bg-gray-200"></div>
-              <div className="h-4 bg-gray-400 border-t border-gray-500 flex items-center justify-center">
-                <div className="w-0 h-0 border-l border-r border-t-2 border-transparent border-t-gray-600 text-xs"></div>
+            </div>
+            <div className="md:col-span-2 space-y-1">
+              <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Official Office Name</label>
+              <div className="relative group">
+                <Building2 size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                <Input
+                  value={data.name}
+                  onChange={(e) => updateName(e.target.value)}
+                  placeholder="Enter branch name..."
+                  className="h-8 pl-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white"
+                />
               </div>
             </div>
           </div>
-        </div>
 
-        {/* City */}
-        <div className="flex items-center">
-          <label className="text-gray-800 font-medium w-32 text-sm">
-            CITY
-          </label>
-          <input
-            type="text"
-            value={data.city}
-            onChange={(e) => updateCity(e.target.value)}
-            className="px-2 py-1 border-2 border-gray-400 bg-gray-100 text-black text-sm w-80 focus:outline-none focus:bg-white"
-          />
-        </div>
-
-        {/* Note */}
-        <div className="mt-8">
-          <p className="text-blue-600 font-medium text-sm">
-            *Note : 1.For The New Branch , Branch No Should Left Blank .
-          </p>
+          <div className="space-y-1">
+            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Division / Regional Authority</label>
+            <div className="relative group">
+              <Layers size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors z-10" />
+              <Select
+                value={data.divisionRO}
+                onChange={(value) => updateDivisionRO(value)}
+                placeholder="Select authority level..."
+                className="w-full h-8 compact-master-select pl-8"
+              >
+                <Option value="Division 1">Division 1</Option>
+                <Option value="Division 2">Division 2</Option>
+                <Option value="Regional Office 1">Regional Office 1</Option>
+              </Select>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+
+      {/* Geolocation Registry */}
+      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-2">
+        <div className="p-4 border-b md:border-b-0 md:border-r border-slate-100 space-y-1">
+          <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-2">
+            <MapPin size={12} className="text-indigo-600" /> Physical Address
+          </label>
+          <TextArea
+            value={data.address}
+            onChange={(e) => updateAddress(e.target.value)}
+            placeholder="Full street address..."
+            rows={3}
+            className="bg-slate-50 border-slate-100 rounded-lg text-[10px] font-bold p-2 resize-none focus:bg-white"
+          />
+        </div>
+        <div className="p-4 space-y-3 flex flex-col justify-center">
+          <div className="space-y-1">
+            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">City / Municipality</label>
+            <div className="relative group">
+              <Navigation size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+              <Input
+                value={data.city}
+                onChange={(e) => updateCity(e.target.value)}
+                placeholder="Search city..."
+                className="h-8 pl-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white"
+              />
+            </div>
+          </div>
+
+          <div className="bg-indigo-50/50 p-2.5 rounded-lg border border-indigo-100 flex items-center gap-2.5">
+            <Info size={14} className="text-indigo-500 shrink-0" />
+            <p className="text-[8px] font-bold text-indigo-600 leading-tight">For new branches, leave Branch No blank. The system will auto-allocate a unique identifier upon commit.</p>
+          </div>
+        </div>
+      </div>
+    </motion.div>
   );
 };
 

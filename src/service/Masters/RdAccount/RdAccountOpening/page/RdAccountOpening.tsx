@@ -1,12 +1,14 @@
+// page/RdAccountOpening.tsx
+
 import React from 'react';
 import { useRDMaster } from '../hooks/useRDMaster';
 import RDMasterForm from '../components/RDMasterForm';
 
 const RdAccountOpening: React.FC = () => {
   const rdMasterProps = useRDMaster();
-  
+
   return (
-    <div className="min-h-screen bg-gray-100 p-4">
+    <div className="h-screen bg-slate-50 overflow-hidden">
       <RDMasterForm {...rdMasterProps} />
     </div>
   );

@@ -46,14 +46,11 @@ const NomineeDetailsTab: React.FC<NomineeDetailsTabProps> = ({
   ];
 
   return (
-    <div className="bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-gray-900">Nominee Details</h3>
-        <span className="text-sm text-gray-500">
-          Add nominee information for loan application
-        </span>
+    <div className="h-full">
+      <div className="mb-4">
+        <h3 className="text-lg font-semibold text-slate-800">Nominee Details</h3>
+        <p className="text-sm text-slate-600 mt-1">Add nominee information for the loan application</p>
       </div>
-      
       <DataTable
         data={nomineeDetails}
         columns={nomineeColumns}

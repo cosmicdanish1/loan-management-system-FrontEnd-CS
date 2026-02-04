@@ -1,7 +1,9 @@
 export interface SignatureScanningData {
   memberNumber: string;
   memberName: string;
-  signatureData?: string;
+  signatureData?: string; // base64 or url
+  memberId?: number;
+  loading: boolean;
 }
 
 export interface SignatureScanningHookReturn {
@@ -10,4 +12,6 @@ export interface SignatureScanningHookReturn {
   updateMemberName: (value: string) => void;
   clearSignature: () => void;
   saveSignature: () => void;
+  uploadFile: (file: File) => Promise<boolean>;
+  searchMember: (memberNo: string) => Promise<void>;
 }

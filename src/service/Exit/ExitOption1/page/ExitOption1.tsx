@@ -78,7 +78,7 @@ const ExitOption1: React.FC = () => {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-purple-900 to-indigo-900 p-6">
+    <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-purple-900 to-indigo-900 p-3">
       <AnimatePresence>
         {showConfirmation && (
           <motion.div
@@ -86,7 +86,7 @@ const ExitOption1: React.FC = () => {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: -20 }}
             transition={{ type: 'spring', damping: 20, stiffness: 300 }}
-            className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4"
+            className="bg-white rounded-xl shadow-2xl p-4 max-w-md w-full mx-4"
           >
             <div className="text-center">
               <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-red-100 mb-4">
@@ -105,19 +105,19 @@ const ExitOption1: React.FC = () => {
                 </svg>
               </div>
               <h3 className="text-2xl font-bold text-gray-900 mb-2">Exit Application</h3>
-              <p className="text-gray-600 mb-6">
+              <p className="text-gray-600 mb-3">
                 Are you sure you want to exit Bican Loan Management System?
               </p>
               <div className="flex justify-center space-x-4">
                 <button
                   onClick={handleCancel}
-                  className="px-6 py-2 border-2 border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                  className="px-4 py-2 border-2 border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleExit}
-                  className="px-6 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+                  className="px-4 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
                 >
                   Exit
                 </button>
@@ -137,7 +137,7 @@ const ExitOption1: React.FC = () => {
                 scale: [1, 1.1, 1],
                 transition: { repeat: Infinity, duration: 1.5 },
               }}
-              className="mb-8"
+              className="mb-3"
             >
               <svg
                 className="w-24 h-24 mx-auto text-white"
@@ -155,7 +155,7 @@ const ExitOption1: React.FC = () => {
             </motion.div>
 
             <h1 className="text-4xl font-bold text-white mb-4">Goodbye!</h1>
-            <p className="text-xl text-gray-300 mb-8">
+            <p className="text-xl text-gray-300 mb-3">
               Thank you for using Bican Loan Management System
             </p>
 

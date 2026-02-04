@@ -1,224 +1,40 @@
 import React, { useState } from 'react';
-import { useInterestCalculator, useDropdownData } from '../hook/useIntresterCal';
+import {
+  Calculator,
+  RotateCcw,
+  Send,
+  FileText,
+  TrendingUp,
+  IndianRupee,
+  ChevronDown,
+  Database,
+  ArrowUpRight,
+  ArrowDownLeft,
+  Percent,
+  Wallet,
+  CheckCircle2,
+  Loader2,
+  List
+} from 'lucide-react';
+import { DatePicker, ConfigProvider } from 'antd';
+import dayjs from 'dayjs';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+import { useInterestCalculator } from '../hook/useIntresterCal';
 
-// Format date for input type="date"
-const formatDateForInput = (dateStr: string) => {
-  if (!dateStr) return '';
-  const date = new Date(dateStr);
-  if (isNaN(date.getTime())) return '';
-  return date.toISOString().split('T')[0];
-};
-import type { 
-  CalculationData, 
-  DropdownOption, 
-  ValidationErrors, 
-  CalculationResult,
-  Transaction
-} from '../type/type';
-import type { 
-  UseInterestCalculatorReturn,
-  UseDropdownDataReturn,
-  UseFormValidationReturn,
-  InterestCalculatorProps as IInterestCalculatorProps,
-  PostSectionProps as IPostSectionProps,
-  FormControlProps as IFormControlProps,
-  DropdownProps as IDropdownProps,
-  DataGridProps as IDataGridProps
+import type {
+  InterestCalculatorProps as IInterestCalculatorProps
 } from '../interface/interfaces';
 
-// Interfaces moved from interfaces.ts for better colocation
+// Initialize dayjs plugin
+dayjs.extend(customParseFormat);
+
 // Re-export interfaces from interfaces.ts
-export interface InterestCalculatorProps extends IInterestCalculatorProps {}
-export interface PostSectionProps extends IPostSectionProps {}
-export interface FormControlProps extends IFormControlProps {}
-export interface DropdownProps extends IDropdownProps {}
+export interface InterestCalculatorProps extends IInterestCalculatorProps { }
 
-// Reusable Form Control Component
-const FormControl: React.FC<FormControlProps> = ({
-  label,
-  value,
-  onChange,
-  type = 'text',
-  placeholder,
-  disabled = false,
-  error,
-  required = false,
-  className = ''
-}) => {
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onChange(e.target.value);
-  };
-
-  const inputValue = type === 'date' ? formatDateForInput(value as string) : value;
-
-  return (
-    <div className={`flex items-center gap-2 ${className}`}>
-      <label className={`text-sm font-medium whitespace-nowrap ${error ? 'text-red-600' : 'text-gray-700'} ${required ? "after:content-['*'] after:text-red-500 after:ml-1" : ''}`}>
-        {label}
-      </label>
-      <div className="relative flex-1">
-        <input
-          type={type}
-          value={inputValue}
-          onChange={handleChange}
-          placeholder={placeholder}
-          disabled={disabled}
-          className={`px-2 py-1 border text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 w-full ${
-            error 
-              ? 'border-red-400 bg-red-50' 
-              : 'border-gray-400 bg-white'
-          } ${disabled ? 'bg-gray-100 cursor-not-allowed' : ''}`}
-        />
-        {error && <span className="text-xs text-red-500">{error}</span>}
-      </div>
-    </div>
-  );
-};
-
-// Reusable Dropdown Component
-const Dropdown: React.FC<DropdownProps> = ({
-  options,
-  value,
-  onChange,
-  placeholder = 'Select an option',
-  disabled = false,
-  error,
-  className = ''
-}) => {
-  const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    onChange(e.target.value);
-  };
-
-  return (
-    <select
-      value={value}
-      onChange={handleChange}
-      disabled={disabled}
-      className={`px-2 py-1 border text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 ${
-        error 
-          ? 'border-red-400 bg-red-50' 
-          : 'border-gray-400 bg-blue-100'
-      } ${disabled ? 'bg-gray-100 cursor-not-allowed' : ''} ${className}`}
-    >
-      {options.map(option => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
-  );
-};
-
-// Post Section Component
-const PostSection: React.FC<PostSectionProps> = ({
-  postDate,
-  postAmount,
-  onPostDateChange,
-  onPostClick,
-  disabled = false
-}) => (
-  <div className="bg-gray-300 border border-gray-400 p-3 rounded">
-    <div className="flex items-center gap-2 mb-2">
-      <label className="text-sm font-medium text-gray-700 whitespace-nowrap">
-        Post Date
-      </label>
-      <div className="relative">
-        <input
-          type="date"
-          value={formatDateForInput(postDate)}
-          onChange={(e) => onPostDateChange(e.target.value)}
-          disabled={disabled}
-          className="px-2 py-1 border border-gray-400 bg-white text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-        />
-      </div>
-      <button
-        onClick={onPostClick}
-        disabled={disabled}
-        className="px-4 py-1 bg-gray-400 border border-gray-600 text-sm font-medium hover:bg-gray-500 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-      >
-        Post
-      </button>
-    </div>
-    <div className="flex items-center gap-2">
-      <span className="text-sm font-medium text-red-600">Post Amt =</span>
-      <span className="text-lg font-bold text-red-600">{postAmount.toFixed(2)}</span>
-    </div>
-  </div>
-);
-
-// Data Grid Component
-interface DataGridComponentProps {
-  isLoading?: boolean;
-  transactions?: Transaction[];
-}
-
-const DataGrid: React.FC<DataGridComponentProps> = ({ 
-  isLoading = false, 
-  transactions = [] 
-}) => {
-  if (isLoading) {
-    return (
-      <div className="border-2 border-gray-600 bg-white min-h-96 flex items-center justify-center">
-        <div className="animate-pulse text-gray-500">
-          Loading data...
-        </div>
-      </div>
-    );
-  }
-
-  if (transactions.length === 0) {
-    return (
-      <div className="border-2 border-gray-600 bg-white min-h-96 flex items-center justify-center text-gray-500">
-        No data to display
-      </div>
-    );
-  }
-
-  return (
-    <div className="border-2 border-gray-600 bg-white min-h-96 relative overflow-hidden">
-      {/* Grid Headers */}
-      <div className="bg-gray-300 border-b border-gray-600 h-8 flex">
-        <div className="w-16 border-r border-gray-600 flex items-center justify-center text-xs font-medium">S.No</div>
-        <div className="flex-1 border-r border-gray-600 flex items-center px-2 text-xs font-medium">Description</div>
-        <div className="w-32 border-r border-gray-600 flex items-center px-2 text-xs font-medium">Date</div>
-        <div className="w-32 flex items-center px-2 text-xs font-medium">Amount</div>
-      </div>
-      
-      {/* Grid Body */}
-      <div className="h-80 relative overflow-auto">
-        <table className="min-w-full bg-white">
-          <thead>
-            <tr className="bg-gray-100">
-              <th className="px-4 py-2 border">Date</th>
-              <th className="px-4 py-2 border">Description</th>
-              <th className="px-4 py-2 border">Amount</th>
-              <th className="px-4 py-2 border">Balance</th>
-              <th className="px-4 py-2 border">Interest</th>
-            </tr>
-          </thead>
-          <tbody>
-            {transactions.map((transaction) => (
-              <tr key={transaction.id}>
-                <td className="border px-4 py-2">{transaction.date}</td>
-                <td className="border px-4 py-2">{transaction.description}</td>
-                <td className="border px-4 py-2 text-right">{transaction.amount.toFixed(2)}</td>
-                <td className="border px-4 py-2 text-right">{transaction.balance.toFixed(2)}</td>
-                <td className="border px-4 py-2 text-right">{transaction.interestEarned.toFixed(2)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-};
-
-// Main Interest Dividend Calculator Component
 const InterestCalculation: React.FC<InterestCalculatorProps> = ({
   initialData,
   onCalculationComplete,
   onError,
-  className = '',
   disabled = false,
   showCrystalReport = true
 }) => {
@@ -232,8 +48,13 @@ const InterestCalculation: React.FC<InterestCalculatorProps> = ({
     errors
   } = useInterestCalculator(initialData);
 
-  const { accountOptions, isLoading: isLoadingAccounts } = useDropdownData();
   const [isCalculating, setIsCalculating] = useState(false);
+  const [calculationResult, setCalculationResult] = useState<any>(null);
+
+  // Helper to parse the custom date format 'DD-MMM-YYYY' used in this project
+  const parseProjectDate = (dateStr: string) => {
+    return dayjs(dateStr, 'DD-MMM-YYYY');
+  };
 
   const handleCalculate = async () => {
     const validation = validateForm();
@@ -244,6 +65,7 @@ const InterestCalculation: React.FC<InterestCalculatorProps> = ({
     try {
       setIsCalculating(true);
       const result = await calculateInterest();
+      setCalculationResult(result);
       onCalculationComplete?.(result);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Calculation failed';
@@ -266,152 +88,329 @@ const InterestCalculation: React.FC<InterestCalculatorProps> = ({
 
   const handleReset = () => {
     resetForm();
+    setCalculationResult(null);
   };
 
   return (
-    <div className={`w-full max-w-6xl mx-auto bg-gray-300 border-2 border-gray-600 rounded-lg overflow-hidden ${className}`}>
-      {/* Title Bar */}
-      <div className="bg-gradient-to-r from-blue-600 to-blue-800 text-white px-4 py-2 text-sm font-medium flex justify-between items-center">
-        <span>Interest / Dividend Calculation</span>
-        <div className="flex gap-2">
-          <button
-            onClick={handleCalculate}
-            disabled={disabled || isCalculating}
-            className="px-3 py-1 bg-blue-700 hover:bg-blue-800 text-xs rounded disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isCalculating ? 'Calculating...' : 'Calculate'}
-          </button>
-          <button
-            onClick={handleReset}
-            disabled={disabled}
-            className="px-3 py-1 bg-blue-700 hover:bg-blue-800 text-xs rounded disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Reset
-          </button>
-        </div>
-      </div>
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#4f46e5', // indigo-600
+          borderRadius: 12,
+        },
+      }}
+    >
+      <div className="min-h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100">
+        {/* Header Area */}
+        <div className="bg-white border-b border-slate-200 px-4 py-2 flex flex-col md:flex-row md:items-center justify-between gap-3 sticky top-0 z-10 shadow-sm transition-all duration-300">
+          <div className="flex items-center gap-3">
+            <div className="bg-indigo-600 p-2 rounded-xl text-white shadow-lg shadow-indigo-100 ring-4 ring-indigo-50">
+              <Calculator size={20} />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-slate-800 tracking-tight">Interest Calculator</h1>
+              <p className="text-slate-500 text-[10px] font-medium uppercase tracking-widest mt-0.5 opacity-70">Investment & Dividend Management</p>
+            </div>
+          </div>
 
-      {/* Main Content */}
-      <div className="p-4 bg-gray-200">
-        {/* Top Row */}
-        <div className="flex gap-6 mb-4">
-          {/* Left Section */}
-          <div className="flex-1">
-            <div className="grid grid-cols-2 gap-4 mb-4">
-              {/* Calc Interest For */}
-              <div className="flex items-center gap-2">
-                <label className="text-sm font-medium text-gray-700 whitespace-nowrap min-w-fit">
-                  Calc.Interest For
-                </label>
-                <Dropdown
-                  options={accountOptions}
-                  value={formData.selectedAccount}
-                  onChange={(value) => updateField('selectedAccount', value)}
-                  disabled={disabled || isLoadingAccounts}
-                  error={errors.selectedAccount}
-                  className="flex-1"
-                />
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleReset}
+              disabled={disabled}
+              className="px-4 py-2 text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-lg text-sm font-semibold transition-all flex items-center gap-2"
+            >
+              <RotateCcw size={16} />
+              Reset Form
+            </button>
+            <button
+              onClick={handleCalculate}
+              disabled={disabled || isCalculating}
+              className="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-bold shadow-md shadow-indigo-100 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transform active:scale-95"
+            >
+              {isCalculating ? <Loader2 size={16} className="animate-spin" /> : <Calculator size={16} />}
+              {isCalculating ? 'Calculating...' : 'Run Analysis'}
+            </button>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-auto p-4 lg:p-6">
+          <div className="max-w-7xl mx-auto space-y-4">
+
+            {/* Top Selection & Parameters */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+              {/* Account Type Selection Card */}
+              <div className="lg:col-span-8 border border-indigo-100 rounded-2xl p-4 bg-white shadow-sm hover:shadow-md transition-shadow">
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="bg-indigo-50 p-1.5 rounded-lg text-indigo-600">
+                    <Wallet size={16} />
+                  </div>
+                  <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Interest Scope</h2>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-4">
+                    <div>
+                      <label className="text-slate-500 font-bold text-[10px] uppercase mb-1.5 block tracking-widest">Select Account Type</label>
+                      <div className="relative group">
+                        <select
+                          value={formData.selectedAccount}
+                          onChange={(e) => updateField('selectedAccount', e.target.value)}
+                          disabled={disabled}
+                          className="w-full bg-slate-50 border-2 border-slate-100 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all appearance-none cursor-pointer"
+                        >
+                          <option value="RECURRING DEPOSIT">RECURRING DEPOSIT</option>
+                          <option value="SAVINGS ACCOUNT">SAVINGS ACCOUNT</option>
+                          <option value="CURRENT ACCOUNT">CURRENT ACCOUNT</option>
+                          <option value="FIXED DEPOSIT">FIXED DEPOSIT</option>
+                          <option value="NRI ACCOUNT">NRI ACCOUNT</option>
+                        </select>
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 group-focus-within:text-indigo-500 transition-colors">
+                          <ChevronDown size={18} />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-slate-500 font-bold text-[10px] uppercase mb-1.5 block tracking-widest">From Date</label>
+                        <DatePicker
+                          value={parseProjectDate(formData.fromDate)}
+                          onChange={(date) => updateField('fromDate', date ? date.format('DD-MMM-YYYY') : '')}
+                          format="DD-MMM-YYYY"
+                          className="w-full bg-slate-50 border-2 border-slate-100 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-700"
+                          disabled={disabled}
+                          allowClear={false}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-slate-500 font-bold text-[10px] uppercase mb-1.5 block tracking-widest">To Date</label>
+                        <DatePicker
+                          value={parseProjectDate(formData.toDate)}
+                          onChange={(date) => updateField('toDate', date ? date.format('DD-MMM-YYYY') : '')}
+                          format="DD-MMM-YYYY"
+                          className="w-full bg-slate-50 border-2 border-slate-100 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-700"
+                          disabled={disabled}
+                          allowClear={false}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4">
+                    <div>
+                      <label className="text-slate-500 font-bold text-[10px] uppercase mb-1.5 block tracking-widest">Interest Rate (%)</label>
+                      <div className="relative">
+                        <input
+                          type="number"
+                          value={formData.rate}
+                          onChange={(e) => updateField('rate', e.target.value)}
+                          placeholder="0.00"
+                          className={`w-full bg-slate-50 border-2 rounded-xl px-4 py-2.5 pr-10 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500 transition-all ${errors.rate ? 'border-rose-300' : 'border-slate-100'
+                            }`}
+                        />
+                        <div className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">
+                          <Percent size={14} />
+                        </div>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-slate-500 font-bold text-[10px] uppercase mb-1.5 block tracking-widest">Min Calculation Amount</label>
+                      <div className="relative">
+                        <input
+                          type="number"
+                          value={formData.minInterestAmount}
+                          onChange={(e) => updateField('minInterestAmount', e.target.value)}
+                          placeholder="0.00"
+                          className={`w-full bg-slate-50 border-2 rounded-xl px-4 py-2.5 pr-10 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500 transition-all ${errors.minInterestAmount ? 'border-rose-300' : 'border-slate-100'
+                            }`}
+                        />
+                        <div className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">
+                          <IndianRupee size={14} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              {/* Empty cell for grid alignment */}
-              <div></div>
+              {/* Posting & Reports Card */}
+              <div className="lg:col-span-4 border border-rose-100 rounded-2xl p-4 bg-white shadow-sm hover:shadow-md transition-shadow">
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="bg-rose-50 p-1.5 rounded-lg text-rose-600">
+                    <Send size={16} />
+                  </div>
+                  <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Finalize Transaction</h2>
+                </div>
 
-              {/* From Date */}
-              <FormControl
-                label="From Date"
-                type="date"
-                value={formData.fromDate}
-                onChange={(value) => updateField('fromDate', value)}
-                disabled={disabled}
-                error={errors.fromDate}
-                required
-              />
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-slate-500 font-bold text-[10px] uppercase mb-1.5 block tracking-widest">Select Posting Date</label>
+                    <DatePicker
+                      value={parseProjectDate(formData.postDate)}
+                      onChange={(date) => updateField('postDate', date ? date.format('DD-MMM-YYYY') : '')}
+                      format="DD-MMM-YYYY"
+                      className="w-full bg-slate-50 border-2 border-slate-100 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-700"
+                      disabled={disabled}
+                      allowClear={false}
+                    />
+                  </div>
 
-              {/* To Date */}
-              <FormControl
-                label="To Date"
-                type="date"
-                value={formData.toDate}
-                onChange={(value) => updateField('toDate', value)}
-                disabled={disabled}
-                error={errors.toDate}
-                required
-              />
+                  <div className="space-y-2 pt-2">
+                    <button
+                      onClick={handlePost}
+                      disabled={disabled || !calculationResult}
+                      className="w-full py-3 bg-rose-600 text-white rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg shadow-rose-100 hover:bg-rose-700 transition-all hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 disabled:grayscale disabled:hover:translate-y-0"
+                    >
+                      <Send size={16} /> POST TRANSACTION
+                    </button>
+                    {showCrystalReport && (
+                      <button
+                        onClick={handleCrystalReport}
+                        disabled={disabled}
+                        className="w-full py-3 bg-white border-2 border-indigo-600 text-indigo-600 font-bold rounded-xl hover:bg-indigo-600 hover:text-white transition-all flex items-center justify-center gap-2"
+                      >
+                        <FileText size={16} /> GENERATE CRYSTAL REPORT
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
 
-              {/* Rate */}
-              <FormControl
-                label="Rate"
-                value={formData.rate}
-                onChange={(value) => updateField('rate', value)}
-                type="number"
-                placeholder="0.00"
-                disabled={disabled}
-                error={errors.rate}
-                required
-                className="w-20"
-              />
+            {/* Results Area */}
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-lg overflow-hidden flex flex-col min-h-[400px]">
+              <div className="bg-slate-50/50 border-b border-slate-100 px-6 py-4 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="bg-white p-2 rounded-lg shadow-sm text-indigo-600">
+                    <List size={20} />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-slate-800 tracking-tight">Calculation Breakdown</h3>
+                    <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-widest leading-none mt-1">Detailed Ledger Analysis</p>
+                  </div>
+                </div>
 
-              {/* Min Interest Amount */}
-              <div className="flex items-center gap-2">
-                <label className="text-sm font-medium text-red-600 whitespace-nowrap">
-                  Min.Intt. Amount
-                </label>
-                <input
-                  type="number"
-                  value={formData.minInterestAmount}
-                  onChange={(e) => updateField('minInterestAmount', e.target.value)}
-                  placeholder="0.00"
-                  disabled={disabled}
-                  className="w-24 px-2 py-1 border border-gray-400 bg-cyan-100 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                />
-                {errors.minInterestAmount && (
-                  <span className="text-xs text-red-500">{errors.minInterestAmount}</span>
+                <div className="flex items-center gap-4">
+                  {calculationResult && (
+                    <div className="flex items-center gap-2 bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full text-xs font-bold border border-indigo-100 animate-in fade-in zoom-in slide-in-from-right-4">
+                      <CheckCircle2 size={14} />
+                      Ready for Posting
+                    </div>
+                  )}
+                  {isCalculating && (
+                    <div className="flex items-center gap-2 text-indigo-600 font-bold text-xs uppercase tracking-tighter">
+                      <Loader2 size={16} className="animate-spin" />
+                      Analyzing Data...
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-auto p-4">
+                {isLoading || isCalculating ? (
+                  <div className="flex flex-col items-center justify-center h-80 space-y-4">
+                    <div className="relative">
+                      <div className="w-16 h-16 border-4 border-indigo-100 border-t-indigo-600 rounded-full animate-spin"></div>
+                      <Database size={24} className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-indigo-600" />
+                    </div>
+                    <p className="text-sm font-bold text-slate-500 uppercase tracking-widest animate-pulse">Running Financial Deep Scan...</p>
+                  </div>
+                ) : calculationResult ? (
+                  <div className="overflow-hidden rounded-xl border border-slate-100">
+                    <table className="w-full text-left border-collapse">
+                      <thead className="bg-slate-50 text-[10px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-100">
+                        <tr>
+                          <th className="px-6 py-3">Date</th>
+                          <th className="px-6 py-3">Description</th>
+                          <th className="px-6 py-3 text-right">Amount</th>
+                          <th className="px-6 py-3 text-right">Balance</th>
+                          <th className="px-6 py-3 text-right">Interest</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-50 text-sm font-medium">
+                        {calculationResult.transactions.map((row: any, i: number) => (
+                          <tr key={i} className="hover:bg-slate-50/50 transition-colors">
+                            <td className="px-6 py-4 text-slate-500 font-mono">{row.date}</td>
+                            <td className="px-6 py-4 text-slate-700 font-bold">{row.description}</td>
+                            <td className="px-6 py-4 text-right text-slate-900 font-black">₹{row.amount.toLocaleString()}</td>
+                            <td className="px-6 py-4 text-right text-indigo-600 font-black">₹{row.balance.toLocaleString()}</td>
+                            <td className="px-6 py-4 text-right text-emerald-600 font-black">₹{row.interestEarned.toLocaleString()}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center h-80 text-slate-300">
+                    <div className="bg-slate-50 p-6 rounded-full border-4 border-slate-100 mb-4 transition-transform hover:scale-110">
+                      <TrendingUp size={48} strokeWidth={1} />
+                    </div>
+                    <h4 className="text-lg font-black text-slate-400 leading-none">NO ANALYSIS PERFROMED</h4>
+                    <p className="text-xs font-bold uppercase tracking-tighter mt-2 text-slate-400 opacity-60">Configure parameters and click "Run Analysis"</p>
+                  </div>
                 )}
               </div>
             </div>
 
-            {/* Bottom Row - Totals */}
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-medium text-red-600">Total =</span>
-                <span className="text-lg font-bold text-red-600">
-                  {formData.total.toFixed(2)}
-                </span>
+            {/* Summary Footer */}
+            {calculationResult && (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+
+                <div className="bg-white border-l-4 border-indigo-500 rounded-xl p-4 shadow-md flex items-center gap-4 hover:shadow-lg transition-all border-y border-r border-slate-100">
+                  <div className="bg-indigo-50 p-2.5 rounded-xl text-indigo-600">
+                    <Wallet size={20} />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-none mb-1.5">Closing Balance</p>
+                    <p className="text-xl font-black text-slate-800 tracking-tighter">
+                      ₹{calculationResult.total.toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-white border-l-4 border-blue-500 rounded-xl p-4 shadow-md flex items-center gap-4 hover:shadow-lg transition-all border-y border-r border-slate-100">
+                  <div className="bg-blue-50 p-2.5 rounded-xl text-blue-600">
+                    <TrendingUp size={20} />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-none mb-1.5">Net Interest</p>
+                    <p className="text-xl font-black text-blue-600 tracking-tighter">
+                      ₹{calculationResult.postAmount.toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-white border-l-4 border-rose-500 rounded-xl p-4 shadow-md flex items-center gap-4 hover:shadow-lg transition-all border-y border-r border-slate-100">
+                  <div className="bg-rose-50 p-2.5 rounded-xl text-rose-600">
+                    <ArrowUpRight size={20} />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-none mb-1.5">Max Drawdown</p>
+                    <p className="text-xl font-black text-rose-600 tracking-tighter">
+                      ₹0
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-white border-l-4 border-emerald-500 rounded-xl p-4 shadow-md flex items-center gap-4 hover:shadow-lg transition-all border-y border-r border-slate-100">
+                  <div className="bg-emerald-50 p-2.5 rounded-xl text-emerald-600">
+                    <CheckCircle2 size={20} />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-none mb-1.5">Yield Efficiency</p>
+                    <p className="text-xl font-black text-emerald-600 tracking-tighter">
+                      {((calculationResult.postAmount / (calculationResult.total - calculationResult.postAmount)) * 100).toFixed(2)}%
+                    </p>
+                  </div>
+                </div>
+
               </div>
-            </div>
-          </div>
-
-          {/* Right Section */}
-          <div className="flex flex-col gap-3">
-            {/* Post Section */}
-            <PostSection
-              postDate={formData.postDate}
-              postAmount={formData.postAmount}
-              onPostDateChange={(date) => updateField('postDate', date)}
-              onPostClick={handlePost}
-              disabled={disabled}
-            />
-
-            {/* Crystal Report Button */}
-            {showCrystalReport && (
-              <button
-                onClick={handleCrystalReport}
-                disabled={disabled}
-                className="px-4 py-2 bg-gray-400 border border-gray-600 text-sm font-medium rounded hover:bg-gray-500 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Crystal<br />Report
-              </button>
             )}
           </div>
         </div>
-
-        {/* Data Grid Area */}
-        <DataGrid 
-          isLoading={isLoading || isCalculating} 
-          transactions={[]} // Pass empty array for now, will be populated with actual data
-        />
       </div>
-    </div>
+    </ConfigProvider>
   );
 };
 

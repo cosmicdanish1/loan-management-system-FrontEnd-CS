@@ -13,31 +13,38 @@ const SelectField: React.FC<SelectFieldProps> = ({
   error
 }) => {
   return (
-    <div className="flex items-center mb-1.5">
-      <label className="w-28 text-gray-700 text-[11px] font-medium mr-1">
+    <div className="flex items-start space-x-4">
+      <label className="w-36 text-slate-700 text-sm font-medium pt-3 text-right">
         {label}
-        {required && <span className="text-red-500 ml-0.5">*</span>}
+        {required && <span className="text-red-500 ml-1">*</span>}
       </label>
-      <div className="relative flex-1">
-        <select
-          name={name}
-          value={value}
-          onChange={(e) => onChange(name, e.target.value)}
-          className={`w-full px-1.5 py-0.5 border rounded-none text-xs focus:outline-none focus:ring-0.5 focus:ring-blue-400 appearance-none bg-white ${
-            error ? 'border-red-400' : 'border-gray-300'
-          }`}
-          required={required}
-        >
-          <option value="">- Select -</option>
-          {options.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.name}
-            </option>
-          ))}
-        </select>
-        <ChevronDown className="absolute right-1 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" size={12} />
+      
+      <div className="flex-1">
+        <div className="relative">
+          <select
+            name={name}
+            value={value}
+            onChange={(e) => onChange(name, e.target.value)}
+            className={`w-full px-4 py-3 border rounded-lg text-sm bg-white shadow-sm appearance-none cursor-pointer transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+              error 
+                ? 'border-red-300 focus:ring-red-500 focus:border-red-500' 
+                : 'border-slate-300 hover:border-slate-400'
+            }`}
+            required={required}
+          >
+            <option value="">Select an option...</option>
+            {options.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.name}
+              </option>
+            ))}
+          </select>
+          
+          <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 pointer-events-none" size={16} />
+        </div>
+        
         {error && (
-          <p className="absolute mt-0.5 text-[10px] text-red-600">{error}</p>
+          <p className="text-sm text-red-600 mt-1 ml-1">{error}</p>
         )}
       </div>
     </div>

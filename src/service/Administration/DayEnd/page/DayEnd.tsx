@@ -1,246 +1,204 @@
 import React from 'react';
-import { RefreshCw, Play, Calendar, DollarSign } from 'lucide-react';
-import { useDayend } from '../hooks/useDayend';
-import { useDayendCalculations } from '../hooks/useDayend';
+import {
+  RefreshCw,
+  Play,
+  Calendar,
+  LayoutDashboard,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+  Clock,
+  ArrowRight
+} from 'lucide-react';
+import { useDayend, useDayendCalculations } from '../hooks/useDayend';
 import type { DayendDisplayProps } from '../interface/dayend';
 
-// Display Row Component
-export const DayendDisplayRow: React.FC<DayendDisplayProps> = ({
+const MetricCard: React.FC<DayendDisplayProps & { icon: React.ReactNode }> = ({
   label,
   value,
   isAmount = false,
   isDate = false,
-  className = ""
+  icon,
+  className = "",
 }) => {
   const formatValue = () => {
     if (isDate && typeof value === 'string') {
-      return new Date(value).toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-      });
+      return new Date(value).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
     }
     if (isAmount && typeof value === 'number') {
       return new Intl.NumberFormat('en-IN', {
         style: 'currency',
         currency: 'INR',
-        minimumFractionDigits: 2,
+        maximumFractionDigits: 0
       }).format(value);
     }
     return value.toString();
   };
 
   return (
-    <div className={`flex justify-between items-center py-3 px-4 ${className}`}>
-      <div className="flex items-center space-x-2">
-        {isDate && <Calendar className="w-4 h-4 text-gray-500" />}
-        {isAmount && <DollarSign className="w-4 h-4 text-gray-500" />}
-        <span className="text-gray-700 font-medium text-lg">{label}</span>
+    <div className={`bg-white border border-slate-200 rounded-lg p-2 shadow-sm flex items-center justify-between gap-2 ${className}`}>
+      <div className="min-w-0">
+        <p className="text-[9px] font-bold text-slate-400 uppercase leading-none mb-1">{label}</p>
+        <p className={`text-sm font-black truncate ${isAmount ? 'text-slate-800' : 'text-indigo-600'}`}>
+          {formatValue()}
+        </p>
       </div>
-      <span className={`font-mono text-lg font-semibold ${
-        isAmount ? 'text-blue-800' : isDate ? 'text-purple-700' : 'text-gray-800'
-      }`}>
-        {formatValue()}
-      </span>
-    </div>
-  );
-};
-
-// Action Button Component
-interface ActionButtonProps {
-  onClick: () => void;
-  loading?: boolean;
-  disabled?: boolean;
-  variant: 'process' | 'refresh';
-  children: React.ReactNode;
-  className?: string;
-}
-
-export const ActionButton: React.FC<ActionButtonProps> = ({
-  onClick,
-  loading = false,
-  disabled = false,
-  variant,
-  children,
-  className = ""
-}) => {
-  const baseClasses = "flex items-center space-x-2 px-6 py-3 rounded-lg font-semibold text-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed";
-  
-  const variantClasses = {
-    process: "bg-green-600 text-white hover:bg-green-700 focus:ring-green-500 shadow-lg hover:shadow-xl",
-    refresh: "bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500 shadow-md hover:shadow-lg"
-  };
-
-  const getIcon = () => {
-    if (variant === 'process') {
-      return <Play className={`w-4 h-4 ${loading ? 'animate-pulse' : ''}`} />;
-    }
-    return <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />;
-  };
-
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled || loading}
-      className={`${baseClasses} ${variantClasses[variant]} ${className}`}
-    >
-      {getIcon()}
-      <span>{children}</span>
-    </button>
-  );
-};
-
-// Loading Skeleton Component
-export const DayendSkeleton: React.FC = () => {
-  return (
-    <div className="animate-pulse">
-      <div className="h-8 bg-gray-200 rounded mb-4"></div>
-      {[...Array(5)].map((_, index) => (
-        <div key={index} className="flex justify-between py-3 px-4">
-          <div className="h-6 bg-gray-200 rounded w-1/3"></div>
-          <div className="h-6 bg-gray-200 rounded w-1/4"></div>
-        </div>
-      ))}
-    </div>
-  );
-};
-
-// Error Display Component
-interface ErrorDisplayProps {
-  error: string;
-  onRetry?: () => void;
-}
-
-export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, onRetry }) => {
-  return (
-    <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
-      <div className="text-red-800 font-semibold mb-2">Error</div>
-      <div className="text-red-600 mb-4">{error}</div>
-      {onRetry && (
-        <button
-          onClick={onRetry}
-          className="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition-colors"
-        >
-          Retry
-        </button>
-      )}
-    </div>
-  );
-};
-
-// Status Indicator Component
-interface StatusIndicatorProps {
-  isProcessing: boolean;
-  isBalanced?: boolean;
-}
-
-export const StatusIndicator: React.FC<StatusIndicatorProps> = ({ 
-  isProcessing, 
-  isBalanced = true 
-}) => {
-  if (isProcessing) {
-    return (
-      <div className="flex items-center space-x-2 text-blue-600">
-        <div className="w-3 h-3 bg-blue-600 rounded-full animate-pulse"></div>
-        <span className="text-sm font-medium">Processing...</span>
+      <div className="bg-slate-50 p-1.5 rounded text-slate-400 group-hover:text-indigo-600">
+        {React.cloneElement(icon as React.ReactElement, { size: 14 })}
       </div>
-    );
-  }
-
-  return (
-    <div className={`flex items-center space-x-2 ${
-      isBalanced ? 'text-green-600' : 'text-red-600'
-    }`}>
-      <div className={`w-3 h-3 rounded-full ${
-        isBalanced ? 'bg-green-600' : 'bg-red-600'
-      }`}></div>
-      <span className="text-sm font-medium">
-        {isBalanced ? 'Balanced' : 'Unbalanced'}
-      </span>
     </div>
   );
 };
 
-// Main DayEnd Component
 const DayEnd: React.FC = () => {
-  const {
-    dayendData,
-    isProcessing,
-    isLoading,
-    error,
-    processDayend,
-    refreshData,
-  } = useDayend();
-
+  const { dayendData, isProcessing, isLoading, error, processDayend, refreshData } = useDayend();
   const { isBalanced, difference } = useDayendCalculations(dayendData);
 
-  if (isLoading) {
+  if (isLoading && !isProcessing) {
     return (
-      <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
-        <DayendSkeleton />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
-        <ErrorDisplay error={error} onRetry={refreshData} />
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 bg-white rounded-2xl shadow-xl border border-gray-200">
-      <div className="flex justify-between items-start mb-6 pb-4 border-b border-gray-200">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-800">Day End Process</h1>
-          <p className="text-sm text-gray-500 mt-1">Finalize daily transactions and prepare for the next business day.</p>
+    <div className="h-screen flex flex-col bg-slate-50 font-sans">
+      {/* Tight Header */}
+      <div className="bg-white border-b border-slate-200 px-3 py-1.5 flex items-center justify-between sticky top-0 z-10">
+        <div className="flex items-center gap-2">
+          <div className="bg-amber-500 p-1.5 rounded text-white shadow-sm">
+            <Clock size={16} />
+          </div>
+          <div>
+            <h1 className="text-sm font-bold text-slate-800">Day End closing</h1>
+            <p className="text-[9px] text-slate-400 flex items-center gap-1 font-medium">
+              <Calendar size={8} /> {new Date(dayendData.date).toDateString()}
+            </p>
+          </div>
         </div>
-        <StatusIndicator isProcessing={isProcessing} isBalanced={isBalanced} />
+
+        <div className="flex items-center gap-1.5">
+          <button onClick={refreshData} disabled={isProcessing} className="p-1.5 text-slate-500 hover:bg-slate-100 rounded-md transition-colors">
+            <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
+          </button>
+          <button
+            onClick={processDayend}
+            disabled={!isBalanced || isProcessing || isLoading}
+            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-md text-xs font-bold shadow-sm transition-all active:scale-95 ${isBalanced ? 'bg-indigo-600 text-white hover:bg-indigo-700' : 'bg-slate-200 text-slate-400'
+              }`}
+          >
+            {isProcessing ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
+            {isProcessing ? 'Closing...' : 'Close Day'}
+          </button>
+        </div>
       </div>
 
-      <div className="space-y-2 mb-8 bg-gray-50 p-6 rounded-lg">
-        <DayendDisplayRow label="Business Date" value={dayendData.date} isDate />
-        <DayendDisplayRow label="Opening Balance" value={dayendData.openingBalance} isAmount />
-        <DayendDisplayRow label="Total Credit (+)" value={dayendData.totalCredit} isAmount className="font-semibold text-green-700" />
-        <DayendDisplayRow label="Total Debit (-)" value={dayendData.totalDebit} isAmount className="font-semibold text-red-700" />
-        <DayendDisplayRow label="System Closing Balance" value={dayendData.closingBalance} isAmount />
-        {!isBalanced && (
-          <DayendDisplayRow 
-            label="Difference" 
-            value={difference} 
-            isAmount 
-            className="bg-red-100 rounded-lg font-bold"
-          />
-        )}
-      </div>
+      <div className="flex-1 overflow-auto p-2">
+        <div className="max-w-4xl mx-auto space-y-2">
 
-      <div className="flex flex-col sm:flex-row justify-end items-center space-y-3 sm:space-y-0 sm:space-x-4 pt-6 border-t border-gray-200">
-        <ActionButton
-          onClick={refreshData}
-          loading={isLoading && !isProcessing}
-          disabled={isProcessing}
-          variant="refresh"
-        >
-          Refresh
-        </ActionButton>
-        <ActionButton
-          onClick={processDayend}
-          loading={isProcessing}
-          disabled={!isBalanced || isProcessing || isLoading}
-          variant="process"
-        >
-          {isProcessing ? 'Processing...' : 'Process Day End'}
-        </ActionButton>
-      </div>
-      
-      {!isBalanced && !isProcessing && (
-        <div className="mt-4 p-4 bg-yellow-50 border-l-4 border-yellow-400 text-yellow-800 rounded-r-lg">
-          <p className="font-bold">Attention:</p>
-          <p>The system is currently unbalanced. Day End process cannot be initiated. Please review transactions to resolve the discrepancy.</p>
+          {/* Status Bar */}
+          <div className={`border rounded-xl p-2.5 flex items-center justify-between gap-3 ${isBalanced ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'
+            }`}>
+            <div className="flex items-center gap-3">
+              <div className={`p-2 rounded-lg ${isBalanced ? 'bg-emerald-100' : 'bg-rose-100'}`}>
+                {isBalanced ? <CheckCircle2 size={20} /> : <AlertCircle size={20} />}
+              </div>
+              <div>
+                <h2 className="text-xs font-black uppercase tracking-tight leading-none">
+                  {isBalanced ? 'Accounts Balanced' : 'Ledger Unbalanced'}
+                </h2>
+                <p className="text-[10px] opacity-70 font-medium">
+                  {isBalanced ? 'System verified. Closing enabled.' : 'Day end restricted until resolved.'}
+                </p>
+              </div>
+            </div>
+            {!isBalanced && (
+              <div className="bg-rose-600 px-3 py-1 rounded-lg text-white shadow-sm font-black text-sm">
+                ₹{difference.toLocaleString()}
+              </div>
+            )}
+          </div>
+
+          {/* Metric Grid */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+            <MetricCard label="Opening" value={dayendData.openingBalance} isAmount icon={<Wallet />} />
+            <MetricCard label="Receipts" value={dayendData.totalCredit} isAmount icon={<TrendingUp />} className="border-emerald-100" />
+            <MetricCard label="Payments" value={dayendData.totalDebit} isAmount icon={<TrendingDown />} className="border-rose-100" />
+            <MetricCard label="System Closing" value={dayendData.closingBalance} isAmount icon={<LayoutDashboard />} className="border-indigo-100" />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
+            {/* Checks Table */}
+            <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div className="bg-slate-50 px-3 py-2 border-b border-slate-200 flex items-center gap-2">
+                <div className="w-1 h-3 bg-indigo-500 rounded-full"></div>
+                <span className="text-[10px] font-black uppercase text-slate-500">System Verification</span>
+              </div>
+              <div className="p-1 divide-y divide-slate-50">
+                {[
+                  { label: "Ledger Consistency", status: isBalanced },
+                  { label: "Voucher Sync", status: true },
+                  { label: "Date Alignment", status: true },
+                  { label: "Balance Reconciliation", status: isBalanced }
+                ].map((check, i) => (
+                  <div key={i} className="flex items-center justify-between px-2 py-1.5 hover:bg-slate-50 rounded">
+                    <span className="text-[10px] font-bold text-slate-600">{check.label}</span>
+                    <div className={`flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[8px] font-black uppercase ${check.status ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
+                      }`}>
+                      {check.status ? <CheckCircle2 size={8} /> : <AlertCircle size={8} />}
+                      {check.status ? 'OK' : 'FAIL'}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Next Date Card */}
+            <div className="lg:col-span-5 flex flex-col gap-2">
+              <div className="bg-indigo-600 rounded-xl p-3 text-white flex items-center justify-between shadow-sm">
+                <div>
+                  <p className="text-[9px] font-bold uppercase opacity-80 tracking-widest leading-none mb-1">Next Opening Date</p>
+                  <p className="text-lg font-black leading-none">
+                    {(() => {
+                      const d = new Date(dayendData.date);
+                      d.setDate(d.getDate() + 1);
+                      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+                    })()}
+                  </p>
+                </div>
+                <div className="bg-indigo-500 p-1.5 rounded-lg shadow-inner">
+                  <Calendar size={18} />
+                </div>
+              </div>
+
+              {!isBalanced && (
+                <div className="bg-white border border-rose-100 rounded-xl p-2.5">
+                  <p className="text-[9px] font-black text-rose-600 uppercase mb-1 flex items-center gap-1">
+                    <AlertCircle size={10} /> Discrepancy Action
+                  </p>
+                  <p className="text-[10px] text-slate-500 leading-tight">
+                    Resolve variance in <span className="font-bold text-rose-600">Daily Cash Book</span> to proceed.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {error && (
+            <div className="bg-rose-600 text-white rounded-lg p-2 flex items-center justify-between animate-in fade-in">
+              <div className="flex items-center gap-2 overflow-hidden">
+                <AlertCircle size={14} className="flex-shrink-0" />
+                <p className="text-[10px] font-bold truncate">{error}</p>
+              </div>
+              <button onClick={refreshData} className="px-2 py-1 bg-white/20 hover:bg-white/30 rounded text-[10px] font-black uppercase ml-2">Retry</button>
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 };

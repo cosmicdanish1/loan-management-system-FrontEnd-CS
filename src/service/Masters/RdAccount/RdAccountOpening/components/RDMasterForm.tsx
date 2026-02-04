@@ -1,8 +1,39 @@
+// components/RDMasterForm.tsx
+
 import React from 'react';
-import { ChevronDown } from 'lucide-react';
+import {
+  ConfigProvider,
+  Input,
+  Select,
+  DatePicker,
+  Table,
+  Checkbox
+} from 'antd';
+import {
+  Landmark,
+  User,
+  Calendar,
+  DollarSign,
+  Users,
+  Save,
+  RotateCcw,
+  Plus,
+  Search,
+  ShieldCheck,
+  Building2,
+  Info,
+  X,
+  Hash,
+  Layout
+} from 'lucide-react';
+import { useSelector } from 'react-redux';
+import { RootState } from '../../../../../store';
 import type { RDMasterHookReturn } from '../interfaces/interface';
 
-interface RDMasterFormProps extends RDMasterHookReturn {}
+const { Option } = Select;
+const { TextArea } = Input;
+
+interface RDMasterFormProps extends RDMasterHookReturn { }
 
 const RDMasterForm: React.FC<RDMasterFormProps> = ({
   data,
@@ -12,7 +43,6 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
   updateFirstName,
   updateMiddleName,
   updateLastName,
-  updateRdHeadName,
   updateDepositDate,
   updateOpeningBalance,
   updateDepositUnit,
@@ -24,323 +54,377 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
   updateRecoveryThroughDemand,
   updateSpecialInstructions,
   addNominee,
-  removeNominee,
   updateNominee,
   save,
   reset
 }) => {
+
+  const handleExit = () => {
+    if (window.electron?.ipcRenderer) {
+      window.electron.ipcRenderer.send('close-window');
+    }
+  };
+
+  const nomineeColumns = [
+    {
+      title: <span className="uppercase tracking-widest text-[9px] text-slate-400 font-black">Nominee Name</span>,
+      dataIndex: 'name',
+      key: 'name',
+      width: '25%',
+      render: (text: string, record: any) => (
+        <Input
+          value={text}
+          onChange={(e) => updateNominee(record.id, 'name', e.target.value)}
+          className="h-7 text-[10px] font-bold bg-slate-50/50 border-slate-100 rounded-lg focus:bg-white"
+        />
+      ),
+    },
+    {
+      title: <span className="uppercase tracking-widest text-[9px] text-slate-400 font-black">Address</span>,
+      dataIndex: 'address',
+      key: 'address',
+      width: '35%',
+      render: (text: string, record: any) => (
+        <Input
+          value={text}
+          onChange={(e) => updateNominee(record.id, 'address', e.target.value)}
+          className="h-7 text-[10px] font-bold bg-slate-50/50 border-slate-100 rounded-lg focus:bg-white"
+        />
+      ),
+    },
+    {
+      title: <span className="uppercase tracking-widest text-[9px] text-slate-400 font-black text-center block">Age</span>,
+      dataIndex: 'age',
+      key: 'age',
+      width: '20%',
+      align: 'center' as const,
+      render: (text: string, record: any) => (
+        <Input
+          value={text}
+          onChange={(e) => updateNominee(record.id, 'age', e.target.value)}
+          className="h-7 text-[10px] font-bold bg-slate-50/50 border-slate-100 rounded-lg text-center focus:bg-white"
+        />
+      ),
+    },
+    {
+      title: <span className="uppercase tracking-widest text-[9px] text-slate-400 font-black text-center block">Relation</span>,
+      dataIndex: 'relation',
+      key: 'relation',
+      width: '20%',
+      align: 'center' as const,
+      render: (text: string, record: any) => (
+        <Input
+          value={text}
+          onChange={(e) => updateNominee(record.id, 'relation', e.target.value)}
+          className="h-7 text-[10px] font-bold bg-slate-50/50 border-slate-100 rounded-lg text-center focus:bg-white"
+        />
+      ),
+    },
+  ];
+
+  const themeState = useSelector((state: RootState) => state.theme);
+
   return (
-    <div className="w-full max-w-6xl mx-auto bg-gray-200 border-2 border-gray-400 shadow-lg">
-      {/* Header */}
-      <div className="bg-gradient-to-b from-blue-300 to-blue-500 px-4 py-3 border-b-2 border-gray-400">
-        <h1 className="text-black font-bold text-lg">RD MASTER</h1>
-      </div>
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: themeState.accentColor,
+          borderRadius: themeState.cornerRadius,
+        },
+      }}
+    >
+      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden text-slate-900" style={{ fontSize: 'var(--base-font-size)' }}>
 
-      {/* Main Content */}
-      <div className="p-4 space-y-4 bg-gray-200">
-        {/* Member Details Section */}
-        <div className="border-2 border-gray-400 bg-gray-100 p-4">
-          {/* Member No and Account No Row */}
-          <div className="flex items-center space-x-6 mb-4">
-            <div className="flex items-center space-x-2">
-              <label className="text-gray-800 font-medium text-sm w-20">Member No.</label>
-              <input
-                type="text"
-                value={data.memberNo}
-                onChange={(e) => updateMemberNo(e.target.value)}
-                className="px-2 py-1 border-2 border-gray-400 bg-white text-black text-sm w-32 focus:outline-none"
-              />
-              <button className="px-2 py-1 bg-gray-300 border border-gray-400 text-xs hover:bg-gray-400">
-                ...
-              </button>
+        {/* Compact Action Header */}
+        <div className="bg-slate-900 px-4 py-2 flex items-center justify-between z-10 shrink-0 shadow-lg">
+          <div className="flex items-center gap-2.5">
+            <div className="p-1.5 rounded-lg text-white" style={{ backgroundColor: themeState.accentColor, borderRadius: themeState.cornerRadius }}>
+              <Landmark size={16} />
             </div>
-            
-            <div className="flex items-center space-x-2">
-              <label className="text-gray-800 font-medium text-sm">Account No.</label>
-              <div className="relative">
-                <input
-                  type="text"
-                  value={data.accountNo}
-                  onChange={(e) => updateAccountNo(e.target.value)}
-                  className="px-2 py-1 border-2 border-gray-400 bg-white text-black text-sm w-48 pr-8 focus:outline-none"
-                />
-                <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-600" />
+            <div>
+              <h1 className="text-[11px] font-black text-white tracking-tight leading-none uppercase">RD Account Opening</h1>
+              <div className="flex items-center gap-1.5 mt-0.5 text-[7px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
+                <ShieldCheck size={8} className="text-indigo-400" /> Admin Ledger Terminal
               </div>
             </div>
           </div>
 
-          {/* Name Fields Row */}
-          <div className="flex items-center space-x-4 mb-4">
-            <div className="flex items-center space-x-2">
-              <label className="text-gray-800 font-medium text-sm w-12">Prefix</label>
-              <div className="relative">
-                <input
-                  type="text"
-                  value={data.prefix}
-                  onChange={(e) => updatePrefix(e.target.value)}
-                  className="px-2 py-1 border-2 border-gray-400 bg-white text-black text-sm w-16 pr-6 focus:outline-none"
-                />
-                <ChevronDown className="absolute right-1 top-1/2 transform -translate-y-1/2 w-3 h-3 text-gray-600" />
-              </div>
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <label className="text-gray-800 font-medium text-sm">First</label>
-              <input
-                type="text"
-                value={data.firstName}
-                onChange={(e) => updateFirstName(e.target.value)}
-                className="px-2 py-1 border-2 border-gray-400 bg-white text-black text-sm w-48 focus:outline-none"
-              />
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <label className="text-gray-800 font-medium text-sm">Middle</label>
-              <input
-                type="text"
-                value={data.middleName}
-                onChange={(e) => updateMiddleName(e.target.value)}
-                className="px-2 py-1 border-2 border-gray-400 bg-white text-black text-sm w-48 focus:outline-none"
-              />
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <label className="text-gray-800 font-medium text-sm">Last</label>
-              <input
-                type="text"
-                value={data.lastName}
-                onChange={(e) => updateLastName(e.target.value)}
-                className="px-2 py-1 border-2 border-gray-400 bg-white text-black text-sm w-48 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          {/* RD Head Name */}
-          <div className="flex items-center space-x-2 mb-4">
-            <label className="text-gray-800 font-medium text-sm w-24">RD Head Name</label>
-            <div className="relative flex-1 max-w-2xl">
-              <input
-                type="text"
-                value={data.rdHeadName}
-                onChange={(e) => updateRdHeadName(e.target.value)}
-                className="px-2 py-1 border-2 border-gray-400 bg-white text-black text-sm w-full pr-8 focus:outline-none"
-              />
-              <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-600" />
-            </div>
+          <div className="flex items-center gap-2">
+            <button onClick={reset} className="h-7 px-3 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
+              <RotateCcw size={12} /> Purge
+            </button>
+            <button onClick={save} className="h-7 px-4 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg" style={{ backgroundColor: themeState.accentColor, borderRadius: themeState.cornerRadius }}>
+              <Save size={12} /> Commit
+            </button>
+            <div className="h-4 w-px bg-slate-700 mx-1" />
+            <button onClick={handleExit} className="h-7 px-3 bg-rose-600/10 hover:bg-rose-600 text-rose-500 hover:text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest" style={{ borderRadius: themeState.cornerRadius }}>
+              <X size={12} /> Exit
+            </button>
           </div>
         </div>
 
-        {/* RD Details Section */}
-        <div className="border-2 border-gray-400 bg-gray-100 p-4">
-          <h3 className="text-purple-700 font-medium text-sm mb-4">RD Details</h3>
-          
-          <div className="grid grid-cols-2 gap-x-12 gap-y-4">
-            {/* Left Column */}
-            <div className="space-y-4">
-              <div className="flex items-center space-x-2">
-                <label className="text-gray-800 font-medium text-sm w-24">Deposit Date</label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={data.depositDate}
-                    onChange={(e) => updateDepositDate(e.target.value)}
-                    className="px-2 py-1 border-2 border-gray-400 bg-white text-black text-sm w-32 pr-6 focus:outline-none"
-                  />
-                  <ChevronDown className="absolute right-1 top-1/2 transform -translate-y-1/2 w-3 h-3 text-gray-600" />
-                </div>
-              </div>
+        {/* Workspace - Unified & High-Density */}
+        <div className="flex-1 overflow-auto p-2 sm:p-3 bg-slate-50">
+          <div className="max-w-6xl mx-auto space-y-3 pb-4">
 
-              <div className="flex items-center space-x-2">
-                <label className="text-gray-800 font-medium text-sm w-24">Deposit Unit</label>
-                <div className="relative">
-                  <select
-                    value={data.depositUnit}
-                    onChange={(e) => updateDepositUnit(e.target.value)}
-                    className="px-2 py-1 border-2 border-gray-400 bg-white text-blue-600 text-sm w-32 focus:outline-none appearance-none"
+            {/* Master Identity Row */}
+            <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col lg:flex-row">
+              <div className="lg:w-[12%] bg-slate-900 p-3 lg:p-4 text-white flex flex-row lg:flex-col justify-center items-center lg:items-start text-center lg:text-left gap-3 lg:gap-0">
+                <div className="bg-indigo-500/10 w-fit p-1.5 lg:p-2 rounded-lg lg:mb-2 border border-indigo-500/20 text-indigo-400">
+                  <User size={18} />
+                </div>
+                <span className="text-[8px] lg:text-[7px] font-black text-slate-400 uppercase tracking-[0.2em] whitespace-nowrap">Primary Link</span>
+              </div>
+              <div className="flex-1 p-3 lg:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                <div className="space-y-1">
+                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Member ID</label>
+                  <div className="flex gap-1.5">
+                    <div className="relative flex-1 group">
+                      <Hash size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                      <Input
+                        value={data.memberNo}
+                        onChange={(e) => updateMemberNo(e.target.value)}
+                        className="h-8 pl-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-indigo-600 focus:bg-white w-full"
+                        placeholder="M-00XX"
+                      />
+                    </div>
+                    <button className="h-8 w-8 bg-slate-100 hover:bg-slate-200 rounded-lg flex items-center justify-center text-slate-400 transition-all active:scale-90 flex-shrink-0">
+                      <Search size={14} />
+                    </button>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Account No</label>
+                  <Select
+                    value={data.accountNo}
+                    onChange={(value) => updateAccountNo(value)}
+                    className="w-full h-8 compact-rd-select"
+                    placeholder="Select..."
                   >
-                    <option value="Months">Months</option>
-                    <option value="Years">Years</option>
-                    <option value="Days">Days</option>
-                  </select>
-                  <ChevronDown className="absolute right-1 top-1/2 transform -translate-y-1/2 w-3 h-3 text-gray-600" />
+                    <Option value="RD001">RD001</Option>
+                    <Option value="RD002">RD002</Option>
+                    <Option value="RD003">RD003</Option>
+                  </Select>
                 </div>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <label className="text-gray-800 font-medium text-sm w-24">Rate</label>
-                <input
-                  type="text"
-                  value={data.rate}
-                  onChange={(e) => updateRate(e.target.value)}
-                  className="px-2 py-1 border-2 border-gray-400 bg-white text-black text-sm w-32 focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <label className="text-gray-800 font-medium text-sm w-24">Maturity Date</label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={data.maturityDate}
-                    onChange={(e) => updateMaturityDate(e.target.value)}
-                    className="px-2 py-1 border-2 border-gray-400 bg-white text-black text-sm w-32 pr-6 focus:outline-none"
-                  />
-                  <ChevronDown className="absolute right-1 top-1/2 transform -translate-y-1/2 w-3 h-3 text-gray-600" />
+                <div className="space-y-1">
+                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Prefix</label>
+                  <Select
+                    value={data.prefix}
+                    onChange={(value) => updatePrefix(value)}
+                    className="w-full h-8 compact-rd-select"
+                  >
+                    <Option value="Mr.">Mr.</Option>
+                    <Option value="Mrs.">Mrs.</Option>
+                    <Option value="Ms.">Ms.</Option>
+                  </Select>
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Full Identity Name</label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <Input value={data.firstName} onChange={(e) => updateFirstName(e.target.value)} placeholder="First" className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold focus:bg-white" />
+                    <Input value={data.middleName} onChange={(e) => updateMiddleName(e.target.value)} placeholder="Mid" className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold focus:bg-white" />
+                    <Input value={data.lastName} onChange={(e) => updateLastName(e.target.value)} placeholder="Last" className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold focus:bg-white" />
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Right Column */}
-            <div className="space-y-4">
-              <div className="flex items-center space-x-2">
-                <label className="text-gray-800 font-medium text-sm w-28">Opening Balance</label>
-                <input
-                  type="text"
-                  value={data.openingBalance}
-                  onChange={(e) => updateOpeningBalance(e.target.value)}
-                  className="px-2 py-1 border-2 border-gray-400 bg-white text-black text-sm w-32 focus:outline-none"
-                />
-              </div>
+            {/* Parameter & Financial Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
 
-              <div className="flex items-center space-x-2">
-                <label className="text-gray-800 font-medium text-sm w-28">Deposit Period</label>
-                <input
-                  type="text"
-                  value={data.depositPeriod}
-                  onChange={(e) => updateDepositPeriod(e.target.value)}
-                  className="px-2 py-1 border-2 border-gray-400 bg-white text-black text-sm w-32 focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <label className="text-gray-800 font-medium text-sm w-28">Amount</label>
-                <input
-                  type="text"
-                  value={data.amount}
-                  onChange={(e) => updateAmount(e.target.value)}
-                  className="px-2 py-1 border-2 border-gray-400 bg-white text-black text-sm w-32 focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <label className="text-gray-800 font-medium text-sm w-28">Maturity Amount</label>
-                <input
-                  type="text"
-                  value={data.maturityAmount}
-                  onChange={(e) => updateMaturityAmount(e.target.value)}
-                  className="px-2 py-1 border-2 border-gray-400 bg-white text-black text-sm w-32 focus:outline-none"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Nominee Details Section */}
-        <div className="border-2 border-gray-400 bg-gray-100 p-4">
-          <h3 className="text-purple-700 font-medium text-sm mb-4">Nominee Details</h3>
-          
-          {/* Nominee Table */}
-          <div className="border-2 border-gray-400 bg-white relative" style={{ height: '120px' }}>
-            {/* Table Header */}
-            <div className="grid grid-cols-4 bg-gray-200 border-b-2 border-gray-400 p-2 text-sm font-medium">
-              <div>Name</div>
-              <div>Address</div>
-              <div>Age</div>
-              <div>Relation</div>
-            </div>
-            
-            {/* Table Content Area */}
-            <div className="p-2 h-20 bg-green-50 overflow-auto">
-              {data.nominees.map((nominee) => (
-                <div key={nominee.id} className="grid grid-cols-4 gap-2 mb-2">
-                  <input
-                    type="text"
-                    value={nominee.name}
-                    onChange={(e) => updateNominee(nominee.id, 'name', e.target.value)}
-                    className="px-1 py-0.5 border border-gray-300 text-xs focus:outline-none"
-                  />
-                  <input
-                    type="text"
-                    value={nominee.address}
-                    onChange={(e) => updateNominee(nominee.id, 'address', e.target.value)}
-                    className="px-1 py-0.5 border border-gray-300 text-xs focus:outline-none"
-                  />
-                  <input
-                    type="text"
-                    value={nominee.age}
-                    onChange={(e) => updateNominee(nominee.id, 'age', e.target.value)}
-                    className="px-1 py-0.5 border border-gray-300 text-xs focus:outline-none"
-                  />
-                  <input
-                    type="text"
-                    value={nominee.relation}
-                    onChange={(e) => updateNominee(nominee.id, 'relation', e.target.value)}
-                    className="px-1 py-0.5 border border-gray-300 text-xs focus:outline-none"
-                  />
+              {/* Financial Metrics */}
+              <div className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
+                <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
+                  <DollarSign size={12} className="text-indigo-600" />
+                  <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Financial Schema</span>
                 </div>
-              ))}
+                <div className="p-4 grid grid-cols-2 gap-x-4 gap-y-3 flex-1">
+                  <div className="space-y-1">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Deposit Date</label>
+                    <DatePicker
+                      className="w-full h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold"
+                      onChange={(date) => updateDepositDate(date ? date.format('DD-MMM-YYYY') : '')}
+                      format="DD-MMM-YYYY"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Op. Balance</label>
+                    <Input value={data.openingBalance} onChange={(e) => updateOpeningBalance(e.target.value)} className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-right pr-3" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Deposit Unit</label>
+                    <Select value={data.depositUnit} onChange={(value) => updateDepositUnit(value)} className="w-full h-8 compact-rd-select">
+                      <Option value="Months">Months</Option>
+                      <Option value="Years">Years</Option>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Period</label>
+                    <Input value={data.depositPeriod} onChange={(e) => updateDepositPeriod(e.target.value)} className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-center" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Intt Rate (%)</label>
+                    <Input value={data.rate} onChange={(e) => updateRate(e.target.value)} className="h-8 border-slate-100 rounded-lg text-[11px] font-black text-indigo-600 text-center bg-indigo-50/30" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Installment Amt</label>
+                    <Input value={data.amount} onChange={(e) => updateAmount(e.target.value)} className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-right pr-3" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Maturity Schema */}
+              <div className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
+                <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
+                  <Calendar size={12} className="text-indigo-600" />
+                  <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Maturity Schema</span>
+                </div>
+                <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
+                  <div className="space-y-1">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Maturity Date</label>
+                    <DatePicker
+                      className="w-full h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold"
+                      onChange={(date) => updateMaturityDate(date ? date.format('DD-MMM-YYYY') : '')}
+                      format="DD-MMM-YYYY"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Maturity Amount</label>
+                    <Input value={data.maturityAmount} onChange={(e) => updateMaturityAmount(e.target.value)} className="h-8 bg-emerald-50/30 border-emerald-100 rounded-lg text-[11px] font-black text-emerald-600 text-right pr-3" />
+                  </div>
+                  <div className="sm:col-span-2 pt-2 border-t border-slate-100 border-dashed">
+                    <div className="flex items-center gap-4 bg-slate-50/50 p-2.5 rounded-lg border border-slate-100">
+                      <Layout size={14} className="text-slate-400" />
+                      <Checkbox
+                        checked={data.recoveryThroughDemand}
+                        onChange={(e) => updateRecoveryThroughDemand(e.target.checked)}
+                        className="text-[9px] font-black uppercase tracking-widest text-slate-500"
+                      >
+                        Force Recovery via Demand
+                      </Checkbox>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            {/* Scrollbar */}
-            <div className="absolute right-0 top-0 bottom-0 w-4 bg-gray-300 border-l-2 border-gray-400 flex flex-col">
-              <div className="h-4 bg-gray-400 border-b border-gray-500 flex items-center justify-center">
-                <div className="w-0 h-0 border-l border-r border-b-2 border-transparent border-b-gray-600 text-xs"></div>
+            {/* Nominee Registry Section */}
+            <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col">
+              <div className="bg-slate-900 px-5 py-2 flex flex-col sm:flex-row items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 text-white">
+                  <Users size={14} className="text-indigo-400" />
+                  <h3 className="text-[9px] font-black uppercase tracking-widest">Nominee Registry</h3>
+                </div>
+                <button
+                  onClick={addNominee}
+                  className="h-6 px-3 bg-white/10 hover:bg-white/20 text-white rounded-md text-[8px] font-black uppercase tracking-widest flex items-center gap-1.5 transition-all w-full sm:w-auto justify-center"
+                >
+                  <Plus size={10} /> Add Entry
+                </button>
               </div>
-              <div className="flex-1 bg-gray-200"></div>
-              <div className="h-4 bg-gray-400 border-t border-gray-500 flex items-center justify-center">
-                <div className="w-0 h-0 border-l border-r border-t-2 border-transparent border-t-gray-600 text-xs"></div>
+              <div className="p-1 min-h-[150px]">
+                <Table
+                  columns={nomineeColumns}
+                  dataSource={data.nominees}
+                  pagination={false}
+                  size="small"
+                  className="compact-rd-table"
+                  scroll={{ y: 200, x: 500 }}
+                  rowClassName={(record, index) => index % 2 === 0 ? 'bg-white' : 'bg-slate-50/30'}
+                />
               </div>
             </div>
+
+            {/* Administrative Metadata */}
+            <div className="bg-white border border-slate-200 rounded-xl p-3 lg:p-4 flex flex-col md:flex-row gap-4 overflow-hidden">
+              <div className="flex-1 space-y-1">
+                <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Special Directives</label>
+                <TextArea
+                  value={data.specialInstructions}
+                  onChange={(e) => updateSpecialInstructions(e.target.value)}
+                  rows={2}
+                  className="bg-slate-50 border-slate-100 rounded-lg text-[10px] font-bold p-2 resize-none w-full"
+                  placeholder="Technical comments..."
+                />
+              </div>
+              <div className="w-full md:w-[180px] bg-slate-50 rounded-lg p-3 flex flex-col justify-center border border-slate-100 flex-shrink-0">
+                <div className="flex items-center gap-2 mb-2">
+                  <Info size={12} className="text-indigo-400" />
+                  <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">Status Logic</span>
+                </div>
+                <div className="space-y-1">
+                  <div className="flex justify-between items-center text-[9px]">
+                    <span className="text-slate-400 font-bold uppercase">MBR:</span>
+                    <span className="font-black text-slate-700 tracking-tighter truncate ml-2">{data.memberNo || '——'}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-[9px]">
+                    <span className="text-slate-400 font-bold uppercase">ACT:</span>
+                    <span className="font-black text-indigo-600 tracking-tighter truncate ml-2">{data.accountNo || '——'}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
           </div>
         </div>
 
-        {/* Recovery and Special Instructions */}
-        <div className="grid grid-cols-2 gap-8">
-          <div>
-            <div className="flex items-center space-x-2 mb-4">
-              <input
-                type="checkbox"
-                checked={data.recoveryThroughDemand}
-                onChange={(e) => updateRecoveryThroughDemand(e.target.checked)}
-                className="w-4 h-4"
-              />
-              <label className="text-gray-800 font-medium text-sm">Recovery Through Demand</label>
+        {/* System Footer Row */}
+        <div className="px-5 py-2 bg-white border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between opacity-60 shrink-0 gap-2">
+          <div className="flex items-center gap-3">
+            <Building2 size={11} className="text-slate-400" />
+            <div className="flex items-center gap-3">
+              <span className="text-[10px] font-black text-slate-800 uppercase tracking-tight">Trust Ledger Matrix</span>
+              <div className="hidden sm:block w-px h-3 bg-slate-200" />
+              <span className="hidden sm:block text-[8px] font-bold text-slate-400 uppercase tracking-[0.2em]">Authorized Access Point</span>
             </div>
           </div>
-          
-          <div>
-            <label className="text-gray-800 font-medium text-sm block mb-2">Special Instructions</label>
-            <textarea
-              value={data.specialInstructions}
-              onChange={(e) => updateSpecialInstructions(e.target.value)}
-              className="w-full h-20 px-2 py-1 border-2 border-gray-400 bg-white text-black text-sm resize-none focus:outline-none"
-            />
+          <div className="flex items-center gap-1.5 text-indigo-500">
+            <ShieldCheck size={12} />
+            <span className="text-[8px] font-black uppercase tracking-widest">Protocol v4.0.1_SEC</span>
           </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex space-x-4 mt-6">
-          <button
-            onClick={addNominee}
-            className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm border border-blue-600 shadow-sm"
-          >
-            Add Nominee
-          </button>
-          <button
-            onClick={save}
-            className="px-4 py-2 bg-gray-400 hover:bg-gray-500 text-white text-sm border border-gray-500 shadow-sm"
-          >
-            Save
-          </button>
-          <button
-            onClick={reset}
-            className="px-4 py-2 bg-gray-400 hover:bg-gray-500 text-white text-sm border border-gray-500 shadow-sm"
-          >
-            Clear
-          </button>
         </div>
       </div>
-    </div>
+
+      <style>{`
+        .compact-rd-select .ant-select-selector {
+          background-color: #f8fafc !important;
+          border: 1px solid #f1f5f9 !important;
+          height: 32px !important;
+          display: flex !important;
+          align-items: center !important;
+          border-radius: 8px !important;
+          font-weight: 700 !important;
+          font-size: 11px !important;
+          color: #334155 !important;
+          box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05) !important;
+        }
+        
+        .compact-rd-select.ant-select-focused .ant-select-selector {
+           background-color: white !important;
+           border: 1px solid #6366f1 !important;
+           box-shadow: none !important;
+        }
+
+        .compact-rd-table .ant-table-thead > tr > th {
+          background: #f8fafc !important;
+          padding: 8px 12px !important;
+          border-bottom: 2px solid #f1f5f9 !important;
+        }
+
+        .compact-rd-table .ant-table-tbody > tr > td {
+          padding: 4px 12px !important;
+          border-bottom: 1px solid #f1f5f9 !important;
+        }
+
+        .ant-input, .ant-picker {
+          box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05) !important;
+        }
+        
+        .ant-input:focus, .ant-picker-focused {
+          box-shadow: none !important;
+        }
+      `}</style>
+    </ConfigProvider>
   );
 };
 

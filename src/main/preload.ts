@@ -5,22 +5,35 @@ import type { IpcRendererEvent } from 'electron';
 const validSendChannels = [
   'open-loan-app-window',
   'open-new-window',
+  'open-window',
+  'open-advanced-window',
   'app-quit',
   'app-quit-force',
   'message',
   'open-settings-window',
-  'app-quit',
-  'app-quit-force'
+  'window-minimize',
+  'window-maximize',
+  'window-unmaximize',
+  'window-close',
+  'reset-window-states',
+  'update-settings',
+  'member-selected',
+  'loan-sanctioned'
 ];
 
 const validReceiveChannels = [
   'message',
-  'settings-updated'
+  'settings-updated',
+  'member-selected',
+  'loan-sanctioned'
 ];
 
 const validInvokeChannels = [
   'get-app-version',
-  'open-external'
+  'open-external',
+  'get-window-states',
+  'print-content',
+  'show-message-box'
 ];
 
 // Validate IPC channel names
@@ -39,11 +52,16 @@ const secureIpcRenderer = {
   },
   on: (channel: string, callback: (...args: unknown[]) => void) => {
     if (isValidChannel(channel, validReceiveChannels)) {
-      const subscription = (_event: IpcRendererEvent, ...args: unknown[]) => callback(...args);
+      const subscription = (_event: IpcRendererEvent, ...args: unknown[]) => callback(_event, ...args);
       ipcRenderer.on(channel, subscription);
       return () => ipcRenderer.removeListener(channel, subscription);
     }
-    return () => {}; // Return empty cleanup function for invalid channels
+    return () => { }; // Return empty cleanup function for invalid channels
+  },
+  removeListener: (channel: string, callback: (...args: unknown[]) => void) => {
+    if (isValidChannel(channel, validReceiveChannels)) {
+      ipcRenderer.removeListener(channel, callback);
+    }
   },
   invoke: async (channel: string, ...args: unknown[]) => {
     if (isValidChannel(channel, validInvokeChannels)) {
@@ -68,18 +86,35 @@ contextBridge.exposeInMainWorld('electronAPI', {
       secureIpcRenderer.send('open-new-window', route);
     }
   },
-  
+
+  // Advanced window opener for analytics and special windows
+  openWindow: (options: {
+    url: string;
+    title: string;
+    width: number;
+    height: number;
+    minWidth?: number;
+    minHeight?: number;
+    maximizable?: boolean;
+    resizable?: boolean;
+    webPreferences?: any;
+  }) => {
+    if (options && typeof options.url === 'string' && typeof options.title === 'string') {
+      secureIpcRenderer.send('open-advanced-window', options);
+    }
+  },
+
   // Application control
   quitApp: () => secureIpcRenderer.send('app-quit'),
   forceQuitApp: () => secureIpcRenderer.send('app-quit-force'),
-  
+
   // Messaging
   sendMessage: (message: string) => {
     if (typeof message === 'string') {
       secureIpcRenderer.send('message', message);
     }
   },
-  
+
   onMessage: (callback: (message: string) => void) => {
     if (typeof callback === 'function') {
       return secureIpcRenderer.on('message', (message) => {
@@ -88,12 +123,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
         }
       });
     }
-    return () => {}; // Return empty cleanup function for invalid callbacks
+    return () => { }; // Return empty cleanup function for invalid callbacks
   },
-  
+
   // App info
   getAppVersion: () => secureIpcRenderer.invoke('get-app-version'),
-  
+
   // External links
   openExternal: (url: string) => {
     try {
@@ -106,10 +141,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     }
     return Promise.resolve(false);
   },
-  
+
   // Settings
   openSettingsWindow: () => secureIpcRenderer.send('open-settings-window'),
-  
+
   onSettingsUpdate: (callback: (settings: unknown) => void) => {
     if (typeof callback === 'function') {
       return secureIpcRenderer.on('settings-updated', (settings) => {
@@ -118,7 +153,77 @@ contextBridge.exposeInMainWorld('electronAPI', {
         }
       });
     }
-    return () => {}; // Return empty cleanup function for invalid callbacks
+    return () => { }; // Return empty cleanup function for invalid callbacks
+  },
+
+  // Window control methods for frameless windows
+  minimizeWindow: () => secureIpcRenderer.send('window-minimize'),
+  maximizeWindow: () => secureIpcRenderer.send('window-maximize'),
+  unmaximizeWindow: () => secureIpcRenderer.send('window-unmaximize'),
+  closeWindow: () => secureIpcRenderer.send('window-close'),
+
+  // Window state management
+  resetWindowStates: () => secureIpcRenderer.send('reset-window-states'),
+  getWindowStates: () => secureIpcRenderer.invoke('get-window-states'),
+
+  printContent: (htmlContent: string) => {
+    if (typeof htmlContent === 'string') {
+      return secureIpcRenderer.invoke('print-content', htmlContent);
+    }
+    return Promise.reject(new Error('Invalid HTML content provided'));
+  },
+
+  // Native Dialogs
+  showMessageBox: (options: any) => {
+    return secureIpcRenderer.invoke('show-message-box', options);
+  },
+
+  // Generic send method for settings and other features
+  send: (channel: string, ...args: unknown[]) => {
+    if (isValidChannel(channel, validSendChannels)) {
+      secureIpcRenderer.send(channel, ...args);
+    } else {
+      console.warn(`Blocked attempt to send on channel: ${channel}`);
+    }
+  },
+
+  // Generic on method for listening to events
+  on: (channel: string, callback: (...args: unknown[]) => void) => {
+    if (isValidChannel(channel, validReceiveChannels)) {
+      return secureIpcRenderer.on(channel, callback);
+    } else {
+      console.warn(`Blocked attempt to listen on channel: ${channel}`);
+      return () => { }; // Return empty cleanup function for invalid channels
+    }
+  },
+
+  // Generic removeListener method for cleaning up event listeners
+  removeListener: (channel: string, callback: (...args: unknown[]) => void) => {
+    if (isValidChannel(channel, validReceiveChannels)) {
+      secureIpcRenderer.removeListener(channel, callback);
+    } else {
+      console.warn(`Blocked attempt to remove listener on channel: ${channel}`);
+    }
+  },
+
+  // Expose ipcRenderer for component communication
+  ipcRenderer: {
+    send: (channel: string, ...args: unknown[]) => {
+      if (isValidChannel(channel, validSendChannels)) {
+        secureIpcRenderer.send(channel, ...args);
+      }
+    },
+    on: (channel: string, func: (...args: any[]) => void) => {
+      if (isValidChannel(channel, validReceiveChannels)) {
+        return secureIpcRenderer.on(channel, func);
+      }
+      return () => { };
+    },
+    removeAllListeners: (channel: string) => {
+      if (isValidChannel(channel, validReceiveChannels)) {
+        secureIpcRenderer.removeAllListeners(channel);
+      }
+    }
   }
 });
 

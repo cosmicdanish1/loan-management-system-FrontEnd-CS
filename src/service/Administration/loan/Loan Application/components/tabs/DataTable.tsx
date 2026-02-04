@@ -1,7 +1,7 @@
 // DataTable.tsx
 
 import React, { useState } from 'react';
-import { Trash2, Plus, Check, X } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useTableData } from '../../hooks/useTableData';
 import type { TableColumn } from '../../types/table';
 
@@ -89,7 +89,7 @@ function DataTable<T extends { id?: number } & Record<string, any>>({
   showAddButton = true
 }: DataTableProps<T>) {
   const { addRow, updateRow, deleteRow } = useTableData(data, onDataChange);
-  const [editingCell, setEditingCell] = useState<{id: number | null; field: keyof T | null}>({ id: null, field: null });
+  const [editingCell, setEditingCell] = useState<{ id: number | null; field: keyof T | null }>({ id: null, field: null });
   const [editValue, setEditValue] = useState<any>('');
 
   const handleCellClick = (id: number, field: keyof T) => {
@@ -106,17 +106,7 @@ function DataTable<T extends { id?: number } & Record<string, any>>({
     setEditingCell({ id: null, field: null });
   };
 
-  const handleDelete = (id: number) => {
-    deleteRow(id);
-  };
 
-  const handleAddRow = () => {
-    const newRow = columns.reduce<Record<string, any>>((acc, column) => {
-      acc[column.key as string] = column.type === 'checkbox' ? false : '';
-      return acc;
-    }, {});
-    addRow(newRow as Omit<T, 'id'>);
-  };
 
   const handleKeyDown = (e: React.KeyboardEvent, id: number, field: keyof T) => {
     if (e.key === 'Enter') {
@@ -131,34 +121,17 @@ function DataTable<T extends { id?: number } & Record<string, any>>({
     const rowId = row.id as number;
     const isEditing = editingCell.id === rowId && editingCell.field === column.key;
     const value = row[column.key as keyof T];
-    
+
     if (isEditing) {
       return (
-        <div className="flex items-center space-x-2">
-          <Input
-            type={column.type === 'number' ? 'number' : 'text'}
-            value={editValue}
-            onChange={(e) => setEditValue(column.type === 'number' ? Number(e.target.value) : e.target.value)}
-            onKeyDown={(e) => handleKeyDown(e, rowId, column.key)}
-            autoFocus
-          />
-          <Button 
-            onClick={() => handleCellChange(rowId, column.key, editValue)}
-            className="h-8 w-8 p-0"
-            variant="ghost"
-            size="sm"
-          >
-            <Check className="h-4 w-4" />
-          </Button>
-          <Button 
-            onClick={cancelEdit}
-            className="h-8 w-8 p-0"
-            variant="ghost"
-            size="sm"
-          >
-            <X className="h-4 w-4" />
-          </Button>
-        </div>
+        <Input
+          type={column.type === 'number' ? 'number' : 'text'}
+          value={editValue}
+          onChange={(e) => setEditValue(column.type === 'number' ? Number(e.target.value) : e.target.value)}
+          onKeyDown={(e) => handleKeyDown(e, rowId, column.key)}
+          autoFocus
+          className="w-full text-sm h-8"
+        />
       );
     }
 
@@ -170,51 +143,15 @@ function DataTable<T extends { id?: number } & Record<string, any>>({
             type="checkbox"
             checked={Boolean(value)}
             onChange={(e) => updateRow(rowId, column.key, e.target.checked)}
-            className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
-          />
-        );
-
-      case 'select':
-        return (
-          <select
-            value={String(value)}
-            onChange={(e) => updateRow(rowId, column.key, e.target.value)}
-            className="w-full p-2 border rounded"
-          >
-            {column.options?.map((option: { value: string; label: string }) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        );
-
-      case 'date':
-        return (
-          <input
-            type="text"
-            value={String(value)}
-            onChange={(e) => updateRow(rowId, column.key, e.target.value)}
-            className="w-full p-2 border rounded"
-          />
-        );
-
-      case 'number':
-        return (
-          <input
-            type="number"
-            value={String(value)}
-            onChange={(e) => updateRow(rowId, column.key, Number(e.target.value))}
-            className="w-full p-2 border rounded"
-            step={column.step || '1'}
+            className="w-4 h-4"
           />
         );
 
       default:
         return (
-          <div 
+          <div
             onClick={() => handleCellClick(rowId, column.key)}
-            className="min-h-[40px] p-2 hover:bg-gray-50 cursor-pointer w-full border rounded"
+            className="min-h-[32px] p-2 hover:bg-blue-50 cursor-pointer w-full text-sm rounded transition-colors duration-150"
           >
             {String(value)}
           </div>
@@ -223,66 +160,72 @@ function DataTable<T extends { id?: number } & Record<string, any>>({
   };
 
   return (
-    <div className={`w-full overflow-auto ${className}`}>
-      <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
-          <tr>
-            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-16">
-              #
-            </th>
-            {columns.map((column) => (
+    <div className={`w-full h-full ${className}`}>
+      {/* Modern table with classic structure */}
+      <div className="border border-slate-200 bg-white h-full overflow-auto rounded-lg shadow-sm">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="bg-gradient-to-r from-slate-50 to-slate-100 border-b border-slate-200">
               <th
-                key={String(column.key)}
-                className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                style={{ width: column.width }}
+                className="px-4 py-3 text-left font-semibold text-slate-700 border-r border-slate-200"
+                style={{ width: '80px' }}
               >
-                {column.header}
-                {column.required && <span className="text-red-500 ml-1">*</span>}
+                Sr. No.
               </th>
-            ))}
-            <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-24">
-              Actions
-            </th>
-          </tr>
-        </thead>
-        <tbody className="bg-white divide-y divide-gray-200">
-          {data.map((row, index) => (
-            <tr key={row.id} className="hover:bg-gray-50">
-              <td className="px-4 py-3 text-sm text-gray-900 font-medium">
-                {index + 1}
-              </td>
-              {columns.map((column) => (
-                <td key={String(column.key)} className="px-4 py-3">
-                  {renderCell(row, column)}
-                </td>
-              ))}
-              <td className="px-4 py-3 text-right">
-                <Button
-                  onClick={() => row.id !== undefined && deleteRow(row.id)}
-                  disabled={data.length === 1 || row.id === undefined}
-                  className="text-red-600 hover:text-red-800 disabled:text-gray-400 disabled:cursor-not-allowed"
-                  title={row.id === undefined ? 'Cannot delete unsaved row' : 'Delete row'}
-                  variant="ghost"
-                  size="sm"
+              {columns.map((column, index) => (
+                <th
+                  key={String(column.key)}
+                  className="px-4 py-3 text-left font-semibold text-slate-700 border-r border-slate-200"
+                  style={{ width: column.width }}
                 >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </td>
+                  {column.header}
+                  {column.required && <span className="text-red-500 ml-1">*</span>}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-      
+          </thead>
+          <tbody>
+            {data.map((row, index) => (
+              <tr
+                key={row.id}
+                className={`border-b border-slate-100 transition-colors duration-150 ${index === 0
+                  ? 'bg-blue-50 border-blue-200'
+                  : 'hover:bg-slate-50'
+                  }`}
+              >
+                <td className="px-4 py-3 text-center border-r border-slate-100 font-medium text-slate-600">
+                  {index + 1}
+                </td>
+                {columns.map((column) => (
+                  <td key={String(column.key)} className="px-4 py-3 border-r border-slate-100">
+                    {renderCell(row, column)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+            {/* Empty rows to fill the table */}
+            {Array.from({ length: Math.max(0, 8 - data.length) }).map((_, index) => (
+              <tr key={`empty-${index}`} className="border-b border-slate-100 hover:bg-slate-50">
+                <td className="px-4 py-3 text-center border-r border-slate-100 h-12 text-slate-400">
+                  {data.length + index + 1}
+                </td>
+                {columns.map((column) => (
+                  <td key={String(column.key)} className="px-4 py-3 border-r border-slate-100 h-12">
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {showAddButton && (
-        <div className="bg-gray-50 px-4 py-3 border-t border-gray-200">
+        <div className="mt-4">
           <Button
-            onClick={handleAddRow}
-            variant="outline"
-            size="sm"
-            className="text-blue-600 border-blue-600 hover:bg-blue-50"
+            onClick={() => addRow({} as any)}
+            className="w-full border-dashed border-2 border-slate-300 bg-transparent text-slate-500 hover:bg-slate-50 hover:text-slate-700"
           >
-            <Plus className="mr-1 h-4 w-4" />
-            Add Row
+            <Plus className="w-4 h-4 mr-2" />
+            Add New Row
           </Button>
         </div>
       )}

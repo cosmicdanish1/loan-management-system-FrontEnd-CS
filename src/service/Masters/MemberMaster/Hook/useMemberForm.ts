@@ -6,21 +6,32 @@ export const useMemberForm = (initialValues = defaultFormValues) => {
   const [formData, setFormData] = useState<MemberFormData>(initialValues);
 
   const handleInputChange = useCallback((field: keyof MemberFormData, value: any) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }));
+    console.log(`🔄 handleInputChange called: ${field} = `, value);
+    setFormData(prev => {
+      const newData = {
+        ...prev,
+        [field]: value
+      };
+      console.log(`📝 New formData after ${field}:`, newData);
+      return newData;
+    });
   }, []);
 
   const resetForm = useCallback(() => {
+    console.log('🔄 resetForm called');
     setFormData(defaultFormValues);
   }, []);
 
   const setFormValues = useCallback((values: Partial<MemberFormData>) => {
-    setFormData(prev => ({
-      ...prev,
-      ...values
-    }));
+    console.log('🔄 setFormValues called with:', values);
+    setFormData(prev => {
+      const newData = {
+        ...prev,
+        ...values
+      };
+      console.log('📝 New complete formData:', newData);
+      return newData;
+    });
   }, []);
 
   return {

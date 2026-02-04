@@ -1,5 +1,7 @@
 import { useState, useCallback } from 'react';
+import { message } from 'antd';
 import type { RDMasterData, RDMasterHookReturn, NomineeDetail } from '../interfaces/interface';
+import { apiService } from '../../../../../services/api';
 
 export const useRDMaster = (): RDMasterHookReturn => {
   const [data, setData] = useState<RDMasterData>({
@@ -10,13 +12,13 @@ export const useRDMaster = (): RDMasterHookReturn => {
     middleName: '',
     lastName: '',
     rdHeadName: '',
-    depositDate: '22- Aug-2025',
+    depositDate: new Date().toISOString().split('T')[0],
     openingBalance: '',
     depositUnit: 'Months',
     depositPeriod: '',
     rate: '',
     amount: '',
-    maturityDate: '22- Apr -2002',
+    maturityDate: '',
     maturityAmount: '',
     nominees: [],
     recoveryThroughDemand: false,
@@ -115,8 +117,51 @@ export const useRDMaster = (): RDMasterHookReturn => {
     }));
   }, []);
 
-  const save = useCallback(() => {
-    console.log('RD Master saved:', data);
+  const save = useCallback(async () => {
+    if (!data.memberNo || !data.accountNo) {
+      message.warning('Member No and Account No are required');
+      return;
+    }
+
+    try {
+      const primaryNominee = data.nominees.length > 0 ? data.nominees[0] : null;
+
+      const payload = {
+        accountNumber: parseFloat(data.accountNo), // Convert to number as per Entity
+        memberNo: parseFloat(data.memberNo),
+        prefix: data.prefix,
+        firstName: data.firstName,
+        middleName: data.middleName,
+        lastName: data.lastName,
+        depositDate: data.depositDate,
+        amount: parseFloat(data.amount) || 0,
+        rate: parseFloat(data.rate) || 0,
+        depositPeriod: parseFloat(data.depositPeriod) || 0,
+        maturityDate: data.maturityDate,
+        maturityAmount: parseFloat(data.maturityAmount) || 0,
+        // Nominee flattening
+        nominee: primaryNominee ? primaryNominee.name : undefined,
+        nomineeAge: primaryNominee ? primaryNominee.age : undefined,
+        nomineeRelation: primaryNominee ? primaryNominee.relation : undefined,
+
+        specialInstructions: data.specialInstructions
+      };
+
+      // Note: Check for existence or just create?
+      // Assuming creation for "Opening".
+      const response = await apiService.createRdAccount(payload);
+
+      if (response.success) {
+        message.success('RD Account opened successfully');
+        reset();
+      } else {
+        message.error(response.message || 'Failed to open RD Account');
+      }
+
+    } catch (error: any) {
+      console.error('RD Account Save Error:', error);
+      message.error(error.message || 'Error occurred during save');
+    }
   }, [data]);
 
   const reset = useCallback((): void => {
@@ -128,13 +173,13 @@ export const useRDMaster = (): RDMasterHookReturn => {
       middleName: '',
       lastName: '',
       rdHeadName: '',
-      depositDate: '22- Aug-2025',
+      depositDate: new Date().toISOString().split('T')[0],
       openingBalance: '',
       depositUnit: 'Months',
       depositPeriod: '',
       rate: '',
       amount: '',
-      maturityDate: '22- Apr -2002',
+      maturityDate: '',
       maturityAmount: '',
       nominees: [],
       recoveryThroughDemand: false,

@@ -1,64 +1,98 @@
-import React from 'react';
-import { useCashBook } from '../hooks/useCashBook';
-import { CashBookProps } from '../interfaces';
+import React, { useState } from 'react';
+import { DatePicker, Radio, Input, Card, Row, Col, Typography, Space } from 'antd';
+import { CalendarOutlined, PrinterOutlined, DesktopOutlined } from '@ant-design/icons';
+import dayjs, { Dayjs } from 'dayjs';
 
-// ✅ Component
-const CashBookReceiptwiseRough: React.FC<CashBookProps> = () => {
-  const { date, setDate, outputType, setOutputType } = useCashBook();
+const { Text } = Typography;
+
+const CashBookReceiptwiseRough: React.FC = () => {
+  const [selectedDate, setSelectedDate] = useState<Dayjs | null>(dayjs('2015-05-31'));
+  const [outputType, setOutputType] = useState<string>('screen');
+  const [totalPages, setTotalPages] = useState<string>('');
 
   return (
-    <div className="w-full max-w-3xl border rounded p-4 shadow-md bg-white">
-      <h2 className="text-sm font-semibold mb-4">
-        Cash-Book (Transaction)
-      </h2>
+    <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
+      <div className="max-w-4xl mx-auto w-full">
+        {/* Control Panel */}
+        <Card className="mb-3 shadow-sm">
+          <Row gutter={[12, 12]} align="middle">
+            {/* Date Section */}
+            <Col xs={24} sm={8} md={6}>
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-700">
+                  <CalendarOutlined className="mr-2 text-blue-600" />
+                  Date
+                </label>
+                <DatePicker
+                  value={selectedDate}
+                  onChange={setSelectedDate}
+                  className="w-full"
+                  format="DD-MMM-YYYY"
+                  placeholder="Select date"
+                />
+              </div>
+            </Col>
 
-      {/* Date Section */}
-      <div className="flex items-center gap-3 mb-4">
-        <label className="text-red-600 font-medium">Date</label>
-        <input
-          type="date"
-          className="border px-2 py-1 rounded"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-        />
-      </div>
+            {/* Output Type Section */}
+            <Col xs={24} sm={10} md={8}>
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-700">
+                  Output Type
+                </label>
+                <Radio.Group
+                  value={outputType}
+                  onChange={(e) => setOutputType(e.target.value)}
+                >
+                  <Space direction="horizontal" size="middle">
+                    <Radio value="screen">
+                      <DesktopOutlined className="mr-1 text-green-600" />
+                      <span className="font-medium text-slate-700">Screen</span>
+                    </Radio>
+                    <Radio value="printer">
+                      <PrinterOutlined className="mr-1 text-purple-600" />
+                      <span className="font-medium text-slate-700">Printer</span>
+                    </Radio>
+                  </Space>
+                </Radio.Group>
+              </div>
+            </Col>
 
-      {/* Output Selection */}
-      <div className="flex items-center gap-6 mb-4">
-        <label className="flex items-center gap-1">
-          <input
-            type="radio"
-            name="output"
-            value="screen"
-            checked={outputType === "screen"}
-            onChange={() => setOutputType("screen")}
-          />
-          <span>Screen</span>
-        </label>
-        <label className="flex items-center gap-1">
-          <input
-            type="radio"
-            name="output"
-            value="printer"
-            checked={outputType === "printer"}
-            onChange={() => setOutputType("printer")}
-          />
-          <span>Printer</span>
-        </label>
-        <span className="ml-auto text-red-600 font-medium">
-          Total Pages *
-        </span>
-      </div>
+            {/* Total Pages Section */}
+            <Col xs={24} sm={6} md={6}>
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-700">
+                  Total Pages
+                </label>
+                <Input
+                  value={totalPages}
+                  onChange={(e) => setTotalPages(e.target.value)}
+                  placeholder="Enter pages"
+                  suffix={<span className="text-slate-400 text-xs">pages</span>}
+                />
+              </div>
+            </Col>
+          </Row>
+        </Card>
 
-      {/* Empty Report Area */}
-      <div className="border h-56 mb-4 bg-gray-50 overflow-auto"></div>
-
-      {/* Bottom Controls */}
-      <div className="flex justify-between items-center">
-        <div className="w-8 h-4 bg-gray-200 rounded"></div>
-        <button className="border px-4 py-1 rounded bg-gray-100 hover:bg-gray-200">
-          Crystal Report
-        </button>
+        {/* Content Area */}
+        <Card className="shadow" styles={{ body: { padding: '16px', minHeight: '500px' } }}>
+          <div className="border-2 border-dashed border-slate-200 rounded p-4 h-full flex items-center justify-center">
+            <div className="text-center space-y-3">
+              <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto">
+                <CalendarOutlined className="text-xl text-blue-600" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-sm font-semibold text-slate-700">
+                  Cash Book Transaction Report
+                </h3>
+                <p className="text-xs text-slate-500 max-w-md">
+                  Select a date and output type to generate the cash book transaction report.
+                  The report will display all transactions for the selected date.
+                </p>
+              </div>
+            </div>
+          </div>
+        </Card>
       </div>
     </div>
   );

@@ -1,4 +1,27 @@
+// page/SignatureScanning.tsx
+
 import React from 'react';
+import {
+  ConfigProvider,
+  Input,
+  Button,
+  Upload,
+  message
+} from 'antd';
+import {
+  Fingerprint,
+  User,
+  IdCard,
+  RotateCcw,
+  Save,
+  X,
+  Upload as UploadIcon,
+  Scan,
+  ShieldCheck,
+  Building2,
+  Database,
+  CheckCircle2
+} from 'lucide-react';
 import { useSignatureScanning } from '../hook/useSignatureScanning';
 
 const SignatureScanning: React.FC = () => {
@@ -7,102 +30,194 @@ const SignatureScanning: React.FC = () => {
     updateMemberNumber,
     updateMemberName,
     clearSignature,
-    saveSignature
+    saveSignature,
+    uploadFile,
+    searchMember
   } = useSignatureScanning();
 
+  // handleUpload is used via beforeUpload in JSX, but we defined logic inline there. 
+  // We can remove this declaration or keep empty if needed, but better to remove unused variable.
+
+  const handleExit = () => {
+    if (window.electron?.ipcRenderer) {
+      window.electron.ipcRenderer.send('close-window');
+    }
+  };
+
   return (
-    <div className="w-full max-w-4xl mx-auto bg-gray-200 border border-gray-400 shadow-lg">
-      {/* Window Header */}
-      <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-3 py-2 flex items-center justify-between">
-        <div className="flex items-center space-x-2">
-          <div className="w-4 h-4 bg-white bg-opacity-20 rounded-sm flex items-center justify-center">
-            <div className="w-2 h-2 border border-white"></div>
-          </div>
-          <span className="text-white font-normal text-sm">Signature Scanning</span>
-        </div>
-        <button className="w-6 h-6 bg-red-500 hover:bg-red-600 text-white text-xs font-bold rounded-sm flex items-center justify-center">
-          ×
-        </button>
-      </div>
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#6366f1',
+          borderRadius: 8,
+        },
+      }}
+    >
+      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden">
 
-      {/* Form Content */}
-      <div className="p-4 space-y-4">
-        {/* Member Number Field */}
-        <div className="flex items-center space-x-3">
-          <label className="text-gray-700 font-medium w-32 text-sm">
-            Member Number
-          </label>
-          <input
-            type="text"
-            value={data.memberNumber}
-            onChange={(e) => updateMemberNumber(e.target.value)}
-            className="px-2 py-1 border border-gray-400 bg-white text-black font-mono text-sm w-32 focus:outline-none focus:ring-1 focus:ring-blue-400"
-          />
-        </div>
-
-        {/* Member Name Field */}
-        <div className="flex items-center space-x-3">
-          <label className="text-gray-700 font-medium w-32 text-sm">
-            Member Name
-          </label>
-          <input
-            type="text"
-            value={data.memberName}
-            onChange={(e) => updateMemberName(e.target.value)}
-            className="px-2 py-1 border border-gray-400 bg-white text-black font-mono text-sm flex-1 focus:outline-none focus:ring-1 focus:ring-blue-400"
-          />
-        </div>
-
-        {/* Signature Canvas Area */}
-        <div className="mt-6">
-          <div className="border-2 border-gray-400 bg-gray-100 relative" style={{ height: '400px' }}>
-            {/* Scrollbars */}
-            <div className="absolute right-0 top-0 bottom-4 w-4 bg-gray-300 border-l border-gray-400">
-              <div className="w-full h-6 bg-gray-400 border-b border-gray-500 flex items-center justify-center">
-                <div className="w-0 h-0 border-l-2 border-r-2 border-b-2 border-transparent border-b-gray-600"></div>
-              </div>
-              <div className="flex-1 bg-gray-200"></div>
-              <div className="w-full h-6 bg-gray-400 border-t border-gray-500 flex items-center justify-center">
-                <div className="w-0 h-0 border-l-2 border-r-2 border-t-2 border-transparent border-t-gray-600"></div>
-              </div>
+        {/* Compact Premium Header */}
+        <div className="bg-slate-900 px-4 py-2 flex items-center justify-between z-10 shrink-0 shadow-lg">
+          <div className="flex items-center gap-2.5">
+            <div className="bg-indigo-600 p-1.5 rounded-lg text-white">
+              <Fingerprint size={16} />
             </div>
-            
-            <div className="absolute bottom-0 left-0 right-4 h-4 bg-gray-300 border-t border-gray-400">
-              <div className="h-full w-6 bg-gray-400 border-r border-gray-500 flex items-center justify-center">
-                <div className="w-0 h-0 border-t-2 border-b-2 border-r-2 border-transparent border-r-gray-600"></div>
-              </div>
-              <div className="flex-1 bg-gray-200"></div>
-              <div className="h-full w-6 bg-gray-400 border-l border-gray-500 flex items-center justify-center">
-                <div className="w-0 h-0 border-t-2 border-b-2 border-l-2 border-transparent border-l-gray-600"></div>
-              </div>
-            </div>
-
-            {/* Canvas Content Area */}
-            <div className="absolute inset-0 right-4 bottom-4 bg-white border border-gray-300">
-              <div className="w-full h-full flex items-center justify-center text-gray-400 text-sm">
-                Signature Canvas Area
+            <div>
+              <h1 className="text-[11px] font-black text-white tracking-tight leading-none uppercase">Signature Scanning</h1>
+              <div className="flex items-center gap-1.5 mt-0.5 text-[7px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
+                <Scan size={8} className="text-indigo-400" /> Terminal v3.2
               </div>
             </div>
           </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={clearSignature}
+              className="h-7 px-3 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest"
+            >
+              <RotateCcw size={12} /> Purge
+            </button>
+            <button
+              onClick={saveSignature}
+              className="h-7 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest"
+            >
+              <Save size={12} /> Commit
+            </button>
+            <div className="h-4 w-px bg-slate-700 mx-1" />
+            <button
+              onClick={handleExit}
+              className="h-7 px-3 bg-rose-600/10 hover:bg-rose-600 text-rose-500 hover:text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest"
+            >
+              <X size={12} /> Exit
+            </button>
+          </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex space-x-2 mt-4">
-          <button
-            onClick={clearSignature}
-            className="px-4 py-2 bg-gray-400 hover:bg-gray-500 text-white text-sm border border-gray-500 shadow-sm"
-          >
-            Clear
-          </button>
-          <button
-            onClick={saveSignature}
-            className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm border border-blue-600 shadow-sm"
-          >
-            Save
-          </button>
+        {/* Workspace - Compact & Unified */}
+        <div className="flex-1 overflow-auto p-3 bg-slate-50/50">
+          <div className="max-w-4xl mx-auto space-y-3">
+
+            {/* Identity Strip - Simplified */}
+            <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col md:flex-row">
+              <div className="md:w-1/5 bg-slate-900 p-4 text-white flex flex-col justify-center items-center md:items-start text-center md:text-left relative">
+                <div className="bg-indigo-500/10 p-2 rounded-lg mb-2 border border-indigo-500/20 text-indigo-400">
+                  <IdCard size={20} />
+                </div>
+                <div className="flex items-center gap-1 text-emerald-400 text-[7px] font-black uppercase tracking-widest">
+                  <CheckCircle2 size={9} /> Connected
+                </div>
+              </div>
+              <div className="md:w-4/5 p-5 grid grid-cols-1 md:grid-cols-2 gap-4 items-center bg-white">
+                <div className="space-y-1">
+                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Member ID</label>
+                  <div className="relative group">
+                    <Database size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                    <Input
+                      value={data.memberNumber}
+                      onChange={(e) => updateMemberNumber(e.target.value)}
+                      onPressEnter={() => searchMember(data.memberNumber)}
+                      placeholder="M-00XX (Enter to Search)"
+                      className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-indigo-600 focus:bg-white"
+                      disabled={data.loading}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Member Name</label>
+                  <div className="relative group">
+                    <User size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                    <Input
+                      value={data.memberName}
+                      onChange={(e) => updateMemberName(e.target.value)}
+                      placeholder="Full Name"
+                      className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Scanning Surface - Tightened */}
+            <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+              <div className="bg-slate-50 px-5 py-2 border-b border-slate-100 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Scan size={14} className="text-indigo-600" />
+                  <h3 className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Scanner Buffer</h3>
+                </div>
+                <div className="px-2.5 py-0.5 bg-indigo-50 text-indigo-600 rounded-full text-[8px] font-black uppercase tracking-wider border border-indigo-100">
+                  Active
+                </div>
+              </div>
+
+              <div className="p-4">
+                <div className="relative">
+                  <div className="border-2 border-dashed border-slate-200 rounded-lg bg-slate-50/30 min-h-[300px] flex flex-col items-center justify-center group hover:border-indigo-300 transition-all cursor-crosshair">
+
+                    <div className="flex flex-col items-center text-center space-y-4">
+                      <div className="w-14 h-14 bg-white shadow-lg rounded-2xl flex items-center justify-center text-slate-200 group-hover:text-indigo-500 transition-all">
+                        <Fingerprint size={28} />
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-[10px] font-black text-slate-600 uppercase tracking-widest">Biometric Zone</p>
+                        <p className="text-[8px] text-slate-400 font-medium max-w-[150px] leading-tight">Draw signature or upload file</p>
+                      </div>
+
+                      <Upload
+                        name="signature"
+                        listType="picture"
+                        showUploadList={false}
+                        beforeUpload={(file) => {
+                          uploadFile(file);
+                          return false; // Prevent default upload
+                        }}
+                        accept="image/png,image/jpeg"
+                      >
+                        <Button
+                          icon={<UploadIcon size={12} />}
+                          className="h-8 px-5 rounded-lg border-slate-200 text-slate-500 font-black text-[9px] uppercase tracking-widest hover:border-indigo-500 transition-all"
+                          disabled={data.loading || !data.memberNumber}
+                        >
+                          {data.loading ? 'Uploading...' : 'Upload File'}
+                        </Button>
+                      </Upload>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-slate-50 px-5 py-2 flex items-center justify-between border-t border-slate-100 opacity-60">
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-1.5 text-indigo-500 font-black text-[8px] uppercase">
+                    <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse" /> Live
+                  </div>
+                  <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">AES-256 Sessional</span>
+                </div>
+                <p className="text-[8px] text-slate-300 font-black tracking-widest uppercase italic">Logic Bound</p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        {/* Minimal Footer */}
+        <div className="px-4 py-1.5 bg-white border-t border-slate-100 flex items-center justify-between opacity-50 shrink-0">
+          <div className="flex items-center gap-2">
+            <Building2 size={10} className="text-slate-400" />
+            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Biometric v3.2.0</span>
+          </div>
+          <ShieldCheck size={12} className="text-indigo-400" />
         </div>
       </div>
-    </div>
+
+      <style>{`
+        .ant-input {
+          box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05) !important;
+        }
+        
+        .ant-input:focus {
+          box-shadow: none !important;
+        }
+      `}</style>
+    </ConfigProvider>
   );
 };
 

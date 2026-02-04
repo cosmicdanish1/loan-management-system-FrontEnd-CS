@@ -1,12 +1,15 @@
+// page/Saving.tsx
+
 import React from 'react';
+import { useSavingTransaction } from '../hook/useSavingTransaction';
+import SavingTransactionForm from '../components/SavingTransactionForm';
 
 const Saving: React.FC = () => {
+  const props = useSavingTransaction();
+
   return (
-    <div className="p-6">
-      <h2 className="text-2xl font-semibold mb-4">Saving [Receipt -- Payment]</h2>
-      <div className="bg-white p-6 rounded-lg shadow">
-        <p>Saving transaction functionality will be implemented here.</p>
-      </div>
+    <div className="h-screen bg-slate-50 overflow-hidden">
+      <SavingTransactionForm {...props} />
     </div>
   );
 };

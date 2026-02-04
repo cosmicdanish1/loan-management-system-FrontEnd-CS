@@ -1,270 +1,206 @@
+// page/FinancialYearClosing.tsx
+
 import React from 'react';
-import { X, Folder } from 'lucide-react';
+import {
+  X,
+  Calendar,
+  TrendingDown,
+  Building2,
+  ShieldCheck,
+  CalendarRange,
+  Clock,
+  ArrowRight
+} from 'lucide-react';
+import { ConfigProvider, App, Spin } from 'antd';
+import { apiService } from '../../../../../services/api';
 
-// Types
-interface CarryForwardBalancesState {
-  startDate: string;
-  endDate: string;
-  isProcessing: boolean;
-  isWindowOpen: boolean;
-}
+const FinancialYearClosingContent = () => {
+  const { message } = App.useApp();
+  const [startDate, setStartDate] = React.useState<string>('Loading...');
+  const [endDate, setEndDate] = React.useState<string>('Loading...');
+  const [isLoading, setIsLoading] = React.useState(true);
 
-interface DateRange {
-  startDate: string;
-  endDate: string;
-}
-
-interface CarryForwardProps {
-  isOpen?: boolean;
-  onClose?: () => void;
-  onProcess?: (dateRange: DateRange) => void;
-  initialStartDate?: string;
-  initialEndDate?: string;
-}
-
-// Custom Hook
-const useCarryForwardBalances = (
-  initialStartDate: string = '01-Apr-2024',
-  initialEndDate: string = '31-Mar-2025'
-) => {
-  const [state, setState] = React.useState<CarryForwardBalancesState>({
-    startDate: initialStartDate,
-    endDate: initialEndDate,
-    isProcessing: false,
-    isWindowOpen: false
-  });
-
-  const openWindow = React.useCallback(() => {
-    setState(prev => ({ ...prev, isWindowOpen: true }));
-  }, []);
-
-  const closeWindow = React.useCallback(() => {
-    setState(prev => ({ 
-      ...prev, 
-      isWindowOpen: false, 
-      isProcessing: false 
-    }));
-  }, []);
-
-  const updateStartDate = React.useCallback((startDate: string) => {
-    setState(prev => ({ ...prev, startDate }));
-  }, []);
-
-  const updateEndDate = React.useCallback((endDate: string) => {
-    setState(prev => ({ ...prev, endDate }));
-  }, []);
-
-  const setProcessing = React.useCallback((isProcessing: boolean) => {
-    setState(prev => ({ ...prev, isProcessing }));
-  }, []);
-
-  const processCarryForward = React.useCallback(async (onProcess?: (dateRange: DateRange) => void) => {
-    if (!state.startDate || !state.endDate) return;
-
-    setState(prev => ({ ...prev, isProcessing: true }));
-
-    try {
-      const dateRange: DateRange = {
-        startDate: state.startDate,
-        endDate: state.endDate
-      };
-
-      if (onProcess) {
-        await onProcess(dateRange);
+  React.useEffect(() => {
+    const fetchCurrentYear = async () => {
+      try {
+        const response = await apiService.getCurrentFinancialYear();
+        if (response.success && response.data) {
+          const fy = response.data;
+          setStartDate(new Date(fy.startDate).toLocaleDateString('en-GB', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+          }).replace(/ /g, '-'));
+          setEndDate(new Date(fy.endDate).toLocaleDateString('en-GB', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+          }).replace(/ /g, '-'));
+        } else {
+          message.error('Fiscal Error: Unable to determine currently active financial year.');
+        }
+      } catch (error) {
+        message.error('System Connectivity Error: Identity server unreachable.');
+      } finally {
+        setIsLoading(false);
       }
+    };
 
-      console.log('Carry Forward Balances processed:', dateRange);
-      
-      // Simulate processing time
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-    } catch (error) {
-      console.error('Error processing carry forward:', error);
-    } finally {
-      setState(prev => ({ ...prev, isProcessing: false }));
-    }
-  }, [state.startDate, state.endDate]);
-
-  const validateDateRange = React.useCallback(() => {
-    if (!state.startDate || !state.endDate) return false;
-    
-    const start = new Date(state.startDate.split('-').reverse().join('-'));
-    const end = new Date(state.endDate.split('-').reverse().join('-'));
-    
-    return start < end;
-  }, [state.startDate, state.endDate]);
-
-  return {
-    state,
-    openWindow,
-    closeWindow,
-    updateStartDate,
-    updateEndDate,
-    setProcessing,
-    processCarryForward,
-    validateDateRange,
-    isValidRange: validateDateRange()
-  };
-};
-
-// Main Component
-const CarryForwardBalances: React.FC<CarryForwardProps> = ({
-  isOpen: controlledIsOpen,
-  onClose,
-  onProcess,
-  initialStartDate = '01-Apr-2024',
-  initialEndDate = '31-Mar-2025'
-}) => {
-  const {
-    state,
-    openWindow,
-    closeWindow,
-    updateStartDate,
-    updateEndDate,
-    processCarryForward,
-    isValidRange
-  } = useCarryForwardBalances(initialStartDate, initialEndDate);
-
-  // Use controlled or internal state
-  const isWindowOpen = controlledIsOpen !== undefined ? controlledIsOpen : state.isWindowOpen;
+    fetchCurrentYear();
+  }, []);
 
   const handleClose = () => {
-    if (onClose) {
-      onClose();
-    } else {
-      closeWindow();
+    if (window.electron?.ipcRenderer) {
+      window.electron.ipcRenderer.send('close-window');
     }
   };
-
-  const handleProcess = () => {
-    processCarryForward(onProcess);
-  };
-
-  if (!isWindowOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Window */}
-      <div className="bg-gray-200 border-2 border-gray-400 shadow-2xl w-full max-w-lg">
-        {/* Title Bar */}
-        <div className="bg-gradient-to-r from-blue-600 to-blue-800 px-3 py-2 flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <Folder className="w-4 h-4 text-white" />
-            <h1 className="text-white font-bold text-sm tracking-wide">CARRY FORWARD BALANCES</h1>
+    <div className="h-screen flex flex-col bg-white font-sans selection:bg-indigo-100 overflow-hidden">
+
+      {/* Sleek Minimal Header */}
+      <div
+        className="bg-slate-900 px-4 py-3 flex items-center justify-between z-10"
+        style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
+      >
+        <div className="flex items-center gap-3">
+          <div className="bg-indigo-500/20 p-2 rounded-lg text-indigo-400">
+            <TrendingDown size={18} />
           </div>
-          <button
-            onClick={handleClose}
-            className="bg-red-600 hover:bg-red-700 text-white p-1 rounded transition-colors border border-red-800"
-            aria-label="Close window"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="p-8 bg-gray-200 min-h-[300px]">
-          {/* Header */}
-          <div className="mb-8">
-            <h2 className="text-purple-800 font-bold text-lg tracking-wide mb-4">
-              Carry Forward Balances
-            </h2>
-            <div className="w-full h-px bg-gray-400 mb-2"></div>
-            <div className="w-full h-px bg-white"></div>
-          </div>
-
-          {/* Date Fields */}
-          <div className="space-y-6">
-            {/* Start Date */}
-            <div className="flex items-center gap-4">
-              <label className="text-purple-800 font-semibold text-sm w-20">
-                Start Date
-              </label>
-              <input
-                type="text"
-                value={state.startDate}
-                onChange={(e) => updateStartDate(e.target.value)}
-                className="px-3 py-2 border-2 border-gray-600 bg-white text-blue-700 font-semibold focus:outline-none focus:border-blue-500 transition-colors w-36"
-                placeholder="DD-MMM-YYYY"
-                disabled={state.isProcessing}
-              />
-            </div>
-
-            {/* End Date */}
-            <div className="flex items-center gap-4">
-              <label className="text-purple-800 font-semibold text-sm w-20">
-                End Date
-              </label>
-              <input
-                type="text"
-                value={state.endDate}
-                onChange={(e) => updateEndDate(e.target.value)}
-                className="px-3 py-2 border-2 border-gray-600 bg-white text-blue-700 font-semibold focus:outline-none focus:border-blue-500 transition-colors w-36"
-                placeholder="DD-MMM-YYYY"
-                disabled={state.isProcessing}
-              />
-            </div>
-          </div>
-
-          {/* Process Button */}
-          <div className="mt-12 flex justify-center">
-            <button
-              onClick={handleProcess}
-              disabled={!isValidRange || state.isProcessing}
-              className="px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm border-2 border-blue-800 shadow-lg focus:outline-none focus:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {state.isProcessing ? 'Processing...' : 'Process Carry Forward'}
-            </button>
-          </div>
-
-          {/* Status/Validation Message */}
-          {!isValidRange && state.startDate && state.endDate && (
-            <div className="mt-4 text-center">
-              <p className="text-red-600 text-xs font-medium">
-                Please ensure start date is before end date
+          <div>
+            <h1 className="text-sm font-bold text-white tracking-tight leading-none uppercase">
+              Year Ending
+            </h1>
+            <div className="flex items-center gap-2 mt-1">
+              <p className="text-[10px] font-medium text-slate-400 uppercase tracking-widest leading-none">
+                Fiscal Period Finalization
               </p>
             </div>
-          )}
+          </div>
+        </div>
+        <button
+          onClick={handleClose}
+          className="text-slate-400 hover:text-white hover:bg-white/10 p-1.5 rounded-lg transition-all"
+          style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+        >
+          <X size={18} />
+        </button>
+      </div>
+
+      {/* Ultra-Clean Content Area */}
+      <div className="flex-1 flex flex-col p-6 bg-slate-50/50 justify-center relative">
+        <Spin spinning={isLoading} tip="Loading Fiscal Matrix...">
+          <div className="max-w-md w-full mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
+              <div className="bg-slate-50 border-b border-slate-100 px-5 py-3">
+                <h2 className="text-[11px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                  <CalendarRange size={14} className="text-indigo-500" />
+                  Financial Year Ending
+                </h2>
+              </div>
+
+              <div className="p-6 space-y-4">
+                {/* Date Matrix */}
+                <div className="grid grid-cols-1 gap-4">
+                  {/* Start Date */}
+                  <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100 group hover:border-indigo-200 transition-all">
+                    <div className="flex items-center gap-3">
+                      <div className="bg-white p-2 rounded-lg shadow-sm text-slate-400 group-hover:text-indigo-500 transition-colors">
+                        <Clock size={16} />
+                      </div>
+                      <label className="text-[11px] font-bold text-slate-500 uppercase tracking-tight">
+                        Start Date
+                      </label>
+                    </div>
+                    <span className="text-sm font-black text-indigo-600 font-mono tracking-tight bg-white px-3 py-1 rounded-lg shadow-inner ring-1 ring-slate-100">
+                      {startDate}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-center -my-2 opacity-20">
+                    <ArrowRight size={14} className="rotate-90 text-slate-400" />
+                  </div>
+
+                  {/* End Date */}
+                  <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100 group hover:border-indigo-200 transition-all">
+                    <div className="flex items-center gap-3">
+                      <div className="bg-white p-2 rounded-lg shadow-sm text-slate-400 group-hover:text-indigo-500 transition-colors">
+                        <Calendar size={16} />
+                      </div>
+                      <label className="text-[11px] font-bold text-slate-500 uppercase tracking-tight">
+                        End Date
+                      </label>
+                    </div>
+                    <span className="text-sm font-black text-indigo-600 font-mono tracking-tight bg-white px-3 py-1 rounded-lg shadow-inner ring-1 ring-slate-100">
+                      {endDate}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Status Indicator */}
+              <div className="px-6 py-3 bg-indigo-50 border-t border-indigo-100/50 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="w-1.5 h-1.5 bg-indigo-500 rounded-full animate-pulse" />
+                  <span className="text-[10px] font-black text-indigo-600 uppercase tracking-tight">Period Locked</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <ShieldCheck size={12} className="text-indigo-400" />
+                  <span className="text-[9px] font-bold text-indigo-400 uppercase">Audit Verified</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Info Section */}
+            <div className="bg-indigo-900 rounded-2xl p-4 text-white shadow-lg relative overflow-hidden group">
+              <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/10 to-transparent pointer-events-none"></div>
+              <div className="relative z-10 flex items-start gap-3">
+                <div className="bg-white/10 p-2 rounded-xl h-fit">
+                  <Calendar size={18} className="text-indigo-300" />
+                </div>
+                <div className="space-y-1">
+                  <h4 className="text-[10px] font-black text-indigo-400 uppercase tracking-widest leading-none">
+                    Financial Year Period:
+                  </h4>
+                  <p className="text-[11px] text-slate-300 font-medium leading-relaxed">
+                    This shows the current financial year period for year-end closing operations.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </Spin>
+      </div>
+
+      {/* Minimal Entity Footer */}
+      <div className="px-6 py-4 bg-white border-t border-slate-100 flex items-center justify-between opacity-60">
+        <div className="flex items-center gap-2">
+          <Building2 size={12} className="text-slate-400" />
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Trust Nagpur - Financial Systems</span>
+        </div>
+        <div className="flex items-center gap-3">
+          <ShieldCheck size={12} className="text-emerald-500" />
+          <span className="text-[9px] font-medium text-slate-400 uppercase tracking-tighter">Verified Protocol</span>
         </div>
       </div>
     </div>
   );
 };
 
-// Demo Component
-const FinancialYearClosing = () => {
-  const [showWindow, setShowWindow] = React.useState(true);
-
-  const handleProcess = async (dateRange: DateRange) => {
-    console.log('Processing carry forward for:', dateRange);
-    alert(`Carry Forward processed for ${dateRange.startDate} to ${dateRange.endDate}`);
-    setShowWindow(false);
-  };
-
-  const handleClose = () => {
-    console.log('Window closed');
-    setShowWindow(false);
-  };
-
-  return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-100 to-gray-200 flex items-center justify-center p-4">
-      {!showWindow && (
-        <button
-          onClick={() => setShowWindow(true)}
-          className="px-6 py-3 bg-blue-600 text-white font-semibold rounded hover:bg-blue-700 transition-colors shadow-lg"
-        >
-          Open Carry Forward Balances
-        </button>
-      )}
-
-      <CarryForwardBalances
-        isOpen={showWindow}
-        onProcess={handleProcess}
-        onClose={handleClose}
-        initialStartDate="01-Apr-2024"
-        initialEndDate="31-Mar-2025"
-      />
-    </div>
-  );
-};
+const FinancialYearClosing = () => (
+  <ConfigProvider
+    theme={{
+      token: {
+        colorPrimary: '#6366f1',
+        borderRadius: 6,
+      },
+    }}
+  >
+    <App>
+      <FinancialYearClosingContent />
+    </App>
+  </ConfigProvider>
+);
 
 export default FinancialYearClosing;

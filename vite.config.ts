@@ -14,20 +14,17 @@ export default defineConfig({
       localsConvention: 'camelCase',
       generateScopedName: '[name]__[local]___[hash:base64:5]',
     },
-    preprocessorOptions: {
-      less: {
-        javascriptEnabled: true,
-      },
-    },
+
   },
   base: './',
-  
+
   // Configure the development server
   server: {
     port: 5177,
     strictPort: true,
     headers: {
-      'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;"
+      'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' http://localhost:* ws://localhost:* wss://localhost:*; font-src 'self' data:; object-src 'none'; base-uri 'self';",
+      'X-Frame-Options': 'SAMEORIGIN'
     },
     hmr: {
       protocol: 'ws',
@@ -35,7 +32,7 @@ export default defineConfig({
       port: 5177
     }
   },
-  
+
   // Build configuration
   build: {
     outDir: 'dist/renderer',
@@ -64,15 +61,23 @@ export default defineConfig({
     // Reduce console noise
     reportCompressedSize: false
   },
-  
+
   // Environment variables
   define: {
     'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'development')
   },
-  
+
   // Optimize dependencies
   optimizeDeps: {
     include: ['react', 'react-dom', 'react-router-dom'],
     exclude: ['@electron-toolkit/utils']
+  },
+
+  // Vitest Configuration
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./tests/setupTests.ts'],
+    include: ['tests/unit/**/*.{test,spec}.{ts,tsx}'],
   }
 });

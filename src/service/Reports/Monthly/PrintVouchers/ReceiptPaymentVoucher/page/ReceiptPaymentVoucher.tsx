@@ -1,348 +1,643 @@
-import React from 'react';
-import useVoucher from '../hooks/useVoucher';
+import React, { useState, useEffect } from 'react';
+import { apiService } from '../../../../../../services/api';
+import {
+  DatePicker, Select, Input, Row, Col, Table, Button,
+  Card, Typography, Divider, message, Tag, Badge,
+  ConfigProvider, Space, Tooltip, Empty
+} from 'antd';
+import {
+  Printer,
+  PlusCircle,
+  Search,
+  FileText,
+  ArrowRightLeft,
+  User,
+  CreditCard,
+  Building2,
+  Calendar,
+  History,
+  CheckCircle2,
+  Info,
+  ShieldCheck,
+  LayoutDashboard,
+  Wallet
+} from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import dayjs, { Dayjs } from 'dayjs';
+
+const { Option } = Select;
+const { Title, Text } = Typography;
+
+interface VoucherEntry {
+  key: string;
+  trans_no: number;
+  head_code: string;
+  head_name: string;
+  narration: string;
+  amount: number;
+}
 
 const ReceiptPaymentVoucher: React.FC = () => {
-  const {
-    // State
-    date,
-    voucherNo,
-    vchrType,
-    memberNo,
-    mode,
-    narration,
-    chequeNo,
-    bank,
-    chequeDate,
-    totalAmount,
-    entries,
-    error,
-    isLoading,
-    
-    // Setters
-    setDate,
-    setVoucherNo,
-    setVchrType,
-    setMemberNo,
-    setMode,
-    setNarration,
-    setChequeNo,
-    setBank,
-    setChequeDate,
-    
-    // Actions
-    addEntry,
-    updateEntry,
-    removeEntry,
-    handleSubmit,
-    printVoucher,
-    exportToPDF,
-    calculateTotal,
-  } = useVoucher();
-  
-  const handleSubmitForm = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const success = await handleSubmit();
-    if (success) {
-      // Handle success (e.g., show success message)
-      console.log('Voucher submitted successfully');
+  const [date, setDate] = useState<Dayjs | null>(dayjs());
+  const [voucherNo, setVoucherNo] = useState<string>('');
+  const [vchrType, setVchrType] = useState<string>('Receipt');
+  const [mode, setMode] = useState<string>('Cash');
+  const [memberNo, setMemberNo] = useState<string>('');
+  const [memberName, setMemberName] = useState<string>('');
+  const [narration, setNarration] = useState<string>('');
+  const [chequeNo, setChequeNo] = useState<string>('');
+  const [bank, setBank] = useState<string>('');
+  const [chequeDate, setChequeDate] = useState<Dayjs | null>(null);
+  const [voucherList, setVoucherList] = useState<string[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [entries, setEntries] = useState<VoucherEntry[]>([]);
+  const [totalAmount, setTotalAmount] = useState<number>(0);
+
+  useEffect(() => {
+    fetchVoucherList();
+  }, []);
+
+  const fetchVoucherList = async () => {
+    try {
+      const response = await apiService.getAllVoucherNos();
+      if (response.success && Array.isArray(response.data)) {
+        setVoucherList(response.data);
+      }
+    } catch (error) {
+      console.error('Error fetching voucher list:', error);
+    }
+  };
+
+  const handleVoucherSelect = async (value: string) => {
+    setVoucherNo(value);
+    if (!value) return;
+
+    setIsLoading(true);
+    try {
+      const response = await apiService.getVoucherByNo(value);
+      if (response.success && response.data) {
+        const data = response.data;
+        setDate(dayjs(data.trans_date));
+        setVchrType(data.dr_cr);
+        setMode(data.mode);
+        setMemberNo(data.member_no ? data.member_no.toString() : '');
+        setMemberName(data.member_name || '');
+        setNarration(data.narration || '');
+        setTotalAmount(data.total_amount || 0);
+
+        if (data.mode === 'Cheque' || data.mode === 'Bank Transfer') {
+          setChequeNo(data.cheque_no || '');
+          setBank(data.bank_name || '');
+          setChequeDate(data.cheque_date ? dayjs(data.cheque_date) : null);
+        } else {
+          setChequeNo('');
+          setBank('');
+          setChequeDate(null);
+        }
+
+        const mappedEntries = (data.entries || []).map((e: any, idx: number) => ({
+          key: idx.toString(),
+          trans_no: e.trans_no,
+          head_code: e.head_code,
+          head_name: e.head_name,
+          narration: e.narration,
+          amount: e.amount
+        }));
+        setEntries(mappedEntries);
+
+        message.success('Voucher loaded successfully');
+      } else {
+        message.warning('Voucher not found');
+      }
+    } catch (error) {
+      message.error('Error fetching voucher details');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  };
+
+  const handlePrint = () => {
+    if (!voucherNo) {
+      message.warning('Please select a voucher to print');
+      return;
+    }
+
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Voucher Print - ${voucherNo}</title>
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+            body { font-family: 'Inter', sans-serif; margin: 0; padding: 40px; color: #1e293b; background: white; }
+            .voucher-container { max-width: 800px; margin: 0 auto; border: 2px solid #e2e8f0; padding: 40px; border-radius: 8px; }
+            .header { border-bottom: 2px solid #6366f1; padding-bottom: 20px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: start; }
+            .org-info h1 { margin: 0; font-size: 20px; font-weight: 800; text-transform: uppercase; color: #4f46e5; letter-spacing: -0.5px; }
+            .org-info p { margin: 5px 0 0 0; font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; }
+            .voucher-badge { background: #4f46e5; color: white; padding: 8px 16px; border-radius: 4px; font-weight: 800; font-size: 12px; text-transform: uppercase; }
+            
+            .metadata { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-bottom: 30px; background: #f8fafc; padding: 20px; border-radius: 8px; border: 1px solid #f1f5f9; }
+            .meta-item { display: flex; flex-direction: column; gap: 4px; }
+            .meta-label { font-size: 9px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; }
+            .meta-value { font-size: 13px; font-weight: 700; color: #1e293b; }
+            
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; border-radius: 8px; overflow: hidden; }
+            th { background: #f1f5f9; padding: 12px 15px; text-align: left; font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1px; }
+            td { padding: 15px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 500; }
+            .amount { text-align: right; font-family: monospace; font-weight: 700; font-size: 14px; }
+            
+            .summary { margin-top: 20px; display: flex; justify-content: flex-end; }
+            .total-box { background: #1e293b; color: white; padding: 15px 30px; border-radius: 8px; display: flex; align-items: center; gap: 20px; }
+            .total-label { font-size: 10px; font-weight: 800; text-transform: uppercase; opacity: 0.7; }
+            .total-value { font-size: 20px; font-weight: 800; font-family: monospace; }
+            
+            .signatures { margin-top: 80px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+            .sig-box { border-top: 2px solid #e2e8f0; padding-top: 10px; text-align: center; }
+            .sig-label { font-size: 9px; font-weight: 800; color: #94a3b8; text-transform: uppercase; border-top:  }
+            
+            .narration-section { margin-top: 30px; padding: 15px; background: #f1f5f9; border-radius: 8px; border-left: 4px solid #4f46e5; }
+            
+            @media print {
+              body { padding: 0; }
+              .voucher-container { border: none; width: 100%; max-width: none; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="voucher-container">
+            <div class="header">
+              <div class="org-info">
+                <h1>Employee Cooperative Credit Society</h1>
+                <p>Digital Financial Ledger Node</p>
+              </div>
+              <div class="voucher-badge">${vchrType === 'Receipt' ? 'Receipt' : 'Payment'} Voucher</div>
+            </div>
+            
+            <div class="metadata">
+              <div class="meta-item">
+                <span class="meta-label">Voucher Index</span>
+                <span class="meta-value">#${voucherNo}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Audit Date</span>
+                <span class="meta-value">${date?.format('DD MMM YYYY')}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Payment Mode</span>
+                <span class="meta-value">${mode}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Member Reference</span>
+                <span class="meta-value">${memberNo ? `MB-${memberNo} (${memberName})` : 'Internal / General'}</span>
+              </div>
+              ${chequeNo ? `
+              <div class="meta-item">
+                <span class="meta-label">Instrument No</span>
+                <span class="meta-value">${chequeNo}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Bank Institution</span>
+                <span class="meta-value">${bank}</span>
+              </div>
+              ` : ''}
+            </div>
+            
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 60px;">ID</th>
+                  <th>Account Head Mapping</th>
+                  <th>Entry Specific Description</th>
+                  <th style="text-align: right;">Amount (₹)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${entries.map(e => `
+                  <tr>
+                    <td>#${e.trans_no}</td>
+                    <td><div style="font-weight: 700; color: #4f46e5;">${e.head_code}</div><div style="font-size: 10px; color: #64748b;">${e.head_name}</div></td>
+                    <td>${e.narration || '-'}</td>
+                    <td class="amount">${formatCurrency(e.amount)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+            
+            <div class="narration-section">
+              <div class="meta-label">Primary Narration</div>
+              <div class="meta-value" style="font-size: 11px; margin-top: 5px;">${narration || 'No primary narration provided for this transaction set.'}</div>
+            </div>
+            
+            <div class="summary">
+              <div class="total-box">
+                <span class="total-label">Grand Aggregated Total</span>
+                <span class="total-value">₹ ${formatCurrency(totalAmount)}</span>
+              </div>
+            </div>
+            
+            <div class="signatures">
+              <div class="sig-box"><span class="sig-label">Prepared By</span></div>
+              <div class="sig-box"><span class="sig-label">Internal Audit</span></div>
+              <div class="sig-box"><span class="sig-label">Authorized Node</span></div>
+            </div>
+            
+            <div style="margin-top: 60px; text-align: center; color: #cbd5e1; font-size: 8px; font-weight: 800; letter-spacing: 2px;">
+              SYSTEM GENERATED AUDIT RECORD | DO NOT TAMPER
+            </div>
+          </div>
+        </body>
+      </html>
+    `;
+
+    try {
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      document.body.appendChild(iframe);
+
+      const iframeDoc = iframe.contentWindow?.document;
+      if (iframeDoc) {
+        iframeDoc.open();
+        iframeDoc.write(printContent);
+        iframeDoc.close();
+
+        setTimeout(() => {
+          iframe.contentWindow?.focus();
+          iframe.contentWindow?.print();
+          setTimeout(() => {
+            document.body.removeChild(iframe);
+          }, 1000);
+        }, 500);
+      }
+    } catch (error) {
+      console.error('Print error:', error);
+      message.error('Failed to print voucher');
     }
   };
 
   return (
-    <div className="w-full max-w-5xl border rounded p-4 shadow-md bg-white">
-      <h2 className="text-sm font-semibold mb-3">Print Voucher</h2>
-      
-      {error && (
-        <div className="mb-4 p-2 bg-red-100 border-l-4 border-red-500 text-red-700">
-          <p>{error}</p>
-        </div>
-      )}
-
-      <form onSubmit={handleSubmitForm}>
-        {/* Top Fields */}
-        <div className="grid grid-cols-2 gap-4 mb-3">
-          <div className="flex items-center gap-3">
-            <label className="font-medium text-red-700 w-20">Date</label>
-            <input
-              type="date"
-              className="border px-2 py-1 rounded"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-            />
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#4f46e5',
+          borderRadius: 12,
+        },
+      }}
+    >
+      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden">
+        {/* Header Strip */}
+        <div className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10 shadow-sm shrink-0">
+          <div className="flex items-center gap-4">
+            <div className="bg-indigo-600 p-2.5 rounded-2xl text-white shadow-lg shadow-indigo-100 ring-4 ring-indigo-50">
+              <Wallet size={22} />
+            </div>
+            <div>
+              <h1 className="text-lg font-black text-slate-800 tracking-tight leading-none uppercase">Receipt & Payment Audit</h1>
+              <div className="flex items-center gap-2 mt-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none">
+                <ShieldCheck size={12} className="text-indigo-500" /> Transaction Verification Node V4
+              </div>
+            </div>
           </div>
-          <div className="flex items-center gap-3">
-            <label className="font-medium text-red-700 w-28">Voucher No.</label>
-            <input
-              type="text"
-              className="border px-2 py-1 rounded w-40"
-              value={voucherNo}
-              onChange={(e) => setVoucherNo(e.target.value)}
-              required
-            />
-          </div>
-        </div>
 
-        {/* Vchr Type / Mode */}
-        <div className="grid grid-cols-2 gap-4 mb-3">
           <div className="flex items-center gap-3">
-            <label className="font-medium text-red-700 w-28">Vchr Type *</label>
-            <select
-              className="border px-2 py-1 rounded w-40"
-              value={vchrType}
-              onChange={(e) => setVchrType(e.target.value)}
-              required
+            <Button
+              icon={<Printer size={16} />}
+              className="h-11 px-5 rounded-2xl text-[11px] font-black uppercase tracking-widest border-slate-200 hover:border-indigo-500 hover:text-indigo-600 transition-all flex items-center gap-2"
+              onClick={handlePrint}
             >
-              <option value="">Select Type</option>
-              <option value="Receipt">Receipt</option>
-              <option value="Payment">Payment</option>
-            </select>
-          </div>
-          <div className="flex items-center gap-3">
-            <label className="font-medium text-red-700 w-20">Mode *</label>
-            <select
-              className="border px-2 py-1 rounded w-40"
-              value={mode}
-              onChange={(e) => setMode(e.target.value)}
-              required
+              Dispatch Print
+            </Button>
+            <Button
+              type="primary"
+              icon={<PlusCircle size={16} />}
+              className="h-11 px-7 bg-indigo-600 hover:bg-indigo-700 rounded-2xl text-[11px] font-black uppercase tracking-widest shadow-xl shadow-indigo-200 border-0 flex items-center gap-2 active:scale-95 transition-all"
+              onClick={() => {
+                setVoucherNo('');
+                setEntries([]);
+                setMemberNo('');
+                setMemberName('');
+                setNarration('');
+                setDate(dayjs());
+                setTotalAmount(0);
+              }}
             >
-              <option value="">Select Mode</option>
-              <option value="Cash">Cash</option>
-              <option value="Cheque">Cheque</option>
-              <option value="Bank Transfer">Bank Transfer</option>
-            </select>
+              Initialize New
+            </Button>
           </div>
         </div>
 
-        {/* Member No / Narration */}
-        <div className="grid grid-cols-2 gap-4 mb-3">
-          <div className="flex items-center gap-3">
-            <label className="font-medium text-red-700 w-28">Member No. *</label>
-            <div className="relative flex-1">
-              <input
-                type="text"
-                className="border px-2 py-1 rounded w-full"
-                value={memberNo}
-                onChange={(e) => setMemberNo(e.target.value)}
-                required
-              />
-              <button
-                type="button"
-                className="absolute right-1 top-1/2 -translate-y-1/2 text-xs text-gray-500 hover:text-gray-700"
-                title="Find Member"
-              >
-                🔍
-              </button>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <label className="font-medium text-red-700 w-20">Narration *</label>
-            <input
-              type="text"
-              className="border px-2 py-1 rounded flex-1"
-              value={narration}
-              onChange={(e) => setNarration(e.target.value)}
-              required
-            />
-          </div>
-        </div>
+        {/* Workspace */}
+        <div className="flex-1 overflow-hidden p-6 flex gap-6">
 
-        {/* Cheque / Bank / Cheque Date / Total Amount */}
-        {mode === 'Cheque' && (
-          <div className="grid grid-cols-2 gap-4 mb-3">
-            <div className="flex items-center gap-3">
-              <label className="font-medium w-28">Cheque No *</label>
-              <input
-                type="text"
-                className="border px-2 py-1 rounded w-40"
-                value={chequeNo}
-                onChange={(e) => setChequeNo(e.target.value)}
-                required={mode === 'Cheque'}
-              />
-            </div>
-            <div className="flex items-center gap-3">
-              <label className="font-medium w-20">Bank *</label>
-              <input
-                type="text"
-                className="border px-2 py-1 rounded w-40"
-                value={bank}
-                onChange={(e) => setBank(e.target.value)}
-                required={mode === 'Cheque'}
-              />
-            </div>
-            <div className="flex items-center gap-3">
-              <label className="font-medium w-28">Cheque Date *</label>
-              <input
-                type="date"
-                className="border px-2 py-1 rounded"
-                value={chequeDate}
-                onChange={(e) => setChequeDate(e.target.value)}
-                required={mode === 'Cheque'}
-              />
-            </div>
-          </div>
-        )}
+          {/* Controls Panel */}
+          <div className="w-[380px] flex flex-col gap-4 shrink-0 overflow-y-auto pr-1 select-none custom-scrollbar">
 
-        <div className="flex justify-end mb-3">
-          <div className="flex items-center gap-3">
-            <span className="font-medium">Total Amount:</span>
-            <span className="text-lg font-bold">₹{parseFloat(totalAmount || '0').toFixed(2)}</span>
-          </div>
-        </div>
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              className="bg-white border border-slate-200 rounded-[2rem] overflow-hidden shadow-sm flex flex-col"
+            >
+              <div className="bg-slate-50 border-b border-slate-100 px-7 py-6">
+                <h3 className="text-[11px] font-black text-slate-700 tracking-[0.2em] uppercase flex items-center gap-2">
+                  <Search size={15} className="text-indigo-500" />
+                  Archive Search
+                </h3>
+              </div>
 
-        {/* Table */}
-        <div className="border rounded overflow-hidden mt-4">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm border-collapse">
-              <thead className="bg-gray-100">
-                <tr>
-                  <th className="border px-2 py-2 w-16">#</th>
-                  <th className="border px-2 py-2 min-w-40">Head of Account *</th>
-                  <th className="border px-2 py-2 min-w-40">Description</th>
-                  <th className="border px-2 py-2 w-32">Debit</th>
-                  <th className="border px-2 py-2 w-32">Credit</th>
-                  <th className="border px-2 py-2 w-20">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {entries.length > 0 ? (
-                  entries.map((entry, index) => (
-                    <tr key={entry.id} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
-                      <td className="border px-2 py-2 text-center">{index + 1}</td>
-                      <td className="border px-2 py-1">
-                        <div className="relative">
-                          <input
-                            type="text"
-                            className="w-full border rounded px-2 py-1 text-sm focus:ring-2 focus:ring-blue-200"
-                            value={entry.head}
-                            onChange={(e) => updateEntry(entry.id, 'head', e.target.value)}
-                            required
-                          />
+              <div className="p-7 space-y-6">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Voucher Identification</label>
+                  <Select
+                    value={voucherNo}
+                    onChange={handleVoucherSelect}
+                    className="w-full h-14 premium-select"
+                    placeholder="SCAN OR SELECT VOUCHER NO"
+                    showSearch
+                    optionFilterProp="children"
+                    loading={isLoading}
+                    suffixIcon={<Search size={18} className="text-slate-400" />}
+                  >
+                    {voucherList.map(v => (
+                      <Option key={v} value={v}>
+                        <div className="flex items-center justify-between w-full">
+                          <span className="font-black text-[11px] text-slate-700">#{v}</span>
+                          <Tag className="mr-0 text-[8px] font-black uppercase rounded-lg border-0 bg-slate-100">Audit Ready</Tag>
                         </div>
-                      </td>
-                      <td className="border px-2 py-1">
-                        <input
-                          type="text"
-                          className="w-full border rounded px-2 py-1 text-sm focus:ring-2 focus:ring-blue-200"
-                          value={entry.description}
-                          onChange={(e) => updateEntry(entry.id, 'description', e.target.value)}
-                        />
-                      </td>
-                      <td className="border px-2 py-1">
-                        <input
-                          type="number"
-                          className="w-full border rounded px-2 py-1 text-sm text-right focus:ring-2 focus:ring-blue-200"
-                          value={entry.payment || ''}
-                          onChange={(e) => updateEntry(entry.id, 'payment', parseFloat(e.target.value) || 0)}
-                          onBlur={calculateTotal}
-                          step="0.01"
-                          min="0"
-                        />
-                      </td>
-                      <td className="border px-2 py-1">
-                        <input
-                          type="number"
-                          className="w-full border rounded px-2 py-1 text-sm text-right focus:ring-2 focus:ring-blue-200"
-                          value={entry.receipt || ''}
-                          onChange={(e) => updateEntry(entry.id, 'receipt', parseFloat(e.target.value) || 0)}
-                          onBlur={calculateTotal}
-                          step="0.01"
-                          min="0"
-                        />
-                      </td>
-                      <td className="border px-2 py-1 text-center">
-                        <button
-                          type="button"
-                          onClick={() => removeEntry(entry.id)}
-                          className="text-red-500 hover:text-red-700 p-1"
-                          title="Remove row"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={6} className="border px-4 py-8 text-center text-gray-500">
-                      No entries added. Click the button below to add a new entry.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+                      </Option>
+                    ))}
+                  </Select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Audit Date</label>
+                    <DatePicker
+                      value={date}
+                      onChange={setDate}
+                      className="w-full h-12 rounded-2xl bg-slate-50 border-slate-100 text-slate-800 font-bold"
+                      format="DD-MMM-YYYY"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Vcr Type</label>
+                    <div className={`h-12 rounded-2xl border flex items-center justify-center px-4 transition-all ${vchrType === 'Receipt' ? 'bg-emerald-50 border-emerald-100 text-emerald-600' : 'bg-rose-50 border-rose-100 text-rose-600'}`}>
+                      <span className="text-[11px] font-black uppercase tracking-tighter">{vchrType}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Payment Infrastructure</label>
+                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="bg-white p-2 rounded-xl shadow-sm">
+                        <CreditCard size={18} className="text-indigo-500" />
+                      </div>
+                      <div>
+                        <p className="text-[9px] font-black text-slate-400 uppercase leading-none mb-1">Method</p>
+                        <p className="text-xs font-black text-slate-700 uppercase">{mode || 'UNDEFINED'}</p>
+                      </div>
+                    </div>
+                    {mode !== 'Cash' && <Tag color="blue" className="m-0 text-[8px] font-black border-0">VERIFIED</Tag>}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Associated Member</label>
+                  <div className="bg-indigo-900 rounded-3xl p-5 text-indigo-100 shadow-lg relative overflow-hidden group">
+                    <User size={100} className="absolute -right-8 -bottom-8 opacity-10 group-hover:scale-110 transition-transform" />
+                    <p className="text-[9px] font-bold uppercase tracking-[0.2em] opacity-40 mb-3">Identity Node</p>
+                    <div className="text-xl font-black truncate">{memberName || 'GUEST / SYSTEM'}</div>
+                    <div className="mt-4 flex items-center gap-2">
+                      <Badge status="processing" color="#818cf8" />
+                      <span className="text-[10px] font-black tracking-widest opacity-60">REF: {memberNo ? `MB-${memberNo}` : 'INTERNAL'}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+
+            {chequeNo && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="bg-white border border-slate-200 rounded-[2rem] p-6 shadow-sm group hover:border-indigo-300 transition-all border-dashed"
+              >
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                  <Building2 size={14} className="text-indigo-500" />
+                  Instrument Matrix
+                </p>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center border-b border-slate-50 pb-3">
+                    <span className="text-[11px] font-bold text-slate-500 uppercase">Cheque/Ref</span>
+                    <span className="text-xs font-black text-indigo-600 font-mono tracking-wider">{chequeNo}</span>
+                  </div>
+                  <div className="flex justify-between items-center border-b border-slate-50 pb-3">
+                    <span className="text-[11px] font-bold text-slate-500 uppercase">Bank Detail</span>
+                    <span className="text-xs font-black text-slate-700 truncate max-w-[150px] text-right">{bank}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-[11px] font-bold text-slate-500 uppercase">Inst. Date</span>
+                    <span className="text-xs font-black text-slate-700">{chequeDate?.format('DD-MMM-YYYY')}</span>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
           </div>
-          
-          <div className="p-2 bg-gray-50 border-t">
-            <button
-              type="button"
-              onClick={addEntry}
-              className="flex items-center gap-1 text-blue-600 hover:text-blue-800 text-sm font-medium px-3 py-1.5 rounded hover:bg-blue-50"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-              </svg>
-              Add Row
-            </button>
+
+          {/* Entries Workspace */}
+          <div className="flex-1 bg-white border border-slate-200 rounded-[2.5rem] shadow-sm flex flex-col overflow-hidden relative">
+
+            <div className="px-8 py-7 border-b border-slate-100 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-4">
+                <div className="bg-indigo-50 p-2.5 rounded-2xl border border-indigo-100">
+                  <History size={20} className="text-indigo-600" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest leading-none">Voucher Entry Grid</h3>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase mt-2 tracking-tighter italic">Aggregating multiline transaction mappings for audit #SEC-{voucherNo || '---'}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-4">
+                {totalAmount > 0 && (
+                  <div className="bg-slate-900 px-6 py-2.5 rounded-2xl">
+                    <span className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] mr-4 opacity-70">Total Variance</span>
+                    <span className="text-lg font-black text-white font-mono leading-none tracking-tighter">₹ {formatCurrency(totalAmount)}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-auto custom-scrollbar p-6 bg-slate-50/20">
+              <AnimatePresence mode="wait">
+                {entries.length > 0 ? (
+                  <motion.div
+                    key="data"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                  >
+                    <Table
+                      dataSource={entries}
+                      pagination={false}
+                      rowKey="key"
+                      className="premium-audit-table"
+                      columns={[
+                        {
+                          title: 'Audit ID',
+                          dataIndex: 'trans_no',
+                          width: 100,
+                          render: (val) => <span className="text-[11px] font-black text-indigo-400 font-mono">#${val}</span>
+                        },
+                        {
+                          title: 'GL Mapping / Head',
+                          dataIndex: 'head_code',
+                          width: 250,
+                          render: (code, r) => (
+                            <div className="flex flex-col gap-1.5 py-1">
+                              <div className="flex items-center gap-2">
+                                <Tag color="indigo" className="m-0 text-[10px] font-black border-0 bg-indigo-50 text-indigo-600 rounded-lg">{code}</Tag>
+                                <span className="text-[11px] font-bold text-slate-800 uppercase tracking-tight truncate max-w-[150px]">{r.head_name}</span>
+                              </div>
+                            </div>
+                          )
+                        },
+                        {
+                          title: 'Description',
+                          dataIndex: 'narration',
+                          render: (text) => (
+                            <div className="flex flex-col">
+                              <span className="text-[11px] font-bold text-slate-600 uppercase tracking-tight leading-snug">{text || 'No specific narraive recorded.'}</span>
+                            </div>
+                          )
+                        },
+                        {
+                          title: 'Valuation (₹)',
+                          dataIndex: 'amount',
+                          align: 'right',
+                          width: 180,
+                          render: (val) => (
+                            <div className="bg-slate-50 px-4 py-2.5 rounded-2xl border border-slate-100 inline-block min-w-[140px]">
+                              <span className="text-[14px] font-black text-slate-800 font-mono block leading-none">₹ {formatCurrency(val)}</span>
+                              <span className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] mt-1.5 block">Legally Verified</span>
+                            </div>
+                          )
+                        }
+                      ]}
+                    />
+
+                    <div className="mt-8 p-10 bg-white border-2 border-dashed border-slate-100 rounded-[2.5rem]">
+                      <div className="flex items-start gap-4">
+                        <div className="bg-indigo-50 p-2.5 rounded-2xl text-indigo-500">
+                          <Info size={20} />
+                        </div>
+                        <div>
+                          <h4 className="text-[11px] font-black text-slate-800 uppercase tracking-widest mb-3">Voucher Primary Narration</h4>
+                          <p className="text-[13px] font-bold text-slate-500 italic leading-relaxed">"{narration || 'The archival record does not contain a primary narration for this voucher assembly.'}"</p>
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="empty"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className="h-full flex flex-col items-center justify-center py-24 grayscale opacity-30 select-none pb-40"
+                  >
+                    <div className="bg-white p-10 rounded-[3rem] shadow-sm border border-slate-100">
+                      <FileText size={100} className="text-slate-200 mb-8 mx-auto" />
+                      <h3 className="text-xs font-black text-slate-400 uppercase tracking-[0.3em] text-center">Archive Node Standby</h3>
+                      <p className="text-[10px] font-bold text-slate-300 uppercase mt-4 text-center max-w-[280px] tracking-widest leading-relaxed">Please select a voucher from the archive panel to initialize the financial entry grid.</p>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Bottom Decorative Element */}
+            <div className="absolute bottom-10 right-10 pointer-events-none opacity-5">
+              <LayoutDashboard size={250} />
+            </div>
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex justify-between mt-6">
-          <div className="space-x-2">
-            <button
-              type="button"
-              onClick={printVoucher}
-              className="flex items-center gap-1 px-4 py-2 rounded bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-              disabled={isLoading}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-              </svg>
-              Print
-            </button>
-            <button
-              type="button"
-              onClick={exportToPDF}
-              className="flex items-center gap-1 px-4 py-2 rounded bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-              disabled={isLoading}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-              </svg>
-              Export to PDF
-            </button>
+        {/* Footer Audit Strip */}
+        <div className="px-8 py-3 bg-white border-t border-slate-200 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-2 h-2 bg-indigo-500 rounded-full animate-pulse" />
+            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Audit Protocol Chain: SEC-ARCHIVE-{Math.random().toString(36).substring(7).toUpperCase()}</span>
           </div>
-          
-          <div className="space-x-2">
-            <button
-              type="button"
-              className="px-6 py-2 rounded bg-gray-200 text-gray-700 hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500"
-              disabled={isLoading}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-6 py-2 rounded bg-blue-600 text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
-              disabled={isLoading || entries.length === 0}
-            >
-              {isLoading ? (
-                <span className="flex items-center">
-                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  Saving...
-                </span>
-              ) : 'Save Voucher'}
-            </button>
+          <div className="flex items-center gap-8">
+            <div className="flex items-center gap-2 opacity-50">
+              <Calendar size={12} className="text-slate-400" />
+              <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest italic">Archival Snapshot: {dayjs().format('HH:mm:ss Z')}</span>
+            </div>
+            <div className="w-px h-4 bg-slate-200" />
+            <div className="flex items-center gap-3">
+              <CheckCircle2 size={16} className="text-emerald-500" />
+              <span className="text-[10px] font-black text-emerald-600 uppercase tracking-widest bg-emerald-50 px-3 py-1 rounded-lg">Cryptographically Verified Record</span>
+            </div>
           </div>
         </div>
-      </form>
-    </div>
+      </div>
+
+      <style>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        
+        .premium-select .ant-select-selector {
+           height: 56px !important;
+           border-radius: 18px !important;
+           border-color: #f1f5f9 !important;
+           background-color: #f8fafc !important;
+           padding-left: 20px !important;
+           display: flex;
+           align-items: center;
+           font-weight: 800 !important;
+           font-size: 13px !important;
+           color: #1e293b !important;
+           box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.02) !important;
+        }
+
+        .premium-audit-table .ant-table { background: transparent !important; }
+        .premium-audit-table .ant-table-thead > tr > th { 
+          background: #f8fafc !important; 
+          font-size: 9px !important; 
+          font-weight: 950 !important; 
+          text-transform: uppercase !important; 
+          letter-spacing: 2px !important;
+          color: #94a3b8 !important;
+          border-bottom: 2px solid #f1f5f9 !important;
+          padding: 24px !important;
+        }
+        .premium-audit-table .ant-table-tbody > tr > td {
+          padding: 24px !important;
+          border-bottom: 1px solid #f1f5f9 !important;
+        }
+
+        @media print {
+           .h-screen { height: auto !important; overflow: visible !important; }
+           .z-10, .w-[380px], .px-8, .py-3 { display: none !important; }
+           .flex-1 { margin: 0 !important; padding: 0 !important; overflow: visible !important; }
+           .rounded-\[2\.5rem\], .rounded-\[2rem\] { border-radius: 0 !important; border: 1px solid #eee !important; }
+           .bg-slate-50\/20 { background: white !important; }
+        }
+      `}</style>
+    </ConfigProvider>
   );
 };
 

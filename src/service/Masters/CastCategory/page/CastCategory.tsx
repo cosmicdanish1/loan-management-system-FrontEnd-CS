@@ -1,9 +1,15 @@
+// page/CastCategory.tsx
+
 import React from 'react';
+import { useCastCategory } from '../hook/useCastCategory';
+import CastCategoryForm from '../components/CastCategoryForm';
 
 const CastCategory: React.FC = () => {
+  const castCategoryProps = useCastCategory();
+
   return (
-    <div className="flex items-center justify-center h-screen">
-      <h1 className="text-4xl font-bold">Cast Category</h1>
+    <div className="h-screen bg-slate-50 overflow-hidden">
+      <CastCategoryForm {...castCategoryProps} />
     </div>
   );
 };

@@ -77,6 +77,50 @@ A modern desktop application for managing loans, fixed deposits, and member cert
    npm test
    ```
 
+### Testing
+
+The project uses a comprehensive testing strategy with different types of tests:
+
+1. **Unit Tests** - Test individual components and functions
+   ```bash
+   # Run all unit tests
+   npm test
+   
+   # Run specific tests
+   npm test -- -t "Component Name"
+   
+   # Generate coverage report
+   npm run test:coverage
+   ```
+
+2. **Integration Tests** - Test component interactions
+   ```bash
+   # Run all integration tests
+   npx playwright test tests/integration
+   
+   # Run specific integration test
+   npx playwright test tests/integration/specific-test.spec.ts
+   ```
+
+3. **E2E Tests** - Test complete user flows with Playwright
+   ```bash
+   # Run all E2E tests
+   npx playwright test tests/e2e
+   
+   # Run specific E2E test
+   npx playwright test tests/e2e/specific-test.spec.ts
+   ```
+
+Specialized test scripts:
+```bash
+.\run-navbar-tests.bat      # Run Navbar component tests
+.\run-navbar-modal-tests.bat # Run Navbar-Modal integration tests
+```
+
+For more details on testing, refer to:
+- [TESTING_STRATEGY.md](./docs/TESTING_STRATEGY.md) - Comprehensive testing documentation
+- [tests/README.md](./tests/README.md) - Test directory structure and guidelines
+
 ### Production Build
 
 1. **Create Production Build**
