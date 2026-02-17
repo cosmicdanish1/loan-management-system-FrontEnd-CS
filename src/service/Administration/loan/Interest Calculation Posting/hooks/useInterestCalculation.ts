@@ -70,7 +70,11 @@ export const useInterestCalculation = () => {
         accountHead: 'A1001', // Standard savings code
       };
 
-      const response = await fetch(`${API_BASE_URL}/interest/preview-calculation`, {
+      const endpoint = formData.calcInterestFor === 'yearly_fund_process'
+        ? `${API_BASE_URL}/interest/preview-yearly-fund`
+        : `${API_BASE_URL}/interest/preview-calculation`;
+
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -118,7 +122,11 @@ export const useInterestCalculation = () => {
         narration: `Interest posting for period ${formData.fromDate} to ${formData.toDate}`,
       };
 
-      const response = await fetch(`${API_BASE_URL}/interest/update-saving-interest`, {
+      const endpoint = formData.calcInterestFor === 'yearly_fund_process'
+        ? `${API_BASE_URL}/interest/process-yearly-fund`
+        : `${API_BASE_URL}/interest/update-saving-interest`;
+
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)

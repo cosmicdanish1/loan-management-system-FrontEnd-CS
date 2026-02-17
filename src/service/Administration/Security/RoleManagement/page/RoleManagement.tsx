@@ -44,6 +44,9 @@ const MetricBadge: React.FC<{ icon: LucideIcon, label: string, value: string, co
 const RoleManagement: React.FC<RoleManagementProps> = ({
   className = ''
 }) => {
+  const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false);
+  const [newRoleName, setNewRoleName] = React.useState('');
+
   const {
     formData,
     selectedUserLevel,
@@ -54,6 +57,7 @@ const RoleManagement: React.FC<RoleManagementProps> = ({
     resetForm,
     getSelectedRightsCount,
     getTotalRightsCount,
+    createRole,
     userLevels: dynamicUserLevels
   } = useDefaultRights();
 
@@ -95,9 +99,14 @@ const RoleManagement: React.FC<RoleManagementProps> = ({
     saveDefaultRights();
   };
 
-  const handleMoreOptions = () => {
-    console.log('Advanced Analytics Console Initiated');
+  const handleCreateRole = async () => {
+    if (!newRoleName.trim()) return;
+    await createRole(newRoleName);
+    setNewRoleName('');
+    setIsCreateModalOpen(false);
   };
+
+
 
   return (
     <ConfigProvider
@@ -194,12 +203,14 @@ const RoleManagement: React.FC<RoleManagementProps> = ({
                   </select>
                 </div>
               </div>
-              <button
-                onClick={handleMoreOptions}
-                className="h-8 w-8 flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-500 rounded-lg transition-all self-end shadow-inner"
-              >
-                <MoreHorizontal size={14} />
-              </button>
+              <Tooltip title="Create New Role Level" placement="top">
+                <button
+                  onClick={() => setIsCreateModalOpen(true)}
+                  className="h-8 w-8 flex items-center justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-lg transition-all self-end shadow-sm border border-indigo-100"
+                >
+                  <MoreHorizontal size={14} className="rotate-90" />
+                </button>
+              </Tooltip>
             </div>
 
             {/* Permissions Master Matrix - High Density */}
@@ -312,6 +323,52 @@ const RoleManagement: React.FC<RoleManagementProps> = ({
 
           </div>
         </div>
+
+        {/* Create Role Modal */}
+        {isCreateModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+            <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md space-y-4 animate-in zoom-in-95 duration-200">
+              <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
+                <div className="bg-indigo-100 p-2 rounded-xl text-indigo-600">
+                  <ShieldCheck size={20} />
+                </div>
+                <div>
+                  <h3 className="text-lg font-black text-slate-800 tracking-tight uppercase">Establish New Role</h3>
+                  <p className="text-xs text-slate-500 font-bold">Define a new control hierarchy level</p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Role Designation</label>
+                <input
+                  autoFocus
+                  type="text"
+                  value={newRoleName}
+                  onChange={(e) => setNewRoleName(e.target.value)}
+                  placeholder="e.g. SENIOR AUDITOR"
+                  className="w-full h-11 bg-slate-50 border-2 border-slate-100 rounded-xl px-4 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all uppercase placeholder:normal-case placeholder:font-medium"
+                />
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  onClick={() => setIsCreateModalOpen(false)}
+                  className="flex-1 h-10 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-black uppercase tracking-wide transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleCreateRole}
+                  disabled={!newRoleName.trim()}
+                  className="flex-1 h-10 bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-50 disabled:cursor-not-allowed rounded-xl text-xs font-black uppercase tracking-wide shadow-lg shadow-indigo-100 transition-all"
+                >
+                  Create Level
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
       </div>
     </ConfigProvider>
   );

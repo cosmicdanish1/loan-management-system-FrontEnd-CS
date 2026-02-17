@@ -90,15 +90,30 @@ const YearlyMemberStatement: React.FC = () => {
         loadFilterData();
     }, []);
 
+    const [fundParams, setFundParams] = useState({
+        fundInterest: 0,
+        dividend: 0,
+        insurance: 0
+    });
+
     const loadFilterData = async () => {
         try {
-            const [wingsRes, officesRes] = await Promise.all([
+            const [wingsRes, officesRes, rulesRes] = await Promise.all([
                 apiService.getWingList(),
-                apiService.getOfficeList()
+                apiService.getOfficeList(),
+                apiService.getBusinessRules()
             ]);
 
             if (wingsRes.success && Array.isArray(wingsRes.data)) setWings(wingsRes.data);
             if (officesRes.success && Array.isArray(officesRes.data)) setOffices(officesRes.data);
+
+            if (rulesRes.success && rulesRes.data) {
+                setFundParams({
+                    fundInterest: rulesRes.data.RULE_FUND_INT_RATE || 0,
+                    dividend: rulesRes.data.RULE_DIVIDEND_PCT || 0,
+                    insurance: rulesRes.data.RULE_GRP_INSURANCE_AMT || 0
+                });
+            }
         } catch (error) {
             console.error('Error loading filtering context:', error);
         }
@@ -470,6 +485,14 @@ const YearlyMemberStatement: React.FC = () => {
                             <div className="flex gap-8 text-[10px] font-black uppercase italic italic">
                                 <div>Audit Period: {fromDate.format('DD-MMM-YY')} to {toDate.format('DD-MMM-YY')}</div>
                                 <div>Identity: {societyInfo.name.substring(0, 3)}/YMS/{dayjs().format('YY')}</div>
+                            </div>
+                        </div>
+                        <div className="bg-slate-50 border-y border-slate-200 py-2 px-10 flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-500 italic mt-2">
+                            <div>Interest Parameters:</div>
+                            <div className="flex gap-6">
+                                <span>Fund Int: <span className="text-slate-900">{fundParams.fundInterest}%</span></span>
+                                <span>Dividend: <span className="text-slate-900">{fundParams.dividend}%</span></span>
+                                <span>Grp Insurance: <span className="text-slate-900">₹{fundParams.insurance}</span></span>
                             </div>
                         </div>
                     </div>

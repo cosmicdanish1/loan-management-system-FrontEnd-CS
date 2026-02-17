@@ -112,14 +112,14 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
               <ShieldCheck size={20} />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-800 tracking-tight leading-none uppercase">Identity & Security</h1>
+              <h1 className="text-xl font-bold text-slate-800 tracking-tight leading-none uppercase">CREATE/MODIFY USER</h1>
               <div className="flex items-center gap-2 mt-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-widest bg-slate-50 px-2 py-0.5 rounded-full border border-slate-100 max-w-fit">
                 <Fingerprint size={10} className="text-indigo-500" /> User Access Management
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-0">
             <button
               onClick={() => setIsLookupVisible(true)}
               className="px-4 py-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-xl text-xs font-black transition-all flex items-center gap-2 border border-indigo-100 shadow-sm"
@@ -144,11 +144,11 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto p-4 lg:p-6">
+        <div className="flex-1 overflow-auto p-4 lg:p-2">
           <div className="max-w-6xl mx-auto space-y-4">
 
             {/* Split Layout: Profiles & Matrix */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-start">
 
               {/* Profile Configuration Ledger */}
               <div className="lg:col-span-5 space-y-4 animate-in fade-in slide-in-from-left-4 duration-500">

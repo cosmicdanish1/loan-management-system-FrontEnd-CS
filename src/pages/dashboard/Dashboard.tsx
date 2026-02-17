@@ -1,13 +1,15 @@
+import React from 'react';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../store';
 import ConnectionStatus from '../../components/ConnectionStatus';
+import FinancialIndicators from '../../components/dashboard/FinancialIndicators';
 
 const Dashboard: React.FC = () => {
   const { welcomeText, accentColor } = useSelector((state: RootState) => state.theme);
 
   return (
-    <div className="flex-grow flex items-center justify-center">
-      <main className="px-5 py-10 text-center">
+    <div className="flex-grow flex flex-col items-center justify-center w-full">
+      <main className="px-5 py-10 text-center w-full">
         <h2
           className="text-4xl font-black mb-4 tracking-tight"
           style={{ color: accentColor }}
@@ -17,6 +19,11 @@ const Dashboard: React.FC = () => {
         <p className="text-slate-400 font-medium uppercase tracking-[0.2em] text-[10px] mb-8">
           Financial Management System
         </p>
+
+        {/* Live Financial Indicators */}
+        <div className="mb-12 w-full">
+          <FinancialIndicators />
+        </div>
 
         {/* Connection Status */}
         <div className="mt-8">

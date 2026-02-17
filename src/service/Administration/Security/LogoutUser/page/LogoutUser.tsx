@@ -162,16 +162,7 @@ const LogoutUser: React.FC<LogoutUserProps> = ({
 
             {/* Session Parameters Card */}
             <div className="bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
-              <div className="bg-slate-50 border-b border-slate-100 px-4 py-3 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="bg-white p-1.5 rounded-lg shadow-sm text-rose-600 ring-1 ring-slate-200">
-                    <Activity size={14} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-black text-slate-800 tracking-tight uppercase">Termination Matrix</h3>
-                    <p className="text-[8px] text-slate-400 font-bold uppercase tracking-widest leading-none mt-0.5">Define session scope</p>
-                  </div>
-                </div>
+              <div className="bg-slate-50 border-b border-slate-100 px-4 py-3 flex items-center justify-end">
                 <button
                   onClick={handleShowUsers}
                   className="px-2 py-1 bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white rounded-md text-[9px] font-black transition-all flex items-center gap-1.5 border border-indigo-100"
@@ -308,7 +299,7 @@ const LogoutUser: React.FC<LogoutUserProps> = ({
                       updateField('userName', record.username);
                       if (record.loginDate) {
                         const date = new Date(record.loginDate);
-                        updateField('loginDate', date.toISOString().split('T')[0]);
+                        updateField('loginDate', date.toISOString().split('T')[0] || '');
                       }
                       updateField('loginTime', record.loginTime || '');
                       setIsMatrixVisible(false);

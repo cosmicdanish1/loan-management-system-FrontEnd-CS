@@ -123,6 +123,20 @@ const LoanApplication: React.FC = () => {
 
               // Fetch loan cases for this member
               fetchMemberLoanCases(enrichedMemberData.memberNo);
+
+              // Auto-populate Nominee Details if available
+              if (enrichedMemberData.nomineeName) {
+                console.log('✅ Auto-populating nominee details');
+                // We update the first nominee row (index 0)
+                updateNomineeDetails(0, 'name', enrichedMemberData.nomineeName);
+                if (enrichedMemberData.nomineeAddress) {
+                  updateNomineeDetails(0, 'address', enrichedMemberData.nomineeAddress);
+                }
+                if (enrichedMemberData.nomineeRelation) {
+                  updateNomineeDetails(0, 'relation', enrichedMemberData.nomineeRelation);
+                }
+                // Age is not typically in member master, so we leave it for manual entry or calculate if DOB available (future improvement)
+              }
             } else {
               console.warn('⚠️ Member details not found, using basic lookup data');
               // Fallback to basic lookup data

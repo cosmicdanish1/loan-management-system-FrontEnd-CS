@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Card,
   Row,
@@ -58,6 +58,31 @@ const MemberLedger: React.FC = () => {
     name: 'EMP ESPAT EMPLOYEES CO-OP CREDIT SOCIETY LTD.',
     address: 'Sector 27A, Nigdi, Pradhikaran, Pune - 411044'
   });
+
+  const [fundParams, setFundParams] = useState({
+    fundInterest: 0,
+    dividend: 0,
+    insurance: 0
+  });
+
+  useEffect(() => {
+    const fetchRules = async () => {
+      try {
+        const response = await apiService.getBusinessRules();
+        if (response.success && response.data) {
+          setFundParams({
+            fundInterest: response.data.RULE_FUND_INT_RATE || 0,
+            dividend: response.data.RULE_DIVIDEND_PCT || 0,
+            insurance: response.data.RULE_GRP_INSURANCE_AMT || 0
+          });
+        }
+      } catch (error) {
+        console.error('Error fetching business rules:', error);
+      }
+    };
+
+    fetchRules();
+  }, []);
 
   const handleGenerate = async () => {
     if (!memberNumber) {
@@ -393,6 +418,15 @@ const MemberLedger: React.FC = () => {
               <div className="bg-slate-50 p-3 rounded-xl border-l-4 border-slate-400 italic">
                 <div className="text-[10px] font-black text-slate-400 uppercase italic">Statement Generation</div>
                 <div className="text-lg font-bold text-slate-800 italic">{dayjs().format('DD MMMM YYYY | HH:mm')}</div>
+              </div>
+            </div>
+
+            <div className="bg-slate-50 border-y border-slate-200 py-2 px-8 flex justify-between items-center text-[10px] font-bold uppercase tracking-widest text-slate-500 italic mt-6">
+              <div>Financial Parameters:</div>
+              <div className="flex gap-6">
+                <span>Fund Int: <span className="text-slate-900">{fundParams.fundInterest}%</span></span>
+                <span>Dividend: <span className="text-slate-900">{fundParams.dividend}%</span></span>
+                <span>Grp Insurance: <span className="text-slate-900">₹{fundParams.insurance}</span></span>
               </div>
             </div>
           </div>

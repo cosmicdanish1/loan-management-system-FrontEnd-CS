@@ -14,7 +14,7 @@ import {
   Database,
   User
 } from 'lucide-react';
-import { DatePicker, Select } from 'antd';
+import { DatePicker } from 'antd';
 import MemberLookup from '@/components/shared/MemberLookup/MemberLookup';
 import DataTable from '../components/DataTable';
 import dayjs from 'dayjs';
@@ -104,41 +104,62 @@ const InterestCalculationPosting: React.FC = () => {
                       </div>
                     </div>
                   </div>
-
-                  {formData.calcInterestFor === 'specific_member' && (
-                    <div className="animate-in fade-in slide-in-from-top-2 duration-300">
-                      <label className="text-indigo-900 font-bold text-xs uppercase mb-1.5 block">Member Number</label>
-                      <div className="flex flex-col gap-2">
-                        <div className="flex gap-2">
-                          <input
-                            type="text"
-                            name="memberNo"
-                            value={formData.memberNo}
-                            onChange={(e) => handleInputChange('memberNo', e.target.value)}
-                            placeholder="Search MBNo"
-                            className="flex-1 bg-white border-2 border-indigo-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm"
-                          />
-                          <button
-                            onClick={handleMemberLookup}
-                            className="p-2.5 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors shadow-sm"
-                          >
-                            <Search size={20} />
-                          </button>
-                        </div>
-                        {formData.memberName && (
-                          <div className="px-3 py-1.5 bg-indigo-50 text-indigo-700 border border-indigo-100 rounded-lg font-bold text-[11px] flex items-center gap-2 animate-in fade-in zoom-in duration-300">
-                            <User size={14} className="text-indigo-400" />
-                            {formData.memberName}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
                 </div>
 
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                {formData.calcInterestFor === 'yearly_fund_process' ? (
+                  <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4 mt-3 flex items-start gap-3">
+                    <div className="bg-indigo-100 p-2 rounded-lg text-indigo-600 shrink-0">
+                      <TrendingUp size={18} />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-indigo-900">Yearly Fund Processing Active</h3>
+                      <p className="text-xs text-indigo-700 mt-1 leading-relaxed">
+                        This mode applies global business rules:
+                        <span className="font-semibold block mt-1">• Interest on Opening Balance (Configured Rate)</span>
+                        <span className="font-semibold block">• Monthly Contribution Interest (Slab Chart)</span>
+                        <span className="font-semibold block">• Dividend Payout & Group Insurance Deduction</span>
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    {formData.calcInterestFor === 'specific_member' && (
+                      <div className="animate-in fade-in slide-in-from-top-2 duration-300 mt-3">
+                        <label className="text-indigo-900 font-bold text-xs uppercase mb-1.5 block">Member Number</label>
+                        <div className="flex flex-col gap-2">
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              name="memberNo"
+                              value={formData.memberNo}
+                              onChange={(e) => handleInputChange('memberNo', e.target.value)}
+                              placeholder="Search MBNo"
+                              className="flex-1 bg-white border-2 border-indigo-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm"
+                            />
+                            <button
+                              onClick={handleMemberLookup}
+                              className="p-2.5 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors shadow-sm"
+                            >
+                              <Search size={20} />
+                            </button>
+                          </div>
+                          {formData.memberName && (
+                            <div className="px-3 py-1.5 bg-indigo-50 text-indigo-700 border border-indigo-100 rounded-lg font-bold text-[11px] flex items-center gap-2 animate-in fade-in zoom-in duration-300">
+                              <User size={14} className="text-indigo-400" />
+                              {formData.memberName}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mt-3">
                   <div className="flex flex-col">
-                    <label className="text-indigo-900 font-bold text-xs uppercase mb-1.5 block">From Date</label>
+                    <label className="text-indigo-900 font-bold text-xs uppercase mb-1.5 block">
+                      {formData.calcInterestFor === 'yearly_fund_process' ? 'Financial Year Start' : 'From Date'}
+                    </label>
                     <DatePicker
                       value={dayjs(formData.fromDate)}
                       onChange={(date) => handleInputChange('fromDate', date ? date.format('YYYY-MM-DD') : '')}
@@ -147,7 +168,9 @@ const InterestCalculationPosting: React.FC = () => {
                     />
                   </div>
                   <div className="flex flex-col">
-                    <label className="text-indigo-900 font-bold text-xs uppercase mb-1.5 block">To Date</label>
+                    <label className="text-indigo-900 font-bold text-xs uppercase mb-1.5 block">
+                      {formData.calcInterestFor === 'yearly_fund_process' ? 'Financial Year End' : 'To Date'}
+                    </label>
                     <DatePicker
                       value={dayjs(formData.toDate)}
                       onChange={(date) => handleInputChange('toDate', date ? date.format('YYYY-MM-DD') : '')}
@@ -155,16 +178,19 @@ const InterestCalculationPosting: React.FC = () => {
                       className="w-full h-[42px] border-2 border-indigo-200 rounded-xl hover:border-indigo-400 focus:border-indigo-500 shadow-sm"
                     />
                   </div>
-                  <div className="flex flex-col col-span-2 lg:col-span-1">
-                    <label className="text-indigo-900 font-bold text-xs uppercase mb-1.5 block">Int. Rate (%)</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={formData.interestRate}
-                      onChange={(e) => handleInputChange('interestRate', parseFloat(e.target.value))}
-                      className="w-full h-[42px] bg-white border-2 border-indigo-200 rounded-xl px-4 py-2 text-sm font-medium text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm"
-                    />
-                  </div>
+
+                  {formData.calcInterestFor !== 'yearly_fund_process' && (
+                    <div className="flex flex-col col-span-2 lg:col-span-1">
+                      <label className="text-indigo-900 font-bold text-xs uppercase mb-1.5 block">Int. Rate (%)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={formData.interestRate}
+                        onChange={(e) => handleInputChange('interestRate', parseFloat(e.target.value))}
+                        className="w-full h-[42px] bg-white border-2 border-indigo-200 rounded-xl px-4 py-2 text-sm font-medium text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm"
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

@@ -366,6 +366,10 @@ class ApiService {
     return this.request(`/members/${id}`);
   }
 
+  async getMemberDetails(memberNo: string): Promise<ApiResponse> {
+    return this.request(`/members/details/${memberNo}`);
+  }
+
   async createMember(memberData: any): Promise<ApiResponse> {
     return this.request('/members', {
       method: 'POST',
@@ -373,17 +377,39 @@ class ApiService {
     });
   }
 
-  async updateMember(id: number, memberData: any): Promise<ApiResponse> {
+  async updateMember(id: number | string, memberData: any): Promise<ApiResponse> {
     return this.request(`/members/${id}`, {
-      method: 'PATCH',
+      method: 'PUT',
       body: JSON.stringify(memberData),
     });
   }
 
-  async deleteMember(id: number): Promise<ApiResponse> {
+  async deleteMember(id: number | string): Promise<ApiResponse> {
     return this.request(`/members/${id}`, {
       method: 'DELETE',
     });
+  }
+
+  async generateMemberNumber(): Promise<ApiResponse> {
+    return this.request('/members/generate/member-number');
+  }
+
+  // Master Data methods - Using existing methods where available
+
+  async getDivisions(): Promise<ApiResponse> {
+    return this.request('/admin/masters/divisions');
+  }
+
+  async getBranches(): Promise<ApiResponse> {
+    return this.request('/admin/masters/branches');
+  }
+
+  async getDepartments(): Promise<ApiResponse> {
+    return this.request('/admin/masters/departments');
+  }
+
+  async getRelationOfNominee(): Promise<ApiResponse> {
+    return this.request('/admin/masters/relation-nominee');
   }
 
   // Loan methods
@@ -2010,9 +2036,7 @@ class ApiService {
     return this.request(`/admin/passbook-templates/default?accountType=${accountType}`);
   }
 
-  async getMemberDetails(memberNo: string): Promise<ApiResponse> {
-    return this.request(`/members/details/${memberNo}`);
-  }
+
 
   // Signature Scanning
   async uploadMemberSignature(memberId: number, file: File): Promise<ApiResponse> {
@@ -2176,6 +2200,13 @@ class ApiService {
 
   async getRoleLevels(): Promise<ApiResponse<any[]>> {
     return this.request<any[]>('/admin/roles/levels');
+  }
+
+  async createRoleLevel(roleName: string): Promise<ApiResponse<any>> {
+    return this.request<any>('/admin/roles/levels', {
+      method: 'POST',
+      body: JSON.stringify({ roleName }),
+    });
   }
 
   async getRoleMenus(): Promise<ApiResponse<any[]>> {

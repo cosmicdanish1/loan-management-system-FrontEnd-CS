@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { UserProfileMenu } from '../UserProfileMenu';
+import { AlertCircle, X } from 'lucide-react';
 
 interface MenuItem {
   title: string;
@@ -281,9 +282,8 @@ const navConfig: NavItem[] = [
   {
     id: 'exit',
     title: 'Exit',
-    items: [
-      { title: 'Exit Option 1', action: 'EXIT_OPTION_1' },
-    ]
+    items: [],
+    action: 'EXIT'
   },
   {
     id: 'settings',
@@ -293,8 +293,70 @@ const navConfig: NavItem[] = [
   }
 ];
 
+
+
+/* Exit Confirmation Modal Component */
+interface ExitConfirmationModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}
+
+const ExitConfirmationModal: React.FC<ExitConfirmationModalProps> = ({ isOpen, onClose, onConfirm }) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-white rounded-lg shadow-2xl w-[400px] overflow-hidden transform scale-100 animate-in zoom-in-95 duration-200">
+        {/* Header */}
+        <div className="bg-[#2d1b4e] px-4 py-2 flex justify-between items-center">
+          <span className="text-white font-medium text-sm flex items-center gap-2">
+            <div className="w-4 h-4 rounded-full bg-white/10 flex items-center justify-center">
+              <div className="w-2 h-2 rounded-full bg-cyan-400"></div>
+            </div>
+            Exit Application
+          </span>
+          <div className="flex gap-2">
+            <button onClick={onClose} className="text-white/60 hover:text-white transition-colors">
+              <X size={16} />
+            </button>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="p-8 flex flex-col items-center text-center">
+          <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mb-4">
+            <AlertCircle size={32} className="text-red-500" />
+          </div>
+
+          <h3 className="text-xl font-serif font-bold text-gray-800 mb-2">Exit Application</h3>
+          <p className="text-gray-600 text-sm mb-8 max-w-[80%] leading-relaxed">
+            Are you sure you want to exit Bican Loan Management System?
+          </p>
+
+          <div className="flex gap-4 w-full justify-center">
+            <button
+              onClick={onClose}
+              className="px-6 py-2 rounded border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 font-medium text-sm transition-colors min-w-[100px]"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={onConfirm}
+              className="px-6 py-2 rounded bg-red-600 hover:bg-red-700 text-white font-medium text-sm shadow-md shadow-red-200 transition-all hover:shadow-lg min-w-[100px]"
+            >
+              Exit
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const Navbar: React.FC = () => {
   const [menuState, setMenuState] = useState<{ activeMenu: string | null, activeSubmenus: Record<string, boolean> }>({ activeMenu: null, activeSubmenus: {} });
+  const [showExitModal, setShowExitModal] = useState(false);
   const navbarRef = useRef<HTMLDivElement>(null);
 
   const handleMenuClick = (menuId: string) => {
@@ -329,6 +391,13 @@ const Navbar: React.FC = () => {
 
   const handleMenuItemClick = (action: string) => {
     console.log(`[DEBUG] Menu item clicked: ${action}`);
+
+    // Intercept Exit actions
+    if (action === 'EXIT' || action === 'EXIT_OPTION_1') {
+      setShowExitModal(true);
+      setMenuState({ activeMenu: null, activeSubmenus: {} });
+      return;
+    }
 
     const serviceMap: Record<string, { route: string; electronMethod: string }> = {
       // Loan related
@@ -475,8 +544,7 @@ const Navbar: React.FC = () => {
       // Help Routes
       'ABOUT': { route: '/help/about', electronMethod: 'openNewWindow' },
       'CONTENTS': { route: '/help/contents', electronMethod: 'openNewWindow' },
-      // Exit Routes
-      'EXIT_OPTION_1': { route: '/exit/option1', electronMethod: 'openNewWindow' },
+      // Other Reports
       'ACCOUNT_CLOSING_REGISTER': { route: '/reports/account-reports/account-closing-register', electronMethod: 'openNewWindow' },
       'FIXED_DEPOSIT_CERTIFICATE': { route: '/reports/account-reports/fixed-deposit-certificate', electronMethod: 'openNewWindow' },
       'SHARE_CERTIFICATE': { route: '/reports/account-reports/share-certificate', electronMethod: 'openNewWindow' },
@@ -569,6 +637,15 @@ const Navbar: React.FC = () => {
     });
   };
 
+  const confirmExit = () => {
+    if (window.electronAPI && window.electronAPI.quitApp) {
+      window.electronAPI.quitApp();
+    } else {
+      console.warn('Electron API not available, cannot quit app');
+    }
+    setShowExitModal(false);
+  };
+
   return (
     <nav ref={navbarRef} className="bg-white border-b border-gray-200 relative z-50">
       <div className="w-full mx-auto flex items-center justify-between h-10 relative px-4">
@@ -606,6 +683,11 @@ const Navbar: React.FC = () => {
           <UserProfileMenu />
         </div>
       </div>
+      <ExitConfirmationModal
+        isOpen={showExitModal}
+        onClose={() => setShowExitModal(false)}
+        onConfirm={confirmExit}
+      />
     </nav>
   );
 };

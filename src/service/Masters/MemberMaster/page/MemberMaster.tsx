@@ -106,7 +106,7 @@ const MemberMaster: React.FC = () => {
 
   const handleSave = async () => {
 
-    console.log('� HuANDLE SAVE CALLED - Starting save process...');
+    console.log('🔄 HANDLE SAVE CALLED - Starting save process...');
     console.log('📋 Current formData:', formData);
 
     try {
@@ -115,18 +115,15 @@ const MemberMaster: React.FC = () => {
       // Validate form
       const validationErrors = validateForm();
       if (validationErrors.length > 0) {
-
         showNotification('error', 'Please fix the following errors:\n' + validationErrors.join('\n'));
         return;
       }
 
-
-
       let memberDataToSave = { ...formData };
+      const isNewMember = !formData.memberNumber;
 
       // If no member number, this is a new member - generate member number
-      if (!formData.memberNumber) {
-
+      if (isNewMember) {
         console.log('🆕 Creating new member - generating member number...');
 
         try {
@@ -144,7 +141,6 @@ const MemberMaster: React.FC = () => {
             }
 
             memberDataToSave.memberNumber = memberNumber;
-
             console.log('✅ Generated member number:', memberNumber);
           } else {
             throw new Error('Failed to generate member number');
@@ -160,8 +156,11 @@ const MemberMaster: React.FC = () => {
 
       console.log('💾 Saving member data:', memberDataToSave);
 
-      const response = await fetch(`${API_BASE_URL}/members`, {
-        method: 'POST',
+      const endpoint = isNewMember ? '/members' : `/members/${formData.memberNumber}`;
+      const method = isNewMember ? 'POST' : 'PUT';
+
+      const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+        method,
         headers: {
           'Content-Type': 'application/json',
         },
@@ -170,37 +169,77 @@ const MemberMaster: React.FC = () => {
 
       if (response.ok) {
         const result = await response.json();
-
         console.log('✅ Save result:', result);
 
-        const isNewMember = !formData.memberNumber;
+        // Extract the actual member data from the response to sync form
+        const savedDetails = result.data || result;
 
-        console.log('🔍 DEBUG: Checking dialog conditions:');
-        console.log('  - isNewMember:', isNewMember);
-        console.log('  - formData.memberNumber:', formData.memberNumber);
-        console.log('  - memberDataToSave.memberNumber:', memberDataToSave.memberNumber);
-        console.log('  - Condition met:', isNewMember && memberDataToSave.memberNumber);
+        // Helper to get value from multiple possible keys (already defined in scope if we want, or just redefine)
+        const getVal = (d: any, keys: string[]) => {
+          for (const k of keys) {
+            if (d[k] !== undefined && d[k] !== null) return d[k];
+          }
+          return undefined;
+        };
 
-        // Update form with the saved member number (for new members)
-        if (isNewMember && memberDataToSave.memberNumber) {
+        if (savedDetails) {
+          setFormValues({
+            memberNumber: getVal(savedDetails, ['memberNumber', 'member_no', 'memberNo', 'mbno']) || memberDataToSave.memberNumber,
+            title: getVal(savedDetails, ['title', 'prefix']) || formData.title,
+            firstName: getVal(savedDetails, ['firstName', 'first_name', 'f_name', 'memberName']) || formData.firstName,
+            middleName: getVal(savedDetails, ['middleName', 'middle_name', 'm_name']) || formData.middleName,
+            lastName: getVal(savedDetails, ['lastName', 'last_name', 'l_name']) || formData.lastName,
+            fatherName: getVal(savedDetails, ['fatherName', 'father_name', 'f_name_father', 'fathers_name']) || formData.fatherName,
+            gender: getVal(savedDetails, ['gender', 'sex'])?.toLowerCase() === 'f' ? 'female' : 'male',
+            dateOfBirth: getVal(savedDetails, ['dateOfBirth', 'date_of_birth', 'dob']) || formData.dateOfBirth,
+            age: getVal(savedDetails, ['age', 'memberAge']) || formData.age,
+            designation: getVal(savedDetails, ['designation', 'designation_name', 'desig']) || formData.designation,
+            membershipDate: getVal(savedDetails, ['membershipDate', 'membership_date', 'join_date', 'memb_date']) || formData.membershipDate,
+            department: getVal(savedDetails, ['department', 'dept_name', 'dept']) || formData.department,
+            panCardNo: getVal(savedDetails, ['panCardNo', 'pan_card_no', 'pan_no']) || formData.panCardNo,
+            frsNumber: getVal(savedDetails, ['frsNumber', 'frs_number', 'frs_no']) || formData.frsNumber,
+            srNoEpfPfNo: getVal(savedDetails, ['srNoEpfPfNo', 'sr_no', 'pf_no', 'epf_no', 'pfno']) || formData.srNoEpfPfNo,
+            basicPay: getVal(savedDetails, ['basicPay', 'basic_pay', 'pay']) || formData.basicPay,
+            shareAmt: getVal(savedDetails, ['shareAmt', 'share_amt']) || formData.shareAmt,
+            retirementDate: getVal(savedDetails, ['retirementDate', 'retirement_date', 'retired_date', 'date_of_retire', 'dor']) || formData.retirementDate,
+            aadharNo: getVal(savedDetails, ['aadharNo', 'aadhar_no', 'uid_no', 'aadharno']) || formData.aadharNo,
+            branchMsNo: getVal(savedDetails, ['branchMsNo', 'branch_ms_no', 'ms_no', 'branchmsno']) || formData.branchMsNo,
+            monthlyContribution: getVal(savedDetails, ['monthlyContribution', 'monthly_contribution', 'contri']) || formData.monthlyContribution,
+            compulsatoryDeposit: getVal(savedDetails, ['compulsatoryDeposit', 'compulsatory_deposit', 'comp_dep']) || formData.compulsatoryDeposit,
+            isInsured: getVal(savedDetails, ['isInsured', 'is_insured', 'insured', 'flg_insured']) === 'Y' || getVal(savedDetails, ['isInsured', 'is_insured', 'insured', 'flg_insured']) === true,
+            amountOfInsurance: getVal(savedDetails, ['amountOfInsurance', 'amount_of_insurance', 'insurance_amount', 'insureamt']) || formData.amountOfInsurance,
+            mobileNumber: getVal(savedDetails, ['mobileNumber', 'mobile_no', 'cell_no']) || formData.mobileNumber,
+            phoneNumber: getVal(savedDetails, ['phoneNumber', 'phone_no', 'tel_no', 'phoneno']) || formData.phoneNumber,
+            homeAddress: getVal(savedDetails, ['homeAddress', 'home_address', 'address', 'present_address']) || formData.homeAddress,
+            status: getVal(savedDetails, ['status', 'member_status', 'isactive']) === 'Y' && getVal(savedDetails, ['flg_retire']) === 'N' ? 'Regular' : (getVal(savedDetails, ['flg_retire']) === 'Y' ? 'Retire' : (getVal(savedDetails, ['status', 'member_status']) || formData.status)),
+            castCategory: getVal(savedDetails, ['castCategory', 'cast_category', 'category', 'cat']) || formData.castCategory,
+            dateOfWithdrawRetire: getVal(savedDetails, ['dateOfWithdrawRetire', 'withdraw_date', 'date_of_withdraw_retire', 'exit_date']) || formData.dateOfWithdrawRetire,
+            memberType: getVal(savedDetails, ['memberType', 'member_type', 'type']) || formData.memberType,
+            divisionRo: getVal(savedDetails, ['divisionRo', 'division_ro', 'office_name', 'office_no']) || formData.divisionRo,
+            branch: getVal(savedDetails, ['branch', 'branch_name']) || formData.branch,
+            nomineeName: getVal(savedDetails, ['nomineeName', 'nominee_name']) || formData.nomineeName,
+            nomineeAddress: getVal(savedDetails, ['nomineeAddress', 'nominee_address']) || formData.nomineeAddress,
+            relationWithNominee: getVal(savedDetails, ['relationWithNominee', 'relation_with_nominee', 'relation', 'nominee_relation']) || formData.relationWithNominee,
+            declarationDate: getVal(savedDetails, ['declarationDate', 'declaration_date', 'declare_date']) || formData.declarationDate,
+            remarks: getVal(savedDetails, ['remarks', 'remark']) || formData.remarks,
+            isActive: getVal(savedDetails, ['isActive', 'is_active', 'active', 'isactive']) === 'Y' || getVal(savedDetails, ['isActive', 'is_active', 'active', 'isactive']) === true,
+          });
+        }
+
+        if (isNewMember) {
           console.log('🎉 NEW MEMBER CREATED - Showing native dialog');
 
-          handleInputChange('memberNumber', memberDataToSave.memberNumber);
+          const finalMemberNo = getVal(savedDetails, ['memberNumber', 'member_no', 'memberNo']) || memberDataToSave.memberNumber;
 
-          // Show native success dialog (same as loan application)
           const dialogMessage = `✅ Member Registration Saved Successfully!\n\n` +
-            `🆕 New Member Number: ${memberDataToSave.memberNumber}\n` +
+            `🆕 New Member Number: ${finalMemberNo}\n` +
             `👤 Member: ${formData.title} ${formData.firstName} ${formData.middleName} ${formData.lastName}\n` +
-            `🔢 Member No: ${memberDataToSave.memberNumber}\n` +
+            `🔢 Member No: ${finalMemberNo}\n` +
             `🏢 Division: ${formData.divisionRo}\n` +
             `💼 Designation: ${formData.designation || 'Not specified'}`;
 
-          console.log('📋 Dialog message prepared:', dialogMessage);
           alert(dialogMessage);
-          console.log('✅ Native alert() called successfully');
         } else {
-          console.log('📝 EXISTING MEMBER UPDATED - Showing notification');
-          // Show notification for existing member update
           showNotification('success', 'Member updated successfully!');
         }
       } else {
@@ -242,41 +281,57 @@ const MemberMaster: React.FC = () => {
         // Extract the actual member data from the response
         const memberDetails = responseData.data || responseData;
         console.log('📦 Extracted member data:', memberDetails);
+        console.log('🔑 Keys in member details:', Object.keys(memberDetails));
+
+        // Helper to get value from multiple possible keys
+        const getVal = (d: any, keys: string[]) => {
+          for (const k of keys) {
+            if (d[k] !== undefined && d[k] !== null) return d[k];
+          }
+          return undefined;
+        };
 
         // Use setFormValues to update all fields at once
         setFormValues({
-          memberNumber: memberDetails.memberNumber || memberNo,
-          title: memberDetails.title || 'Mr',
-          firstName: memberDetails.firstName || '',
-          middleName: memberDetails.middleName || '',
-          lastName: memberDetails.lastName || '',
-          gender: memberDetails.gender || 'male',
-          dateOfBirth: memberDetails.dateOfBirth || '',
-          age: memberDetails.age || 0,
-          srNoEpfPfNo: memberDetails.srNoEpfPfNo || '',
-          designation: memberDetails.designation || '',
-          basicPay: memberDetails.basicPay || '0',
-          shareAmt: memberDetails.shareAmt || '0',
-          retirementDate: memberDetails.retirementDate || '',
-          membershipDate: memberDetails.membershipDate || '',
-          department: memberDetails.department || '',
-          homeAddress: memberDetails.homeAddress || '',
-          status: memberDetails.status || 'Regular',
-          dateOfWithdrawRetire: memberDetails.dateOfWithdrawRetire || '',
-          castCategory: memberDetails.castCategory || 'General',
-          memberType: memberDetails.memberType || 'Regular',
-          divisionRo: memberDetails.divisionRo || '',
-          branch: memberDetails.branch || '',
-          nomineeName: memberDetails.nomineeName || '',
-          nomineeAddress: memberDetails.nomineeAddress || '',
-          relationWithNominee: memberDetails.relationWithNominee || '',
-          declarationDate: memberDetails.declarationDate || '',
-          remarks: memberDetails.remarks || '',
-          isActive: memberDetails.isActive !== undefined ? memberDetails.isActive : true,
-          isInsured: memberDetails.isInsured !== undefined ? memberDetails.isInsured : false,
-          amountOfInsurance: memberDetails.amountOfInsurance || '0',
-          monthlyContribution: memberDetails.monthlyContribution || '0',
-          compulsatoryDeposit: memberDetails.compulsatoryDeposit || '0',
+          memberNumber: getVal(memberDetails, ['memberNumber', 'member_no', 'memberNo', 'mbno']) || memberNo,
+          title: getVal(memberDetails, ['title', 'prefix']) || 'Mr',
+          firstName: getVal(memberDetails, ['firstName', 'first_name', 'f_name', 'memberName']) || '',
+          middleName: getVal(memberDetails, ['middleName', 'middle_name', 'm_name']) || '',
+          lastName: getVal(memberDetails, ['lastName', 'last_name', 'l_name']) || '',
+          fatherName: getVal(memberDetails, ['fatherName', 'father_name', 'f_name_father', 'fathers_name']) || '',
+          gender: getVal(memberDetails, ['gender', 'sex'])?.toLowerCase() === 'f' ? 'female' : 'male',
+          dateOfBirth: getVal(memberDetails, ['dateOfBirth', 'date_of_birth', 'dob']) || '',
+          age: getVal(memberDetails, ['age', 'memberAge']) || 0,
+          designation: getVal(memberDetails, ['designation', 'designation_name', 'desig']) || '',
+          membershipDate: getVal(memberDetails, ['membershipDate', 'membership_date', 'join_date', 'memb_date']) || '',
+          department: getVal(memberDetails, ['department', 'dept_name', 'dept']) || '',
+          panCardNo: getVal(memberDetails, ['panCardNo', 'pan_card_no', 'pan_no']) || '',
+          frsNumber: getVal(memberDetails, ['frsNumber', 'frs_number', 'frs_no']) || '',
+          srNoEpfPfNo: getVal(memberDetails, ['srNoEpfPfNo', 'sr_no', 'pf_no', 'epf_no', 'pfno']) || '',
+          basicPay: getVal(memberDetails, ['basicPay', 'basic_pay', 'pay']) || '0',
+          shareAmt: getVal(memberDetails, ['shareAmt', 'share_amt']) || '0',
+          retirementDate: getVal(memberDetails, ['retirementDate', 'retirement_date', 'retired_date', 'date_of_retire', 'dor']) || '',
+          aadharNo: getVal(memberDetails, ['aadharNo', 'aadhar_no', 'uid_no', 'aadharno']) || '',
+          branchMsNo: getVal(memberDetails, ['branchMsNo', 'branch_ms_no', 'ms_no', 'branchmsno']) || '',
+          monthlyContribution: getVal(memberDetails, ['monthlyContribution', 'monthly_contribution', 'contri']) || '0',
+          compulsatoryDeposit: getVal(memberDetails, ['compulsatoryDeposit', 'compulsatory_deposit', 'comp_dep']) || '0',
+          isInsured: getVal(memberDetails, ['isInsured', 'is_insured', 'insured', 'flg_insured']) === 'Y' || getVal(memberDetails, ['isInsured', 'is_insured', 'insured', 'flg_insured']) === true,
+          amountOfInsurance: getVal(memberDetails, ['amountOfInsurance', 'amount_of_insurance', 'insurance_amount', 'insureamt']) || '0',
+          mobileNumber: getVal(memberDetails, ['mobileNumber', 'mobile_no', 'cell_no']) || '',
+          phoneNumber: getVal(memberDetails, ['phoneNumber', 'phone_no', 'tel_no', 'phoneno']) || '',
+          homeAddress: getVal(memberDetails, ['homeAddress', 'home_address', 'address', 'present_address']) || '',
+          status: getVal(memberDetails, ['status', 'member_status', 'isactive']) === 'Y' && getVal(memberDetails, ['flg_retire']) === 'N' ? 'Regular' : (getVal(memberDetails, ['flg_retire']) === 'Y' ? 'Retire' : (getVal(memberDetails, ['status', 'member_status']) || 'Regular')),
+          castCategory: getVal(memberDetails, ['castCategory', 'cast_category', 'category', 'cat']) || 'General',
+          dateOfWithdrawRetire: getVal(memberDetails, ['dateOfWithdrawRetire', 'withdraw_date', 'date_of_withdraw_retire', 'exit_date']) || '',
+          memberType: getVal(memberDetails, ['memberType', 'member_type', 'type']) || 'Regular',
+          divisionRo: getVal(memberDetails, ['divisionRo', 'division_ro', 'office_name', 'office_no']) || '',
+          branch: getVal(memberDetails, ['branch', 'branch_name']) || '',
+          nomineeName: getVal(memberDetails, ['nomineeName', 'nominee_name']) || '',
+          nomineeAddress: getVal(memberDetails, ['nomineeAddress', 'nominee_address']) || '',
+          relationWithNominee: getVal(memberDetails, ['relationWithNominee', 'relation_with_nominee', 'relation', 'nominee_relation']) || '',
+          declarationDate: getVal(memberDetails, ['declarationDate', 'declaration_date', 'declare_date']) || '',
+          remarks: getVal(memberDetails, ['remarks', 'remark']) || '',
+          isActive: getVal(memberDetails, ['isActive', 'is_active', 'active', 'isactive']) === 'Y' || getVal(memberDetails, ['isActive', 'is_active', 'active', 'isactive']) === true,
         });
 
         console.log('✅ Form populated successfully with setFormValues');
@@ -1030,7 +1085,7 @@ const MemberMaster: React.FC = () => {
                   <option value="5-DALLI RAJHRA">5-DALLI RAJHRA</option>
                   <option value="DALLI RAJHRA">DALLI RAJHRA</option>
                   <option value="6-MECON">6-MECON</option>
-                  <option value="BHILAI">BHILAI</option>
+                  <option value="MECON">MECON</option>
                 </select>
               </div>
               <div>
@@ -1052,7 +1107,7 @@ const MemberMaster: React.FC = () => {
                   <option value="5-DALLI RAJHRA">5-DALLI RAJHRA</option>
                   <option value="DALLI RAJHRA">DALLI RAJHRA</option>
                   <option value="6-MECON">6-MECON</option>
-                  <option value="BHILAI">BHILAI</option>
+                  <option value="MECON">MECON</option>
                 </select>
               </div>
             </div>

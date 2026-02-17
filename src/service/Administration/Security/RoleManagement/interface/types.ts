@@ -25,6 +25,7 @@ export interface UseDefaultRightsReturn {
   resetForm: () => void;
   getSelectedRightsCount: () => number;
   getTotalRightsCount: () => number;
+  createRole: (roleName: string) => Promise<void>;
 }
 
 export interface DefaultRightsConfig {

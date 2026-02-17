@@ -597,38 +597,19 @@ const SettingsPage: React.FC = () => {
                     Upload
                   </Button>
                   {settings.backgroundImage && (
-                    <Button danger onClick={() => setSettings(prev => ({ ...prev, backgroundImage: null, backgroundType: 'solid' }))}>
-                      Clear
-                    </Button>
+                    <div className="absolute bottom-4 left-4 right-4 backdrop-blur-sm px-4 py-2 shadow-sm border border-white/50" style={{ borderRadius: settings.borderRadius }}>
+                      <span style={{ color: settings.textColor, fontFamily: settings.fontFamily, fontSize: settings.fontSize === 'small' ? 12 : settings.fontSize === 'large' ? 16 : 14 }} className="font-bold">
+                        {settings.welcomeText || 'Preview Text'}
+                      </span>
+                    </div>
                   )}
                 </div>
               </div>
             )}
           </div>
-
-          {/* Preview */}
-          <div
-            className="rounded-xl border border-slate-200 shadow-inner flex items-center justify-center relative overflow-hidden h-40"
-            style={{
-              background: settings.backgroundType === 'image' && settings.backgroundImage
-                ? `url(${settings.backgroundImage}) center/cover`
-                : settings.backgroundType === 'gradient'
-                  ? `linear-gradient(135deg, ${settings.backgroundColor1}, ${settings.backgroundColor2})`
-                  : settings.backgroundColor1,
-              borderRadius: settings.borderRadius
-            }}
-          >
-            <div className="bg-white/90 backdrop-blur-sm px-4 py-2 shadow-sm border border-white/50" style={{ borderRadius: settings.borderRadius }}>
-              <span style={{ color: settings.textColor, fontFamily: settings.fontFamily, fontSize: settings.fontSize === 'small' ? 12 : settings.fontSize === 'large' ? 16 : 14 }} className="font-bold">
-                {settings.welcomeText || 'Preview Text'}
-              </span>
-            </div>
-          </div>
         </div>
       </div>
     </div>
-
-
   );
 
   const renderSystem = () => (

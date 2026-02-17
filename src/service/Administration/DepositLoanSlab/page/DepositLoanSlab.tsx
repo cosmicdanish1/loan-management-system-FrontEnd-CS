@@ -82,7 +82,7 @@ const DepositLoanSlab: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
               <Layers size={20} />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-800 tracking-tight leading-none">Interest Slab Matrix</h1>
+              <h1 className="text-xl font-bold text-slate-800 tracking-tight leading-none">Deposit Interest Slab</h1>
               <p className="text-slate-500 text-[10px] font-semibold uppercase tracking-widest mt-1.5 opacity-70 flex items-center gap-1">
                 <Database size={10} /> Configuration Management
               </p>
@@ -115,8 +115,8 @@ const DepositLoanSlab: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto p-4 lg:p-6">
-          <div className="max-w-7xl mx-auto space-y-4">
+        <div className="flex-1 overflow-auto p-4 lg:p-1">
+          <div className="max-w-7xl mx-auto space-y-1">
 
             {/* Quick Metrics */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 animate-in fade-in slide-in-from-top-4 duration-500">
@@ -147,7 +147,7 @@ const DepositLoanSlab: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
             </div>
 
             {/* Matrix Filters */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row items-end gap-4 animate-in fade-in slide-in-from-left-4 duration-700">
+            <div className="bg-white border border-slate-200 rounded-2xl p-2 shadow-sm flex flex-col md:flex-row items-end gap-4 animate-in fade-in slide-in-from-left-4 duration-700">
               <div className="flex-1 w-full space-y-2">
                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1">
                   <Calendar size={12} /> Validity Period Range
@@ -301,33 +301,7 @@ const DepositLoanSlab: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
             </div>
 
             {/* Matrix Legend */}
-            <div className="bg-indigo-900 rounded-3xl p-6 text-indigo-100 shadow-2xl relative overflow-hidden group">
-              <div className="absolute top-0 right-0 p-8 transform translate-x-1/4 -translate-y-1/4 opacity-10 group-hover:scale-110 transition-transform duration-1000">
-                <Info size={160} strokeWidth={1} />
-              </div>
-              <div className="relative z-10">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="bg-indigo-800 p-2 rounded-xl text-indigo-100">
-                    <Info size={24} />
-                  </div>
-                  <h4 className="text-lg font-black tracking-tight uppercase">MATRIX GUIDELINES</h4>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div className="space-y-2">
-                    <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Base Rate Policy</p>
-                    <p className="text-xs leading-relaxed opacity-80">All rates specified are per-annum and calculated on the day-end closing balance of the respective accounts.</p>
-                  </div>
-                  <div className="space-y-2">
-                    <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Premature Closure</p>
-                    <p className="text-xs leading-relaxed opacity-80">Premature withdrawal rates apply if the investment period is less than the committed duration in the slab setup.</p>
-                  </div>
-                  <div className="space-y-2">
-                    <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Auto-Renewal</p>
-                    <p className="text-xs leading-relaxed opacity-80">Upon maturity, the latest applicable slab for that date will be used for auto-reinvestment calculation.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
+         
 
           </div>
         </div>

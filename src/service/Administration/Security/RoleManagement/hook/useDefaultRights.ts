@@ -173,6 +173,28 @@ export const useDefaultRights = (): UseDefaultRightsReturn => {
     return formData.menuRights.length;
   };
 
+  const createRole = async (roleName: string) => {
+    try {
+      const response = await apiService.createRoleLevel(roleName);
+      if (response.success) {
+        // Refresh levels
+        const levelsRes = await apiService.getRoleLevels();
+        if (levelsRes.success && levelsRes.data) {
+          setUserLevels(levelsRes.data.map((l: any) => ({
+            value: l.userlevelid.toString(),
+            label: l.userlevel
+          })));
+        }
+        message.success('New control level established successfully');
+      } else {
+        throw new Error(response.error || 'Failed to create role');
+      }
+    } catch (err: any) {
+      console.error('Create role error:', err);
+      message.error(err.message || 'Failed to create new role level');
+    }
+  };
+
   return {
     formData,
     selectedUserLevel,
@@ -183,6 +205,7 @@ export const useDefaultRights = (): UseDefaultRightsReturn => {
     saveDefaultRights,
     resetForm,
     getSelectedRightsCount,
-    getTotalRightsCount
+    getTotalRightsCount,
+    createRole
   };
 };

@@ -45,6 +45,14 @@ export interface BusinessRulesData {
   };
   penalRate: number;
   generalSettings: GeneralSettings;
+  fundManagement: FundManagement;
+}
+
+export interface FundManagement {
+  fundInterestRate: number;
+  dividendPercent: number;
+  groupInsuranceAmount: number;
+  interestChart: Array<{ monthlyContribution: number; yearlyInterest: number }>;
 }
 
 const initialData: BusinessRulesData = {
@@ -67,6 +75,12 @@ const initialData: BusinessRulesData = {
     workingChargesAmount: 0,
     averageInterestCalculationSlot: 0,
     profitHead: ''
+  },
+  fundManagement: {
+    fundInterestRate: 0,
+    dividendPercent: 0,
+    groupInsuranceAmount: 0,
+    interestChart: []
   }
 };
 
@@ -80,6 +94,19 @@ export const useBusinessRules = () => {
       const response = await apiService.getBusinessRules();
       if (response.success && response.data) {
         const d = response.data;
+
+        // Parse interest chart safely
+        let parsedInterestChart: any[] = [];
+        try {
+          if (typeof d.RULE_CD_INTEREST_CHART === 'string') {
+            parsedInterestChart = JSON.parse(d.RULE_CD_INTEREST_CHART);
+          } else if (Array.isArray(d.RULE_CD_INTEREST_CHART)) {
+            parsedInterestChart = d.RULE_CD_INTEREST_CHART;
+          }
+        } catch (e) {
+          console.warn('Failed to parse interest chart', e);
+        }
+
         setBusinessRules({
           loanAgainstR: {
             maxAmount: d.RULE_LOAN_R_MAX_AMT || 0,
@@ -137,6 +164,12 @@ export const useBusinessRules = () => {
             workingChargesAmount: d.SYS_WORKING_CHARGES_AMT || 0,
             averageInterestCalculationSlot: d.SYS_AVG_INT_CALC_SLOT || 0,
             profitHead: d.SYS_PROFIT_HEAD || '',
+          },
+          fundManagement: {
+            fundInterestRate: d.RULE_FUND_INT_RATE || 0,
+            dividendPercent: d.RULE_DIVIDEND_PCT || 0,
+            groupInsuranceAmount: d.RULE_GRP_INSURANCE_AMT || 0,
+            interestChart: parsedInterestChart
           }
         });
       }
@@ -169,6 +202,12 @@ export const useBusinessRules = () => {
         SYS_USE_REDUCING_BALANCE: currentData.generalSettings.calculateInterestUsingReducingBalance,
         SYS_MIN_SAVINGS_BALANCE: currentData.generalSettings.minBalanceForSavingAc,
         SYS_PROFIT_HEAD: currentData.generalSettings.profitHead,
+
+        // Fund Management
+        RULE_FUND_INT_RATE: currentData.fundManagement.fundInterestRate,
+        RULE_DIVIDEND_PCT: currentData.fundManagement.dividendPercent,
+        RULE_GRP_INSURANCE_AMT: currentData.fundManagement.groupInsuranceAmount,
+        RULE_CD_INTEREST_CHART: JSON.stringify(currentData.fundManagement.interestChart)
       };
 
       const response = await apiService.updateBusinessRules(flatRules);

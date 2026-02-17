@@ -145,13 +145,13 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({
       <div className={`h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 ${className} overflow-hidden`}>
 
         {/* Ultra-Compact Control Header */}
-        <div className="bg-white border-b border-slate-200 px-3 py-1.5 flex items-center justify-between gap-2 z-10 shadow-sm transition-all">
-          <div className="flex items-center gap-2">
+        <div className="bg-white border-b border-slate-200 px-2 py-1.5 flex items-center justify-between gap-2 z-10 shadow-sm transition-all">
+          <div className="flex items-center gap-1">
             <div className="bg-indigo-600 p-1.5 rounded-lg text-white shadow-md shadow-indigo-100 ring-2 ring-indigo-50">
               <ShieldCheck size={16} />
             </div>
             <div>
-              <h1 className="text-sm font-black text-slate-800 tracking-tight leading-tight uppercase">Credential Control</h1>
+              <h1 className="text-sm font-black text-slate-800 tracking-tight leading-tight uppercase">Change Password</h1>
               <div className="flex items-center gap-1.5 text-[8px] font-bold text-slate-500 uppercase tracking-widest leading-none">
                 <Building2 size={8} className="text-indigo-500" /> Identity Matrix Update
               </div>

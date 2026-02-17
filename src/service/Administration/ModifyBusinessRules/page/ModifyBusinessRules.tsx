@@ -13,13 +13,16 @@ import {
   Users,
   Building2,
   Save,
-  Info
+  Info,
+  Trash2,
+  Plus,
+  ArrowRight
 } from 'lucide-react';
 import { ConfigProvider, Switch, message, Spin } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useBusinessRules, BusinessRulesData, GeneralSettings, LoanType } from '../hook/useBusinessRules';
 
-type TabType = 'loanParameters' | 'generalSettings';
+type TabType = 'loanParameters' | 'generalSettings' | 'fundManagement';
 
 const ModifyBusinessRules: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>('loanParameters');
@@ -59,6 +62,32 @@ const ModifyBusinessRules: React.FC = () => {
         [field]: value
       }
     }));
+  };
+
+  const updateFundManagement = (field: string, value: any) => {
+    setBusinessRules(prev => ({
+      ...prev,
+      fundManagement: {
+        ...prev.fundManagement,
+        [field]: value
+      }
+    }));
+  };
+
+  const handleChartChange = (index: number, field: 'monthlyContribution' | 'yearlyInterest', value: number) => {
+    const newChart = [...businessRules.fundManagement.interestChart];
+    newChart[index][field] = value;
+    updateFundManagement('interestChart', newChart);
+  };
+
+  const addChartRow = () => {
+    const newChart = [...businessRules.fundManagement.interestChart, { monthlyContribution: 0, yearlyInterest: 0 }];
+    updateFundManagement('interestChart', newChart);
+  };
+
+  const removeChartRow = (index: number) => {
+    const newChart = businessRules.fundManagement.interestChart.filter((_, i) => i !== index);
+    updateFundManagement('interestChart', newChart);
   };
 
   const handleSave = async () => {
@@ -203,6 +232,24 @@ const ModifyBusinessRules: React.FC = () => {
                 2. General Setting
               </div>
               {activeTab === 'generalSettings' && (
+                <motion.div
+                  layoutId="activeTab"
+                  className="absolute bottom-0 left-0 w-full h-0.5 bg-indigo-600"
+                />
+              )}
+            </button>
+            <button
+              onClick={() => setActiveTab('fundManagement')}
+              className={`px-4 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all relative ${activeTab === 'fundManagement'
+                ? 'text-indigo-600'
+                : 'text-slate-400 hover:text-slate-600'
+                }`}
+            >
+              <div className="flex items-center gap-2">
+                <TrendingUp size={14} />
+                3. Fund Management
+              </div>
+              {activeTab === 'fundManagement' && (
                 <motion.div
                   layoutId="activeTab"
                   className="absolute bottom-0 left-0 w-full h-0.5 bg-indigo-600"
@@ -435,6 +482,166 @@ const ModifyBusinessRules: React.FC = () => {
                             </div>
                           </div>
                         </div>
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <AnimatePresence mode="wait">
+              {activeTab === 'fundManagement' && (
+                <motion.div
+                  key="fundManagement"
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 1.05 }}
+                  transition={{ duration: 0.2 }}
+                  className="h-full overflow-auto p-4 bg-slate-50/50"
+                >
+                  <div className="max-w-6xl mx-auto space-y-6">
+                    {/* Section 1: Global Configuration */}
+                    <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+                      <div className="bg-slate-50 border-b border-slate-100 px-4 py-3 flex items-center gap-3">
+                        <div className="bg-indigo-100 p-1.5 rounded-lg text-indigo-600">
+                          <Settings size={16} />
+                        </div>
+                        <h3 className="text-xs font-black text-slate-700 uppercase tracking-widest">Global Fund Parameters</h3>
+                      </div>
+                      <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div className="space-y-2">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Annual Fund Interest Rate (%)</label>
+                          <div className="relative group">
+                            <Percent size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-hover:text-indigo-400 transition-colors" />
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={businessRules.fundManagement.fundInterestRate}
+                              onChange={(e) => updateFundManagement('fundInterestRate', parseFloat(e.target.value) || 0)}
+                              className="w-full h-11 pl-10 pr-4 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm font-bold text-slate-700 outline-none focus:bg-white focus:border-indigo-500 transition-all shadow-inner"
+                              placeholder="0.00"
+                            />
+                          </div>
+                          <p className="text-[9px] text-slate-400 font-medium ml-1">Applied on opening balance annually</p>
+                        </div>
+
+                        <div className="space-y-2">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Dividend Payout (%)</label>
+                          <div className="relative group">
+                            <TrendingUp size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-hover:text-emerald-400 transition-colors" />
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={businessRules.fundManagement.dividendPercent}
+                              onChange={(e) => updateFundManagement('dividendPercent', parseFloat(e.target.value) || 0)}
+                              className="w-full h-11 pl-10 pr-4 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm font-bold text-slate-700 outline-none focus:bg-white focus:border-emerald-500 transition-all shadow-inner"
+                              placeholder="0.00"
+                            />
+                          </div>
+                          <p className="text-[9px] text-slate-400 font-medium ml-1">Percentage of share capital</p>
+                        </div>
+
+                        <div className="space-y-2">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Group Insurance Deduction (₹)</label>
+                          <div className="relative group">
+                            <ShieldCheck size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-hover:text-rose-400 transition-colors" />
+                            <input
+                              type="number"
+                              value={businessRules.fundManagement.groupInsuranceAmount}
+                              onChange={(e) => updateFundManagement('groupInsuranceAmount', parseFloat(e.target.value) || 0)}
+                              className="w-full h-11 pl-10 pr-4 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm font-bold text-slate-700 outline-none focus:bg-white focus:border-rose-500 transition-all shadow-inner"
+                              placeholder="0"
+                            />
+                          </div>
+                          <p className="text-[9px] text-slate-400 font-medium ml-1">Fixed yearly deduction amount</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Section 2: Interest Chart */}
+                    <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm flex flex-col h-[500px]">
+                      <div className="bg-slate-50 border-b border-slate-100 px-4 py-3 flex items-center justify-between shrink-0">
+                        <div className="flex items-center gap-3">
+                          <div className="bg-indigo-100 p-1.5 rounded-lg text-indigo-600">
+                            <Calculator size={16} />
+                          </div>
+                          <div>
+                            <h3 className="text-xs font-black text-slate-700 uppercase tracking-widest">Monthly Contribution Interest Chart</h3>
+                            <p className="text-[9px] text-slate-400 font-bold mt-0.5">Define yearly interest for each contribution slab</p>
+                          </div>
+                        </div>
+                        <button
+                          onClick={addChartRow}
+                          className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[10px] font-black uppercase tracking-widest flex items-center gap-2 transition-all shadow-sm active:scale-95"
+                        >
+                          <Plus size={12} /> Add Slab
+                        </button>
+                      </div>
+
+                      <div className="flex-1 overflow-auto p-0">
+                        {businessRules.fundManagement.interestChart.length === 0 ? (
+                          <div className="h-full flex flex-col items-center justify-center text-slate-400 opacity-60">
+                            <Database size={48} strokeWidth={1} className="mb-4" />
+                            <p className="text-xs font-bold uppercase tracking-widest">No slabs configured</p>
+                            <p className="text-[10px] mt-1">Click "Add Slab" to start building the chart</p>
+                          </div>
+                        ) : (
+                          <div className="w-full">
+                            <div className="sticky top-0 bg-slate-50/90 backdrop-blur-sm border-b border-slate-100 grid grid-cols-12 px-6 py-2 text-[9px] font-black text-slate-400 uppercase tracking-widest z-10">
+                              <div className="col-span-1 text-center">#</div>
+                              <div className="col-span-5 pl-4">Monthly Contribution (₹)</div>
+                              <div className="col-span-5 pl-4">Yearly Interest Credit (₹)</div>
+                              <div className="col-span-1 text-center">Action</div>
+                            </div>
+
+                            <div className="divide-y divide-slate-50">
+                              {businessRules.fundManagement.interestChart.map((row, index) => (
+                                <div key={index} className="grid grid-cols-12 px-6 py-3 items-center hover:bg-slate-50/50 transition-colors group">
+                                  <div className="col-span-1 text-center">
+                                    <span className="bg-slate-100 text-slate-500 w-6 h-6 rounded flex items-center justify-center text-[10px] font-bold mx-auto">
+                                      {index + 1}
+                                    </span>
+                                  </div>
+
+                                  <div className="col-span-10 grid grid-cols-2 gap-8">
+                                    <div className="relative flex items-center">
+                                      <div className="absolute left-3 text-slate-300 pointer-events-none">₹</div>
+                                      <input
+                                        type="number"
+                                        value={row.monthlyContribution}
+                                        onChange={(e) => handleChartChange(index, 'monthlyContribution', parseFloat(e.target.value) || 0)}
+                                        className="w-full h-9 pl-7 pr-3 bg-white border border-slate-200 rounded-lg text-sm font-bold text-slate-700 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 transition-all placeholder:text-slate-200"
+                                        placeholder="0"
+                                      />
+                                      <ArrowRight size={12} className="absolute -right-5 text-slate-300/50" />
+                                    </div>
+
+                                    <div className="relative flex items-center">
+                                      <div className="absolute left-3 text-slate-300 pointer-events-none">Get</div>
+                                      <input
+                                        type="number"
+                                        step="0.01"
+                                        value={row.yearlyInterest}
+                                        onChange={(e) => handleChartChange(index, 'yearlyInterest', parseFloat(e.target.value) || 0)}
+                                        className="w-full h-9 pl-9 pr-3 bg-white border border-slate-200 rounded-lg text-sm font-bold text-emerald-600 outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 transition-all placeholder:text-slate-200"
+                                        placeholder="0.00"
+                                      />
+                                    </div>
+                                  </div>
+
+                                  <div className="col-span-1 flex justify-center">
+                                    <button
+                                      onClick={() => removeChartRow(index)}
+                                      className="w-7 h-7 flex items-center justify-center bg-white border border-slate-100 text-slate-400 hover:text-rose-500 hover:border-rose-200 hover:bg-rose-50 rounded-lg transition-all opacity-0 group-hover:opacity-100"
+                                      title="Remove Slab"
+                                    >
+                                      <Trash2 size={14} />
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
