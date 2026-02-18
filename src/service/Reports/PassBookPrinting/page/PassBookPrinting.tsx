@@ -97,7 +97,7 @@ const PassBookPrinting: React.FC = () => {
 
   const handleGenerate = async () => {
     if (!memberNo.trim()) {
-      message.error('Please enter member identification number');
+      message.error('Please enter Member No');
       return;
     }
 
@@ -432,7 +432,7 @@ const PassBookPrinting: React.FC = () => {
                 </div>
                 <h2 className="text-xl font-black text-slate-800 tracking-tight mb-2 uppercase">Ledger Synchronization System</h2>
                 <p className="text-slate-400 text-xs font-medium max-w-sm mx-auto leading-relaxed uppercase tracking-tighter">
-                  Please provide a valid member identification number to synchronize their account records and transaction archives.
+                  Please provide a valid Member No to synchronize their account records and transaction archives.
                 </p>
                 <div className="mt-10 flex items-center justify-center gap-10">
                   <div className="text-center">

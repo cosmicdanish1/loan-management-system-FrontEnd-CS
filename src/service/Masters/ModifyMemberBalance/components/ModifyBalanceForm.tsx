@@ -146,7 +146,7 @@ const ModifyBalanceForm: React.FC<ModifyBalanceFormProps> = ({
                             </div>
                             <div className="md:w-[85%] p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-end bg-white">
                                 <div className="space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Administrative Wing</label>
+                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Wing</label>
                                     <Select
                                         value={wing}
                                         onChange={(value) => setWing(value)}
@@ -159,7 +159,7 @@ const ModifyBalanceForm: React.FC<ModifyBalanceFormProps> = ({
                                     </Select>
                                 </div>
                                 <div className="space-y-1 lg:col-span-2">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Member Navigation & Selection</label>
+                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Member No</label>
                                     <div className="flex gap-1">
                                         <div className="flex rounded-lg overflow-hidden border border-slate-200 shadow-sm border-separate shrink-0">
                                             <button className="h-8 w-8 flex items-center justify-center bg-white hover:bg-slate-50 text-slate-400 border-r border-slate-100 transition-colors active:scale-95"><ChevronsLeft size={14} /></button>
@@ -172,7 +172,7 @@ const ModifyBalanceForm: React.FC<ModifyBalanceFormProps> = ({
                                                 const member = members.find(m => m.id === value) || null;
                                                 setSelectedMember(member);
                                             }}
-                                            placeholder="Select Member Strategy..."
+                                            placeholder="Enter Member No"
                                             className="flex-1 h-8 compact-mb-select"
                                             showSearch
                                         >

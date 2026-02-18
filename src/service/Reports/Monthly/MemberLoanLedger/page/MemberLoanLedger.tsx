@@ -206,7 +206,7 @@ const MemberLoanLedger: React.FC = () => {
 
           <div class="id-capsule">
             <div class="capsule-item">
-              <span class="capsule-label">Member Identity</span>
+              <span class="capsule-label">Member No</span>
               <span class="capsule-value" style="font-size: 18px; color: #d97706;">${memberName} (#${memberCode})</span>
             </div>
             <div class="capsule-item">
@@ -425,7 +425,7 @@ const MemberLoanLedger: React.FC = () => {
                     </div>
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-black text-slate-800 uppercase tracking-[0.2em]">Member Identity</span>
+                        <span className="text-[10px] font-black text-slate-800 uppercase tracking-[0.2em]">Member No</span>
                         <span className="text-[9px] font-bold text-amber-600 uppercase italic opacity-60">Double-space Search</span>
                       </div>
                       <Input

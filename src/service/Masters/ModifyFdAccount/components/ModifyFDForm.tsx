@@ -184,7 +184,7 @@ const ModifyFDForm: React.FC<ModifyFDHookReturn> = ({
                             </div>
                             <div className="md:w-[85%] p-4 grid grid-cols-1 md:grid-cols-4 lg:grid-cols-5 gap-3 items-end bg-white">
                                 <div className="space-y-1 lg:col-span-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Select FD Account</label>
+                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Account No</label>
                                     <div className="relative group">
                                         <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors z-10" />
                                         <Select
@@ -200,7 +200,7 @@ const ModifyFDForm: React.FC<ModifyFDHookReturn> = ({
                                     </div>
                                 </div>
                                 <div className="space-y-1 lg:col-span-4">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Member Identity Profile</label>
+                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Member No</label>
                                     <div className="flex gap-1.5">
                                         <Select
                                             value={data.prefix}
@@ -309,7 +309,7 @@ const ModifyFDForm: React.FC<ModifyFDHookReturn> = ({
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Operational Status</label>
+                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Status</label>
                                         <Select
                                             value={data.status}
                                             onChange={updateStatus}

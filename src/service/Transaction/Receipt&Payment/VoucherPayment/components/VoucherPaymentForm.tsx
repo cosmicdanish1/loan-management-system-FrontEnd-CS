@@ -233,7 +233,7 @@ const VoucherPaymentForm: React.FC<VoucherPaymentHookReturn> = ({
                                 </div>
                                 <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                     <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Voucher Reference</label>
+                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Voucher No</label>
                                         <Select
                                             value={formData.voucherNo}
                                             onChange={(val) => updateField('voucherNo', val)}
@@ -251,7 +251,7 @@ const VoucherPaymentForm: React.FC<VoucherPaymentHookReturn> = ({
                                         </Select>
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Member Identification</label>
+                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Member No</label>
                                         <div className="relative group">
                                             <CreditCard size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-emerald-500 transition-colors" />
                                             <Input
@@ -328,11 +328,11 @@ const VoucherPaymentForm: React.FC<VoucherPaymentHookReturn> = ({
                         >
                             <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
                                 <Landmark size={12} className="text-indigo-600" />
-                                <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Settlement Instrument Protocol</span>
+                                <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Payment Details</span>
                             </div>
                             <div className="p-4 grid grid-cols-1 lg:grid-cols-4 gap-4 items-end">
                                 <div className="space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Instrument Mode</label>
+                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Payment Mode</label>
                                     <div className="h-8 bg-slate-50 border border-slate-200 rounded-lg p-1 flex items-center">
                                         <Radio.Group
                                             value={formData.paymentMode}

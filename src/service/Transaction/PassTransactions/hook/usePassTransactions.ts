@@ -1,7 +1,7 @@
 // hook/usePassTransactions.ts
 
 import { useState, useCallback, useEffect } from 'react';
-import { message, Modal } from 'antd';
+import { message } from 'antd';
 import {
     TransactionEntry,
     PassTransactionsHookReturn
@@ -39,26 +39,51 @@ export const usePassTransactions = (): PassTransactionsHookReturn => {
     }, [fetchPendingVouchers]);
 
     const handlePass = async (voucherNo: string) => {
-        Modal.confirm({
-            title: 'Confirm Pass Transaction',
-            content: `Are you sure you want to PASS voucher ${voucherNo}? This action will permanently post the transaction to the ledger and activate the loan.`,
-            okText: 'Pass Voucher',
-            okType: 'danger',
-            cancelText: 'Cancel',
-            onOk: async () => {
-                try {
-                    const response = await apiService.passTransaction(voucherNo);
-                    if (response.success) {
-                        message.success(`Voucher ${voucherNo} passed and posted successfully!`);
-                        fetchPendingVouchers();
-                    } else {
-                        message.error(response.message || `Failed to pass voucher: ${voucherNo}`);
-                    }
-                } catch (error: any) {
-                    message.error(`Error: ${error.message}`);
-                }
+        console.log('[PassTransaction] handlePass called for voucher:', voucherNo);
+
+        const confirmed = window.confirm(
+            `Are you sure you want to PASS voucher ${voucherNo}?\n\nThis action will permanently post the transaction to the ledger and activate the loan.`
+        );
+
+        if (!confirmed) return;
+
+        try {
+            const response = await apiService.passTransaction(voucherNo);
+            console.log('[PassTransaction] Response:', response);
+            if (response.success) {
+                message.success(`Voucher ${voucherNo} passed and posted successfully!`);
+                fetchPendingVouchers();
+            } else {
+                message.error(response.error || response.message || `Failed to pass voucher: ${voucherNo}`);
             }
-        });
+        } catch (error: any) {
+            console.error('[PassTransaction] Error:', error);
+            message.error(`Error: ${error.message}`);
+        }
+    };
+
+    const handleDelete = async (voucherNo: string) => {
+        console.log('[PassTransaction] handleDelete called for voucher:', voucherNo);
+
+        const confirmed = window.confirm(
+            `Are you sure you want to DELETE/REJECT voucher ${voucherNo}?\n\nThis action will remove the voucher and all its entries permanently.`
+        );
+
+        if (!confirmed) return;
+
+        try {
+            const response = await apiService.deleteVoucher(voucherNo);
+            console.log('[PassTransaction] Delete Response:', response);
+            if (response.success) {
+                message.success(`Voucher ${voucherNo} deleted successfully!`);
+                fetchPendingVouchers();
+            } else {
+                message.error(response.error || response.message || `Failed to delete voucher: ${voucherNo}`);
+            }
+        } catch (error: any) {
+            console.error('[PassTransaction] Delete Error:', error);
+            message.error(`Error: ${error.message}`);
+        }
     };
 
     const handleExport = useCallback(() => {
@@ -76,6 +101,7 @@ export const usePassTransactions = (): PassTransactionsHookReturn => {
         isLoading,
         handleRefresh,
         handlePass,
+        handleDelete,
         handleExport,
         handleExit,
     };

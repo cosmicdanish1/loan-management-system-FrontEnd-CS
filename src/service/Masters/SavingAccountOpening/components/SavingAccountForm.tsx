@@ -193,7 +193,7 @@ const SavingAccountForm: React.FC<SavingAccountHookReturn> = ({
                                     </Select>
                                 </div>
                                 <div className="space-y-1 lg:col-span-3">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Legal Member Identity (First / Middle / Last Name)</label>
+                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Member Name (First / Middle / Last)</label>
                                     <div className="flex gap-1.5">
                                         <Input value={data.firstName} onChange={(e) => updateField('firstName', e.target.value)} placeholder="First" className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold focus:bg-white inset-shadow-input" />
                                         <Input value={data.middleName} onChange={(e) => updateField('middleName', e.target.value)} placeholder="Middle" className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold focus:bg-white inset-shadow-input" />

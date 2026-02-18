@@ -2084,6 +2084,12 @@ class ApiService {
     });
   }
 
+  async deleteVoucher(voucherNo: string): Promise<ApiResponse<any>> {
+    return this.request<any>(`/transactions/voucher/${voucherNo}`, {
+      method: 'DELETE'
+    });
+  }
+
   // Dividend Payment
   async getPendingDividends(memberNo: string): Promise<ApiResponse<any[]>> {
     return this.request<any[]>(`/transactions/dividend/pending/${memberNo}`);

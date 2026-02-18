@@ -76,7 +76,7 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
 
     const columns = [
         {
-            title: <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">Associate No</span>,
+            title: <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">Member No</span>,
             dataIndex: 'mbno',
             key: 'mbno',
             width: '15%',
@@ -132,7 +132,8 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
                     placeholder="Head Code"
                     className="text-[11px] font-mono font-bold text-slate-700 p-0"
                     value={text}
-                    onChange={(e) => updateRow(record.key, 'code', e.target.value)}
+                    onChange={(e) => updateRow(record.key, 'code', e.target.value.toUpperCase())}
+                    onBlur={(e) => updateRow(record.key, 'code', e.target.value.toUpperCase())}
                 />
             )
         },

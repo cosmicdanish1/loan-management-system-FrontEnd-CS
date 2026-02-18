@@ -168,7 +168,7 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
                                 </div>
                                 <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                     <div className="space-y-1">
-                                        <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Deposit Modality</label>
+                                        <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Payment Mode</label>
                                         <Select
                                             value={formData.receiptType}
                                             onChange={(val) => updateField('receiptType', val)}
@@ -199,7 +199,7 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
                                         </div>
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Member Identification</label>
+                                        <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Member No</label>
                                         <div className="relative group">
                                             <CreditCard size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
                                             <Input
@@ -295,7 +295,7 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
 
                                 {/* Payment Mode Selector */}
                                 <div className="lg:col-span-1 space-y-1">
-                                    <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Settlement Instrument</label>
+                                    <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Payment Mode</label>
                                     <div className="h-8 bg-slate-50 border border-slate-200 rounded-lg p-1 flex items-center">
                                         <Radio.Group
                                             value={formData.paymentMode}

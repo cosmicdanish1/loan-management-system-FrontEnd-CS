@@ -58,6 +58,7 @@ export const API_ROUTES = {
     transactions: {
         pendingVouchers: () => '/transactions/vouchers/pending',
         generateVoucher: () => '/transactions/voucher',
+        generateLoanVoucher: () => '/transactions/loan-voucher',
         passTransaction: (voucherNo: string) => `/transactions/pass/${voucherNo}`,
         voucherDetails: (voucherNo: string) => `/transactions/voucher/${voucherNo}`,
     },

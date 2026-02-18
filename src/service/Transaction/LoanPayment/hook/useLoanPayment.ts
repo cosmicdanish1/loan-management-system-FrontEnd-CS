@@ -358,7 +358,7 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
                 createdBy: 'admin'
             };
 
-            const endpoint = API_ROUTES.transactions.generateVoucher();
+            const endpoint = API_ROUTES.transactions.generateLoanVoucher();
             const response = await fetch(`${API_BASE_URL}${endpoint}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },

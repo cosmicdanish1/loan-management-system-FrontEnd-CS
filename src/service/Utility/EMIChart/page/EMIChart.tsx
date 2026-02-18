@@ -353,8 +353,8 @@ const EMIChart: React.FC = () => {
                           transition={{ delay: idx * 0.05 }}
                           onClick={() => handleLoanSelect(loan)}
                           className={`p-4 rounded-[1.5rem] cursor-pointer transition-all border-2 relative group overflow-hidden ${selectedLoan?.loanCaseNo === loan.loanCaseNo
-                              ? 'bg-white border-indigo-600 shadow-xl shadow-indigo-100 ring-4 ring-indigo-50'
-                              : 'bg-white border-transparent hover:border-slate-200 hover:bg-slate-50 shadow-sm'
+                            ? 'bg-white border-indigo-600 shadow-xl shadow-indigo-100 ring-4 ring-indigo-50'
+                            : 'bg-white border-transparent hover:border-slate-200 hover:bg-slate-50 shadow-sm'
                             }`}
                         >
                           <div className="absolute top-0 right-0 w-16 h-16 bg-indigo-50 rounded-full -mr-8 -mt-8 opacity-0 group-hover:opacity-100 transition-all duration-500"></div>
@@ -519,10 +519,10 @@ const EMIChart: React.FC = () => {
                               <td className="py-4 text-[11px] font-black text-slate-900 text-right">{formatCurrency(item.balance)}</td>
                               <td className="py-4 text-center">
                                 <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest border ${item.status === 'Paid'
-                                    ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
-                                    : item.status === 'Overdue'
-                                      ? 'bg-rose-50 text-rose-600 border-rose-100'
-                                      : 'bg-slate-100 text-slate-500 border-slate-200'
+                                  ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
+                                  : item.status === 'Overdue'
+                                    ? 'bg-rose-50 text-rose-600 border-rose-100'
+                                    : 'bg-slate-100 text-slate-500 border-slate-200'
                                   }`}>
                                   {item.status}
                                 </span>
@@ -648,7 +648,7 @@ const EMIChart: React.FC = () => {
                       <User size={20} className="text-indigo-400" />
                     </div>
                     <div>
-                      <h3 className="text-white font-black tracking-tight text-lg">Member Identification</h3>
+                      <h3 className="text-white font-black tracking-tight text-lg">Member No</h3>
                       <p className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.3em] mt-1">Cross-referencing Global Ledger</p>
                     </div>
                   </div>

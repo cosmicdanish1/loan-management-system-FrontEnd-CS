@@ -1,6 +1,6 @@
 // hook/useJournalTransfer.ts
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import { message, Modal } from 'antd';
 import {
     JournalTransferData,
@@ -8,6 +8,26 @@ import {
     JournalEntry
 } from '../interface/JournalTransferInterfaces';
 import { apiService } from '../../../../services/api';
+import { API_ROUTES, API_BASE_URL } from '../../../../services/apiVersionConfig';
+
+// Unique key generator to avoid duplicate keys when rows are added/removed
+let rowKeyCounter = 0;
+const generateRowKey = (): string => {
+    rowKeyCounter += 1;
+    return `jr_${Date.now()}_${rowKeyCounter}`;
+};
+
+const createEmptyRow = (): JournalEntry => ({
+    key: generateRowKey(),
+    mbno: '',
+    name: '',
+    code: '',
+    accountName: '',
+    debit: '',
+    credit: '',
+    rdSdSrNo: '',
+    narration: ''
+});
 
 export const useJournalTransfer = (): JournalTransferHookReturn => {
     const [formData, setFormData] = useState<JournalTransferData>({
@@ -18,11 +38,34 @@ export const useJournalTransfer = (): JournalTransferHookReturn => {
     });
 
     const [data, setData] = useState<JournalEntry[]>([
-        { key: '1', mbno: '', name: '', code: '', accountName: '', debit: '', credit: '', rdSdSrNo: '' },
-        { key: '2', mbno: '', name: '', code: '', accountName: '', debit: '', credit: '', rdSdSrNo: '' }
+        createEmptyRow(),
+        createEmptyRow()
     ]);
 
     const [isLoading, setIsLoading] = useState(false);
+    const [headList, setHeadList] = useState<{ code: string; name: string }[]>([]);
+
+    // Fetch head list on mount for GL code → account name lookup
+    useEffect(() => {
+        fetchHeadList();
+    }, []);
+
+    const fetchHeadList = async () => {
+        try {
+            const endpoint = API_ROUTES.reports.heads();
+            const response = await fetch(`${API_BASE_URL}${endpoint}`);
+            if (response.ok) {
+                const result = await response.json();
+                const heads = Array.isArray(result) ? result : (result.data || []);
+                setHeadList(Array.isArray(heads) ? heads : []);
+            } else {
+                setHeadList([]);
+            }
+        } catch (error) {
+            console.error('Error fetching head list:', error);
+            setHeadList([]);
+        }
+    };
 
     const totalDebit = useMemo(() =>
         data.reduce((sum, row) => sum + (parseFloat(row.debit as string) || 0), 0)
@@ -37,11 +80,8 @@ export const useJournalTransfer = (): JournalTransferHookReturn => {
     }, []);
 
     const addRow = useCallback(() => {
-        const newKey = (data.length + 1).toString();
-        setData(prev => [...prev, {
-            key: newKey, mbno: '', name: '', code: '', accountName: '', debit: '', credit: '', rdSdSrNo: ''
-        }]);
-    }, [data.length]);
+        setData(prev => [...prev, createEmptyRow()]);
+    }, []);
 
     const removeRow = useCallback((key: string) => {
         if (data.length <= 2) {
@@ -52,25 +92,68 @@ export const useJournalTransfer = (): JournalTransferHookReturn => {
     }, [data.length]);
 
     const updateRow = useCallback((key: string, field: keyof JournalEntry, value: any) => {
-        setData(prev => prev.map(row =>
-            row.key === key ? { ...row, [field]: value } : row
-        ));
+        setData(prev => prev.map(row => {
+            if (row.key !== key) return row;
 
-        // Logic for fetching member/head details could be added here on field change
-    }, []);
+            const updated = { ...row, [field]: value };
+
+            // GL Code → Account Name auto-lookup
+            if (field === 'code' && value) {
+                const head = headList.find(h => h.code === value || h.code === value.toUpperCase());
+                if (head) {
+                    updated.accountName = head.name;
+                } else {
+                    updated.accountName = '';
+                }
+            }
+
+            // Mutual exclusion: if debit is entered, clear credit and vice versa
+            // This matches legacy app behavior - a row is either debit OR credit
+            if (field === 'debit' && value && parseFloat(value) > 0) {
+                updated.credit = '';
+            } else if (field === 'credit' && value && parseFloat(value) > 0) {
+                updated.debit = '';
+            }
+
+            return updated;
+        }));
+    }, [headList]);
 
     const handleSave = async () => {
+        // Validation 1: Balance check
         if (Math.abs(totalDebit - totalCredit) > 0.01) {
             message.error(`Balanced entry required. Imbalance: ₹${Math.abs(totalDebit - totalCredit).toFixed(2)}`);
             return;
         }
 
+        // Validation 2: Amount must be positive
         if (totalDebit <= 0) {
             message.error('Entry amount must be greater than zero');
             return;
         }
 
+        // Validation 3: Each row with an amount must have a GL code
         const validRows = data.filter(r => (parseFloat(r.debit as string) || 0) > 0 || (parseFloat(r.credit as string) || 0) > 0);
+
+        if (validRows.length < 2) {
+            message.error('At least 2 rows with amounts are required for a journal entry');
+            return;
+        }
+
+        const rowsWithoutCode = validRows.filter(r => !r.code || r.code.trim() === '');
+        if (rowsWithoutCode.length > 0) {
+            message.error('All rows with amounts must have a GL Code (Head Code)');
+            return;
+        }
+
+        // Validation 4: For member-to-member, rows must have member numbers
+        if (formData.transferType === 'memberToMember') {
+            const rowsWithoutMember = validRows.filter(r => !r.mbno || r.mbno.trim() === '');
+            if (rowsWithoutMember.length > 0) {
+                message.error('All rows must have a Member No for Member-to-Member transfers');
+                return;
+            }
+        }
 
         const payload = {
             transferType: formData.transferType,
@@ -116,8 +199,8 @@ export const useJournalTransfer = (): JournalTransferHookReturn => {
             chequeNo: ''
         });
         setData([
-            { key: '1', mbno: '', name: '', code: '', accountName: '', debit: '', credit: '', rdSdSrNo: '' },
-            { key: '2', mbno: '', name: '', code: '', accountName: '', debit: '', credit: '', rdSdSrNo: '' }
+            createEmptyRow(),
+            createEmptyRow()
         ]);
     }, []);
 

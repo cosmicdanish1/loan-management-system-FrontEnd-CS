@@ -122,7 +122,7 @@ const MemberBalanceTransferForm: React.FC<MemberBalanceTransferHookReturn> = ({
                                         <Building2 size={16} />
                                     </div>
                                     <div className="flex-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-1">Administrative Wing</label>
+                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-1">Wing</label>
                                         <Select
                                             value={state.selectedWing?.id}
                                             onChange={(val) => {
@@ -148,7 +148,7 @@ const MemberBalanceTransferForm: React.FC<MemberBalanceTransferHookReturn> = ({
                                         <Users size={16} />
                                     </div>
                                     <div>
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">Member Identity</label>
+                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">Member No</label>
                                         <div className="text-sm font-black text-slate-800">{state.currentMember}</div>
                                     </div>
                                 </div>

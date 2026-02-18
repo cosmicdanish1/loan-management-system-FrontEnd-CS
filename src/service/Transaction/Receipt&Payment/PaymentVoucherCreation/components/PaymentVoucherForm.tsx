@@ -215,7 +215,7 @@ const PaymentVoucherForm: React.FC<PaymentVoucherHookReturn> = ({
                                     </div>
                                     <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-5">
                                         <div className="space-y-1.5">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Voucher Series</label>
+                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Voucher No</label>
                                             <Select
                                                 value={formData.voucherNo}
                                                 onChange={(val) => updateFormData('voucherNo', val)}
@@ -234,7 +234,7 @@ const PaymentVoucherForm: React.FC<PaymentVoucherHookReturn> = ({
                                             </Select>
                                         </div>
                                         <div className="space-y-1.5">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Payment Modality</label>
+                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Payment Mode</label>
                                             <div className="h-9 bg-slate-50 border border-slate-100 rounded-xl p-1 flex items-center">
                                                 <Radio.Group
                                                     value={formData.paymentType}
@@ -334,7 +334,7 @@ const PaymentVoucherForm: React.FC<PaymentVoucherHookReturn> = ({
 
                                         <div className="space-y-4">
                                             <div className="space-y-1.5">
-                                                <label className="text-[9px] font-black text-indigo-400 uppercase tracking-widest ml-1">Member Identification</label>
+                                                <label className="text-[9px] font-black text-indigo-400 uppercase tracking-widest ml-1">Member No</label>
                                                 <div className="flex gap-2">
                                                     <div className="relative flex-1 group/input">
                                                         <CreditCard size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-400 group-focus-within/input:text-white transition-colors" />

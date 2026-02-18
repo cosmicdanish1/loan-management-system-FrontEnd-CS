@@ -584,7 +584,7 @@ const MemberMaster: React.FC = () => {
             {/* Row 2: Sr.No, Designation, Basic Pay, ShareAmt, Insurance */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 mb-2">
               <div className="lg:col-span-2">
-                <label className="text-purple-700 font-semibold text-xs block mb-1">Sr.No/EPF/P.NO</label>
+                <label className="text-purple-700 font-semibold text-xs block mb-1">Sr. No/EPF/P.NO</label>
                 <input
                   type="text"
                   value={formData.srNoEpfPfNo}
@@ -956,7 +956,7 @@ const MemberMaster: React.FC = () => {
             {/* Row 3: Membership Date, Retirement Date, Department */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-2">
               <div>
-                <label className="text-purple-700 font-semibold text-xs block mb-1">MembershipDate</label>
+                <label className="text-purple-700 font-semibold text-xs block mb-1">Membership Date</label>
                 <input
                   type="date"
                   value={formData.membershipDate}
@@ -1124,7 +1124,7 @@ const MemberMaster: React.FC = () => {
                 />
               </div>
               <div className="lg:col-span-3">
-                <label className="text-purple-700 font-semibold text-xs block mb-1">Nomineee Address</label>
+                <label className="text-purple-700 font-semibold text-xs block mb-1">Nominee Address</label>
                 <input
                   type="text"
                   value={formData.nomineeAddress}

@@ -237,7 +237,7 @@ const DefaulterList: React.FC = () => {
       ),
     },
     {
-      title: <span className="text-[10px] font-black tracking-widest uppercase">Member Identity</span>,
+      title: <span className="text-[10px] font-black tracking-widest uppercase">Member No</span>,
       key: 'member',
       width: 300,
       render: (_: any, record: DefaulterRecord) => (

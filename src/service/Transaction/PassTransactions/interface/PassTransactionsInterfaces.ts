@@ -26,6 +26,7 @@ export interface PassTransactionsHookReturn {
     isLoading: boolean;
     handleRefresh: () => void;
     handlePass: (voucherNo: string) => Promise<void>;
+    handleDelete: (voucherNo: string) => Promise<void>;
     handleExport: () => void;
     handleExit: () => void;
 }

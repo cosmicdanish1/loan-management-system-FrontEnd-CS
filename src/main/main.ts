@@ -4,6 +4,9 @@ import * as isDev from 'electron-is-dev';
 import * as fs from 'fs';
 import * as os from 'os';
 
+// Debug flag to control verbose logging (set to false before shipping)
+const DEBUG_LOGGING = true;
+
 // Global references to windows
 let mainWindow: BrowserWindow | null = null;
 let settingsWindow: BrowserWindow | null = null;
@@ -473,7 +476,7 @@ const updateActiveWindow = (route: string, window: BrowserWindow) => {
   }
   // Push to top
   windowStack.push({ route, window });
-  console.log('[DEBUG] Active Window Stack Updated:', windowStack.map(i => i.route));
+  if (DEBUG_LOGGING) console.log('[DEBUG] Active Window Stack Updated:', windowStack.map(i => i.route));
 };
 
 // Remove window from active stack
@@ -482,7 +485,7 @@ const removeActiveWindow = (window: BrowserWindow) => {
   if (index !== -1) {
     const removed = windowStack.splice(index, 1);
     const route = removed[0] ? removed[0].route : 'unknown';
-    console.log(`[DEBUG] Window Removed from Stack (${route}). Remaining:`, windowStack.map(i => i.route));
+    if (DEBUG_LOGGING) console.log(`[DEBUG] Window Removed from Stack (${route}). Remaining:`, windowStack.map(i => i.route));
   }
 };
 
@@ -541,18 +544,25 @@ const getWindowState = (window: BrowserWindow): WindowState => {
 
 
 // Save window state when window changes
+// PERFORMANCE FIX: Debounce disk writes to prevent jitter during drag/resize
 const setupWindowStateTracking = (window: BrowserWindow, route: string): void => {
-  const saveState = () => {
-    const states = loadWindowStates();
-    states[route] = getWindowState(window);
-    saveWindowStates(states);
+  let saveTimeout: ReturnType<typeof setTimeout> | null = null;
+
+  const debouncedSave = () => {
+    if (saveTimeout) clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(() => {
+      if (window.isDestroyed()) return;
+      const states = loadWindowStates();
+      states[route] = getWindowState(window);
+      saveWindowStates(states);
+    }, 500); // Only write to disk 500ms after the last resize/move event
   };
 
-  // Save state on resize, move, and maximize/unmaximize
-  window.on('resize', saveState);
-  window.on('move', saveState);
-  window.on('maximize', saveState);
-  window.on('unmaximize', saveState);
+  // Save state on resize, move, and maximize/unmaximize (debounced)
+  window.on('resize', debouncedSave);
+  window.on('move', debouncedSave);
+  window.on('maximize', debouncedSave);
+  window.on('unmaximize', debouncedSave);
 };
 
 // Reset all window states
@@ -628,50 +638,39 @@ const setupWindowEventHandlers = (window: BrowserWindow, route: string) => {
 
   // Ready to show
   window.once('ready-to-show', () => {
-    console.log(`[DEBUG] Window ready to show for route: ${route}`);
-    console.log(`[DEBUG] Window bounds before show:`, window.getBounds());
-    console.log(`[DEBUG] Window visible before show:`, window.isVisible());
+    if (DEBUG_LOGGING) console.log(`[DEBUG] Window ready to show for route: ${route}`);
 
     window.show();
-    window.focus(); // Ensure window gets focus
+    window.focus();
 
-    // FIXED: Improved z-index management for different window types
+    // z-index management for different window types
     const windowConfig = getWindowConfig(route);
 
     if (route.includes('member-lookup')) {
-      // AGGRESSIVE FIX: Member lookup must always appear on top of dashboard
       window.setAlwaysOnTop(true);
       window.moveTop();
       window.focus();
-      // Temporarily disable alwaysOnTop after a short delay to allow normal interaction
       setTimeout(() => {
         if (!window.isDestroyed()) {
           window.setAlwaysOnTop(false);
-          window.moveTop(); // Keep it on top but not sticky
+          window.moveTop();
         }
       }, 500);
-      console.log(`[DEBUG] Member lookup window set to always on top temporarily`);
     } else if (windowConfig.modal) {
-      // Modal windows should be on top temporarily
       window.moveTop();
       window.focus();
-      console.log(`[DEBUG] Modal window moved to top`);
     } else {
-      // Regular windows should appear above dashboard but allow normal stacking
       window.moveTop();
       window.focus();
-      console.log(`[DEBUG] Regular window moved to top`);
     }
 
-    console.log(`[DEBUG] Window shown for route: ${route}`);
-    console.log(`[DEBUG] Window bounds after show:`, window.getBounds());
-    console.log(`[DEBUG] Window visible after show:`, window.isVisible());
+    if (DEBUG_LOGGING) console.log(`[DEBUG] Window shown for route: ${route}`);
   });
 
   // Cleanup on close
   window.on('closed', () => {
     windowRegistry.delete(route);
-    console.log(`[DEBUG] Window closed for route: ${route}`);
+    if (DEBUG_LOGGING) console.log(`[DEBUG] Window closed for route: ${route}`);
 
     // FIXED: Improved focus management when child window closes
     if (mainWindow && !mainWindow.isDestroyed()) {
@@ -693,7 +692,7 @@ const setupWindowEventHandlers = (window: BrowserWindow, route: string) => {
               parentWindow.show();
               parentWindow.focus();
               parentWindow.moveTop();
-              console.log('[DEBUG] Parent window focused after member lookup closed');
+              if (DEBUG_LOGGING) console.log('[DEBUG] Parent window focused after member lookup closed');
             }
           }, 100);
         } else {
@@ -702,7 +701,7 @@ const setupWindowEventHandlers = (window: BrowserWindow, route: string) => {
             if (mainWindow && !mainWindow.isDestroyed()) {
               mainWindow.show();
               mainWindow.focus();
-              console.log('[DEBUG] Main window focused after member lookup closed (no parent found)');
+              if (DEBUG_LOGGING) console.log('[DEBUG] Main window focused after member lookup closed (no parent found)');
             }
           }, 100);
         }
@@ -712,7 +711,7 @@ const setupWindowEventHandlers = (window: BrowserWindow, route: string) => {
           if (mainWindow && !mainWindow.isDestroyed()) {
             mainWindow.show();
             mainWindow.focus();
-            console.log('[DEBUG] Main window focused after child window closed');
+            if (DEBUG_LOGGING) console.log('[DEBUG] Main window focused after child window closed');
           }
         }, 100);
       }
@@ -721,7 +720,7 @@ const setupWindowEventHandlers = (window: BrowserWindow, route: string) => {
 };
 
 const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
-  console.log(`[DEBUG] Creating window for route: ${route} with config:`, config);
+  if (DEBUG_LOGGING) console.log(`[DEBUG] Creating window for route: ${route} with config:`, config);
 
   // Load saved window states
   const savedStates = loadWindowStates();
@@ -741,7 +740,7 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
 
     windowX = Math.round((screenWidth - windowWidth) / 2);
     windowY = Math.round((screenHeight - windowHeight) / 2);
-    console.log(`[DEBUG] Centering modal window at: ${windowX}, ${windowY}`);
+    if (DEBUG_LOGGING) console.log(`[DEBUG] Centering modal window at: ${windowX}, ${windowY}`);
   }
 
   const windowOptions: Electron.BrowserWindowConstructorOptions = {
@@ -768,7 +767,7 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
     }
   };
 
-  console.log(`[DEBUG] Window options:`, windowOptions);
+  if (DEBUG_LOGGING) console.log(`[DEBUG] Window options:`, windowOptions);
 
   // FIXED: Set parent for modal windows
   if (config.modal) {
@@ -804,7 +803,7 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
 
     if (parentWindow) {
       windowOptions.parent = parentWindow;
-      console.log(`[DEBUG] Setting parent window for member lookup to ensure proper z-index`);
+      if (DEBUG_LOGGING) console.log(`[DEBUG] Setting parent window for member lookup to ensure proper z-index`);
     }
 
     // Force member lookup to be modal to ensure it appears on top
@@ -848,23 +847,16 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
 
   // Load URL
   const url = constructURL(route);
-  console.log(`[DEBUG] Loading URL: ${url} with saved state:`, savedState);
-  console.log(`[DEBUG] Window bounds:`, newWindow.getBounds());
-  console.log(`[DEBUG] Window visible:`, newWindow.isVisible());
+  if (DEBUG_LOGGING) console.log(`[DEBUG] Loading URL: ${url}`);
 
   newWindow.loadURL(url).then(() => {
-    console.log(`[DEBUG] URL loaded successfully for route: ${route}`);
+    if (DEBUG_LOGGING) console.log(`[DEBUG] URL loaded successfully for route: ${route}`);
   }).catch(error => {
     console.error(`[ERROR] Failed to load URL for route ${route}:`, error);
   });
 
-  // Add additional debugging for page load events
-  newWindow.webContents.on('did-start-loading', () => {
-    console.log(`[DEBUG] Started loading page for route: ${route}`);
-  });
-
+  // Set title after page loads (single handler instead of duplicate)
   newWindow.webContents.on('did-finish-load', () => {
-    console.log(`[DEBUG] Finished loading page for route: ${route}`);
     newWindow.setTitle(config.title);
   });
 
@@ -876,12 +868,7 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
     });
   });
 
-  // Force set title after page loads (prevents page from overriding it)
-  newWindow.webContents.on('did-finish-load', () => {
-    newWindow.setTitle(config.title);
-  });
-
-  // Also set title when page title changes (prevents React from overriding it)
+  // Prevent React from overriding the window title
   newWindow.webContents.on('page-title-updated', (event) => {
     event.preventDefault();
     newWindow.setTitle(config.title);
@@ -904,7 +891,7 @@ ipcMain.on('bring-window-to-front', (event) => {
     senderWindow.show();
     senderWindow.focus();
     senderWindow.moveTop();
-    console.log('[DEBUG] Window brought to front via IPC');
+    if (DEBUG_LOGGING) console.log('[DEBUG] Window brought to front via IPC');
   }
 });
 
@@ -932,7 +919,7 @@ ipcMain.on('member-selected-completed', (event) => {
           parentWindow.show();
           parentWindow.focus();
           parentWindow.moveTop();
-          console.log('[DEBUG] Parent window focused after member selection');
+          if (DEBUG_LOGGING) console.log('[DEBUG] Parent window focused after member selection');
         }
       }, 150); // Slightly longer delay for better focus management
     } else {
@@ -941,7 +928,7 @@ ipcMain.on('member-selected-completed', (event) => {
         if (mainWindow && !mainWindow.isDestroyed()) {
           mainWindow.show();
           mainWindow.focus();
-          console.log('[DEBUG] Main window focused after member selection (no parent found)');
+          if (DEBUG_LOGGING) console.log('[DEBUG] Main window focused after member selection (no parent found)');
         }
       }, 150);
     }
@@ -950,7 +937,7 @@ ipcMain.on('member-selected-completed', (event) => {
 
 // Main window creation handler
 ipcMain.on('open-new-window', (_event, route: string) => {
-  console.log(`[DEBUG] Opening new window for route: ${route}`);
+  if (DEBUG_LOGGING) console.log(`[DEBUG] Opening new window for route: ${route}`);
 
   try {
     if (!isValidRoute(route)) {
@@ -959,18 +946,18 @@ ipcMain.on('open-new-window', (_event, route: string) => {
     }
 
     const config = getWindowConfig(route);
-    console.log(`[DEBUG] Window config for ${route}:`, config);
+    if (DEBUG_LOGGING) console.log(`[DEBUG] Window config for ${route}:`, config);
 
     // ===== MULTIPLE WINDOWS ALLOWED =====
     // FIXED: Allow multiple windows to be open simultaneously as requested by user
     // Only prevent duplicate windows of the same route
 
-    console.log(`[DEBUG] Allowing multiple windows - checking for duplicates only`);
+    if (DEBUG_LOGGING) console.log(`[DEBUG] Allowing multiple windows - checking for duplicates only`);
 
     // FIXED: Prevent duplicate windows for all windows (not just singletons)
     const existingWindow = windowRegistry.get(route);
     if (existingWindow && !existingWindow.isDestroyed()) {
-      console.log(`[DEBUG] Window already exists for route: ${route}, focusing existing window`);
+      if (DEBUG_LOGGING) console.log(`[DEBUG] Window already exists for route: ${route}, focusing existing window`);
       existingWindow.focus();
       existingWindow.show();
       return;
@@ -1008,7 +995,7 @@ ipcMain.on('open-new-window', (_event, route: string) => {
 
 // Generic window opener handler (for backward compatibility and new usage)
 ipcMain.on('open-window', (_event, options: { route: string; title?: string; width?: number; height?: number; modal?: boolean; resizable?: boolean }) => {
-  console.log(`[DEBUG] Opening window with options:`, options);
+  if (DEBUG_LOGGING) console.log(`[DEBUG] Opening window with options:`, options);
 
   if (!options || !options.route) {
     console.error('Invalid options provided to open-window');
@@ -1031,7 +1018,7 @@ ipcMain.on('open-advanced-window', (_event, options: {
   resizable?: boolean;
   webPreferences?: any;
 }) => {
-  console.log(`[DEBUG] Opening advanced window with options:`, options);
+  if (DEBUG_LOGGING) console.log(`[DEBUG] Opening advanced window with options:`, options);
 
   if (!options || !options.url) {
     console.error('Invalid options provided to open-advanced-window');
@@ -1044,7 +1031,7 @@ ipcMain.on('open-advanced-window', (_event, options: {
   // Check if window already exists
   const existingWindow = windowRegistry.get(route);
   if (existingWindow && !existingWindow.isDestroyed()) {
-    console.log(`[DEBUG] Advanced window already exists for route: ${route}, focusing existing window`);
+    if (DEBUG_LOGGING) console.log(`[DEBUG] Advanced window already exists for route: ${route}, focusing existing window`);
     existingWindow.focus();
     existingWindow.show();
     return;
@@ -1070,7 +1057,7 @@ ipcMain.on('open-advanced-window', (_event, options: {
       newWindow.setMinimumSize(options.minWidth, options.minHeight);
     }
 
-    console.log(`[DEBUG] Advanced window created for route: ${route}`);
+    if (DEBUG_LOGGING) console.log(`[DEBUG] Advanced window created for route: ${route}`);
   } catch (error) {
     console.error(`[ERROR] Failed to create advanced window for route ${route}:`, error);
   }
@@ -1099,13 +1086,13 @@ ipcMain.on('open-settings-window', () => {
 
 // Handle member selection from lookup window
 ipcMain.on('member-selected', (_event, memberData) => {
-  console.log('[DEBUG] Member selected:', memberData);
+  if (DEBUG_LOGGING) console.log('[DEBUG] Member selected:', memberData);
 
   // Broadcast to EVERY registered window
   windowRegistry.forEach((win, route) => {
     if (win && !win.isDestroyed()) {
       win.webContents.send('member-selected', memberData);
-      console.log(`[DEBUG] Broadcasted member-selected to: ${route}`);
+      if (DEBUG_LOGGING) console.log(`[DEBUG] Broadcasted member-selected to: ${route}`);
     }
   });
 
@@ -1125,20 +1112,20 @@ ipcMain.on('member-selected', (_event, memberData) => {
     const lookupWin = windowRegistry.get(route);
     if (lookupWin && !lookupWin.isDestroyed()) {
       lookupWin.close();
-      console.log(`[DEBUG] Closed lookup window: ${route}`);
+      if (DEBUG_LOGGING) console.log(`[DEBUG] Closed lookup window: ${route}`);
     }
   });
 });
 
 // Handle loan sanctioned event
 ipcMain.on('loan-sanctioned', (_event, loanData) => {
-  console.log('[DEBUG] Loan sanctioned:', loanData);
+  if (DEBUG_LOGGING) console.log('[DEBUG] Loan sanctioned:', loanData);
 
   // Broadcast to ALL registered windows
   windowRegistry.forEach((win, route) => {
     if (win && !win.isDestroyed()) {
       win.webContents.send('loan-sanctioned', loanData);
-      console.log(`[DEBUG] Broadcasted loan-sanctioned to: ${route}`);
+      if (DEBUG_LOGGING) console.log(`[DEBUG] Broadcasted loan-sanctioned to: ${route}`);
     }
   });
 
@@ -1174,7 +1161,7 @@ ipcMain.on('app-quit-force', () => {
 
 // Reset all window states
 ipcMain.on('reset-window-states', () => {
-  console.log('[DEBUG] Resetting all window states');
+  if (DEBUG_LOGGING) console.log('[DEBUG] Resetting all window states');
   resetWindowStates();
 
   // Close all open windows except main window to apply reset
@@ -1275,7 +1262,7 @@ ipcMain.on('window-unmaximize', (event) => {
 ipcMain.on('window-close', (event) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   if (win) {
-    console.log('[DEBUG] IPC window-close received. Current Stack Size:', windowStack.length);
+    if (DEBUG_LOGGING) console.log('[DEBUG] IPC window-close received. Current Stack Size:', windowStack.length);
     win.close();
     // The 'closed' event listener added in createWindowWithConfig/createWindow will handle removal from stack
   }
@@ -1284,21 +1271,23 @@ ipcMain.on('window-close', (event) => {
 // FIXED: Handler to close the latest active window (excluding dashboard)
 // This allows the "Exit" button on the dashboard to close active child windows
 ipcMain.on('close-latest-window', () => {
-  console.log('[DEBUG] IPC close-latest-window received.');
-  console.log('[DEBUG] Current Window Stack Routes:', JSON.stringify(windowStack.map(w => w?.route), null, 2));
+  if (DEBUG_LOGGING) {
+    console.log('[DEBUG] IPC close-latest-window received.');
+    console.log('[DEBUG] Current Window Stack Routes:', JSON.stringify(windowStack.map(w => w?.route), null, 2));
+  }
 
   // Iterate backwards through the stack to find the first non-main window
   for (let i = windowStack.length - 1; i >= 0; i--) {
     const item = windowStack[i];
     // Check if window is valid and NOT the main window
     if (item && item.window && item.window !== mainWindow && !item.window.isDestroyed()) {
-      console.log(`[DEBUG] Closing latest child window: ${item.route}`);
+      if (DEBUG_LOGGING) console.log(`[DEBUG] Closing latest child window: ${item.route}`);
       item.window.close();
       return;
     }
   }
 
-  console.log('[DEBUG] No child windows found to close.');
+  if (DEBUG_LOGGING) console.log('[DEBUG] No child windows found to close.');
 });
 
 app.whenReady().then(() => {

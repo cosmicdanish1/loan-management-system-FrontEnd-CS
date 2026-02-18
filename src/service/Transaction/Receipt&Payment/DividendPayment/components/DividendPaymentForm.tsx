@@ -141,7 +141,7 @@ const DividendPaymentForm: React.FC<DividendPaymentHookReturn> = ({
                                 </div>
                                 <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Member Identification</label>
+                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Member No</label>
                                         <div className="relative group flex gap-2">
                                             <div className="relative flex-1">
                                                 <CreditCard size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-emerald-500 transition-colors" />
@@ -219,7 +219,7 @@ const DividendPaymentForm: React.FC<DividendPaymentHookReturn> = ({
 
                                 {/* Payment Mode Selector */}
                                 <div className="lg:col-span-1 space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Settlement Instrument</label>
+                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Payment Mode</label>
                                     <div className="h-8 bg-slate-50 border border-slate-200 rounded-lg p-1 flex items-center">
                                         <Radio.Group
                                             value={formData.paymentMode}

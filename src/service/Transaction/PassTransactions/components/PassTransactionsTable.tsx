@@ -18,7 +18,8 @@ import {
     Table as TableIcon,
     Search,
     CheckCircle2,
-    Eye
+    Eye,
+    Trash2
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { PassTransactionsHookReturn, TransactionEntry } from '../interface/PassTransactionsInterfaces';
@@ -29,6 +30,7 @@ const PassTransactionsTable: React.FC<PassTransactionsHookReturn> = ({
     isLoading,
     handleRefresh,
     handlePass,
+    handleDelete,
     handleExit,
 }) => {
     const [searchText, setSearchText] = useState('');
@@ -171,6 +173,16 @@ const PassTransactionsTable: React.FC<PassTransactionsHookReturn> = ({
                             className="hover:bg-slate-100"
                         />
                     </Tooltip>
+                    <Button
+                        type="primary"
+                        size="small"
+                        danger
+                        icon={<Trash2 size={12} />}
+                        onClick={() => handleDelete(record.voucherNo)}
+                        className="bg-rose-500 hover:bg-rose-600 border-0 flex items-center gap-1 text-[10px] font-black uppercase tracking-widest h-7 px-3 rounded-lg"
+                    >
+                        Reject
+                    </Button>
                     <Button
                         type="primary"
                         size="small"

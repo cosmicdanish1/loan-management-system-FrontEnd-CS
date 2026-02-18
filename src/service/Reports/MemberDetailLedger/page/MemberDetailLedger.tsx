@@ -195,7 +195,7 @@ const MemberDetailLedger: React.FC = () => {
 
               <div className="p-7 space-y-6">
                 <div className="space-y-3">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Member Identification</label>
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Member No</label>
                   <div className="flex gap-2">
                     <Input
                       className="w-32 h-14 font-black text-indigo-600 bg-indigo-50/50 border-indigo-100 rounded-2xl text-center text-base"

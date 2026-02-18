@@ -153,26 +153,26 @@ const SavingTransactionForm: React.FC<SavingTransactionHookReturn> = ({
                                     </div>
 
                                     <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Account Identification</label>
+                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Account No</label>
                                         <div className="relative group">
                                             <CreditCard size={13} className={`absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 transition-colors ${isDeposit ? 'group-focus-within:text-emerald-500' : 'group-focus-within:text-rose-500'}`} />
                                             <Input
                                                 value={formData.accountNo}
                                                 onChange={(e) => updateField('accountNo', e.target.value)}
-                                                placeholder="Account Number..."
+                                                placeholder="Enter Account No"
                                                 className="h-9 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[12px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
                                             />
                                         </div>
                                     </div>
 
                                     <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Member ID</label>
+                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Member No</label>
                                         <div className="relative group">
                                             <User size={13} className={`absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 transition-colors ${isDeposit ? 'group-focus-within:text-emerald-500' : 'group-focus-within:text-rose-500'}`} />
                                             <Input
                                                 value={formData.memberNo}
                                                 onChange={(e) => updateField('memberNo', e.target.value)}
-                                                placeholder="Member ID..."
+                                                placeholder="Enter Member No"
                                                 className="h-9 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[12px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
                                                 disabled // Usually auto-filled based on Acc No
                                             />
@@ -238,7 +238,7 @@ const SavingTransactionForm: React.FC<SavingTransactionHookReturn> = ({
 
                                 {/* Payment Mode */}
                                 <div className="space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Instrument</label>
+                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Payment Mode</label>
                                     <div className="h-8 bg-slate-50 border border-slate-200 rounded-lg p-1 flex items-center">
                                         <Radio.Group
                                             value={formData.paymentMode}

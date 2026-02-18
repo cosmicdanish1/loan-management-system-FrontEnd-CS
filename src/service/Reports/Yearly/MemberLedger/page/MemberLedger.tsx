@@ -412,7 +412,7 @@ const MemberLedger: React.FC = () => {
             </div>
             <div className="grid grid-cols-2 gap-10 mt-6 text-left px-8 italic">
               <div className="bg-slate-50 p-3 rounded-xl border-l-4 border-slate-800 italic">
-                <div className="text-[10px] font-black text-slate-400 uppercase italic">Member Identification</div>
+                <div className="text-[10px] font-black text-slate-400 uppercase italic">Member No</div>
                 <div className="text-lg font-bold text-slate-800 italic">{memberNumber} - {memberName}</div>
               </div>
               <div className="bg-slate-50 p-3 rounded-xl border-l-4 border-slate-400 italic">
