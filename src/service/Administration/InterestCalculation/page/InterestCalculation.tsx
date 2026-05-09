@@ -9,17 +9,17 @@ import {
   ChevronDown,
   Database,
   ArrowUpRight,
-  ArrowDownLeft,
   Percent,
   Wallet,
   CheckCircle2,
   Loader2,
   List
 } from 'lucide-react';
-import { DatePicker, ConfigProvider } from 'antd';
+import { DatePicker, ConfigProvider, message, Modal } from 'antd';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { useInterestCalculator } from '../hook/useIntresterCal';
+import apiService from '../../../../services/api';
 
 import type {
   InterestCalculatorProps as IInterestCalculatorProps
@@ -28,10 +28,7 @@ import type {
 // Initialize dayjs plugin
 dayjs.extend(customParseFormat);
 
-// Re-export interfaces from interfaces.ts
-export interface InterestCalculatorProps extends IInterestCalculatorProps { }
-
-const InterestCalculation: React.FC<InterestCalculatorProps> = ({
+const InterestCalculation: React.FC<IInterestCalculatorProps> = ({
   initialData,
   onCalculationComplete,
   onError,
@@ -75,15 +72,49 @@ const InterestCalculation: React.FC<InterestCalculatorProps> = ({
     }
   };
 
-  const handlePost = () => {
-    console.log('Posting transaction...', {
-      postDate: formData.postDate,
-      postAmount: formData.postAmount
+  const [isPosting, setIsPosting] = useState(false);
+
+  const handlePost = async () => {
+    if (!calculationResult) return;
+
+    Modal.confirm({
+      title: 'Confirm Interest Posting',
+      content: `This will post interest of ₹${calculationResult.postAmount.toLocaleString()} for ${formData.selectedAccount}. This action cannot be undone.`,
+      okText: 'Post Now',
+      okType: 'danger',
+      cancelText: 'Cancel',
+      onOk: async () => {
+        setIsPosting(true);
+        try {
+          const fromDateISO = dayjs(formData.fromDate, 'DD-MMM-YYYY').format('YYYY-MM-DD');
+          const toDateISO = dayjs(formData.toDate, 'DD-MMM-YYYY').format('YYYY-MM-DD');
+
+          const response = await apiService.updateSavingInterest({
+            fromDate: fromDateISO,
+            toDate: toDateISO,
+            interestRate: parseFloat(formData.rate) || 4,
+            accountHead: formData.selectedAccount,
+            narration: `Interest posting for ${formData.selectedAccount} — ${formData.fromDate} to ${formData.toDate}`,
+          });
+
+          if (response.success) {
+            message.success(`Interest posted successfully for ${(response.data as any)?.totalMembers || 0} members`);
+            setCalculationResult(null);
+            resetForm();
+          } else {
+            message.error((response as any).message || 'Posting failed');
+          }
+        } catch (err: any) {
+          message.error(err.message || 'Error posting interest');
+        } finally {
+          setIsPosting(false);
+        }
+      }
     });
   };
 
   const handleCrystalReport = () => {
-    console.log('Generating Crystal Report...');
+    message.info('Crystal Report generation is not available in this version.');
   };
 
   const handleReset = () => {
@@ -259,10 +290,11 @@ const InterestCalculation: React.FC<InterestCalculatorProps> = ({
                   <div className="space-y-2 pt-2">
                     <button
                       onClick={handlePost}
-                      disabled={disabled || !calculationResult}
+                      disabled={disabled || !calculationResult || isPosting}
                       className="w-full py-3 bg-rose-600 text-white rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg shadow-rose-100 hover:bg-rose-700 transition-all hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 disabled:grayscale disabled:hover:translate-y-0"
                     >
-                      <Send size={16} /> POST TRANSACTION
+                      {isPosting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+                      {isPosting ? 'POSTING...' : 'POST TRANSACTION'}
                     </button>
                     {showCrystalReport && (
                       <button

@@ -2,7 +2,6 @@ import { useState, useCallback } from 'react';
 import { message } from 'antd';
 import type { WingMasterData, WingMasterHookReturn } from '../interface/interface';
 import { apiService } from '../../../../services/api';
-
 export const useWingMaster = (): WingMasterHookReturn => {
   const [data, setData] = useState<WingMasterData>({
     wingCode: '',
@@ -12,10 +11,23 @@ export const useWingMaster = (): WingMasterHookReturn => {
 
   const updateWingCode = useCallback((value: string) => {
     setData(prev => ({ ...prev, wingCode: value }));
-    // Potentially fetch wing details if code is entered
-    if (value && value.length > 0) {
-      // debounce fetch
-    }
+  }, []);
+
+  // Auto-detect wing when code is entered
+  const fetchWing = useCallback(async (code: string) => {
+    if (!code) return;
+    try {
+      const check = await apiService.getWing(code);
+      if (check.success && check.data) {
+        const wing = (check.data as any).data || check.data;
+        setData(prev => ({
+          ...prev,
+          name: wing.wingName || wing.wname || '',
+          state: wing.state || wing.winstate?.toString() || '1'
+        }));
+        message.success(`Wing ${code} loaded`);
+      }
+    } catch { /* not found — user can create new */ }
   }, []);
 
   const updateName = useCallback((value: string) => {
@@ -84,6 +96,7 @@ export const useWingMaster = (): WingMasterHookReturn => {
     updateWingCode,
     updateName,
     updateState,
+    fetchWing,
     handleOK,
     handleCancel
   };

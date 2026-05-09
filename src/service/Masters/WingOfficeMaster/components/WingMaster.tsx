@@ -18,7 +18,8 @@ const WingMaster: React.FC<WingMasterHookReturn> = ({
   data,
   updateWingCode,
   updateName,
-  updateState
+  updateState,
+  fetchWing
 }) => {
   return (
     <motion.div
@@ -42,6 +43,8 @@ const WingMaster: React.FC<WingMasterHookReturn> = ({
               <Input
                 value={data.wingCode}
                 onChange={(e) => updateWingCode(e.target.value)}
+                onBlur={() => fetchWing(data.wingCode)}
+                onPressEnter={() => fetchWing(data.wingCode)}
                 placeholder="CODE-X"
                 className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-indigo-600 focus:bg-white"
               />

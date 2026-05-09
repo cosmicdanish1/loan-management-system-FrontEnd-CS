@@ -9,22 +9,8 @@ type AuthAction =
   | { type: 'LOGOUT' }
   | { type: 'CLEAR_ERROR' };
 
-// Inactivity timeout logic remains
+// Inactivity timeout logic removed as per user request
 
-// Helper to get dynamic inactivity timeout from settings
-const getInactivityTimeout = () => {
-  try {
-    const savedSettings = localStorage.getItem('appSettings');
-    if (savedSettings) {
-      const settings = JSON.parse(savedSettings);
-      if (settings.inactivityLogout === false) return Infinity; // Disabled
-      return (settings.inactivityTimeoutMinutes || 60) * 60 * 1000;
-    }
-  } catch (e) {
-    console.warn('[Auth] Error reading inactivity settings, using default 1h');
-  }
-  return 60 * 60 * 1000; // Default 1 hour
-};
 
 // Check authentication state
 const getInitialState = (): AuthState => {
@@ -121,25 +107,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     isLoading: true
   });
 
-  // Update activity on user interaction (for all windows)
-  useEffect(() => {
-    const updateActivity = () => {
-      localStorage.setItem('lastActivity', Date.now().toString());
-    };
+  // Activity monitoring removed as per user request
 
-    // Update activity on any user interaction
-    window.addEventListener('click', updateActivity);
-    window.addEventListener('keydown', updateActivity);
-    window.addEventListener('mousemove', updateActivity);
-    window.addEventListener('scroll', updateActivity);
-
-    return () => {
-      window.removeEventListener('click', updateActivity);
-      window.removeEventListener('keydown', updateActivity);
-      window.removeEventListener('mousemove', updateActivity);
-      window.removeEventListener('scroll', updateActivity);
-    };
-  }, []);
 
   // Clear any existing session
   const clearSession = () => {
@@ -150,6 +119,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   // Initialize auth state on component mount
+  useEffect(() => {
+    // Listen for session expiry triggered by API service
+    const handleSessionExpired = () => {
+      console.log('[Auth] Session expired — forcing logout');
+      dispatch({ type: 'LOGOUT' });
+    };
+    window.addEventListener('auth:session-expired', handleSessionExpired);
+    return () => window.removeEventListener('auth:session-expired', handleSessionExpired);
+  }, []);
+
   useEffect(() => {
     const initializeAuth = async () => {
       try {
@@ -188,47 +167,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     initializeAuth();
   }, []);
 
-  // Session timeout checker - handles both absolute session limit and inactivity
-  useEffect(() => {
-    if (!state.isAuthenticated) return;
+  // Session timeout checker removed as per user request
 
-    console.log('[Auth] Starting activity & session monitors');
-
-    const checkTimeouts = () => {
-      const sessionStartTime = localStorage.getItem('sessionStartTime');
-      const lastActivity = localStorage.getItem('lastActivity');
-
-      if (!sessionStartTime || !lastActivity) {
-        console.warn('[Auth] Missing session metadata, logging out for safety');
-        logout();
-        return;
-      }
-
-      const currentTime = Date.now();
-
-      // Absolute Session Limit (6 hours) removed as per user request
-
-      // 2. Check Inactivity Limit (Configurable, e.g., 1 hour)
-      const INACTIVITY_TIMEOUT = getInactivityTimeout();
-      const elapsedInactivity = currentTime - parseInt(lastActivity, 10);
-
-      if (INACTIVITY_TIMEOUT !== Infinity && elapsedInactivity >= INACTIVITY_TIMEOUT) {
-        console.log(`[Auth] Inactivity timeout reached (${Math.floor(INACTIVITY_TIMEOUT / 60000)}m)`);
-        alert(`You have been logged out due to inactivity for ${Math.floor(INACTIVITY_TIMEOUT / 60000)} minutes.`);
-        logout();
-      }
-    };
-
-    // Check every 30 seconds for better responsiveness to inactivity
-    const intervalId = setInterval(checkTimeouts, 30 * 1000);
-
-    // Check immediately on mount
-    checkTimeouts();
-
-    return () => {
-      clearInterval(intervalId);
-    };
-  }, [state.isAuthenticated]);
 
   // Login function
   const login = async (credentials: LoginCredentials): Promise<boolean> => {

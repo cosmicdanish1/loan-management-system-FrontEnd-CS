@@ -1,22 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { Radio, Card, Table, Space, Row, Col, message, DatePicker, ConfigProvider, Button, Typography, Tag, Divider } from 'antd';
+import { Radio, message, DatePicker, ConfigProvider, Button, Spin, Tooltip } from 'antd';
 import {
-  Calendar,
   Printer,
-  Monitor,
-  Wallet,
-  ArrowUpCircle,
-  ArrowDownCircle,
-  LayoutDashboard,
+  FileDown,
+  BookOpen,
   ShieldCheck,
-  FileText,
-  Search
+  Settings,
+  RefreshCw,
+  Database,
+  TrendingUp,
+  TrendingDown,
+  Calculator,
+  FileText
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../../services/api';
 import dayjs, { Dayjs } from 'dayjs';
-
-const { Title, Text } = Typography;
 
 interface CashBookData {
   key: string;
@@ -27,8 +25,8 @@ interface CashBookData {
 }
 
 const CashBookMonthly: React.FC = () => {
-  const [selectedMonth, setSelectedMonth] = useState<Dayjs | null>(dayjs('2015-04-01'));
-  const [outputType, setOutputType] = useState<string>('screen');
+  const [selectedMonth, setSelectedMonth] = useState<Dayjs | null>(dayjs('2026-02-01'));
+  const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [data, setData] = useState<CashBookData[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
 
@@ -45,8 +43,8 @@ const CashBookMonthly: React.FC = () => {
 
     try {
       const response = await apiService.getCashBookMonthly(month, year);
-      if (response.success && Array.isArray(response.data)) {
-        setData(response.data);
+      if (response.success && response.data && Array.isArray(response.data.data)) {
+        setData(response.data.data);
       } else {
         setData([]);
       }
@@ -67,399 +65,398 @@ const CashBookMonthly: React.FC = () => {
 
   const { totalReceipt, totalPayment } = calculateTotals();
 
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  };
+
   const handlePrint = () => {
+    window.print();
+  };
+
+  const handleExportCSV = () => {
     if (data.length === 0) {
-      message.warning('No data to print');
+      message.warning('No data to export');
       return;
     }
 
-    const printContent = `
-      <html>
-        <head>
-          <title>Cash Book Monthly Report</title>
-          <style>
-            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
-            body { font-family: 'Inter', sans-serif; margin: 40px; color: #1e293b; line-height: 1.5; }
-            .header { text-align: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 20px; margin-bottom: 30px; }
-            .org-name { font-size: 24px; font-weight: 800; color: #1e293b; text-transform: uppercase; margin-bottom: 5px; }
-            .report-title { font-size: 16px; font-weight: 600; color: #4f46e5; letter-spacing: 2px; }
-            .meta-info { margin: 20px 0; font-weight: 600; text-align: center; background: #f8fafc; padding: 10px; border-radius: 8px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-            th, td { border-bottom: 1px solid #e2e8f0; padding: 12px 15px; text-align: left; }
-            th { background-color: #f1f5f9; color: #64748b; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
-            td { font-size: 12px; }
-            .text-right { text-align: right; }
-            .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-            .total-row { background-color: #f8fafc; font-weight: 800; }
-            .footer { margin-top: 60px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
-            .sig-box { border-top: 2px solid #e2e8f0; padding-top: 10px; text-align: center; font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase; }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <div class="org-name">Employee Cooperative Credit Society</div>
-            <div class="report-title">CASH BOOK MONTHLY AUDIT</div>
-          </div>
-
-          <div class="meta-info">
-            REPORT PERIOD: ${selectedMonth?.format('MMMM YYYY').toUpperCase() || '-'}
-          </div>
-
-          <table>
-            <thead>
-              <tr>
-                <th style="width: 120px;">System Code</th>
-                <th>Account Head Selection</th>
-                <th class="text-right" style="width: 180px;">Receipt Liquidity (₹)</th>
-                <th class="text-right" style="width: 180px;">Payment Outflow (₹)</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${data.map(item => `
-                <tr>
-                  <td class="font-mono" style="color: #6366f1;">#${item.code || '-'}</td>
-                  <td style="font-weight: 600;">${item.headName || '-'}</td>
-                  <td class="text-right font-mono" style="color: #059669;">${item.receipt > 0 ? item.receipt.toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '-'}</td>
-                  <td class="text-right font-mono" style="color: #dc2626;">${item.payment > 0 ? item.payment.toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '-'}</td>
-                </tr>
-              `).join('')}
-              <tr class="total-row">
-                <td colspan="2" class="text-right" style="letter-spacing: 1px; font-size: 10px;">GLOBAL LEDGER AGGREGATION</td>
-                <td class="text-right font-mono" style="color: #059669; font-size: 14px;">₹ ${totalReceipt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-                <td class="text-right font-mono" style="color: #dc2626; font-size: 14px;">₹ ${totalPayment.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div class="footer">
-            <div class="sig-box">Chief Accountant</div>
-            <div class="sig-box">Internal Auditor</div>
-            <div class="sig-box">General Secretary</div>
-          </div>
-        </body>
-      </html>
-    `;
-
     try {
-      const iframe = document.createElement('iframe');
-      iframe.style.position = 'fixed';
-      iframe.style.right = '0';
-      iframe.style.bottom = '0';
-      iframe.style.width = '0';
-      iframe.style.height = '0';
-      iframe.style.border = '0';
-      document.body.appendChild(iframe);
-
-      const iframeDoc = iframe.contentWindow?.document;
-      if (iframeDoc) {
-        iframeDoc.open();
-        iframeDoc.write(printContent);
-        iframeDoc.close();
-
-        setTimeout(() => {
-          iframe.contentWindow?.focus();
-          iframe.contentWindow?.print();
-          setTimeout(() => {
-            document.body.removeChild(iframe);
-          }, 1000);
-        }, 500);
-      }
+      let csvContent = '';
+      
+      csvContent += 'Espat Karmchari Co-Operative Credit Society Limited\n';
+      csvContent += 'Avenue A, Sahakari Sadan, Sector-C, AT Post: Bhilai Nagar, Dist: DURG-490006\n';
+      csvContent += 'Reg No : A.R/DRG/1796, Tel No : 0788-2298736\n\n';
+      csvContent += 'CASH BOOK MONTHLY REPORT\n';
+      csvContent += `Period: ${selectedMonth?.format('MMMM YYYY') || '-'}\n\n`;
+      
+      csvContent += 'Code,Head Name,Receipt,Payment\n';
+      
+      data.forEach(item => {
+        csvContent += `${item.code},"${item.headName}",${item.receipt},${item.payment}\n`;
+      });
+      
+      csvContent += `\nTotal,,${totalReceipt},${totalPayment}\n`;
+      
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      
+      link.setAttribute('href', url);
+      link.setAttribute('download', `CashBookMonthly_${selectedMonth?.format('YYYY-MM')}.csv`);
+      link.style.visibility = 'hidden';
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      message.success('CSV exported successfully');
     } catch (error) {
-      console.error('Print error:', error);
-      message.error('Dispatch failed');
+      message.error('Failed to export CSV');
+      console.error('Export error:', error);
     }
   };
-
-  const columns = [
-    {
-      title: <span className="text-[10px] font-black tracking-widest uppercase">System Code</span>,
-      dataIndex: 'code',
-      key: 'code',
-      width: 150,
-      render: (code: string) => (
-        <span className="text-[11px] font-black text-indigo-600 font-mono tracking-tighter bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100 italic">
-          #{code}
-        </span>
-      )
-    },
-    {
-      title: <span className="text-[10px] font-black tracking-widest uppercase">Account Head</span>,
-      dataIndex: 'headName',
-      key: 'headName',
-      render: (name: string) => (
-        <div className="flex flex-col">
-          <span className="text-[11px] font-black text-slate-700 uppercase tracking-tight">{name}</span>
-          <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Verified Asset Node</span>
-        </div>
-      )
-    },
-    {
-      title: <span className="text-[10px] font-black tracking-widest uppercase text-right block">Receipt (₹)</span>,
-      dataIndex: 'receipt',
-      key: 'receipt',
-      width: 200,
-      align: 'right' as const,
-      render: (value: number) => (
-        <span className={`text-[13px] font-black font-mono tracking-tighter ${value > 0 ? 'text-emerald-600' : 'text-slate-200'}`}>
-          {value > 0 ? `₹${value.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : '-'}
-        </span>
-      ),
-    },
-    {
-      title: <span className="text-[10px] font-black tracking-widest uppercase text-right block">Payment (₹)</span>,
-      dataIndex: 'payment',
-      key: 'payment',
-      width: 200,
-      align: 'right' as const,
-      render: (value: number) => (
-        <span className={`text-[13px] font-black font-mono tracking-tighter ${value > 0 ? 'text-rose-600' : 'text-slate-200'}`}>
-          {value > 0 ? `₹${value.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : '-'}
-        </span>
-      ),
-    },
-  ];
 
   return (
     <ConfigProvider
       theme={{
         token: {
           colorPrimary: '#4f46e5',
-          borderRadius: 12,
+          borderRadius: 8,
+          fontSize: 13,
         },
       }}
     >
-      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden">
-
-        {/* Modern Indigo Header */}
-        <div className="bg-white border-b border-slate-200 px-8 py-5 flex items-center justify-between z-10 shadow-sm shrink-0">
-          <div className="flex items-center gap-5">
-            <div className="bg-indigo-600 p-3 rounded-2xl text-white shadow-xl shadow-indigo-100 ring-4 ring-indigo-50">
-              <Wallet size={24} />
+      <div className="h-screen flex flex-col bg-gradient-to-br from-slate-50 via-indigo-50/30 to-slate-50 font-sans selection:bg-indigo-100 overflow-hidden">
+        {/* Compact Header */}
+        <div className="bg-white/80 backdrop-blur-sm border-b border-slate-200/60 px-4 py-2.5 flex items-center justify-between z-10 shadow-sm shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="bg-gradient-to-br from-indigo-600 to-indigo-700 p-2 rounded-lg text-white shadow-md">
+              <BookOpen size={18} />
             </div>
             <div>
-              <h1 className="text-xl font-black text-slate-800 tracking-tight leading-none uppercase">Monthly Cash Ledger</h1>
-              <div className="flex items-center gap-3 mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-[0.3em] leading-none">
-                <ShieldCheck size={14} className="text-indigo-500" /> Financial Integrity Protocol
+              <h1 className="text-base font-black text-slate-800 tracking-tight leading-none">Cash Book Monthly</h1>
+              <div className="flex items-center gap-1.5 mt-0.5 text-[9px] font-bold text-slate-400 uppercase tracking-wide leading-none">
+                <ShieldCheck size={10} className="text-indigo-500" /> Monthly Summary
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="hidden lg:flex items-center gap-6 mr-6">
-              <div className="flex flex-col items-end">
-                <span className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Active Search Node</span>
-                <span className="text-[11px] font-black text-indigo-600 uppercase tracking-tighter">{selectedMonth?.format('MMMM YYYY')}</span>
-              </div>
-              <div className="w-px h-8 bg-slate-100" />
-            </div>
+          <div className="flex items-center gap-2">
             <Button
-              icon={<Printer size={16} />}
-              className="h-12 px-8 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] bg-white border-slate-200 text-slate-600 hover:text-indigo-600 hover:border-indigo-500 transition-all flex items-center gap-3 active:scale-95"
+              icon={<Printer size={13} />}
+              size="small"
+              className="h-8 px-3 rounded-lg text-[10px] font-black uppercase tracking-wide border-slate-200 hover:border-indigo-500 hover:text-indigo-600 transition-all"
               onClick={handlePrint}
               disabled={data.length === 0}
             >
-              Export Report
+              Print
+            </Button>
+            <Button
+              type="primary"
+              icon={<FileDown size={13} />}
+              size="small"
+              className="h-8 px-4 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 rounded-lg text-[10px] font-black uppercase tracking-wide shadow-md transition-all"
+              onClick={handleExportCSV}
+              disabled={data.length === 0}
+            >
+              CSV
             </Button>
           </div>
         </div>
 
-        {/* Workspace */}
-        <div className="flex-1 overflow-auto p-8 flex flex-col items-center">
-          <div className="max-w-6xl w-full space-y-8 pb-10">
+        {/* Compact Main Content */}
+        <div className="flex-1 overflow-hidden p-3 flex gap-3">
 
-            {/* Control Panel Grid */}
-            <Row gutter={[24, 24]}>
-              <Col xs={24} lg={16}>
-                <Card className="border-slate-200/60 shadow-sm rounded-3xl overflow-hidden hover:border-indigo-200 transition-all group border-dashed">
-                  <div className="p-2 grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <div className="space-y-4 p-4">
-                      <div className="flex items-center gap-3 mb-2">
-                        <Calendar size={18} className="text-indigo-500" />
-                        <span className="text-[10px] font-black text-slate-800 uppercase tracking-[0.2em]">Temporal Node Selection</span>
-                      </div>
-                      <DatePicker
-                        picker="month"
-                        value={selectedMonth}
-                        onChange={setSelectedMonth}
-                        className="w-full h-14 premium-datepicker"
-                        format="MMMM YYYY"
-                        allowClear={false}
-                      />
+          {/* Compact Left Panel: Controls & Stats */}
+          <div className="w-[280px] flex flex-col gap-3 shrink-0">
+
+            {/* Parameters Card */}
+            <div className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-xl overflow-hidden shadow-sm">
+              <div className="bg-gradient-to-r from-slate-50 to-indigo-50/50 border-b border-slate-100 px-3 py-2 flex items-center justify-between">
+                <h3 className="text-[10px] font-black text-slate-700 tracking-wide uppercase flex items-center gap-1.5">
+                  <Settings size={12} className="text-indigo-600" />
+                  Parameters
+                </h3>
+                <Tooltip title="Reload">
+                  <Button type="text" size="small" icon={<RefreshCw size={11} />} onClick={fetchCashBookData} className="h-6 w-6" />
+                </Tooltip>
+              </div>
+
+              <div className="p-3 space-y-3">
+                <div className="space-y-1">
+                  <label className="text-[9px] font-black text-slate-500 uppercase tracking-tight">Month</label>
+                  <DatePicker
+                    picker="month"
+                    className="w-full h-8 text-xs font-bold"
+                    value={selectedMonth}
+                    onChange={v => v && setSelectedMonth(v)}
+                    format="MMMM YYYY"
+                    allowClear={false}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[9px] font-black text-slate-500 uppercase tracking-tight">Output</label>
+                  <Radio.Group
+                    size="small"
+                    value={outputType}
+                    onChange={e => setOutputType(e.target.value)}
+                    className="w-full cashbook-radio-compact"
+                  >
+                    <Radio.Button value="screen" className="w-1/2 text-center">Screen</Radio.Button>
+                    <Radio.Button value="printer" className="w-1/2 text-center">Print</Radio.Button>
+                  </Radio.Group>
+                </div>
+              </div>
+            </div>
+
+            {/* Compact Stats Grid */}
+            {data.length > 0 && (
+              <div className="grid grid-cols-1 gap-2">
+                <div className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg p-3 shadow-sm hover:shadow-md transition-all group">
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="text-[9px] font-black uppercase tracking-wide text-slate-500">Net Balance</div>
+                    <Calculator size={12} className="text-slate-300 group-hover:text-indigo-400 transition-colors" />
+                  </div>
+                  <div className="text-lg font-black text-slate-800 font-mono">₹{formatCurrency(totalReceipt - totalPayment)}</div>
+                </div>
+
+                <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-lg p-3 text-white shadow-md hover:shadow-lg transition-all relative overflow-hidden group">
+                  <TrendingUp size={50} className="absolute -right-2 -bottom-2 opacity-10 group-hover:scale-110 transition-transform" />
+                  <div className="text-[9px] font-black uppercase tracking-wide opacity-90 mb-0.5">Receipts</div>
+                  <div className="text-lg font-black font-mono relative z-10">₹{formatCurrency(totalReceipt)}</div>
+                </div>
+
+                <div className="bg-gradient-to-br from-rose-500 to-rose-600 rounded-lg p-3 text-white shadow-md hover:shadow-lg transition-all relative overflow-hidden group">
+                  <TrendingDown size={50} className="absolute -right-2 -bottom-2 opacity-10 group-hover:scale-110 transition-transform" />
+                  <div className="text-[9px] font-black uppercase tracking-wide opacity-90 mb-0.5">Payments</div>
+                  <div className="text-lg font-black font-mono relative z-10">₹{formatCurrency(totalPayment)}</div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Compact Report Panel with Scroll */}
+          <div className="flex-1 bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-xl shadow-sm flex flex-col overflow-hidden">
+            <div className="bg-gradient-to-r from-slate-50 to-indigo-50/50 border-b border-slate-100 px-4 py-2.5 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="bg-white p-1.5 rounded-lg shadow-sm border border-slate-100">
+                  <Database size={14} className="text-indigo-600" />
+                </div>
+                <div>
+                  <h3 className="text-xs font-black text-slate-700 uppercase tracking-wide leading-none">Monthly Ledger</h3>
+                  <p className="text-[9px] font-bold text-slate-400 uppercase mt-0.5 tracking-tight">{selectedMonth?.format('MMMM YYYY')}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-auto p-3 custom-scrollbar-compact bg-white">
+              <Spin spinning={loading} tip="Loading..." size="small">
+                {data.length > 0 ? (
+                  <div className="legacy-report-compact text-[11px]">
+                    {/* Company Header - Legacy Style */}
+                    <div className="text-center mb-4 pb-3" style={{ borderBottom: '2px solid #999' }}>
+                      <div className="text-sm font-bold text-blue-700">Espat Karmchari Co-Operative Credit Society Limited.</div>
+                      <div className="text-[11px] text-slate-700">Avenue A,Sahakari Sadan,Sector-6, AT Post:Bhilai Nagar,Dist:DURG-490006</div>
                     </div>
 
-                    <div className="space-y-4 p-4 border-l border-slate-50">
-                      <div className="flex items-center gap-3 mb-2">
-                        <Monitor size={18} className="text-indigo-500" />
-                        <span className="text-[10px] font-black text-slate-800 uppercase tracking-[0.2em]">Output Channel Configuration</span>
+                    {/* Report Title */}
+                    <div className="text-center mb-3">
+                      <div className="text-[11px] font-bold text-slate-700">
+                        Select For the Month: <span className="text-blue-700">{selectedMonth?.format('MMM-YYYY')}</span>
                       </div>
-                      <Radio.Group
-                        value={outputType}
-                        onChange={(e) => setOutputType(e.target.value)}
-                        className="flex gap-4 w-full"
-                      >
-                        <Radio.Button value="screen" className="flex-1 h-14 flex items-center justify-center rounded-xl font-black text-[10px] uppercase tracking-widest hover:border-indigo-500 transition-all">
-                          <DesktopOutlined className="mr-2" /> Screen
-                        </Radio.Button>
-                        <Radio.Button value="printer" className="flex-1 h-14 flex items-center justify-center rounded-xl font-black text-[10px] uppercase tracking-widest hover:border-indigo-500 transition-all">
-                          <PrinterOutlined className="mr-2" /> Printer
-                        </Radio.Button>
-                      </Radio.Group>
+                    </div>
+
+                    {/* Legacy Table - Matching MSSQL Format */}
+                    <table className="w-full text-[11px] border-collapse" style={{ border: '1px solid #999' }}>
+                      <thead>
+                        <tr style={{ backgroundColor: '#e8e8e8' }}>
+                          <th className="text-left py-2 px-3 font-bold text-red-700" style={{ border: '1px solid #999', width: '100px' }}>CODE</th>
+                          <th className="text-left py-2 px-3 font-bold text-red-700" style={{ border: '1px solid #999' }}>HEAD NAME</th>
+                          <th className="text-right py-2 px-3 font-bold text-red-700" style={{ border: '1px solid #999', width: '150px' }}>RECEIPT</th>
+                          <th className="text-right py-2 px-3 font-bold text-red-700" style={{ border: '1px solid #999', width: '150px' }}>PAYMENT</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.map((item, idx) => (
+                          <tr key={idx} style={{ backgroundColor: idx % 2 === 0 ? '#fff' : '#f9f9f9' }}>
+                            <td className="py-1.5 px-3 text-blue-700 font-semibold" style={{ border: '1px solid #ccc' }}>{item.code}</td>
+                            <td className="py-1.5 px-3 text-blue-700 font-semibold" style={{ border: '1px solid #ccc' }}>{item.headName}</td>
+                            <td className="text-right py-1.5 px-3 font-semibold text-slate-800" style={{ border: '1px solid #ccc' }}>
+                              {item.receipt > 0 ? formatCurrency(item.receipt) : '0.00'}
+                            </td>
+                            <td className="text-right py-1.5 px-3 font-semibold text-slate-800" style={{ border: '1px solid #ccc' }}>
+                              {item.payment > 0 ? formatCurrency(item.payment) : '0.00'}
+                            </td>
+                          </tr>
+                        ))}
+                        <tr style={{ backgroundColor: '#fff' }}>
+                          <td colSpan={2} className="py-2 px-3" style={{ border: '1px solid #999' }}></td>
+                          <td className="text-right py-2 px-3 font-black text-red-700 text-[13px]" style={{ border: '1px solid #999' }}>
+                            {formatCurrency(totalReceipt)}
+                          </td>
+                          <td className="text-right py-2 px-3 font-black text-red-700 text-[13px]" style={{ border: '1px solid #999' }}>
+                            {formatCurrency(totalPayment)}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+                    {/* Summary - Legacy Style */}
+                    <div className="mt-4">
+                      <table className="text-[11px] ml-auto" style={{ width: 'auto' }}>
+                        <tbody>
+                          <tr>
+                            <td className="text-right py-1 px-4 font-bold text-slate-700">Opening Balance :</td>
+                            <td className="text-right py-1 px-4 font-bold text-slate-800" style={{ minWidth: '150px' }}>
+                              {formatCurrency(0)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="text-right py-1 px-4 font-bold text-slate-700">Total Credit :</td>
+                            <td className="text-right py-1 px-4 font-bold text-red-700">
+                              {formatCurrency(totalReceipt)}
+                            </td>
+                          </tr>
+                          <tr style={{ borderTop: '1px solid #999' }}>
+                            <td className="text-right py-1 px-4 font-bold text-slate-700">Total :</td>
+                            <td className="text-right py-1 px-4 font-bold text-slate-800">
+                              {formatCurrency(totalReceipt)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="text-right py-1 px-4 font-bold text-slate-700">Total Debit :</td>
+                            <td className="text-right py-1 px-4 font-bold text-red-700">
+                              {formatCurrency(totalPayment)}
+                            </td>
+                          </tr>
+                          <tr style={{ borderTop: '1px solid #999' }}>
+                            <td className="text-right py-1 px-4 font-black text-slate-700">Closing Balance :</td>
+                            <td className="text-right py-1 px-4 font-black text-slate-800">
+                              {formatCurrency(totalReceipt - totalPayment)}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
                     </div>
                   </div>
-                </Card>
-              </Col>
-
-              <Col xs={24} lg={8}>
-                <div className="h-full flex flex-col gap-4">
-                  <div className="flex-1 bg-indigo-600 rounded-[2rem] p-7 text-white shadow-xl shadow-indigo-100 relative overflow-hidden group">
-                    <ArrowUpCircle size={100} className="absolute -right-6 -bottom-6 opacity-10 group-hover:scale-110 transition-transform" />
-                    <p className="text-[10px] font-black opacity-60 uppercase tracking-[0.3em] mb-4">Total Receipt Volume</p>
-                    <div className="text-2xl font-black font-mono tracking-tighter truncate">₹ {totalReceipt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
-                    <Tag className="mt-4 bg-white/10 border-white/20 text-white font-black text-[9px] uppercase tracking-widest rounded-full px-3">Liquidy Inflow</Tag>
+                ) : (
+                  <div className="h-full flex flex-col items-center justify-center opacity-40">
+                    <FileText size={60} className="text-slate-300 mb-4" />
+                    <h3 className="text-xs font-black text-slate-400 uppercase tracking-wide">No Transactions</h3>
+                    <p className="text-[10px] font-bold text-slate-300 uppercase mt-1.5 text-center max-w-[180px]">No data for {selectedMonth?.format('MMMM YYYY')}</p>
                   </div>
-                  <div className="flex-1 bg-slate-900 rounded-[2rem] p-7 text-white shadow-xl shadow-slate-200 relative overflow-hidden group">
-                    <ArrowDownCircle size={100} className="absolute -right-6 -bottom-6 opacity-10 group-hover:scale-110 transition-transform" />
-                    <p className="text-[10px] font-black opacity-60 uppercase tracking-[0.3em] mb-4">Total Payment Outflow</p>
-                    <div className="text-2xl font-black font-mono tracking-tighter truncate">₹ {totalPayment.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
-                    <Tag className="mt-4 bg-white/10 border-white/20 text-white font-black text-[9px] uppercase tracking-widest rounded-full px-3">Capital Outflow</Tag>
-                  </div>
-                </div>
-              </Col>
-            </Row>
+                )}
+              </Spin>
+            </div>
+          </div>
+        </div>
 
-            {/* Table Container */}
-            <Card className="border-slate-200/60 shadow-xl rounded-[2.5rem] overflow-hidden bg-white">
-              <div className="p-8 border-b border-slate-50 flex items-center justify-between bg-slate-50/30">
-                <div className="flex items-center gap-4">
-                  <div className="bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm">
-                    <LayoutDashboard size={20} className="text-slate-400" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest leading-none">Archival Ledger Grid</h3>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase mt-2 tracking-tighter">Aggregating transactional clusters for the temporal window</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <div className="bg-slate-900 px-5 py-2 rounded-xl text-white">
-                    <span className="text-[9px] font-black text-indigo-400 uppercase tracking-[0.2em] mr-4 opacity-70">Net Variance</span>
-                    <span className="text-sm font-black font-mono leading-none tracking-tighter">₹ {(totalReceipt - totalPayment).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-2 overflow-x-auto">
-                <Table
-                  columns={columns}
-                  dataSource={data}
-                  pagination={false}
-                  bordered={false}
-                  size="middle"
-                  loading={loading}
-                  className="premium-audit-table"
-                  summary={() => (
-                    data.length > 0 && (
-                      <Table.Summary fixed>
-                        <Table.Summary.Row className="bg-slate-50 font-black">
-                          <Table.Summary.Cell index={0} colSpan={2} align="right">
-                            <span className="text-[10px] tracking-[0.2em] uppercase text-slate-400 mr-4">Node Aggregation</span>
-                          </Table.Summary.Cell>
-                          <Table.Summary.Cell index={2} align="right">
-                            <span className="text-[15px] text-emerald-600 font-black font-mono tracking-tighter">
-                              ₹{totalReceipt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                            </span>
-                          </Table.Summary.Cell>
-                          <Table.Summary.Cell index={3} align="right">
-                            <span className="text-[15px] text-rose-600 font-black font-mono tracking-tighter">
-                              ₹{totalPayment.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                            </span>
-                          </Table.Summary.Cell>
-                        </Table.Summary.Row>
-                      </Table.Summary>
-                    )
-                  )}
-                  locale={{
-                    emptyText: (
-                      <div className="py-24 text-center grayscale opacity-30 select-none">
-                        <Search size={80} className="text-slate-300 mx-auto mb-6" strokeWidth={1} />
-                        <h3 className="text-xs font-black text-slate-500 uppercase tracking-[0.4em]">Node Inertia Detected</h3>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase mt-5 max-w-[320px] mx-auto tracking-widest leading-relaxed">System waiting for archival synchronization. Adjust temporal metrics to hydrate the workspace.</p>
-                      </div>
-                    )
-                  }}
-                />
-              </div>
-            </Card>
-
-            {/* Audit Status Capsule */}
-            <div className="flex items-center justify-between px-10 pt-4 pb-2 select-none opacity-40 hover:opacity-100 transition-opacity">
-              <div className="flex items-center gap-3">
-                <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse shadow-[0_0_10px_rgba(16,185,129,0.5)]" />
-                <span className="text-[9px] font-black text-slate-500 uppercase tracking-[0.4em]">Audit Chain Hash: 0x${Math.random().toString(16).substring(2, 10).toUpperCase()}</span>
-              </div>
-              <div className="flex items-center gap-6">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck size={14} className="text-emerald-500" />
-                  <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Integrity Verified</span>
-                </div>
-                <Divider type="vertical" />
-                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest italic">Snapshot Node ${dayjs().format('HH:mm:ss')}</span>
-              </div>
+        {/* Compact Footer */}
+        <div className="bg-white/80 backdrop-blur-sm border-t border-slate-200/60 px-4 py-2 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5">
+              <div className="w-1.5 h-1.5 bg-indigo-500 rounded-full animate-pulse" />
+              <span className="text-[8px] font-black text-slate-400 uppercase tracking-wide">Financial Ledger v2</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-[8px] font-bold text-slate-300 uppercase tracking-tight">Index: {selectedMonth?.format('YYYYMM')}</span>
+            <div className="w-px h-2.5 bg-slate-200" />
+            <div className="bg-gradient-to-r from-indigo-50 to-indigo-100 px-2 py-0.5 rounded text-[8px] font-black text-indigo-600 uppercase tabular-nums tracking-wide">
+              v5.2.0
             </div>
           </div>
         </div>
       </div>
 
       <style>{`
-        .premium-datepicker {
-           border-radius: 12px !important;
-           border-color: #f1f5f9 !important;
-           background-color: #f8fafc !important;
-           padding-left: 20px !important;
-           box-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.05) !important;
+        .custom-scrollbar-compact::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar-compact::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar-compact::-webkit-scrollbar-thumb { 
+          background: linear-gradient(to bottom, #e0e7ff, #c7d2fe); 
+          border-radius: 10px; 
         }
-        .premium-datepicker input {
-           font-weight: 800 !important;
-           font-size: 14px !important;
-           color: #1e293b !important;
-           text-transform: uppercase !important;
+        .custom-scrollbar-compact::-webkit-scrollbar-thumb:hover { 
+          background: linear-gradient(to bottom, #c7d2fe, #a5b4fc); 
         }
-
-        .premium-audit-table .ant-table { background: transparent !important; }
-        .premium-audit-table .ant-table-thead > tr > th { 
-          background: #f8fafc !important; 
-          font-size: 9px !important; 
-          font-weight: 950 !important; 
-          text-transform: uppercase !important; 
-          letter-spacing: 2px !important;
-          color: #94a3b8 !important;
-          border-bottom: 2px solid #f1f5f9 !important;
-          padding: 24px 32px !important;
+        
+        .legacy-report-compact {
+          max-width: 100%;
+          margin: 0 auto;
+          background: white;
         }
-        .premium-audit-table .ant-table-tbody > tr > td {
-          padding: 24px 32px !important;
-          border-bottom: 1px solid #f1f5f9 !important;
-        }
-        .premium-audit-table .ant-table-tbody > tr:hover > td {
-           background-color: #f8fafc !important;
+        
+        .cashbook-radio-compact .ant-radio-button-wrapper {
+          font-size: 10px !important;
+          font-weight: 900 !important;
+          padding: 0 8px !important;
+          height: 28px !important;
+          line-height: 26px !important;
         }
 
-        /* Radio button modern styling */
-        .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
-           background-color: #4f46e5 !important;
-           color: white !important;
-           border-color: #4f46e5 !important;
-        }
-        .ant-radio-button-wrapper:hover {
-           color: #4f46e5;
+        @media print {
+           * { 
+             margin: 0;
+             padding: 0;
+             box-sizing: border-box;
+           }
+           
+           body {
+             margin: 0;
+             padding: 0;
+           }
+           
+           body * { 
+             visibility: hidden; 
+           }
+           
+           .legacy-report-compact, .legacy-report-compact * { 
+             visibility: visible; 
+           }
+           
+           .legacy-report-compact { 
+             position: absolute;
+             left: 50% !important;
+             top: 0 !important;
+             transform: translateX(-50%) !important;
+             width: 7.5in !important;
+             max-width: 7.5in !important; 
+             margin: 0 auto !important;
+             padding: 0.5in !important;
+             font-size: 10pt !important;
+             background: white !important;
+           }
+           
+           .h-screen { 
+             height: auto !important; 
+             overflow: visible !important; 
+           }
+           
+           button, .ant-btn, .ant-spin { 
+             display: none !important; 
+           }
+           
+           @page {
+             margin: 0.5in;
+             size: A4 portrait;
+           }
+           
+           table { 
+             page-break-inside: auto;
+             width: 100%;
+           }
+           
+           tr { 
+             page-break-inside: avoid; 
+             page-break-after: auto; 
+           }
         }
       `}</style>
     </ConfigProvider>
   );
 };
-
-// Re-map Ant Design icons for compatibility
-const DesktopOutlined = (props: any) => <Monitor size={16} {...props} />;
-const PrinterOutlined = (props: any) => <Printer size={16} {...props} />;
 
 export default CashBookMonthly;

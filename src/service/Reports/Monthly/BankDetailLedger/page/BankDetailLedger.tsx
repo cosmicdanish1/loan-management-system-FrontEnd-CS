@@ -1,26 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { DatePicker, Radio, Card, Row, Col, Space, Table, message, Select, Button, ConfigProvider, Typography, Tag, Divider, Badge } from 'antd';
+import { DatePicker, Radio, message, Select, Button, ConfigProvider, Spin, Tooltip } from 'antd';
 import {
-  Calendar,
   Printer,
-  Monitor,
+  FileDown,
   Landmark,
-  ArrowUpCircle,
-  ArrowDownCircle,
-  Activity,
-  History,
   ShieldCheck,
+  Settings,
+  RefreshCw,
+  Database,
+  TrendingUp,
+  TrendingDown,
+  Calculator,
+  FileText,
   Search,
-  LayoutDashboard,
-  Building2,
-  Lock
+  AlertCircle
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 import dayjs, { Dayjs } from 'dayjs';
 import { apiService } from '../../../../../services/api';
 
 const { Option } = Select;
-const { Title, Text } = Typography;
 
 interface LedgerTransaction {
   key: string;
@@ -38,11 +36,11 @@ interface BankOption {
 }
 
 const BankDetailLedger: React.FC = () => {
-  const [selectedBank, setSelectedBank] = useState<string>('');
+  const [selectedBank, setSelectedBank] = useState<string>('A1010');
   const [bankList, setBankList] = useState<BankOption[]>([]);
-  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs().startOf('month'));
-  const [toDate, setToDate] = useState<Dayjs | null>(dayjs());
-  const [outputType, setOutputType] = useState<string>('screen');
+  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs('2023-01-01'));
+  const [toDate, setToDate] = useState<Dayjs | null>(dayjs('2023-12-31'));
+  const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [data, setData] = useState<LedgerTransaction[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [bankName, setBankName] = useState<string>('');
@@ -52,6 +50,13 @@ const BankDetailLedger: React.FC = () => {
     fetchBankList();
   }, []);
 
+  useEffect(() => {
+    // Auto-load data when bank is selected and dates are set
+    if (selectedBank && fromDate && toDate) {
+      fetchLedgerData();
+    }
+  }, [selectedBank]);
+
   const fetchBankList = async () => {
     try {
       const response = await apiService.getBankList();
@@ -60,17 +65,17 @@ const BankDetailLedger: React.FC = () => {
       }
     } catch (error) {
       console.error('Error fetching bank list:', error);
-      message.error('Failed to load institutional vault nodes');
+      message.error('Failed to load bank accounts');
     }
   };
 
   const fetchLedgerData = async () => {
     if (!selectedBank) {
-      message.warning('Vault Node Required: Please select a bank account');
+      message.warning('Please select a bank account');
       return;
     }
     if (!fromDate || !toDate) {
-      message.warning('Temporal Boundaries Required: Selection Date Range');
+      message.warning('Please select date range');
       return;
     }
 
@@ -83,16 +88,18 @@ const BankDetailLedger: React.FC = () => {
       );
 
       if (response.success && response.data) {
+        console.log('Bank Detail Ledger Response:', response.data);
         setData(response.data.transactions || []);
         setBankName(response.data.bankName || '');
         setOpeningBalance(response.data.openingBalance || 0);
       } else {
+        console.log('Failed response:', response);
         setData([]);
-        message.error('Failed to traverse institutional vault');
+        message.error('Failed to load bank ledger data');
       }
     } catch (error) {
       console.error('Error fetching ledger data:', error);
-      message.error('Critical failure during vault archival traversal');
+      message.error('An error occurred while fetching data');
       setData([]);
     } finally {
       setLoading(false);
@@ -108,608 +115,512 @@ const BankDetailLedger: React.FC = () => {
 
   const { totalDebit, totalCredit, closingBalance } = calculateTotals();
 
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  };
+
   const handlePrint = () => {
+    window.print();
+  };
+
+  const handleExportCSV = () => {
     if (data.length === 0) {
-      message.warning('No archival data available for dispatch');
+      message.warning('No data to export');
       return;
     }
 
-    const printContent = `
-      <html>
-        <head>
-          <title>Institutional Vault Ledger - ${bankName}</title>
-          <style>
-            @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
-            body { font-family: 'Plus Jakarta Sans', sans-serif; margin: 40px; color: #1e293b; background: white; line-height: 1.5; }
-            .header { border-bottom: 4px solid #b45309; padding-bottom: 25px; margin-bottom: 35px; display: flex; justify-content: space-between; align-items: end; }
-            .org-name { font-size: 24px; font-weight: 800; text-transform: uppercase; color: #1e293b; letter-spacing: -1px; }
-            .report-title { font-size: 14px; font-weight: 700; color: #b45309; letter-spacing: 3px; margin-top: 5px; }
-            .info-capsule { display: grid; grid-template-columns: 2fr 1fr; gap: 30px; margin: 30px 0; background: #fffbeb; padding: 25px; border-radius: 16px; border: 1px solid #fef3c7; }
-            .capsule-item { display: flex; flex-direction: column; gap: 6px; }
-            .capsule-label { font-size: 9px; font-weight: 800; color: #92400e; text-transform: uppercase; letter-spacing: 1px; }
-            .capsule-value { font-size: 15px; font-weight: 800; color: #1e293b; }
-            table { width: 100%; border-collapse: collapse; margin-top: 25px; }
-            th { border-bottom: 2px solid #1e293b; padding: 15px 12px; text-align: left; font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; }
-            td { padding: 15px 12px; border-bottom: 1px solid #f1f5f9; font-size: 11px; font-weight: 600; }
-            .text-right { text-align: right; }
-            .font-mono { font-family: 'JetBrains Mono', monospace; }
-            .total-row td { background-color: #fffcf0; font-weight: 800; border-top: 2px solid #b45309; }
-            .footer { margin-top: 100px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 50px; }
-            .sig-box { border-top: 1px solid #cbd5e1; padding-top: 15px; text-align: center; font-size: 9px; font-weight: 800; color: #94a3b8; text-transform: uppercase; }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <div>
-              <div class="org-name">Employee Cooperative Credit Society</div>
-              <div class="report-title">INSTITUTIONAL VAULT LEDGER</div>
-            </div>
-            <div style="text-align: right; font-size: 10px; color: #94a3b8; font-weight: 800;">
-              VAULT-AUTH-KEY: ${Math.random().toString(36).substring(7).toUpperCase()}
-            </div>
-          </div>
-
-          <div class="info-capsule">
-            <div class="capsule-item">
-              <span class="capsule-label">Institutional Vault Selection</span>
-              <span class="capsule-value" style="font-size: 20px; color: #b45309;">${bankName}</span>
-            </div>
-            <div class="capsule-item">
-              <span class="capsule-label">Operational Lifecycle</span>
-              <span class="capsule-value">${fromDate?.format('DD MMM YYYY')} — ${toDate?.format('DD MMM YYYY')}</span>
-            </div>
-          </div>
-
-          <table>
-            <thead>
-              <tr>
-                <th style="width: 110px;">Timestamp</th>
-                <th style="width: 110px;">Voucher</th>
-                <th>Narration</th>
-                <th class="text-right" style="width: 130px;">Liquidity In (+)</th>
-                <th class="text-right" style="width: 130px;">Capital Out (-)</th>
-                <th class="text-right" style="width: 150px;">Vault Balance</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${data.map(item => `
-                <tr>
-                  <td class="font-mono">${dayjs(item.date).format('DD-MMM-YYYY')}</td>
-                  <td class="font-mono" style="color: #b45309;">#${item.voucherNo || 'VLT-DIR'}</td>
-                  <td style="color: #64748b;">${item.narration || '-'}</td>
-                  <td class="text-right font-mono" style="color: #059669;">${item.debit > 0 ? item.debit.toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '-'}</td>
-                  <td class="text-right font-mono" style="color: #dc2626;">${item.credit > 0 ? item.credit.toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '-'}</td>
-                  <td class="text-right font-mono" style="font-weight: 800;">
-                    ₹ ${Math.abs(item.balance).toLocaleString('en-IN', { minimumFractionDigits: 2 })} 
-                    <span style="font-size: 8px; color: #94a3b8;">${item.balance < 0 ? 'CR' : 'DR'}</span>
-                  </td>
-                </tr>
-              `).join('')}
-              <tr class="total-row">
-                <td colspan="3" class="text-right" style="font-size: 9px; letter-spacing: 2px;">GLOBAL VAULT AGGREGATION</td>
-                <td class="text-right font-mono" style="color: #059669;">${totalDebit.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-                <td class="text-right font-mono" style="color: #dc2626;">${totalCredit.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-                <td class="text-right font-mono" style="font-size: 16px; background: #b45309; color: white;">
-                  ₹ ${Math.abs(closingBalance).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                  <span style="font-size: 10px; opacity: 0.8;">${closingBalance < 0 ? 'CR' : 'DR'}</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div class="footer">
-            <div class="sig-box">Treasury Officer</div>
-            <div class="sig-box">General Secretary</div>
-            <div class="sig-box">Chairman</div>
-          </div>
-        </body>
-      </html>
-    `;
-
     try {
-      const iframe = document.createElement('iframe');
-      iframe.style.position = 'fixed';
-      iframe.style.right = '0';
-      iframe.style.bottom = '0';
-      iframe.style.width = '0';
-      iframe.style.height = '0';
-      iframe.style.border = '0';
-      document.body.appendChild(iframe);
-
-      const iframeDoc = iframe.contentWindow?.document;
-      if (iframeDoc) {
-        iframeDoc.open();
-        iframeDoc.write(printContent);
-        iframeDoc.close();
-
-        setTimeout(() => {
-          iframe.contentWindow?.focus();
-          iframe.contentWindow?.print();
-          setTimeout(() => {
-            document.body.removeChild(iframe);
-          }, 1000);
-        }, 500);
-      }
+      let csvContent = '';
+      
+      csvContent += 'Espat Karmchari Co-Operative Credit Society Limited\n';
+      csvContent += 'Avenue A, Sahakari Sadan, Sector-C, AT Post: Bhilai Nagar, Dist: DURG-490006\n';
+      csvContent += 'Reg No : A.R/DRG/1796, Tel No : 0788-2298736\n\n';
+      csvContent += 'BANK DETAIL LEDGER REPORT\n';
+      csvContent += `Bank: ${bankName} [${selectedBank}]\n`;
+      csvContent += `Period: ${fromDate?.format('DD-MMM-YYYY')} to ${toDate?.format('DD-MMM-YYYY')}\n\n`;
+      
+      csvContent += 'Date,Voucher No,Narration,Debit,Credit,Balance\n';
+      
+      data.forEach(item => {
+        csvContent += `${dayjs(item.date).format('DD-MMM-YYYY')},${item.voucherNo},"${item.narration}",${item.debit},${item.credit},${item.balance}\n`;
+      });
+      
+      csvContent += `\nTotal,,${totalDebit},${totalCredit},${closingBalance}\n`;
+      
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      
+      link.setAttribute('href', url);
+      link.setAttribute('download', `BankDetailLedger_${selectedBank}_${fromDate?.format('YYYY-MM-DD')}_${toDate?.format('YYYY-MM-DD')}.csv`);
+      link.style.visibility = 'hidden';
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      message.success('CSV exported successfully');
     } catch (error) {
-      message.error('Vault Dispatch failed');
+      message.error('Failed to export CSV');
+      console.error('Export error:', error);
     }
   };
-
-  const columns = [
-    {
-      title: <span className="text-[10px] font-black tracking-widest uppercase">Operational Date</span>,
-      dataIndex: 'date',
-      key: 'date',
-      width: 140,
-      render: (date: string) => (
-        <div className="flex flex-col">
-          <span className="text-[11px] font-black text-slate-800 tracking-tight">{dayjs(date).format('DD MMM YYYY')}</span>
-          <span className="text-[9px] font-bold text-amber-600 uppercase tracking-widest mt-0.5">{dayjs(date).format('dddd')}</span>
-        </div>
-      ),
-    },
-    {
-      title: <span className="text-[10px] font-black tracking-widest uppercase">Vault Node</span>,
-      dataIndex: 'voucherNo',
-      key: 'voucherNo',
-      width: 140,
-      render: (val: string) => (
-        <Tag className="bg-amber-50 border-amber-100 text-amber-600 font-extrabold text-[10px] font-mono px-3 py-1 rounded-lg">
-          #{val || 'VLT-DIR'}
-        </Tag>
-      )
-    },
-    {
-      title: <span className="text-[10px] font-black tracking-widest uppercase">Archival Metadata</span>,
-      dataIndex: 'narration',
-      key: 'narration',
-      render: (text: string) => (
-        <span className="text-[11px] font-bold text-slate-500 italic block leading-relaxed max-w-[400px]">
-          {text || '— Vault transaction without recorded metadata —'}
-        </span>
-      )
-    },
-    {
-      title: <span className="text-[10px] font-black tracking-widest uppercase text-right block">Debit (+)</span>,
-      dataIndex: 'debit',
-      key: 'debit',
-      width: 170,
-      align: 'right' as const,
-      render: (value: number) => (
-        <span className={`text-[13px] font-black font-mono tracking-tighter ${value > 0 ? 'text-emerald-600' : 'text-slate-200'}`}>
-          {value > 0 ? `₹${value.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : '-'}
-        </span>
-      ),
-    },
-    {
-      title: <span className="text-[10px] font-black tracking-widest uppercase text-right block">Credit (-)</span>,
-      dataIndex: 'credit',
-      key: 'credit',
-      width: 170,
-      align: 'right' as const,
-      render: (value: number) => (
-        <span className={`text-[13px] font-black font-mono tracking-tighter ${value > 0 ? 'text-rose-600' : 'text-slate-200'}`}>
-          {value > 0 ? `₹${value.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : '-'}
-        </span>
-      ),
-    },
-    {
-      title: <span className="text-[10px] font-black tracking-widest uppercase text-right block">Vault Delta</span>,
-      dataIndex: 'balance',
-      key: 'balance',
-      width: 200,
-      align: 'right' as const,
-      render: (value: number) => (
-        <div className="flex flex-col items-end">
-          <span className={`text-[15px] font-black font-mono tracking-tighter ${value >= 0 ? 'text-amber-600' : 'text-orange-600'}`}>
-            ₹{Math.abs(value).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-          </span>
-          <span className="text-[9px] font-black text-slate-300 uppercase tracking-widest mt-0.5">{value >= 0 ? 'Vault Debit' : 'Vault Credit'}</span>
-        </div>
-      ),
-    },
-  ];
 
   return (
     <ConfigProvider
       theme={{
         token: {
           colorPrimary: '#b45309',
-          borderRadius: 20,
+          borderRadius: 8,
+          fontSize: 13,
         },
       }}
     >
-      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-amber-100 overflow-hidden">
-
-        {/* GOLD Header */}
-        <div className="bg-white border-b border-slate-200 px-10 py-6 flex items-center justify-between z-10 shadow-sm shrink-0">
-          <div className="flex items-center gap-6">
-            <div className="bg-amber-600 p-4 rounded-2xl text-white shadow-xl shadow-amber-100 ring-4 ring-amber-50">
-              <Landmark size={26} />
+      <div className="h-screen flex flex-col bg-gradient-to-br from-slate-50 via-amber-50/40 to-orange-50/30 font-sans selection:bg-amber-200/60 overflow-hidden">
+        {/* Enhanced Header with Better Typography */}
+        <div className="bg-white/90 backdrop-blur-md border-b border-amber-200/60 px-5 py-3 flex items-center justify-between z-10 shadow-lg shadow-amber-100/20 shrink-0">
+          <div className="flex items-center gap-4">
+            <div className="bg-gradient-to-br from-amber-600 via-amber-700 to-orange-700 p-2.5 rounded-xl text-white shadow-lg shadow-amber-600/30">
+              <Landmark size={20} className="drop-shadow-sm" />
             </div>
             <div>
-              <h1 className="text-2xl font-black text-slate-800 tracking-tight leading-none uppercase">Institutional Vault Ledger</h1>
-              <div className="flex items-center gap-4 mt-2.5 text-[10px] font-bold text-slate-400 uppercase tracking-[0.3em] leading-none">
-                <ShieldCheck size={14} className="text-amber-500" /> Secure Treasury Interface
+              <h1 className="text-lg font-black text-slate-900 tracking-tight leading-none">Bank Detail Ledger</h1>
+              <div className="flex items-center gap-2 mt-1 text-[10px] font-black text-amber-700 uppercase tracking-wider leading-none">
+                <ShieldCheck size={11} className="text-amber-600" /> 
+                <span>Financial Ledger System</span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="hidden xl:flex items-center gap-8 mr-8">
-              <div className="flex flex-col items-end">
-                <span className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Vault Presence</span>
-                <span className="text-[11px] font-black text-amber-600 uppercase tracking-tighter italic">#{selectedBank || 'NULL_NODE'}</span>
-              </div>
-              <div className="w-px h-10 bg-slate-100" />
-            </div>
+          <div className="flex items-center gap-3">
             <Button
-              icon={<Printer size={18} />}
-              className="h-14 px-10 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] bg-white border-slate-200 text-slate-600 hover:text-amber-600 hover:border-amber-500 hover:shadow-2xl transition-all flex items-center gap-4 active:scale-95"
+              icon={<Printer size={14} />}
+              size="middle"
+              className="h-9 px-4 rounded-xl text-[11px] font-black uppercase tracking-wide border-amber-200 hover:border-amber-500 hover:text-amber-700 hover:bg-amber-50 transition-all duration-200"
               onClick={handlePrint}
               disabled={data.length === 0}
             >
-              Vault Dispatch
+              Print
+            </Button>
+            <Button
+              type="primary"
+              icon={<FileDown size={14} />}
+              size="middle"
+              className="h-9 px-5 bg-gradient-to-r from-amber-600 via-amber-700 to-orange-700 hover:from-amber-700 hover:via-amber-800 hover:to-orange-800 rounded-xl text-[11px] font-black uppercase tracking-wide shadow-lg shadow-amber-600/30 transition-all duration-200"
+              onClick={handleExportCSV}
+              disabled={data.length === 0}
+            >
+              Export CSV
             </Button>
           </div>
         </div>
 
-        {/* Workspace */}
-        <div className="flex-1 overflow-auto p-10 flex flex-col items-center">
-          <div className="max-w-[1500px] w-full space-y-10 pb-10">
+        {/* Enhanced Main Content with Better Layout */}
+        <div className="flex-1 overflow-hidden p-4 flex gap-4">
 
-            {/* Control Panel Grid */}
-            <Row gutter={[30, 30]}>
-              <Col xs={24} xl={16}>
-                <Card className="border-slate-200/60 shadow-sm rounded-[3rem] overflow-hidden border-dashed relative">
-                  <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-10">
-                    <div className="space-y-4 p-4">
-                      <div className="flex items-center gap-3 mb-2">
-                        <Building2 size={18} className="text-amber-500" />
-                        <span className="text-[10px] font-black text-slate-800 uppercase tracking-[0.2em]">Institutional Vault Selection</span>
-                      </div>
-                      <Select
-                        value={selectedBank}
-                        onChange={setSelectedBank}
-                        className="w-full h-16 premium-select"
-                        placeholder="SELECT BANK VAULT"
-                        showSearch
-                        filterOption={(input, option) => {
-                          const optionText = option && option.children ? String(option.children) : '';
-                          return optionText.toLowerCase().includes(input.toLowerCase());
-                        }}
+          {/* Enhanced Left Panel: Controls & Stats */}
+          <div className="w-[300px] flex flex-col gap-4 shrink-0">
+
+            {/* Enhanced Parameters Card */}
+            <div className="bg-white/95 backdrop-blur-md border border-amber-200/60 rounded-2xl overflow-hidden shadow-lg shadow-amber-100/20">
+              <div className="bg-gradient-to-r from-amber-50 via-orange-50/50 to-amber-50 border-b border-amber-100 px-4 py-3 flex items-center justify-between">
+                <h3 className="text-[11px] font-black text-amber-800 tracking-wider uppercase flex items-center gap-2">
+                  <Settings size={13} className="text-amber-700" />
+                  Report Parameters
+                </h3>
+                <Tooltip title="Refresh Data">
+                  <Button 
+                    type="text" 
+                    size="small" 
+                    icon={<RefreshCw size={12} />} 
+                    onClick={fetchLedgerData} 
+                    className="h-7 w-7 hover:bg-amber-100 rounded-lg transition-colors" 
+                  />
+                </Tooltip>
+              </div>
+
+              <div className="p-4 space-y-4">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider">Bank Account</label>
+                  <Select
+                    value={selectedBank}
+                    onChange={setSelectedBank}
+                    className="w-full enhanced-select"
+                    placeholder="Search by code or name..."
+                    showSearch
+                    size="middle"
+                    filterOption={(input, option) => {
+                      const label = option?.label || '';
+                      return label.toLowerCase().includes(input.toLowerCase());
+                    }}
+                    optionLabelProp="label"
+                  >
+                    {bankList.map(bank => (
+                      <Option 
+                        key={bank.code} 
+                        value={bank.code}
+                        label={`${bank.code} - ${bank.name}`}
                       >
-                        {bankList.map(bank => (
-                          <Option key={bank.code} value={bank.code}>
-                            <div className="flex items-center justify-between">
-                              <span className="font-bold text-slate-700">{bank.name}</span>
-                              <span className="text-[9px] font-black text-amber-400 font-mono ml-4 tracking-tighter">NODE-{bank.code}</span>
-                            </div>
-                          </Option>
-                        ))}
-                      </Select>
-                    </div>
-
-                    <div className="space-y-4 p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-3">
-                          <Calendar size={18} className="text-amber-500" />
-                          <span className="text-[10px] font-black text-slate-800 uppercase tracking-[0.2em]">Temporal Boundaries</span>
+                        <div className="flex items-start gap-3 py-1.5">
+                          <span className="font-black text-amber-700 text-xs min-w-[70px] bg-amber-50 px-2 py-0.5 rounded">{bank.code}</span>
+                          <span className="text-slate-400">—</span>
+                          <span className="font-semibold text-slate-700 text-xs flex-1 leading-tight">{bank.name}</span>
                         </div>
-                        <Badge status="processing" color="#b45309" text={<span className="text-[9px] font-black text-amber-600 uppercase">Synchronized</span>} />
-                      </div>
-                      <div className="flex gap-4">
-                        <DatePicker
-                          value={fromDate}
-                          onChange={setFromDate}
-                          className="flex-1 h-16 premium-datepicker"
-                          format="DD MMM YYYY"
-                        />
-                        <DatePicker
-                          value={toDate}
-                          onChange={setToDate}
-                          className="flex-1 h-16 premium-datepicker"
-                          format="DD MMM YYYY"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="px-10 pb-10 pt-2 flex items-center justify-between">
-                    <Radio.Group
-                      value={outputType}
-                      onChange={(e) => setOutputType(e.target.value)}
-                      className="flex gap-3"
-                    >
-                      <Radio.Button value="screen" className="h-11 px-8 flex items-center justify-center rounded-xl font-black text-[10px] tracking-widest uppercase transition-all">
-                        SCREEN
-                      </Radio.Button>
-                      <Radio.Button value="printer" className="h-11 px-8 flex items-center justify-center rounded-xl font-black text-[10px] tracking-widest uppercase transition-all">
-                        PRINTER
-                      </Radio.Button>
-                    </Radio.Group>
-
-                    <Button
-                      type="primary"
-                      icon={<Activity size={20} />}
-                      loading={loading}
-                      className="h-16 px-14 rounded-2xl text-[12px] font-black uppercase tracking-[0.3em] shadow-2xl shadow-amber-100 transition-all flex items-center gap-4 active:scale-95 border-none bg-amber-600 hover:bg-amber-700 hover:shadow-amber-200"
-                      onClick={fetchLedgerData}
-                    >
-                      Traverse Vault Archives
-                    </Button>
-                  </div>
-                </Card>
-              </Col>
-
-              <Col xs={24} xl={8}>
-                <div className="h-full flex flex-col gap-6">
-                  <div className="bg-white border border-slate-200 rounded-[2.5rem] p-9 shadow-sm group hover:border-emerald-300 transition-all cursor-cell relative overflow-hidden">
-                    <ArrowUpCircle size={100} className="absolute -right-6 -bottom-6 opacity-5 group-hover:scale-110 transition-transform" />
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 text-emerald-600">Archival Liquidity Inflows</p>
-                    <div className="text-3xl font-black text-slate-800 font-mono tracking-tighter">₹ {totalDebit.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
-                    <div className="mt-4">
-                      <Tag className="bg-emerald-50 border-emerald-100 text-emerald-600 font-black text-[9px] uppercase tracking-widest rounded-full px-4 m-0">Verified Integrity</Tag>
-                    </div>
-                  </div>
-                  <div className="bg-white border border-slate-200 rounded-[2.5rem] p-9 shadow-sm group hover:border-rose-300 transition-all cursor-cell relative overflow-hidden">
-                    <ArrowDownCircle size={100} className="absolute -right-6 -bottom-6 opacity-5 group-hover:scale-110 transition-transform" />
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 text-rose-600">Archival Capital Outflows</p>
-                    <div className="text-3xl font-black text-slate-800 font-mono tracking-tighter">₹ {totalCredit.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
-                    <div className="mt-4">
-                      <Tag className="bg-rose-50 border-rose-100 text-rose-600 font-black text-[9px] uppercase tracking-widest rounded-full px-4 m-0">Verified Integrity</Tag>
-                    </div>
-                  </div>
-                </div>
-              </Col>
-            </Row>
-
-            <div className="bg-slate-900 rounded-[4rem] p-12 text-white shadow-2xl shadow-amber-50 relative overflow-hidden group border border-white/5">
-              <History size={260} className="absolute -right-16 -bottom-16 opacity-10 group-hover:rotate-12 transition-transform duration-1000" strokeWidth={0.5} />
-              <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-12">
-                <div className="flex-1 w-full lg:w-auto">
-                  <div className="flex items-center gap-5 mb-8">
-                    <div className="bg-amber-500 p-4 rounded-3xl shadow-lg shadow-amber-500/50">
-                      <Lock size={26} className="text-white" />
-                    </div>
-                    <span className="text-[12px] font-black text-amber-400 uppercase tracking-[0.5em]">Consolidated Vault Liquidity</span>
-                  </div>
-                  <div className="flex items-baseline gap-6">
-                    <h2 className="text-6xl font-black font-mono tracking-tighter text-white">₹ {Math.abs(closingBalance).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</h2>
-                    <div className={`px-5 py-2 rounded-full text-[11px] font-black uppercase tracking-widest ${closingBalance >= 0 ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'}`}>
-                      {closingBalance >= 0 ? 'Primary Debit' : 'Institutional Credit'}
-                    </div>
-                  </div>
-                  <p className="text-slate-500 text-[11px] font-bold uppercase tracking-[0.2em] mt-8 max-w-[500px] leading-relaxed italic opacity-70">Secured running liquidity magnitude for the selected institutional vault node and operational lifecycle temporal window.</p>
+                      </Option>
+                    ))}
+                  </Select>
                 </div>
 
-                <div className="bg-white/5 border border-white/10 backdrop-blur-3xl p-10 rounded-[3rem] min-w-[350px] shadow-2xl">
-                  <div className="space-y-8">
-                    <div className="flex justify-between items-center group/item hover:bg-white/5 p-3 rounded-2xl transition-all">
-                      <span className="text-[11px] font-black text-slate-500 uppercase tracking-[0.25em]">Archival Density</span>
-                      <span className="text-xl font-black font-mono text-amber-400">{data.length} Clusters</span>
-                    </div>
-                    <Divider className="my-0 border-white/10" />
-                    <div className="flex justify-between items-center group/item hover:bg-white/5 p-3 rounded-2xl transition-all">
-                      <span className="text-[11px] font-black text-slate-500 uppercase tracking-[0.25em]">Initial Liquidity</span>
-                      <span className="text-xl font-black font-mono text-slate-300">₹ {openingBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                    </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider">From Date</label>
+                    <DatePicker
+                      className="w-full h-9 text-xs font-semibold"
+                      value={fromDate}
+                      onChange={v => v && setFromDate(v)}
+                      format="DD-MMM-YYYY"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider">To Date</label>
+                    <DatePicker
+                      className="w-full h-9 text-xs font-semibold"
+                      value={toDate}
+                      onChange={v => v && setToDate(v)}
+                      format="DD-MMM-YYYY"
+                    />
                   </div>
                 </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider">Output Format</label>
+                  <Radio.Group
+                    size="middle"
+                    value={outputType}
+                    onChange={e => setOutputType(e.target.value)}
+                    className="w-full enhanced-radio"
+                  >
+                    <Radio.Button value="screen" className="w-1/2 text-center font-semibold">Screen</Radio.Button>
+                    <Radio.Button value="printer" className="w-1/2 text-center font-semibold">Print</Radio.Button>
+                  </Radio.Group>
+                </div>
+
+                <Button
+                  type="primary"
+                  block
+                  size="large"
+                  icon={<Search size={14} />}
+                  onClick={fetchLedgerData}
+                  loading={loading}
+                  className="h-11 bg-gradient-to-r from-amber-600 via-amber-700 to-orange-700 hover:from-amber-700 hover:via-amber-800 hover:to-orange-800 font-black uppercase tracking-wider text-[11px] mt-2 shadow-lg shadow-amber-600/30 rounded-xl"
+                >
+                  Generate Report
+                </Button>
               </div>
             </div>
 
-            {/* Table Container */}
-            <Card className="border-slate-200/60 shadow-xl rounded-[4rem] overflow-hidden bg-white">
-              <div className="px-14 py-12 border-b border-slate-50 flex items-center justify-between bg-slate-50/20 shrink-0">
-                <div className="flex items-center gap-8">
-                  <div className="bg-white p-5 rounded-[1.75rem] border border-slate-200 shadow-sm relative group cursor-help">
-                    <LayoutDashboard size={28} className="text-amber-600" />
-                    <motion.div
-                      animate={{ opacity: [0.4, 1, 0.4] }}
-                      transition={{ duration: 2, repeat: Infinity }}
-                      className="absolute -top-2 -right-2 w-5 h-5 bg-emerald-500 rounded-full border-2 border-white"
-                    />
+            {/* Enhanced Stats Grid with Better Visual Hierarchy */}
+            {data.length > 0 && (
+              <div className="grid grid-cols-1 gap-3">
+                <div className="bg-white/95 backdrop-blur-md border border-amber-200/60 rounded-xl p-4 shadow-lg shadow-amber-100/20 hover:shadow-xl hover:shadow-amber-200/30 transition-all duration-300 group">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="text-[10px] font-black uppercase tracking-wider text-amber-700">Closing Balance</div>
+                    <Calculator size={14} className="text-amber-400 group-hover:text-amber-600 transition-colors" />
                   </div>
-                  <div>
-                    <h3 className="text-lg font-black text-slate-800 uppercase tracking-[0.3em] leading-none">Vault Traversal Grid</h3>
-                    <div className="flex items-center gap-4 mt-4">
-                      <Badge status="processing" color="#b45309" />
-                      <p className="text-[11px] font-bold text-slate-400 uppercase tracking-[0.1em] italic">Decompressing institutional vault transaction clusters for the specified operational lifecycle.</p>
+                  <div className="text-2xl font-black text-slate-900 font-mono tracking-tight">₹{formatCurrency(Math.abs(closingBalance))}</div>
+                  <div className="text-[9px] font-black text-amber-600 uppercase mt-1 tracking-wider">{closingBalance >= 0 ? 'DEBIT' : 'CREDIT'}</div>
+                </div>
+
+                <div className="bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-600 rounded-xl p-4 text-white shadow-lg shadow-emerald-500/30 hover:shadow-xl hover:shadow-emerald-500/40 transition-all duration-300 relative overflow-hidden group">
+                  <TrendingUp size={60} className="absolute -right-3 -bottom-3 opacity-10 group-hover:scale-110 transition-transform duration-300" />
+                  <div className="text-[10px] font-black uppercase tracking-wider opacity-90 mb-1">Total Debit</div>
+                  <div className="text-xl font-black font-mono relative z-10 tracking-tight">₹{formatCurrency(totalDebit)}</div>
+                </div>
+
+                <div className="bg-gradient-to-br from-rose-500 via-rose-600 to-pink-600 rounded-xl p-4 text-white shadow-lg shadow-rose-500/30 hover:shadow-xl hover:shadow-rose-500/40 transition-all duration-300 relative overflow-hidden group">
+                  <TrendingDown size={60} className="absolute -right-3 -bottom-3 opacity-10 group-hover:scale-110 transition-transform duration-300" />
+                  <div className="text-[10px] font-black uppercase tracking-wider opacity-90 mb-1">Total Credit</div>
+                  <div className="text-xl font-black font-mono relative z-10 tracking-tight">₹{formatCurrency(totalCredit)}</div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Enhanced Report Panel with Better Layout */}
+          <div className="flex-1 bg-white/95 backdrop-blur-md border border-amber-200/60 rounded-2xl shadow-lg shadow-amber-100/20 flex flex-col overflow-hidden">
+            <div className="bg-gradient-to-r from-amber-50 via-orange-50/50 to-amber-50 border-b border-amber-100 px-5 py-3 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="bg-white p-2 rounded-xl shadow-sm border border-amber-100">
+                  <Database size={16} className="text-amber-700" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-amber-800 uppercase tracking-wider leading-none">Bank Ledger Report</h3>
+                  <p className="text-[10px] font-black text-amber-600 uppercase mt-1 tracking-wider">{bankName || 'Select Bank Account'}</p>
+                </div>
+              </div>
+              {data.length === 0 && !loading && (
+                <div className="flex items-center gap-2 text-amber-600">
+                  <AlertCircle size={14} />
+                  <span className="text-[10px] font-black uppercase tracking-wider">No Data</span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex-1 overflow-auto p-4 enhanced-scrollbar bg-white">
+              <Spin spinning={loading} tip="Loading ledger data..." size="large">
+                {data.length > 0 ? (
+                  <div className="legacy-report-enhanced text-[12px]">
+                    {/* Enhanced Company Header */}
+                    <div className="text-center mb-6 pb-4 border-b-2 border-amber-200">
+                      <div className="text-base font-black text-blue-800 mb-1">Espat Karmchari Co-Operative Credit Society Limited.</div>
+                      <div className="text-[12px] text-slate-700 font-medium">Avenue A, Sahakari Sadan, Sector-6, AT Post: Bhilai Nagar, Dist: DURG-490006</div>
+                      <div className="text-[11px] text-slate-600 font-medium mt-1">Reg No: A.R/DRG/1796, Tel No: 0788-2298736</div>
+                    </div>
+
+                    {/* Enhanced Report Title */}
+                    <div className="text-center mb-5">
+                      <div className="text-[13px] font-black text-amber-800 mb-2">
+                        Bank Account: <span className="text-blue-800">{selectedBank} - {bankName}</span>
+                      </div>
+                      <div className="text-[12px] text-slate-700 font-semibold">
+                        Period: {fromDate?.format('DD-MMM-YYYY')} to {toDate?.format('DD-MMM-YYYY')}
+                      </div>
+                    </div>
+
+                    {/* Enhanced Legacy Table */}
+                    <table className="w-full text-[12px] border-collapse shadow-sm" style={{ border: '2px solid #d97706' }}>
+                      <thead>
+                        <tr style={{ backgroundColor: '#fef3c7' }}>
+                          <th className="text-left py-3 px-4 font-black text-amber-900" style={{ border: '1px solid #d97706', width: '110px' }}>DATE</th>
+                          <th className="text-left py-3 px-4 font-black text-amber-900" style={{ border: '1px solid #d97706', width: '110px' }}>VOUCHER</th>
+                          <th className="text-left py-3 px-4 font-black text-amber-900" style={{ border: '1px solid #d97706' }}>NARRATION</th>
+                          <th className="text-right py-3 px-4 font-black text-amber-900" style={{ border: '1px solid #d97706', width: '130px' }}>DEBIT</th>
+                          <th className="text-right py-3 px-4 font-black text-amber-900" style={{ border: '1px solid #d97706', width: '130px' }}>CREDIT</th>
+                          <th className="text-right py-3 px-4 font-black text-amber-900" style={{ border: '1px solid #d97706', width: '150px' }}>BALANCE</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.map((item, idx) => (
+                          <tr key={idx} style={{ backgroundColor: idx % 2 === 0 ? '#fff' : '#fefbf3' }} className="hover:bg-amber-50/50 transition-colors">
+                            <td className="py-2.5 px-4 text-slate-800 font-bold" style={{ border: '1px solid #e5e7eb' }}>
+                              {dayjs(item.date).format('DD-MMM-YY')}
+                            </td>
+                            <td className="py-2.5 px-4 text-blue-700 font-bold" style={{ border: '1px solid #e5e7eb' }}>
+                              {item.voucherNo}
+                            </td>
+                            <td className="py-2.5 px-4 text-slate-700 font-medium" style={{ border: '1px solid #e5e7eb' }}>
+                              {item.narration}
+                            </td>
+                            <td className="text-right py-2.5 px-4 font-bold text-emerald-700" style={{ border: '1px solid #e5e7eb' }}>
+                              {item.debit > 0 ? formatCurrency(item.debit) : '0.00'}
+                            </td>
+                            <td className="text-right py-2.5 px-4 font-bold text-rose-700" style={{ border: '1px solid #e5e7eb' }}>
+                              {item.credit > 0 ? formatCurrency(item.credit) : '0.00'}
+                            </td>
+                            <td className="text-right py-2.5 px-4 font-bold text-slate-900" style={{ border: '1px solid #e5e7eb' }}>
+                              {formatCurrency(Math.abs(item.balance))} {item.balance >= 0 ? 'DR' : 'CR'}
+                            </td>
+                          </tr>
+                        ))}
+                        <tr style={{ backgroundColor: '#fef3c7' }}>
+                          <td colSpan={3} className="py-3 px-4 text-right font-black text-amber-900 text-[14px]" style={{ border: '2px solid #d97706' }}>
+                            TOTAL:
+                          </td>
+                          <td className="text-right py-3 px-4 font-black text-emerald-800 text-[14px]" style={{ border: '2px solid #d97706' }}>
+                            {formatCurrency(totalDebit)}
+                          </td>
+                          <td className="text-right py-3 px-4 font-black text-rose-800 text-[14px]" style={{ border: '2px solid #d97706' }}>
+                            {formatCurrency(totalCredit)}
+                          </td>
+                          <td className="text-right py-3 px-4 font-black text-slate-900 text-[14px]" style={{ border: '2px solid #d97706' }}>
+                            {formatCurrency(Math.abs(closingBalance))} {closingBalance >= 0 ? 'DR' : 'CR'}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+                    {/* Enhanced Summary */}
+                    <div className="mt-6">
+                      <table className="text-[12px] ml-auto bg-amber-50/50 rounded-lg overflow-hidden" style={{ width: 'auto' }}>
+                        <tbody>
+                          <tr>
+                            <td className="text-right py-2 px-5 font-black text-amber-800">Opening Balance:</td>
+                            <td className="text-right py-2 px-5 font-black text-slate-900" style={{ minWidth: '160px' }}>
+                              {formatCurrency(Math.abs(openingBalance))} {openingBalance >= 0 ? 'DR' : 'CR'}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="text-right py-2 px-5 font-black text-amber-800">Total Debit:</td>
+                            <td className="text-right py-2 px-5 font-black text-emerald-800">
+                              {formatCurrency(totalDebit)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="text-right py-2 px-5 font-black text-amber-800">Total Credit:</td>
+                            <td className="text-right py-2 px-5 font-black text-rose-800">
+                              {formatCurrency(totalCredit)}
+                            </td>
+                          </tr>
+                          <tr style={{ borderTop: '2px solid #d97706' }}>
+                            <td className="text-right py-2 px-5 font-black text-amber-800">Closing Balance:</td>
+                            <td className="text-right py-2 px-5 font-black text-slate-900">
+                              {formatCurrency(Math.abs(closingBalance))} {closingBalance >= 0 ? 'DR' : 'CR'}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
                     </div>
                   </div>
-                </div>
-
-                <div className="hidden sm:flex items-center gap-6">
-                  <div className="bg-slate-900 px-10 py-5 rounded-[2rem] border border-white/5 shadow-2xl">
-                    <span className="text-[10px] font-black text-amber-400 uppercase tracking-[0.4em] block mb-2 opacity-60 italic">Global Vault Aggregation</span>
-                    <span className="text-2xl font-black text-white font-mono leading-none tracking-tighter">₹ {Math.abs(closingBalance).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                ) : (
+                  <div className="h-full flex flex-col items-center justify-center opacity-50">
+                    <FileText size={80} className="text-amber-300 mb-6" />
+                    <h3 className="text-sm font-black text-amber-600 uppercase tracking-wider mb-2">No Transactions Found</h3>
+                    <p className="text-[11px] font-semibold text-amber-500 uppercase text-center max-w-[220px] leading-relaxed">
+                      Select a bank account and date range to view ledger data
+                    </p>
                   </div>
-                </div>
-              </div>
+                )}
+              </Spin>
+            </div>
+          </div>
+        </div>
 
-              <div className="p-6 overflow-x-auto">
-                <Table
-                  columns={columns}
-                  dataSource={data}
-                  pagination={false}
-                  bordered={false}
-                  size="middle"
-                  loading={loading}
-                  className="premium-audit-table vault-grid"
-                  summary={() => (
-                    data.length > 0 && (
-                      <Table.Summary fixed>
-                        <Table.Summary.Row className="bg-slate-50/50 backdrop-blur-lg">
-                          <Table.Summary.Cell index={0} colSpan={3} align="right">
-                            <div className="flex items-center justify-end gap-4 text-[11px] font-black text-slate-400 tracking-[0.4em] uppercase italic">
-                              <ShieldCheck size={16} className="text-amber-500" />
-                              Vault Sync Finalized
-                            </div>
-                          </Table.Summary.Cell>
-                          <Table.Summary.Cell index={3} align="right">
-                            <span className="text-[18px] text-emerald-600 font-extrabold font-mono tracking-tighter">
-                              ₹{totalDebit.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                            </span>
-                          </Table.Summary.Cell>
-                          <Table.Summary.Cell index={4} align="right">
-                            <span className="text-[18px] text-rose-600 font-extrabold font-mono tracking-tighter">
-                              ₹{totalCredit.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                            </span>
-                          </Table.Summary.Cell>
-                          <Table.Summary.Cell index={5} align="right">
-                            <div className="flex flex-col items-end">
-                              <span className={`text-[20px] font-black font-mono tracking-tighter ${closingBalance >= 0 ? 'text-amber-600' : 'text-orange-600'}`}>
-                                ₹{Math.abs(closingBalance).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                              </span>
-                              <span className="text-[9px] font-black text-slate-400 uppercase tracking-[0.3em] mt-1">{closingBalance >= 0 ? 'DR BALANCE' : 'CR BALANCE'}</span>
-                            </div>
-                          </Table.Summary.Cell>
-                        </Table.Summary.Row>
-                      </Table.Summary>
-                    )
-                  )}
-                  locale={{
-                    emptyText: (
-                      <div className="py-44 text-center grayscale opacity-[0.12] select-none scale-110">
-                        <div className="relative inline-block mb-12">
-                          <Search size={160} className="text-slate-300" strokeWidth={1} />
-                          <motion.div
-                            animate={{
-                              scale: [1, 1.25, 1],
-                              rotate: 360
-                            }}
-                            transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
-                            className="absolute -top-6 -right-6 bg-amber-600 p-6 rounded-[2rem] text-white shadow-2xl rotate-12"
-                          >
-                            <Landmark size={40} />
-                          </motion.div>
-                        </div>
-                        <h3 className="text-base font-black text-slate-500 uppercase tracking-[1em] ml-[1em]">Vault Locked</h3>
-                        <p className="text-[12px] font-bold text-slate-400 uppercase mt-10 max-w-[500px] mx-auto tracking-[0.4em] leading-[2.2] italic opacity-80">Institutional archives are awaiting a vault signature. Define the primary node and temporal window to trigger archival hydration.</p>
-                      </div>
-                    )
-                  }}
-                />
-              </div>
-            </Card>
-
-            {/* Audit Status Footer */}
-            <div className="px-14 py-10 bg-white border border-slate-200 rounded-[3.5rem] flex items-center justify-between shadow-sm hover:shadow-xl transition-all duration-500 group overflow-hidden relative">
-              <div className="absolute top-0 left-0 w-2 h-full bg-amber-500" />
-              <div className="flex items-center gap-12 relative z-10">
-                <div className="flex items-center gap-5">
-                  <div className="w-3 h-3 bg-amber-500 rounded-full animate-pulse shadow-[0_0_20px_rgba(217,119,6,0.8)]" />
-                  <span className="text-[11px] font-black text-slate-400 uppercase tracking-[0.8em] font-mono">VAULT_NODE_INTERNAL_ARCHIVE_v5.0</span>
-                </div>
-                <Divider type="vertical" className="h-10 bg-slate-100" />
-                <div className="flex items-center gap-5">
-                  <ShieldCheck size={22} className="text-emerald-500 group-hover:scale-110 transition-transform" />
-                  <span className="text-[11px] font-black text-slate-700 uppercase tracking-[0.4em] font-sans italic">Treasury Integrity Validated</span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-16 relative z-10">
-                <div className="flex flex-col items-end">
-                  <span className="text-[10px] font-black text-slate-300 uppercase tracking-[0.4em] text-right mb-1">Session Snapshot</span>
-                  <span className="text-[13px] font-black text-amber-600 uppercase tracking-tighter">VAULT-XID-${Math.random().toString(36).substring(7).toUpperCase()}</span>
-                </div>
-                <div className="bg-amber-50 px-8 py-4 rounded-3xl border border-amber-100 italic font-black text-[11px] text-amber-700 uppercase tracking-[0.5em] shadow-sm transform group-hover:-translate-x-2 transition-transform">
-                  READY_FOR_COMMITTAL
-                </div>
-              </div>
+        {/* Enhanced Footer */}
+        <div className="bg-white/90 backdrop-blur-md border-t border-amber-200/60 px-5 py-3 flex items-center justify-between shrink-0 shadow-lg shadow-amber-100/20">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 bg-amber-500 rounded-full animate-pulse" />
+              <span className="text-[9px] font-black text-amber-700 uppercase tracking-wider">Financial Ledger System v2.0</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            <span className="text-[9px] font-black text-amber-600 uppercase tracking-wider">Account: {selectedBank || 'None'}</span>
+            <div className="w-px h-3 bg-amber-200" />
+            <div className="bg-gradient-to-r from-amber-100 to-orange-100 px-3 py-1 rounded-lg text-[9px] font-black text-amber-800 uppercase tabular-nums tracking-wider">
+              v5.2.1
             </div>
           </div>
         </div>
       </div>
 
       <style>{`
-        .custom-scrollbar::-webkit-scrollbar { width: 8px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #fffbeb; border-radius: 12px; border: 3px solid white; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #fef3c7; }
-
-        .premium-select .ant-select-selector {
-           border-radius: 24px !important;
-           border-color: #f1f5f9 !important;
-           background-color: #f8fafc !important;
-           padding-left: 28px !important;
-           box-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.05) !important;
-           display: flex !important;
-           align-items: center !important;
-           border: 2px solid #f1f5f9 !important;
-           transition: all 0.3s ease !important;
+        .enhanced-scrollbar::-webkit-scrollbar { width: 8px; }
+        .enhanced-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .enhanced-scrollbar::-webkit-scrollbar-thumb { 
+          background: linear-gradient(to bottom, #f59e0b, #d97706); 
+          border-radius: 12px; 
+          border: 1px solid #fbbf24;
         }
-        .premium-select .ant-select-selector:hover {
-           border-color: #b45309 !important;
+        .enhanced-scrollbar::-webkit-scrollbar-thumb:hover { 
+          background: linear-gradient(to bottom, #d97706, #b45309); 
         }
-        .premium-select .ant-select-selection-item {
-           font-weight: 800 !important;
-           font-size: 15px !important;
-           color: #1e293b !important;
-           text-transform: uppercase !important;
-           letter-spacing: -0.5px !important;
+        
+        .legacy-report-enhanced {
+          max-width: 100%;
+          margin: 0 auto;
+          background: white;
         }
-
-        .premium-datepicker {
-           border-radius: 24px !important;
-           border-color: #f1f5f9 !important;
-           background-color: #f8fafc !important;
-           padding-left: 28px !important;
-           box-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.05) !important;
-           border: 2px solid #f1f5f9 !important;
-           transition: all 0.3s ease !important;
-        }
-        .premium-datepicker:hover {
-           border-color: #b45309 !important;
-        }
-        .premium-datepicker input {
-           font-weight: 800 !important;
-           font-size: 14px !important;
-           color: #1e293b !important;
-           text-transform: uppercase !important;
+        
+        .enhanced-radio .ant-radio-button-wrapper {
+          font-size: 11px !important;
+          font-weight: 700 !important;
+          padding: 0 12px !important;
+          height: 36px !important;
+          line-height: 34px !important;
+          border-color: #f59e0b !important;
         }
 
-        .premium-audit-table .ant-table { background: transparent !important; }
-        .premium-audit-table .ant-table-thead > tr > th { 
-          background: #f8fafc !important; 
-          font-size: 11px !important; 
-          font-weight: 950 !important; 
-          text-transform: uppercase !important; 
-          letter-spacing: 4px !important;
-          color: #94a3b8 !important;
-          border-bottom: 4px solid #f1f5f9 !important;
-          padding: 35px 45px !important;
-          white-space: nowrap !important;
-        }
-        .premium-audit-table .ant-table-tbody > tr > td {
-          padding: 35px 45px !important;
-          border-bottom: 1px solid #f1f5f9 !important;
-        }
-        .vault-grid .ant-table-tbody > tr:hover > td {
-           background-color: #fffcf0 !important;
-        }
-        .vault-grid .ant-table-tbody > tr {
-           transition: all 0.5s cubic-bezier(0.165, 0.84, 0.44, 1);
+        .enhanced-radio .ant-radio-button-wrapper-checked {
+          background: linear-gradient(to right, #f59e0b, #d97706) !important;
+          border-color: #d97706 !important;
+          color: white !important;
         }
 
-        .ant-radio-button-wrapper {
-           border: 2px solid #f1f5f9 !important;
-           background: #f8fafc !important;
-           border-radius: 14px !important;
-           font-weight: 950 !important;
-           color: #64748b !important;
-           height: 44px !important;
-           display: flex !important;
-           align-items: center !important;
-           justify-content: center !important;
-           padding: 0 30px !important;
+        .enhanced-select .ant-select-selector {
+          height: 36px !important;
+          font-size: 12px !important;
+          font-weight: 600 !important;
+          border-color: #f59e0b !important;
         }
-        .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
-           background-color: #b45309 !important;
-           color: white !important;
-           border-color: #b45309 !important;
-           box-shadow: 0 10px 25px -10px rgba(180, 83, 9, 0.5) !important;
+
+        .enhanced-select .ant-select-dropdown {
+          min-width: 450px !important;
+        }
+
+        .enhanced-select .ant-select-item {
+          padding: 10px 16px !important;
+        }
+
+        .enhanced-select .ant-select-item-option-content {
+          white-space: normal !important;
+          word-wrap: break-word !important;
+        }
+
+        .enhanced-select .ant-select-focused .ant-select-selector {
+          border-color: #d97706 !important;
+          box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.2) !important;
+        }
+
+        @media print {
+           * { 
+             margin: 0;
+             padding: 0;
+             box-sizing: border-box;
+           }
+           
+           body {
+             margin: 0;
+             padding: 0;
+           }
+           
+           body * { 
+             visibility: hidden; 
+           }
+           
+           .legacy-report-enhanced, .legacy-report-enhanced * { 
+             visibility: visible; 
+           }
+           
+           .legacy-report-enhanced { 
+             position: absolute;
+             left: 50% !important;
+             top: 0 !important;
+             transform: translateX(-50%) !important;
+             width: 8in !important;
+             max-width: 8in !important; 
+             margin: 0 auto !important;
+             padding: 0.5in !important;
+             font-size: 11pt !important;
+             background: white !important;
+           }
+           
+           .h-screen { 
+             height: auto !important; 
+             overflow: visible !important; 
+           }
+           
+           button, .ant-btn, .ant-spin { 
+             display: none !important; 
+           }
+           
+           @page {
+             margin: 0.5in;
+             size: A4 portrait;
+           }
+           
+           table { 
+             page-break-inside: auto;
+             width: 100%;
+           }
+           
+           tr { 
+             page-break-inside: avoid; 
+             page-break-after: auto; 
+           }
         }
       `}</style>
     </ConfigProvider>

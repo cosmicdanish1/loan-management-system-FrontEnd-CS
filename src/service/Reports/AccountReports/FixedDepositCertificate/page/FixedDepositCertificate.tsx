@@ -1,465 +1,516 @@
-import React, { useState, useEffect } from 'react';
-import { Input, Select, Card, Row, Col, Typography, Space, Button, message, Tag, Divider } from 'antd';
-import { BankOutlined, PrinterOutlined, UserOutlined, EyeOutlined, LoadingOutlined, FileTextOutlined, SafetyOutlined, SearchOutlined } from '@ant-design/icons';
-import dayjs from 'dayjs';
+import React, { useState } from 'react';
+import {
+  FileText,
+  Award,
+  Settings,
+  RefreshCw,
+  Printer,
+  FileDown,
+  Search,
+  TrendingUp,
+  Database,
+  User
+} from 'lucide-react';
+import { ConfigProvider, Button, Input, Select, message, Spin, Tooltip } from 'antd';
+import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../../services/api';
+import dayjs from 'dayjs';
 
-const { Text, Title } = Typography;
 const { Option } = Select;
 
 interface FDCertificateData {
+  accountNo: string;
   memberNo: string;
   memberName: string;
   address: string;
-  accountNo: string;
-  certificateNo: string;
-  depositAmount: number;
+  officeName: string;
+  principalAmount: number;
   interestRate: number;
-  tenure: number;
-  openDate: string;
+  depositDate: string;
   maturityDate: string;
   maturityAmount: number;
-  nominee: string;
-  nomineeRelation: string;
-  nomineeAddress: string;
+  durationMonths: number;
 }
 
 const FixedDepositCertificate: React.FC = () => {
   const [memberNo, setMemberNo] = useState<string>('');
   const [memberName, setMemberName] = useState<string>('');
-  const [certificateNo, setCertificateNo] = useState<string>('');
+  const [accountNo, setAccountNo] = useState<string>('');
   const [certificateType, setCertificateType] = useState<string>('Original');
   const [loading, setLoading] = useState(false);
-  const [certificateData, setCertificateData] = useState<FDCertificateData | null>(null);
+  const [data, setData] = useState<FDCertificateData | null>(null);
 
-  const certificateTypes = ['Original', 'Duplicate', 'Triplicate'];
-
-  // Listen for member selection from lookup window
-  useEffect(() => {
-    const handleMemberSelected = (_event: any, memberData: any) => {
-      console.log('✅ [FD-CERTIFICATE] Member auto-fill data received:', memberData);
-      if (memberData && memberData.memberNo) {
-        setMemberNo(memberData.memberNo);
-        if (memberData.name) setMemberName(memberData.name);
-      }
-    };
-
-    if (window.electronAPI && window.electronAPI.ipcRenderer) {
-      window.electronAPI.ipcRenderer.on('member-selected', handleMemberSelected);
-    }
-
-    return () => {
-      if (window.electronAPI && window.electronAPI.ipcRenderer) {
-        window.electronAPI.ipcRenderer.removeAllListeners('member-selected');
-      }
-    };
-  }, []);
-
-  const handleMemberLookup = () => {
-    if (window.electronAPI && window.electronAPI.openNewWindow) {
-      window.electronAPI.openNewWindow('/common/member-lookup');
-    } else {
-      message.warning('Member Lookup is only available in Electron app');
-    }
-  };
-
-  const handleMemberNoChange = (value: string) => {
-    const numbersOnly = value.replace(/[^0-9]/g, '');
-    setMemberNo(numbersOnly);
-    setMemberName(''); // Clear member name when number changes
-  };
-
-  const handleGenerate = async () => {
+  const loadData = async () => {
     if (!memberNo.trim()) {
       message.error('Please enter member number');
       return;
     }
 
     setLoading(true);
-    setCertificateData(null);
     try {
       const requestData: any = {
-        memberNo: memberNo.trim(),
-        outputType: 'screen'
+        memberNo: memberNo.trim()
       };
       
-      if (certificateNo.trim()) {
-        requestData.certificateNo = certificateNo.trim();
+      if (accountNo.trim()) {
+        requestData.accountNo = accountNo.trim();
       }
 
       const response = await apiService.getFixedDepositCertificate(requestData);
 
       if (response.success && response.data) {
-        setCertificateData(response.data);
-        setMemberName(response.data.memberName); // Update member name from response
-        message.success('FD Certificate generated successfully');
+        setData(response.data);
+        setMemberName(response.data.memberName);
+        message.success('FD Certificate loaded successfully');
       } else {
-        message.error(response.error || 'Failed to generate certificate');
+        setData(null);
+        message.error(response.error || 'Failed to load certificate');
       }
     } catch (error) {
       console.error('FD Certificate Error:', error);
-      message.error('Failed to generate certificate');
+      message.error('Failed to load certificate');
+      setData(null);
     } finally {
       setLoading(false);
     }
   };
 
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  };
+
   const handlePrint = () => {
-    if (!certificateData) {
-      message.warning('No certificate data to print');
+    window.print();
+  };
+
+  const handleExportCSV = () => {
+    if (!data) {
+      message.warning('No data to export');
       return;
     }
 
-    const printContent = `
-      <html>
-        <head>
-          <title>Fixed Deposit Certificate</title>
-          <style>
-            @page { size: A4 portrait; margin: 0.5in; }
-            body { font-family: 'Times New Roman', serif; margin: 0; padding: 20px; background: white; color: black; }
-            .certificate { border: 3px solid #2c5aa0; padding: 30px; background: white; page-break-inside: avoid; }
-            .header { text-align: center; margin-bottom: 30px; }
-            .org-name { font-size: 24px; font-weight: bold; color: #2c5aa0; margin-bottom: 10px; }
-            .cert-title { font-size: 20px; font-weight: bold; color: #d4af37; margin-bottom: 20px; text-decoration: underline; }
-            .cert-no { font-size: 14px; color: #666; margin-bottom: 20px; }
-            .content { line-height: 1.8; font-size: 16px; }
-            .highlight { font-weight: bold; color: #2c5aa0; }
-            .amount { font-size: 18px; font-weight: bold; color: #d4af37; }
-            .details-table { width: 100%; margin: 20px 0; border-collapse: collapse; }
-            .details-table td { padding: 8px; border-bottom: 1px solid #ddd; }
-            .details-table .label { font-weight: bold; width: 200px; }
-            .signature-section { margin-top: 50px; display: flex; justify-content: space-between; }
-            .signature { text-align: center; }
-            .signature-line { border-bottom: 1px solid #000; width: 200px; margin-bottom: 5px; }
-            .footer { margin-top: 30px; text-align: center; font-size: 12px; color: #666; }
-            @media print { 
-              body { margin: 0; padding: 10px; }
-              .certificate { border: 2px solid #000; }
-              .org-name, .cert-title, .highlight, .amount { color: #000 !important; }
-            }
-          </style>
-        </head>
-        <body>
-          <div class="certificate">
-            <div class="header">
-              <div class="org-name">EMPLOYEE COOPERATIVE CREDIT SOCIETY LTD.</div>
-              <div class="cert-title">FIXED DEPOSIT CERTIFICATE</div>
-              <div class="cert-no">Certificate No: ${certificateData.certificateNo} (${certificateType})</div>
-            </div>
-            
-            <div class="content">
-              <p>This is to certify that <span class="highlight">${certificateData.memberName}</span>, 
-              Member No. <span class="highlight">${certificateData.memberNo}</span> has deposited 
-              <span class="amount">₹${certificateData.depositAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span> 
-              (Rupees ${numberToWords(certificateData.depositAmount)} only) with this Society on 
-              <span class="highlight">${dayjs(certificateData.openDate).format('DD-MMM-YYYY')}</span> 
-              for a period of <span class="highlight">${certificateData.tenure} months</span> 
-              at an interest rate of <span class="highlight">${certificateData.interestRate}% per annum</span>.</p>
-
-              <table class="details-table">
-                <tr>
-                  <td class="label">Account Number:</td>
-                  <td>${certificateData.accountNo}</td>
-                </tr>
-                <tr>
-                  <td class="label">Date of Deposit:</td>
-                  <td>${dayjs(certificateData.openDate).format('DD-MMM-YYYY')}</td>
-                </tr>
-                <tr>
-                  <td class="label">Maturity Date:</td>
-                  <td>${dayjs(certificateData.maturityDate).format('DD-MMM-YYYY')}</td>
-                </tr>
-                <tr>
-                  <td class="label">Maturity Amount:</td>
-                  <td class="amount">₹${certificateData.maturityAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-                </tr>
-                <tr>
-                  <td class="label">Nominee:</td>
-                  <td>${certificateData.nominee}</td>
-                </tr>
-              </table>
-
-              <p>This deposit will mature on <span class="highlight">${dayjs(certificateData.maturityDate).format('DD-MMM-YYYY')}</span> 
-              and the maturity amount of <span class="amount">₹${certificateData.maturityAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span> 
-              will be payable to the depositor or nominee as per the terms and conditions of the Society.</p>
-            </div>
-
-            <div class="signature-section">
-              <div class="signature">
-                <div class="signature-line"></div>
-                <div>Depositor's Signature</div>
-              </div>
-              <div class="signature">
-                <div class="signature-line"></div>
-                <div>Authorized Signatory</div>
-                <div style="margin-top: 10px; font-size: 12px;">Employee Cooperative Credit Society</div>
-              </div>
-            </div>
-
-            <div class="footer">
-              <p>This certificate is issued on ${dayjs().format('DD-MMM-YYYY')} and is valid subject to the rules and regulations of the Society.</p>
-              <p><strong>Note:</strong> This certificate should be surrendered at the time of maturity/premature withdrawal.</p>
-            </div>
-          </div>
-        </body>
-      </html>
-    `;
-
-    // Create a new window for printing with proper typing
-    const printWindow = window.open('', '_blank', 'width=800,height=600');
-    if (printWindow) {
-      try {
-        const doc = printWindow.document;
-        doc.open();
-        doc.write(printContent);
-        doc.close();
-        
-        // Focus the window
-        printWindow.focus();
-        
-        // Wait for content to load then print
-        setTimeout(() => {
-          printWindow.print();
-          setTimeout(() => {
-            printWindow.close();
-          }, 100);
-        }, 500);
-      } catch (error) {
-        console.error('Print error:', error);
-        message.error('Error preparing print document');
-        printWindow.close();
-      }
-    } else {
-      message.error('Unable to open print window. Please check popup blocker settings.');
+    try {
+      let csvContent = '';
+      csvContent += 'Espat Karmchari Co-Operative Credit Society Limited\n';
+      csvContent += 'Avenue A, Sahakari Sadan, Sector-C, AT Post: Bhilai Nagar, Dist: DURG-490006\n';
+      csvContent += 'Reg No : A.R/DRG/1796, Tel No : 0788-2298736\n\n';
+      csvContent += 'FIXED DEPOSIT CERTIFICATE\n';
+      csvContent += `Certificate Type: ${certificateType}\n\n`;
+      
+      csvContent += `Member No,${data.memberNo}\n`;
+      csvContent += `Member Name,"${data.memberName}"\n`;
+      csvContent += `Account No,${data.accountNo}\n`;
+      csvContent += `Principal Amount,${data.principalAmount}\n`;
+      csvContent += `Interest Rate,${data.interestRate}%\n`;
+      csvContent += `Deposit Date,${dayjs(data.depositDate).format('DD-MMM-YYYY')}\n`;
+      csvContent += `Maturity Date,${dayjs(data.maturityDate).format('DD-MMM-YYYY')}\n`;
+      csvContent += `Duration,${data.durationMonths} months\n`;
+      csvContent += `Maturity Amount,${data.maturityAmount}\n`;
+      
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      
+      link.setAttribute('href', url);
+      link.setAttribute('download', `FDCertificate_${memberNo}_${dayjs().format('YYYY-MM-DD')}.csv`);
+      link.style.visibility = 'hidden';
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      message.success('CSV exported successfully');
+    } catch (error) {
+      message.error('Failed to export CSV');
+      console.error('Export error:', error);
     }
   };
 
-  const numberToWords = (num: number): string => {
-    // Simple number to words conversion - implement as needed
-    return `${num.toLocaleString('en-IN')}`;
-  };
-
   return (
-    <div className="h-screen flex flex-col bg-white overflow-hidden p-2">
-      <div className="max-w-[1200px] mx-auto w-full flex flex-col h-full space-y-2">
-
-        {/* Header */}
-        <div className="bg-white px-4 py-2 rounded-lg border border-slate-100 shadow-sm flex justify-between items-center">
-          <div className="flex items-center space-x-3">
-            <div className="bg-blue-50 p-2 rounded-lg">
-              <BankOutlined className="text-blue-600 text-xl" />
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#f59e0b',
+          borderRadius: 8,
+          fontSize: 13,
+        },
+      }}
+    >
+      <div className="h-screen flex flex-col bg-gradient-to-br from-slate-50 via-amber-50/30 to-slate-50 font-sans selection:bg-amber-100 overflow-hidden">
+        {/* Compact Header */}
+        <div className="bg-white/80 backdrop-blur-sm border-b border-slate-200/60 px-4 py-2.5 flex items-center justify-between z-10 shadow-sm shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="bg-gradient-to-br from-amber-600 to-amber-700 p-2 rounded-lg text-white shadow-md">
+              <Award size={18} />
             </div>
             <div>
-              <Title level={5} style={{ margin: 0, fontWeight: 700 }}>2. FIXED DEPOSIT CERTIFICATE</Title>
-              <Text type="secondary" style={{ fontSize: '11px' }}>Generate official FD certificates</Text>
+              <h1 className="text-base font-extrabold text-slate-800 tracking-tight leading-none">Fixed Deposit Certificate</h1>
+              <div className="flex items-center gap-1.5 mt-0.5 text-[9px] font-semibold text-slate-400 uppercase tracking-wide leading-none">
+                <Award size={10} className="text-amber-500" /> Official Certificate
+              </div>
             </div>
           </div>
-          <Tag color="blue" className="rounded-full border-0 bg-blue-50 text-blue-600 font-bold px-4 py-0.5">CERTIFICATE</Tag>
+
+          <div className="flex items-center gap-2">
+            <Button
+              icon={<Printer size={13} />}
+              size="small"
+              className="h-8 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wide border-slate-200 hover:border-amber-500 hover:text-amber-600 transition-all"
+              onClick={handlePrint}
+              disabled={!data}
+            >
+              Print
+            </Button>
+            <Button
+              type="primary"
+              icon={<FileDown size={13} />}
+              size="small"
+              className="h-8 px-4 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 rounded-lg text-[10px] font-bold uppercase tracking-wide shadow-md transition-all"
+              onClick={handleExportCSV}
+              disabled={!data}
+            >
+              CSV
+            </Button>
+          </div>
         </div>
 
-        {/* Control Panel */}
-        <Card className="border border-slate-100 shadow-md rounded-lg" styles={{ body: { padding: '12px' } }}>
-          <Row gutter={[16, 12]} align="bottom">
-            <Col xs={24} sm={12} md={6} lg={6}>
-              <div className="space-y-1">
-                <Text strong className="text-slate-500 text-[10px] uppercase">Member Number</Text>
-                <div className="flex">
-                  <Input
-                    value={memberNo}
-                    onChange={(e) => handleMemberNoChange(e.target.value)}
-                    className="h-9 rounded-r-none flex-1"
-                    placeholder="Enter member number"
-                    prefix={<UserOutlined className="text-slate-400" />}
-                  />
-                  <Button
-                    onClick={handleMemberLookup}
-                    className="h-9 rounded-l-none border-l-0"
-                    icon={<SearchOutlined />}
-                    title="Open Member Lookup"
-                  />
+        {/* Compact Main Content */}
+        <div className="flex-1 overflow-hidden p-3 flex gap-3">
+
+          {/* Compact Report Panel with Scroll - LEFT SIDE */}
+          <div className="flex-1 bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-xl shadow-sm flex flex-col overflow-hidden">
+            <div className="bg-gradient-to-r from-slate-50 to-amber-50/50 border-b border-slate-100 px-4 py-2.5 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="bg-white p-1.5 rounded-lg shadow-sm border border-slate-100">
+                  <Award size={14} className="text-amber-600" />
                 </div>
-                {memberName && (
-                  <div className="text-xs text-green-600 font-medium">
-                    Member: {memberName}
-                  </div>
-                )}
+                <div>
+                  <h3 className="text-xs font-extrabold text-slate-700 uppercase tracking-wide leading-none">Certificate Document</h3>
+                  <p className="text-[9px] font-semibold text-slate-400 uppercase mt-0.5 tracking-tight">{certificateType}</p>
+                </div>
               </div>
-            </Col>
+            </div>
 
-            <Col xs={24} sm={12} md={6} lg={6}>
-              <div className="space-y-1">
-                <Text strong className="text-slate-500 text-[10px] uppercase">Certificate Number</Text>
-                <Input
-                  value={certificateNo}
-                  onChange={(e) => setCertificateNo(e.target.value)}
-                  className="h-9 rounded"
-                  placeholder="Enter certificate number (optional)"
-                  prefix={<BankOutlined className="text-slate-400" />}
-                />
-              </div>
-            </Col>
+            <div className="flex-1 overflow-auto p-3 custom-scrollbar-compact bg-white">
+              <Spin spinning={loading} tip="Loading..." size="small">
+                {data ? (
+                  <div className="legacy-report-compact font-mono text-[10px]">
+                    {/* Compact Company Header */}
+                    <div className="text-center mb-3 border-b border-dashed border-slate-300 pb-2">
+                      <div className="text-xs font-bold text-slate-800">Espat Karmchari Co-Operative Credit Society Ltd.</div>
+                      <div className="text-[9px] text-slate-600">Avenue A, Sahakari Sadan, Sector-C, Bhilai Nagar, DURG-490006</div>
+                      <div className="flex justify-between text-[9px] mt-1 text-slate-500">
+                        <span>Reg: A.R/DRG/1796</span>
+                        <span>Tel: 0788-2298736</span>
+                      </div>
+                    </div>
 
-            <Col xs={24} sm={12} md={6} lg={6}>
-              <div className="space-y-1">
-                <Text strong className="text-slate-500 text-[10px] uppercase">Certificate Type</Text>
-                <Select
-                  value={certificateType}
-                  onChange={setCertificateType}
-                  className="w-full h-9"
-                  placeholder="Select type"
-                >
-                  {certificateTypes.map(type => (
-                    <Option key={type} value={type}>{type}</Option>
-                  ))}
-                </Select>
-              </div>
-            </Col>
+                    {/* Compact Report Header */}
+                    <div className="flex justify-between text-[9px] mb-2 text-slate-600">
+                      <div>Issued: {dayjs().format('DD-MMM-YYYY')} / {dayjs().format('h:mmA')}</div>
+                      <div>Page: 1</div>
+                    </div>
 
-            <Col xs={24} sm={24} md={6} lg={6}>
-              <Button
-                type="primary"
-                block
-                icon={loading ? <LoadingOutlined /> : <EyeOutlined />}
-                onClick={handleGenerate}
-                loading={loading}
-                className="bg-blue-600 h-9 rounded font-bold shadow-sm"
-              >
-                GENERATE
-              </Button>
-            </Col>
-          </Row>
-        </Card>
+                    <div className="border-t border-b border-dashed border-slate-400 py-1.5 text-center mb-3">
+                      <div className="text-xs font-bold text-slate-800">FIXED DEPOSIT CERTIFICATE</div>
+                      <div className="text-[9px] text-right text-slate-600">Type: {certificateType}</div>
+                    </div>
 
-        {/* Content Area */}
-        <div className="flex-1 overflow-auto bg-white rounded-lg border border-slate-100 shadow-sm">
-          {certificateData ? (
-            <div className="h-full flex flex-col">
-              <div className="px-4 py-2 bg-slate-50 border-b flex justify-between items-center">
-                <Space>
-                  <SafetyOutlined className="text-blue-500" />
-                  <Text strong className="text-xs text-slate-600 uppercase">Certificate Preview</Text>
-                </Space>
-                <Button
-                  type="primary"
-                  icon={<PrinterOutlined />}
-                  onClick={handlePrint}
-                  size="small"
-                  className="bg-blue-600"
-                >
-                  Print Certificate
-                </Button>
-              </div>
-
-              <div className="flex-1 p-6 overflow-auto">
-                <div className="max-w-4xl mx-auto bg-white border-2 border-blue-200 rounded-lg p-8 shadow-lg">
-                  {/* Certificate Header */}
-                  <div className="text-center mb-8">
-                    <Title level={2} className="text-blue-700 mb-2">EMPLOYEE COOPERATIVE CREDIT SOCIETY LTD.</Title>
-                    <Title level={3} className="text-yellow-600 mb-4 underline">FIXED DEPOSIT CERTIFICATE</Title>
-                    <Text className="text-slate-600">Certificate No: {certificateData.certificateNo} ({certificateType})</Text>
-                  </div>
-
-                  {/* Certificate Content */}
-                  <div className="space-y-6 text-base leading-relaxed">
-                    <p>
-                      This is to certify that <span className="font-bold text-blue-700">{certificateData.memberName}</span>, 
-                      Member No. <span className="font-bold text-blue-700">{certificateData.memberNo}</span> has deposited{' '}
-                      <span className="font-bold text-yellow-600 text-lg">
-                        ₹{certificateData.depositAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                      </span>{' '}
-                      with this Society on <span className="font-bold text-blue-700">{dayjs(certificateData.openDate).format('DD-MMM-YYYY')}</span>{' '}
-                      for a period of <span className="font-bold text-blue-700">{certificateData.tenure} months</span>{' '}
-                      at an interest rate of <span className="font-bold text-blue-700">{certificateData.interestRate}% per annum</span>.
-                    </p>
-
-                    <Divider />
+                    {/* Certificate Content */}
+                    <div className="bg-gradient-to-r from-amber-50/30 to-transparent rounded-lg p-3 border border-amber-100/50 mb-3">
+                      <div className="text-[9px] space-y-2">
+                        <div className="font-semibold text-slate-700">
+                          This is to certify that <span className="text-amber-600 font-bold">{data.memberName}</span>, 
+                          Member No. <span className="text-amber-600 font-bold">{data.memberNo}</span> has deposited 
+                          <span className="text-emerald-600 font-bold text-[10px]"> ₹{formatCurrency(data.principalAmount)}</span> with this Society.
+                        </div>
+                      </div>
+                    </div>
 
                     {/* Details Table */}
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-3">
-                        <div className="flex justify-between">
-                          <Text strong>Account Number:</Text>
-                          <Text>{certificateData.accountNo}</Text>
-                        </div>
-                        <div className="flex justify-between">
-                          <Text strong>Date of Deposit:</Text>
-                          <Text>{dayjs(certificateData.openDate).format('DD-MMM-YYYY')}</Text>
-                        </div>
-                        <div className="flex justify-between">
-                          <Text strong>Maturity Date:</Text>
-                          <Text>{dayjs(certificateData.maturityDate).format('DD-MMM-YYYY')}</Text>
-                        </div>
-                      </div>
-                      <div className="space-y-3">
-                        <div className="flex justify-between">
-                          <Text strong>Maturity Amount:</Text>
-                          <Text className="font-bold text-yellow-600 text-lg">
-                            ₹{certificateData.maturityAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                          </Text>
-                        </div>
-                        <div className="flex justify-between">
-                          <Text strong>Nominee:</Text>
-                          <Text>{certificateData.nominee}</Text>
-                        </div>
-                        <div className="flex justify-between">
-                          <Text strong>Certificate Type:</Text>
-                          <Text>{certificateType}</Text>
-                        </div>
-                      </div>
+                    <div className="border-t border-b border-dashed border-slate-300 mb-3">
+                      <table className="w-full text-[9px]">
+                        <tbody>
+                          <tr className="border-b border-dashed border-slate-200">
+                            <td className="py-1.5 px-2 font-bold text-slate-700 w-40">Account Number:</td>
+                            <td className="py-1.5 px-2 text-slate-600">{data.accountNo}</td>
+                          </tr>
+                          <tr className="border-b border-dashed border-slate-200">
+                            <td className="py-1.5 px-2 font-bold text-slate-700">Principal Amount:</td>
+                            <td className="py-1.5 px-2 text-emerald-600 font-semibold">₹{formatCurrency(data.principalAmount)}</td>
+                          </tr>
+                          <tr className="border-b border-dashed border-slate-200">
+                            <td className="py-1.5 px-2 font-bold text-slate-700">Interest Rate:</td>
+                            <td className="py-1.5 px-2 text-amber-600 font-semibold">{data.interestRate}% per annum</td>
+                          </tr>
+                          <tr className="border-b border-dashed border-slate-200">
+                            <td className="py-1.5 px-2 font-bold text-slate-700">Deposit Date:</td>
+                            <td className="py-1.5 px-2 text-slate-600">{dayjs(data.depositDate).format('DD-MMM-YYYY')}</td>
+                          </tr>
+                          <tr className="border-b border-dashed border-slate-200">
+                            <td className="py-1.5 px-2 font-bold text-slate-700">Maturity Date:</td>
+                            <td className="py-1.5 px-2 text-slate-600">{dayjs(data.maturityDate).format('DD-MMM-YYYY')}</td>
+                          </tr>
+                          <tr className="border-b border-dashed border-slate-200">
+                            <td className="py-1.5 px-2 font-bold text-slate-700">Duration:</td>
+                            <td className="py-1.5 px-2 text-slate-600">{data.durationMonths} months</td>
+                          </tr>
+                          <tr className="border-b border-dashed border-slate-300">
+                            <td className="py-1.5 px-2 font-bold text-slate-700">Maturity Amount:</td>
+                            <td className="py-1.5 px-2 text-emerald-600 font-bold text-[10px]">₹{formatCurrency(data.maturityAmount)}</td>
+                          </tr>
+                        </tbody>
+                      </table>
                     </div>
 
-                    <Divider />
-
-                    <p>
-                      This deposit will mature on <span className="font-bold text-blue-700">{dayjs(certificateData.maturityDate).format('DD-MMM-YYYY')}</span>{' '}
-                      and the maturity amount of{' '}
-                      <span className="font-bold text-yellow-600 text-lg">
-                        ₹{certificateData.maturityAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                      </span>{' '}
-                      will be payable to the depositor or nominee as per the terms and conditions of the Society.
-                    </p>
+                    {/* Terms */}
+                    <div className="text-[9px] text-slate-600 space-y-1.5 mb-3">
+                      <p>This deposit will mature on <span className="font-bold text-slate-700">{dayjs(data.maturityDate).format('DD-MMM-YYYY')}</span> and 
+                      the maturity amount of <span className="font-bold text-emerald-600">₹{formatCurrency(data.maturityAmount)}</span> will be payable 
+                      to the depositor as per the terms and conditions of the Society.</p>
+                    </div>
 
                     {/* Signature Section */}
-                    <div className="flex justify-between mt-16 pt-8">
+                    <div className="flex justify-between mt-6 pt-4 border-t border-dashed border-slate-300">
                       <div className="text-center">
-                        <div className="border-b border-black w-48 mb-2"></div>
-                        <Text>Depositor's Signature</Text>
+                        <div className="border-b border-slate-400 w-32 mb-1"></div>
+                        <div className="text-[8px] text-slate-500">Depositor's Signature</div>
                       </div>
                       <div className="text-center">
-                        <div className="border-b border-black w-48 mb-2"></div>
-                        <Text>Authorized Signatory</Text>
-                        <br />
-                        <Text className="text-xs">Employee Cooperative Credit Society</Text>
+                        <div className="border-b border-slate-400 w-32 mb-1"></div>
+                        <div className="text-[8px] text-slate-500">Authorized Signatory</div>
                       </div>
                     </div>
 
-                    {/* Footer */}
-                    <div className="text-center mt-8 pt-4 border-t text-sm text-slate-600">
-                      <p>This certificate is issued on {dayjs().format('DD-MMM-YYYY')} and is valid subject to the rules and regulations of the Society.</p>
-                      <p><strong>Note:</strong> This certificate should be surrendered at the time of maturity/premature withdrawal.</p>
+                    {/* Footer Note */}
+                    <div className="mt-3 text-[8px] text-slate-400 italic">
+                      * This certificate should be surrendered at the time of maturity/premature withdrawal
                     </div>
                   </div>
-                </div>
-              </div>
+                ) : (
+                  <div className="h-full flex flex-col items-center justify-center opacity-40">
+                    <FileText size={60} className="text-slate-300 mb-4" />
+                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wide">No Certificate</h3>
+                    <p className="text-[10px] font-medium text-slate-300 uppercase mt-1.5 text-center max-w-[180px]">Enter member details to generate</p>
+                  </div>
+                )}
+              </Spin>
             </div>
-          ) : !loading && (
-            <div className="h-full flex flex-col items-center justify-center bg-slate-50/30">
-              <div className="text-center p-8">
-                <div className="bg-white p-6 rounded-full shadow-lg inline-block mb-4">
-                  <BankOutlined style={{ fontSize: 32 }} className="text-blue-200" />
-                </div>
-                <Title level={5} className="text-slate-400 uppercase tracking-widest" style={{ marginBottom: 4 }}>Certificate Ready</Title>
-                <Text type="secondary" className="block mb-6">Enter member number above to generate certificate</Text>
-                <div className="flex justify-center space-x-4">
-                  <Tag icon={<SafetyOutlined />} color="processing" className="border-0 bg-blue-50 text-blue-600">Official Certificate</Tag>
-                  <Tag icon={<FileTextOutlined />} color="processing" className="border-0 bg-blue-50 text-blue-600">Legal Document</Tag>
-                </div>
+          </div>
+
+          {/* Compact Right Panel: Controls & Stats - RIGHT SIDE */}
+          <div className="w-[280px] flex flex-col gap-3 shrink-0">
+
+            {/* Parameters Card */}
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-xl overflow-hidden shadow-sm"
+            >
+              <div className="bg-gradient-to-r from-slate-50 to-amber-50/50 border-b border-slate-100 px-3 py-2 flex items-center justify-between">
+                <h3 className="text-[10px] font-extrabold text-slate-700 tracking-wide uppercase flex items-center gap-1.5">
+                  <Settings size={12} className="text-amber-600" />
+                  Parameters
+                </h3>
+                <Tooltip title="Reload">
+                  <Button type="text" size="small" icon={<RefreshCw size={11} />} onClick={loadData} className="h-6 w-6" />
+                </Tooltip>
               </div>
+
+              <div className="p-3 space-y-3">
+                <div className="space-y-1">
+                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-tight">Member Number</label>
+                  <Input
+                    value={memberNo}
+                    onChange={e => setMemberNo(e.target.value.replace(/[^0-9]/g, ''))}
+                    size="small"
+                    className="h-8 text-xs font-semibold"
+                    placeholder="Enter member number"
+                    prefix={<User size={12} className="text-slate-400" />}
+                  />
+                  {memberName && (
+                    <div className="text-[8px] text-emerald-600 font-medium">
+                      {memberName}
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-tight">Account Number (Optional)</label>
+                  <Input
+                    value={accountNo}
+                    onChange={e => setAccountNo(e.target.value)}
+                    size="small"
+                    className="h-8 text-xs font-semibold"
+                    placeholder="Leave blank for latest"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-tight">Certificate Type</label>
+                  <Select
+                    value={certificateType}
+                    onChange={setCertificateType}
+                    size="small"
+                    className="w-full h-8 text-xs font-semibold"
+                  >
+                    <Option value="Original">Original</Option>
+                    <Option value="Duplicate">Duplicate</Option>
+                    <Option value="Triplicate">Triplicate</Option>
+                  </Select>
+                </div>
+
+                <Button
+                  type="primary"
+                  block
+                  size="small"
+                  icon={<Search size={13} />}
+                  onClick={loadData}
+                  loading={loading}
+                  className="h-9 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 font-bold uppercase tracking-wide text-[10px] mt-1 shadow-md"
+                >
+                  Generate
+                </Button>
+              </div>
+            </motion.div>
+
+            {/* Compact Stats Grid */}
+            <AnimatePresence>
+              {data && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="grid grid-cols-1 gap-2"
+                >
+                  <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-lg p-3 text-white shadow-md hover:shadow-lg transition-all relative overflow-hidden group">
+                    <TrendingUp size={50} className="absolute -right-2 -bottom-2 opacity-10 group-hover:scale-110 transition-transform" />
+                    <div className="text-[9px] font-bold uppercase tracking-wide opacity-90 mb-0.5">Principal</div>
+                    <div className="text-lg font-black font-mono relative z-10">₹{formatCurrency(data.principalAmount)}</div>
+                  </div>
+
+                  <div className="bg-gradient-to-br from-amber-500 to-amber-600 rounded-lg p-3 text-white shadow-md hover:shadow-lg transition-all relative overflow-hidden group">
+                    <Database size={50} className="absolute -right-2 -bottom-2 opacity-10 group-hover:scale-110 transition-transform" />
+                    <div className="text-[9px] font-bold uppercase tracking-wide opacity-90 mb-0.5">Maturity</div>
+                    <div className="text-lg font-black font-mono relative z-10">₹{formatCurrency(data.maturityAmount)}</div>
+                  </div>
+
+                  <div className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg p-3 shadow-sm hover:shadow-md transition-all group">
+                    <div className="flex items-center justify-between mb-1">
+                      <div className="text-[9px] font-bold uppercase tracking-wide text-slate-500">Interest Rate</div>
+                    </div>
+                    <div className="text-lg font-black text-slate-800 font-mono">{data.interestRate}%</div>
+                  </div>
+
+                  <div className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg p-3 shadow-sm hover:shadow-md transition-all group">
+                    <div className="flex items-center justify-between mb-1">
+                      <div className="text-[9px] font-bold uppercase tracking-wide text-slate-500">Duration</div>
+                    </div>
+                    <div className="text-lg font-black text-slate-800 font-mono">{data.durationMonths}m</div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+        </div>
+
+        {/* Compact Footer */}
+        <div className="bg-white/80 backdrop-blur-sm border-t border-slate-200/60 px-4 py-2 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5">
+              <div className="w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse" />
+              <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wide">Certificate System v2</span>
             </div>
-          )}
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-[8px] font-semibold text-slate-300 uppercase tracking-tight">FD-CERT</span>
+            <div className="w-px h-2.5 bg-slate-200" />
+            <div className="bg-gradient-to-r from-amber-50 to-amber-100 px-2 py-0.5 rounded text-[8px] font-bold text-amber-600 uppercase tabular-nums tracking-wide">
+              v5.2.0
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+
+      <style>{`
+        .custom-scrollbar-compact::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar-compact::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar-compact::-webkit-scrollbar-thumb { 
+          background: linear-gradient(to bottom, #fef3c7, #fde68a); 
+          border-radius: 10px; 
+        }
+        .custom-scrollbar-compact::-webkit-scrollbar-thumb:hover { 
+          background: linear-gradient(to bottom, #fde68a, #fcd34d); 
+        }
+        
+        .legacy-report-compact {
+          max-width: 100%;
+          margin: 0 auto;
+          background: white;
+        }
+
+        @media print {
+           * { 
+             margin: 0;
+             padding: 0;
+             box-sizing: border-box;
+           }
+           
+           body {
+             margin: 0;
+             padding: 0;
+           }
+           
+           body * { 
+             visibility: hidden; 
+           }
+           
+           .legacy-report-compact, .legacy-report-compact * { 
+             visibility: visible; 
+           }
+           
+           .legacy-report-compact { 
+             position: absolute;
+             left: 50% !important;
+             top: 0 !important;
+             transform: translateX(-50%) !important;
+             width: 7.5in !important;
+             max-width: 7.5in !important; 
+             margin: 0 auto !important;
+             padding: 0.5in !important;
+             font-size: 10pt !important;
+             background: white !important;
+           }
+           
+           .h-screen { 
+             height: auto !important; 
+             overflow: visible !important; 
+           }
+           
+           button, .ant-btn, .ant-spin { 
+             display: none !important; 
+           }
+           
+           @page {
+             margin: 0.5in;
+             size: A4 portrait;
+           }
+           
+           table { 
+             page-break-inside: auto;
+             width: 100%;
+           }
+           
+           tr { 
+             page-break-inside: avoid; 
+             page-break-after: auto; 
+           }
+        }
+      `}</style>
+    </ConfigProvider>
   );
 };
 

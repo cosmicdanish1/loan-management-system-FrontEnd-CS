@@ -12,17 +12,28 @@ import type {
   UseDropdownDataReturn, 
   UseFormValidationReturn 
 } from '../interface/interfaces';
+import apiService from '../../../../services/api';
+import dayjs from 'dayjs';
 
 // Initial form data
 const initialFormData: CalculationData = {
   selectedAccount: 'RECURRING DEPOSIT',
-  fromDate: '01-Apr-2015',
-  toDate: '31-Mar-2016',
+  fromDate: dayjs().subtract(1, 'year').startOf('year').format('DD-MMM-YYYY'),
+  toDate: dayjs().subtract(1, 'year').endOf('year').format('DD-MMM-YYYY'),
   rate: '',
   minInterestAmount: '',
   total: 0,
-  postDate: '31-Mar-2016',
+  postDate: dayjs().format('DD-MMM-YYYY'),
   postAmount: 0
+};
+
+// Map account type display name → backend inttype code
+const ACCOUNT_TYPE_MAP: Record<string, string> = {
+  'RECURRING DEPOSIT': 'RD',
+  'SAVINGS ACCOUNT': 'SB',
+  'CURRENT ACCOUNT': 'SB', // treat current as SB
+  'FIXED DEPOSIT': 'FD',
+  'NRI ACCOUNT': 'SB',
 };
 
 // Custom hook for form validation
@@ -102,9 +113,6 @@ export const useDropdownData = (): UseDropdownDataReturn => {
     setError(null);
     
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
       const options: DropdownOption[] = [
         { value: 'RECURRING DEPOSIT', label: 'RECURRING DEPOSIT' },
         { value: 'SAVINGS ACCOUNT', label: 'SAVINGS ACCOUNT' },
@@ -148,6 +156,24 @@ export const useInterestCalculator = (initialData?: Partial<CalculationData>): U
   
   const { errors, validateForm, clearFieldError } = useFormValidation();
 
+  // Load current interest rate on mount
+  useEffect(() => {
+    const loadRate = async () => {
+      try {
+        const response = await apiService.getCurrentInterestRate();
+        if (response.success && response.data) {
+          const rate = typeof response.data === 'number' ? response.data : (response.data as any).rate;
+          if (rate) {
+            setFormData(prev => ({ ...prev, rate: String(rate) }));
+          }
+        }
+      } catch (err) {
+        console.error('Error loading interest rate:', err);
+      }
+    };
+    loadRate();
+  }, []);
+
   const updateField = useCallback((field: keyof CalculationData, value: string | number) => {
     setFormData(prev => ({
       ...prev,
@@ -166,37 +192,46 @@ export const useInterestCalculator = (initialData?: Partial<CalculationData>): U
     setIsLoading(true);
     
     try {
-      // Simulate API call for calculation
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      const rate = parseFloat(formData.rate) || 0;
-      const principal = 100000; // Mock principal amount
-      const timeInYears = 1; // Mock time period
-      
-      const calculatedInterest = (principal * rate * timeInYears) / 100;
-      const total = principal + calculatedInterest;
-      
+      // Convert DD-MMM-YYYY dates to YYYY-MM-DD for the API
+      const fromDateISO = dayjs(formData.fromDate, 'DD-MMM-YYYY').format('YYYY-MM-DD');
+      const toDateISO = dayjs(formData.toDate, 'DD-MMM-YYYY').format('YYYY-MM-DD');
+      const rate = parseFloat(formData.rate) || 4;
+
+      const payload = {
+        fromDate: fromDateISO,
+        toDate: toDateISO,
+        interestRate: rate,
+        accountHead: ACCOUNT_TYPE_MAP[formData.selectedAccount] || 'SB',
+        narration: `Interest calculation for ${formData.selectedAccount}`,
+      };
+
+      const response = await apiService.previewInterestCalculation(payload);
+
+      if (!response.success) {
+        throw new Error((response as any).message || 'Calculation failed');
+      }
+
+      const data = response.data as any;
+
+      // Build transaction rows from member calculations
+      const transactions = (data.memberCalculations || []).map((calc: any, i: number) => ({
+        id: String(i + 1),
+        date: calc.memberNumber || String(i + 1),
+        description: calc.memberName || 'Member',
+        amount: calc.openingBalance || 0,
+        balance: calc.closingBalance || 0,
+        interestEarned: calc.interestAmount || 0,
+      }));
+
+      const totalInterest = data.totalInterestAmount || 0;
+      const totalBalance = (data.memberCalculations || []).reduce(
+        (sum: number, c: any) => sum + (c.closingBalance || 0), 0
+      );
+
       const result: CalculationResult = {
-        total: total,
-        postAmount: calculatedInterest,
-        transactions: [
-          {
-            id: '1',
-            date: formData.fromDate,
-            description: 'Opening Balance',
-            amount: principal,
-            balance: principal,
-            interestEarned: 0
-          },
-          {
-            id: '2',
-            date: formData.toDate,
-            description: 'Interest Credited',
-            amount: calculatedInterest,
-            balance: total,
-            interestEarned: calculatedInterest
-          }
-        ]
+        total: totalBalance,
+        postAmount: totalInterest,
+        transactions,
       };
 
       // Update form with calculated values
@@ -209,7 +244,7 @@ export const useInterestCalculator = (initialData?: Partial<CalculationData>): U
       return result;
     } catch (error) {
       console.error('Error calculating interest:', error);
-      throw new Error('Failed to calculate interest');
+      throw new Error(error instanceof Error ? error.message : 'Failed to calculate interest');
     } finally {
       setIsLoading(false);
     }

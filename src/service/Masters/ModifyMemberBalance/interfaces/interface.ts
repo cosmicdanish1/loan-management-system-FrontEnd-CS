@@ -1,30 +1,26 @@
-export interface BalanceData {
-  opening: string;
-  current: string;
-}
-
-export interface Member {
+export interface Wing {
   id: string;
   name: string;
-  // Add other member properties as needed
 }
 
 export interface MemberBalanceData {
-  shareAmount: string;
-  savingAmount: string;
-  rdAmount: string;
-  fdAmount: string;
-  suspense: string;
-  deposit: BalanceData;
-  loan: {
-    loan1: BalanceData;
-    loan2: BalanceData;
-    loan3: BalanceData;
-  };
-  misc: {
-    misc1: string;
-    misc2: string;
-  };
+  // Shares
+  shareOpBal: string;       // shareopbal
+  shareAmt: string;         // shareamt
+  // Monthly Contribution
+  mdOpBal: string;          // mdopbal
+  mdAmt: string;            // mdamt
+  // Compulsory Deposit
+  cdOpBal: string;          // cdopbal
+  cdAmt: string;            // cdamt
+  lnExecRec: string;        // lnexecrec (4th unnamed row in legacy)
+  suspBal: string;          // suspbal
+  // Regular Loan
+  rlnOpBal: string;         // md1_opbal
+  rlnAmt: string;           // md1_amount
+  // Emergency Loan
+  elnOpBal: string;         // md2_opbal
+  elnAmt: string;           // md2_amount
 }
 
 export interface MemberBalanceHookReturn {
@@ -32,18 +28,13 @@ export interface MemberBalanceHookReturn {
   setFormData: React.Dispatch<React.SetStateAction<MemberBalanceData>>;
   wing: string;
   setWing: (value: string) => void;
-  members: Member[];
-  selectedMember: Member | null;
-  setSelectedMember: (member: Member | null) => void;
-  setSuspense: (value: string) => void;
-  setShareAmount: (value: string) => void;
-  setSavingAmount: (value: string) => void;
-  setRdAmount: (value: string) => void;
-  setFdAmount: (value: string) => void;
-  handleChange: <K extends keyof MemberBalanceData>(
-    field: K,
-    value: MemberBalanceData[K] | ((prev: MemberBalanceData[K]) => MemberBalanceData[K])
-  ) => void;
+  wings: Wing[];
+  memberNo: string;
+  memberName: string;
+  memberIndex: number;      // current position (1-based)
+  memberTotal: number;      // total members in fundsmaster
+  handleMemberSelect: (memberNo: string, memberData?: any) => void;
+  navigateMember: (direction: 'first' | 'prev' | 'next' | 'last') => void;
   save: () => void;
   reset: () => void;
 }

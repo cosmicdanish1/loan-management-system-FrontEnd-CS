@@ -5,6 +5,9 @@ import { AuthProvider } from '../auth/context/AuthContext';
 import ThemeProvider from '../components/shared/ThemeProvider';
 import { ProtectedRoute } from '../auth/components';
 import { AnalyticsErrorBoundary } from '../components/analytics/AnalyticsErrorBoundary';
+import { LicenseProvider } from '../components/license/LicenseContext';
+import LicenseGate from '../components/license/LicenseGate';
+import LicenseWarningBanner from '../components/license/LicenseWarningBanner';
 
 // Lazy load pages
 const LoginPage = lazy(() => import('../pages/LoginPage'));
@@ -41,7 +44,6 @@ const LogoutUser = lazy(() => import('../service/Administration/Security/LogoutU
 const TransferEntriesForClosing = lazy(() => import('../service/Administration/FinancialYear/TransferEntriesForClosing/page/TransferEntriesForClosing'));
 const FinancialYearClosing = lazy(() => import('../service/Administration/FinancialYear/FinancialYearClosing/page/FinancialYearClosing'));
 const BalanceTransfer = lazy(() => import('../service/Administration/FinancialYear/BalanceTransfer/page/BalanceTransfer'));
-const PLYearEndProcess = lazy(() => import('../service/Administration/FinancialYear/PLYearEndProcess/page/PLYearEndProcess'));
 
 // Lazy load other administration components
 const ModifyBusinessRules = lazy(() => import('../service/Administration/ModifyBusinessRules/page/ModifyBusinessRules'));
@@ -95,6 +97,7 @@ const PassBookPrinting = lazy(() => import('../service/Reports/PassBookPrinting/
 const CashBookReceiptwiseRough = lazy(() => import('../service/Reports/Daily/CashBookReceiptwiseRough/page/CashBookReceiptwiseRough'));
 // Lazy load more daily report components
 const CashBook = lazy(() => import('../service/Reports/Daily/CashBook/page/CashBook'));
+const CashBook2 = lazy(() => import('../service/Reports/Daily/CashBook2/page/CashBook2'));
 const DayBook = lazy(() => import('../service/Reports/Daily/DayBook/page/DayBook'));
 const DayBookSB = lazy(() => import('../service/Reports/Daily/DayBookSB/page/DayBookSB'));
 const ConsolidationOfDailyAccount = lazy(() => import('../service/Reports/Daily/ConsolidationOfDailyAccount/page/ConsolidationOfDailyAccount'));
@@ -107,8 +110,6 @@ const DefineTrialBalance = lazy(() => import('../service/Reports/Yearly/Customiz
 const OpenTrialBalance = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/OpenTrialBalance/page/OpenTrialBalance'));
 const DefineBalanceSheet = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/DefineBalanceSheet/page/DefineBalanceSheet'));
 const OpenBalanceSheet = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/OpenBalanceSheet/page/OpenBalanceSheet'));
-const DefineProfitLoss = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/DefineProfitLoss/page/DefineProfitLoss'));
-const OpenProfitLoss = lazy(() => import('../service/Reports/Yearly/CustomizedTrialBalance/OpenProfitLoss/page/OpenProfitLoss'));
 const DetailLedger = lazy(() => import('../service/Reports/Monthly/DetailLedger/page/DetailLedger'));
 const BankDetailLedger = lazy(() => import('../service/Reports/Monthly/BankDetailLedger/page/BankDetailLedger'));
 const DefaulterList = lazy(() => import('../service/Reports/Monthly/DefaulterList/page/DefaulterList'));
@@ -185,7 +186,6 @@ const JournalTransferEntry = lazy(() => import('../service/Transaction/JournalTr
 const LoanPayment = lazy(() => import('../service/Transaction/LoanPayment/page/LoanPayment'));
 const LoanSanction = lazy(() => import('../service/Transaction/LoanSanction/page/LoanSanction'));
 const CompulsoryDepositTransaction = lazy(() => import('../service/Transaction/CompulsoryDepositTransaction/page/CompulsoryDepositTransaction'));
-const MemberBalanceTransfer = lazy(() => import('../service/Transaction/MemberBalanceTransfer/page/MemberBalanceTransfer'));
 const PassTransactions = lazy(() => import('../service/Transaction/PassTransactions/page/PassTransactions'));
 
 // Lazy load Demand & Recovery components
@@ -199,9 +199,12 @@ const ModifyShortRecovery = lazy(() => import('../service/Transaction/Demand&Rec
 const App: React.FC = () => {
   return (
     <AnalyticsErrorBoundary componentName="App">
-      <AuthProvider>
-        <ThemeProvider>
-          <Router>
+      <LicenseProvider>
+        <LicenseGate>
+          <AuthProvider>
+            <ThemeProvider>
+              <LicenseWarningBanner />
+              <Router>
             <Suspense fallback={<Loading />}>
               <Routes>
                 <Route path="/login" element={<LoginPage />} />
@@ -233,7 +236,6 @@ const App: React.FC = () => {
                   <Route path="/financial-year/transfer-entries" element={<TransferEntriesForClosing />} />
                   <Route path="/financial-year/closing" element={<FinancialYearClosing />} />
                   <Route path="/financial-year/balance-transfer" element={<BalanceTransfer />} />
-                  <Route path="/financial-year/pl-process" element={<PLYearEndProcess />} />
                   <Route path="/modify-business-rules" element={<ModifyBusinessRules />} />
                   <Route path="/demand-print-order" element={<DemandPrintOrder />} />
                   <Route path="/certificate/parameter-setting" element={<CertificateParameterSetting />} />
@@ -284,7 +286,8 @@ const App: React.FC = () => {
 
                   {/* Reports - Daily */}
                   <Route path="/reports/daily/cash-book-receiptwise" element={<CashBookReceiptwiseRough />} />
-                  <Route path="/reports/daily/cash-book" element={<CashBook />} />
+                  <Route path="/reports/daily/cash-book" element={<CashBook2 />} />
+                  <Route path="/reports/daily/cash-book-old" element={<CashBook />} />
                   <Route path="/reports/daily/day-book" element={<DayBook />} />
                   <Route path="/reports/daily/day-book-sb" element={<DayBookSB />} />
                   <Route path="/reports/daily/consolidation" element={<ConsolidationOfDailyAccount />} />
@@ -314,8 +317,6 @@ const App: React.FC = () => {
                   <Route path="/reports/yearly/customized-trial-balance/open-trial-balance" element={<OpenTrialBalance />} />
                   <Route path="/reports/yearly/customized-trial-balance/define-balance-sheet" element={<DefineBalanceSheet />} />
                   <Route path="/reports/yearly/customized-trial-balance/open-balance-sheet" element={<OpenBalanceSheet />} />
-                  <Route path="/reports/yearly/customized-trial-balance/define-pl" element={<DefineProfitLoss />} />
-                  <Route path="/reports/yearly/customized-trial-balance/open-pl" element={<OpenProfitLoss />} />
                   <Route path="/reports/yearly/member-loan-detail" element={<MemberLoanDetail />} />
                   <Route path="/reports/yearly/share-warrant-printing" element={<ShareWarrantPrinting />} />
                   <Route path="/reports/yearly/annual-member-statement" element={<AnnualMemberStatement />} />
@@ -382,7 +383,6 @@ const App: React.FC = () => {
                   <Route path="/transaction/loan-payment" element={<LoanPayment />} />
                   <Route path="/loan-sanction" element={<LoanSanction />} />
                   <Route path="/transaction/compulsory-deposit" element={<CompulsoryDepositTransaction />} />
-                  <Route path="/transaction/member-balance-transfer" element={<MemberBalanceTransfer />} />
                   <Route path="/transaction/pass-transactions" element={<PassTransactions />} />
 
                   {/* Transaction - Demand & Recovery */}
@@ -399,8 +399,10 @@ const App: React.FC = () => {
               </Routes>
             </Suspense>
           </Router>
-        </ThemeProvider>
-      </AuthProvider>
+            </ThemeProvider>
+          </AuthProvider>
+        </LicenseGate>
+      </LicenseProvider>
     </AnalyticsErrorBoundary>
   );
 };

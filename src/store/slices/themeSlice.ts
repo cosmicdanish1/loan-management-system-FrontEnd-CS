@@ -28,7 +28,7 @@ const initialState: ThemeState = {
     fontScale: 1.0,
     density: 1.0,
     cornerRadius: 8,
-    welcomeText: 'Cooperative Society Bhi',
+    welcomeText: 'Welcome to Paper White Technology LMS',
 
     // Default values for new fields
     fontFamily: 'Inter',

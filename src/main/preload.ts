@@ -33,7 +33,8 @@ const validInvokeChannels = [
   'open-external',
   'get-window-states',
   'print-content',
-  'show-message-box'
+  'show-message-box',
+  'get-license-status'
 ];
 
 // Validate IPC channel names
@@ -176,6 +177,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Native Dialogs
   showMessageBox: (options: any) => {
     return secureIpcRenderer.invoke('show-message-box', options);
+  },
+
+  // License status — fetched once in main process on app launch
+  getLicenseStatus: (): Promise<any> => {
+    return secureIpcRenderer.invoke('get-license-status');
   },
 
   // Generic send method for settings and other features

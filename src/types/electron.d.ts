@@ -41,6 +41,9 @@ declare global {
       // Native Dialogs
       showMessageBox?: (options: any) => Promise<any>;
 
+      // License status (fetched once in main process on app launch)
+      getLicenseStatus?: () => Promise<any>;
+
       // Settings
       onSettingsUpdate?: (callback: (settings: any) => void) => void;
       send?: (channel: string, ...args: any[]) => void;

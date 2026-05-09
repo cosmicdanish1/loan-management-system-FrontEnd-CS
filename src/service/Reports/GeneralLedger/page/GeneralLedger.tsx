@@ -4,23 +4,13 @@ import {
   Search,
   Printer,
   FileDown,
-  Calendar,
   BookOpen,
-  TrendingUp,
-  TrendingDown,
-  Calculator,
   RefreshCw,
   ShieldCheck,
-  Building2,
-  Clock,
-  Layers,
-  SearchCode,
-  Monitor,
   Database,
-  Info,
-  ChevronRight
+  Monitor
 } from 'lucide-react';
-import { ConfigProvider, Table, Button, DatePicker, message, Spin, Tag, Select, Radio, Badge } from 'antd';
+import { ConfigProvider, Button, DatePicker, message, Spin, Radio, Select } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../services/api';
 import dayjs, { Dayjs } from 'dayjs';
@@ -37,7 +27,6 @@ interface GeneralLedgerEntry {
   balance: number;
   transactionType: 'DR' | 'CR';
   memberNumber?: number;
-  accountNumber?: number;
   username: string;
 }
 
@@ -62,8 +51,8 @@ interface HeadMaster {
 
 const GeneralLedger: React.FC = () => {
   const [headCode, setHeadCode] = useState<string>('');
-  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs().startOf('month'));
-  const [toDate, setToDate] = useState<Dayjs | null>(dayjs());
+  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs('2024-01-01'));
+  const [toDate, setToDate] = useState<Dayjs | null>(dayjs('2024-01-31'));
   const [outputType, setOutputType] = useState<string>('screen');
 
   const [headMasters, setHeadMasters] = useState<HeadMaster[]>([]);
@@ -130,370 +119,366 @@ const GeneralLedger: React.FC = () => {
     }).format(amount);
   };
 
+  const handlePrint = () => window.print();
+
+  const handleExportCSV = () => {
+    if (!ledgerData || !ledgerData.entries || ledgerData.entries.length === 0) {
+      message.warning('No data to export');
+      return;
+    }
+    const headers = ['Date', 'MB No', 'Voucher', 'Narration', 'Debit', 'Credit', 'Balance'];
+    const rows = ledgerData.entries.map(e => [
+      dayjs(e.transactionDate).format('DD-MMM-YYYY'),
+      e.memberNumber || '',
+      e.voucherNo || '',
+      e.narration || '',
+      e.debit > 0 ? e.debit.toFixed(2) : '0.00',
+      e.credit > 0 ? e.credit.toFixed(2) : '0.00',
+      e.balance.toFixed(2)
+    ]);
+    const csv = [headers.join(','), ...rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `general_ledger_${headCode}_${dayjs().format('YYYYMMDD')}.csv`;
+    link.click();
+    message.success('CSV exported');
+  };
+
+  const selectedHead = headMasters.find(h => h.code === headCode);
+  const headName = selectedHead?.headName || '';
+
   return (
-    <ConfigProvider
-      theme={{
-        token: {
-          colorPrimary: '#10b981', // Emerald theme for General Ledger
-          borderRadius: 16,
-        },
-      }}
-    >
-      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-emerald-100 overflow-hidden">
-        {/* Header Strip */}
-        <div className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10 shadow-sm shrink-0">
-          <div className="flex items-center gap-4">
-            <div className="bg-emerald-600 p-2.5 rounded-2xl text-white shadow-lg shadow-emerald-100 ring-4 ring-emerald-50">
-              <BookOpen size={22} />
+    <ConfigProvider theme={{ token: { colorPrimary: '#10b981', borderRadius: 12 } }}>
+      <div className="h-screen flex flex-col bg-gradient-to-br from-slate-50 to-emerald-50/30 font-sans overflow-hidden">
+
+        {/* Header */}
+        <div className="bg-white/90 backdrop-blur-sm border-b border-slate-200/60 px-4 py-2.5 flex items-center justify-between z-10 shadow-sm shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="bg-gradient-to-br from-emerald-600 to-emerald-700 p-2 rounded-xl text-white shadow-md">
+              <BookOpen size={16} />
             </div>
             <div>
-              <h1 className="text-lg font-black text-slate-800 tracking-tight leading-none uppercase">General Ledger</h1>
-              <div className="flex items-center gap-2 mt-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none">
-                <ShieldCheck size={12} className="text-emerald-500" /> Administrative Head Consistency Audit
+              <h1 className="text-sm font-black text-slate-800 tracking-tight leading-none uppercase">General Ledger</h1>
+              <div className="flex items-center gap-1.5 mt-0.5 text-[9px] font-bold text-slate-400 uppercase tracking-wide leading-none">
+                <ShieldCheck size={10} className="text-emerald-500" /> Head-wise Account Statement
               </div>
             </div>
           </div>
-
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <Button
-              icon={<Printer size={14} />}
-              className="h-10 px-4 rounded-xl text-[11px] font-black uppercase tracking-widest border-slate-200 hover:border-emerald-500 hover:text-emerald-600 transition-all font-sans"
-              onClick={() => window.print()}
-            >
-              Print Report
-            </Button>
+              icon={<Printer size={12} />}
+              className="h-8 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wide border-slate-200 hover:border-emerald-500 hover:text-emerald-600 transition-all"
+              onClick={handlePrint}
+            >Print</Button>
             <Button
               type="primary"
-              icon={<FileDown size={14} />}
-              className="h-10 px-6 bg-emerald-600 hover:bg-emerald-700 rounded-xl text-[11px] font-black uppercase tracking-widest shadow-md border-0"
-            >
-              Export
-            </Button>
+              icon={<FileDown size={12} />}
+              onClick={handleExportCSV}
+              className="h-8 px-4 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 rounded-lg text-[10px] font-bold uppercase tracking-wide shadow-md border-0"
+            >Export CSV</Button>
           </div>
         </div>
 
-        {/* Main Workspace */}
-        <div className="flex-1 overflow-hidden p-6 flex gap-6">
+        {/* Main */}
+        <div className="flex-1 overflow-hidden p-3 flex gap-3">
 
-          {/* Controls Panel */}
-          <div className="w-[360px] flex flex-col gap-4 shrink-0 overflow-y-auto pr-1 select-none custom-scrollbar">
-
+          {/* Sidebar */}
+          <div className="w-[280px] flex flex-col gap-2 shrink-0 overflow-y-auto pr-1 select-none custom-scrollbar-emerald">
             <motion.div
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
-              className="bg-white border border-slate-200 rounded-[2rem] overflow-hidden shadow-sm pt-6"
+              className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-xl overflow-hidden shadow-sm"
             >
-              <div className="px-6 space-y-5">
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Account Head Architecture</label>
+              <div className="bg-gradient-to-r from-slate-50 to-emerald-50/50 border-b border-slate-100 px-4 py-2.5">
+                <h3 className="text-[10px] font-black text-slate-700 tracking-wide uppercase flex items-center gap-1.5">
+                  <Search size={12} className="text-emerald-500" />
+                  Parameters
+                </h3>
+              </div>
+
+              <div className="p-3 space-y-3">
+                {/* Head Name */}
+                <div className="space-y-1">
+                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-tight">Head Name</label>
                   <Select
-                    className="w-full h-12"
+                    className="w-full head-select-gl"
                     value={headCode}
                     onChange={setHeadCode}
-                    placeholder="SELECT LEDGER HEAD"
+                    placeholder="Select Head Code"
                     showSearch
+                    filterOption={(input, option) => {
+                      const code = option?.value?.toString().toLowerCase() || '';
+                      const children = option?.children?.toString().toLowerCase() || '';
+                      const s = input.toLowerCase();
+                      return code.includes(s) || children.includes(s);
+                    }}
+                    size="small"
                     loading={isLoadingHeads}
-                    optionFilterProp="label"
                   >
                     {headMasters.map(h => (
-                      <Option key={h.code} value={h.code} label={`${h.code} ${h.headName}`}>
-                        <div className="flex items-center justify-between w-full">
-                          <div className="flex flex-col">
-                            <span className="font-bold text-[11px] text-slate-700 uppercase leading-none mb-1">{h.headName}</span>
-                            <span className="text-[9px] font-bold text-slate-400 uppercase">{h.headType || 'GL HEAD'}</span>
-                          </div>
-                          <Tag color="emerald" className="text-[9px] font-black m-0">{h.code}</Tag>
+                      <Option key={h.code} value={h.code}>
+                        <div className="flex items-center gap-2 w-full">
+                          <span className="text-[10px] font-black text-emerald-600 shrink-0 min-w-[50px]">{h.code}</span>
+                          <span className="text-[9px] font-semibold text-slate-600 truncate flex-1">{h.headName}</span>
                         </div>
                       </Option>
                     ))}
                   </Select>
+                  {headCode && headName && (
+                    <div className="text-[8px] text-slate-500 font-semibold ml-1 truncate">{headName}</div>
+                  )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">From Date</label>
+                {/* Dates */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label className="text-[9px] font-bold text-slate-500 uppercase tracking-tight">From</label>
                     <DatePicker
-                      className="w-full h-12 rounded-2xl bg-slate-50 border-slate-100"
+                      className="w-full h-9 rounded-lg text-[10px]"
                       value={fromDate}
                       onChange={setFromDate}
                       format="DD-MMM-YYYY"
+                      size="small"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">To Date</label>
+                  <div className="space-y-1">
+                    <label className="text-[9px] font-bold text-slate-500 uppercase tracking-tight">To</label>
                     <DatePicker
-                      className="w-full h-12 rounded-2xl bg-slate-50 border-slate-100"
+                      className="w-full h-9 rounded-lg text-[10px]"
                       value={toDate}
                       onChange={setToDate}
                       format="DD-MMM-YYYY"
+                      size="small"
                     />
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">View Configuration</label>
-                  <div className="bg-slate-50 p-2 rounded-2xl border border-slate-100">
-                    <Radio.Group
-                      block
-                      value={outputType}
-                      onChange={e => setOutputType(e.target.value)}
-                      className="gl-radio-group"
-                    >
-                      <Radio.Button value="screen" className="flex-1">
-                        <div className="flex items-center justify-center gap-2">
-                          <Monitor size={14} /> <span>Screen</span>
-                        </div>
-                      </Radio.Button>
-                      <Radio.Button value="printer" className="flex-1">
-                        <div className="flex items-center justify-center gap-2">
-                          <Printer size={14} /> <span>Printer</span>
-                        </div>
-                      </Radio.Button>
-                    </Radio.Group>
-                  </div>
+                {/* Output */}
+                <div className="space-y-1">
+                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-tight">Output</label>
+                  <Radio.Group
+                    block
+                    value={outputType}
+                    onChange={e => setOutputType(e.target.value)}
+                    className="gl-radio-compact"
+                    size="small"
+                  >
+                    <Radio.Button value="screen" className="flex-1 text-[9px]">
+                      <div className="flex items-center justify-center gap-1"><Monitor size={11} /><span>Screen</span></div>
+                    </Radio.Button>
+                    <Radio.Button value="printer" className="flex-1 text-[9px]">
+                      <div className="flex items-center justify-center gap-1"><Printer size={11} /><span>Print</span></div>
+                    </Radio.Button>
+                  </Radio.Group>
                 </div>
 
                 <Button
                   type="primary"
                   block
-                  size="large"
-                  icon={<RefreshCw size={18} />}
+                  size="small"
+                  icon={<RefreshCw size={13} />}
                   onClick={generateReport}
                   loading={isLoading}
-                  className="h-14 bg-emerald-600 font-black uppercase tracking-[0.2em] rounded-2xl shadow-lg shadow-emerald-50 mt-4 mb-8 active:scale-95 transition-transform border-0"
-                >
-                  Generate Report
-                </Button>
+                  className="h-9 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 font-bold uppercase tracking-wide text-[10px] mt-1 shadow-md border-0"
+                >Generate Report</Button>
               </div>
             </motion.div>
 
-            {/* Metrics Section */}
+            {/* Stats */}
             <AnimatePresence>
               {ledgerData && (
-                <div className="grid grid-cols-1 gap-3">
-                  <div className="bg-white border border-slate-200 rounded-2xl p-5 flex items-center justify-between group hover:border-emerald-300 transition-all">
-                    <div>
-                      <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] mb-1">Opening Statement</p>
-                      <p className="text-lg font-black text-slate-700 font-mono">₹{formatCurrency(ledgerData.openingBalance)}</p>
-                    </div>
-                    <div className="w-12 h-12 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600">
-                      <Calculator size={22} />
-                    </div>
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="grid grid-cols-1 gap-2"
+                >
+                  <div className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg p-3 shadow-sm">
+                    <div className="text-[9px] font-bold uppercase tracking-wide text-slate-500 mb-1">Opening</div>
+                    <div className="text-lg font-black text-slate-800 font-mono">₹{formatCurrency(ledgerData.openingBalance)}</div>
                   </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col justify-center">
-                      <Tag color="red" className="w-fit text-[9px] font-black uppercase m-0 border-0 bg-rose-50 text-rose-500 mb-2">Total Debits</Tag>
-                      <p className="text-sm font-black text-slate-800 font-mono">₹{formatCurrency(ledgerData.totalDebits)}</p>
-                    </div>
-                    <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col justify-center">
-                      <Tag color="green" className="w-fit text-[9px] font-black uppercase m-0 border-0 bg-emerald-50 text-emerald-500 mb-2">Total Credits</Tag>
-                      <p className="text-sm font-black text-slate-800 font-mono">₹{formatCurrency(ledgerData.totalCredits)}</p>
-                    </div>
+                  <div className="bg-gradient-to-br from-rose-500 to-rose-600 rounded-lg p-3 text-white shadow-md">
+                    <div className="text-[9px] font-bold uppercase tracking-wide opacity-90 mb-0.5">Total Debits</div>
+                    <div className="text-lg font-black font-mono">₹{formatCurrency(ledgerData.totalDebits)}</div>
                   </div>
-
-                  <div className="bg-emerald-600 rounded-[2rem] p-6 text-white shadow-xl relative overflow-hidden group border-4 border-emerald-400/20">
-                    <TrendingUp size={120} className="absolute -right-8 -bottom-8 opacity-10 group-hover:scale-110 transition-transform" />
-                    <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40 mb-1">Closing Aggregation</p>
-                    <div className="text-2xl font-black font-mono">₹{formatCurrency(ledgerData.closingBalance)}</div>
-                    <div className="mt-4 pt-4 border-t border-emerald-500 flex items-center justify-between">
-                      <span className="text-[10px] font-black text-emerald-200 uppercase tracking-widest">Transactions Found</span>
-                      <span className="text-lg font-black">{ledgerData.totalTransactions}</span>
-                    </div>
+                  <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-lg p-3 text-white shadow-md">
+                    <div className="text-[9px] font-bold uppercase tracking-wide opacity-90 mb-0.5">Total Credits</div>
+                    <div className="text-lg font-black font-mono">₹{formatCurrency(ledgerData.totalCredits)}</div>
                   </div>
-                </div>
+                  <div className="bg-gradient-to-br from-teal-600 to-teal-700 rounded-lg p-3 text-white shadow-md">
+                    <div className="text-[9px] font-bold uppercase tracking-wide opacity-90 mb-0.5">Closing</div>
+                    <div className="text-lg font-black font-mono">₹{formatCurrency(ledgerData.closingBalance)}</div>
+                  </div>
+                  <div className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg p-3 shadow-sm">
+                    <div className="text-[9px] font-bold uppercase tracking-wide text-slate-500 mb-1">Transactions</div>
+                    <div className="text-lg font-black text-slate-800 font-mono">{ledgerData.totalTransactions}</div>
+                  </div>
+                </motion.div>
               )}
             </AnimatePresence>
           </div>
 
-          {/* Table Area */}
-          <div className="flex-1 bg-white border border-slate-200 rounded-[2.5rem] shadow-sm flex flex-col overflow-hidden">
-
-            <div className="px-8 py-6 border-b border-slate-100 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="bg-emerald-50 p-2.5 rounded-2xl border border-emerald-100 text-emerald-600">
-                  <Database size={18} />
+          {/* Report Panel */}
+          <div className="flex-1 bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-xl shadow-sm flex flex-col overflow-hidden">
+            <div className="bg-gradient-to-r from-slate-50 to-emerald-50/50 border-b border-slate-100 px-4 py-2.5 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="bg-white p-1.5 rounded-lg shadow-sm border border-slate-100">
+                  <Database size={14} className="text-emerald-600" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest leading-none">Ledger Postings Extract</h3>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase mt-1.5 tracking-tighter">Unified Accounting Record for Head Code {headCode || 'X'}</p>
+                  <h3 className="text-xs font-extrabold text-slate-700 uppercase tracking-wide leading-none">General Ledger Statement</h3>
+                  <p className="text-[9px] font-semibold text-slate-400 uppercase mt-0.5 tracking-tight">
+                    {headName ? `${headCode} - ${headName}` : 'Select Head'}{fromDate && toDate ? ` • ${fromDate.format('DD MMM')} to ${toDate.format('DD MMM YYYY')}` : ''}
+                  </p>
                 </div>
               </div>
-              {ledgerData && <Badge count={`${ledgerData.totalTransactions} Records`} overflowCount={99999} style={{ backgroundColor: '#10b981' }} />}
             </div>
 
-            <div className="flex-1 overflow-auto custom-scrollbar p-6 bg-slate-50/20">
-              <Spin spinning={isLoading} tip="Parsing general ledger indices...">
-                {ledgerData && ledgerData.entries.length > 0 ? (
-                  <Table
-                    dataSource={ledgerData.entries}
-                    pagination={false}
-                    className="premium-gl-table"
-                    rowKey="transactionNo"
-                    sticky
-                    columns={[
-                      {
-                        title: 'POSTING DATE',
-                        dataIndex: 'transactionDate',
-                        width: 140,
-                        render: (date) => (
-                          <div className="flex flex-col">
-                            <span className="text-[10px] font-black text-slate-700 uppercase">{dayjs(date).format('DD MMM YYYY')}</span>
-                            <span className="text-[9px] font-bold text-slate-400 mt-0.5">{dayjs(date).format('dddd')}</span>
-                          </div>
-                        )
-                      },
-                      {
-                        title: 'SOURCE/MB',
-                        dataIndex: 'memberNumber',
-                        width: 100,
-                        render: (val) => val ? <Tag color="orange" className="text-[9px] font-black m-0 border-0 bg-orange-50 text-orange-600 font-mono">MB-{val}</Tag> : <span className="text-slate-300">--</span>
-                      },
-                      {
-                        title: 'VOUCHER',
-                        dataIndex: 'voucherNo',
-                        width: 110,
-                        render: (v) => <span className="text-[10px] font-black text-indigo-500 font-mono italic">{v || 'SYS-AUTO'}</span>
-                      },
-                      {
-                        title: 'NARRATIVE DESCRIPTION',
-                        dataIndex: 'narration',
-                        render: (text) => (
-                          <div className="flex flex-col gap-1 max-w-[350px]">
-                            <span className="text-[11px] font-black text-slate-600 uppercase tracking-tight">{text}</span>
-                            <div className="flex items-center gap-2">
-                              <Layers size={10} className="text-slate-300" />
-                              <span className="text-[9px] font-bold text-slate-400 uppercase">General Ledger Posting #GL-{Math.floor(Math.random() * 10000)}</span>
-                            </div>
-                          </div>
-                        )
-                      },
-                      {
-                        title: 'DEBIT (DR)',
-                        dataIndex: 'debit',
-                        align: 'right',
-                        width: 130,
-                        render: (val) => val > 0 ? <span className="text-[11px] font-black text-rose-600">₹{formatCurrency(val)}</span> : <span className="text-slate-200">--</span>
-                      },
-                      {
-                        title: 'CREDIT (CR)',
-                        dataIndex: 'credit',
-                        align: 'right',
-                        width: 130,
-                        render: (val) => val > 0 ? <span className="text-[11px] font-black text-emerald-600">₹{formatCurrency(val)}</span> : <span className="text-slate-200">--</span>
-                      },
-                      {
-                        title: 'BALANCE',
-                        dataIndex: 'balance',
-                        align: 'right',
-                        width: 140,
-                        render: (val) => (
-                          <span className={`text-[11px] font-black ${val >= 0 ? 'text-indigo-600' : 'text-rose-600'} font-mono`}>
-                            ₹{formatCurrency(Math.abs(val))} {val < 0 ? 'DR' : 'CR'}
-                          </span>
-                        )
-                      }
-                    ]}
-                    summary={(pageData) => {
-                      const tD = pageData.reduce((s, r) => s + r.debit, 0);
-                      const tC = pageData.reduce((s, r) => s + r.credit, 0);
-                      return (
-                        <Table.Summary fixed>
-                          <Table.Summary.Row className="bg-slate-900 border-0">
-                            <Table.Summary.Cell index={0} colSpan={4} className="text-[11px] font-black text-emerald-400 uppercase tracking-[0.2em] pl-8 py-5">
-                              Consolidated Financial Movement
-                            </Table.Summary.Cell>
-                            <Table.Summary.Cell index={1} align="right" className="text-rose-400 font-mono text-[11px] font-black">₹{formatCurrency(tD)}</Table.Summary.Cell>
-                            <Table.Summary.Cell index={2} align="right" className="text-emerald-400 font-mono text-[11px] font-black">₹{formatCurrency(tC)}</Table.Summary.Cell>
-                            <Table.Summary.Cell index={3} align="right" className="text-white font-mono text-[11px] font-black pr-8 font-mono tracking-widest italic">
-                              ₹{formatCurrency(tC - tD)}
-                            </Table.Summary.Cell>
-                          </Table.Summary.Row>
-                        </Table.Summary>
-                      )
-                    }}
-                  />
+            <div className="flex-1 overflow-auto p-3 custom-scrollbar-emerald bg-white">
+              <Spin spinning={isLoading} tip="Loading..." size="small">
+                {ledgerData && ledgerData.entries && ledgerData.entries.length > 0 ? (
+                  <div className="legacy-report-compact font-mono text-[10px]">
+                    {/* Company Header */}
+                    <div className="text-center mb-3 border-b border-dashed border-slate-300 pb-2">
+                      <div className="text-xs font-bold text-slate-800">Espat Karmchari Co-Operative Credit Society Limited.</div>
+                      <div className="text-[9px] text-slate-600">Avenue A, Sahakari Sadan, Sector-C, AT Post: Bhilai Nagar, Dist: DURG-490006</div>
+                      <div className="text-[10px] font-bold text-emerald-700 mt-1">General Ledger Report</div>
+                      <div className="text-[9px] text-slate-600">
+                        Head: {headCode} - {headName} | Period: {fromDate?.format('DD-MMM-YYYY')} to {toDate?.format('DD-MMM-YYYY')}
+                      </div>
+                    </div>
+
+                    {/* Main Table */}
+                    <div className="border border-slate-400">
+                      <table className="w-full text-[9px]" style={{ borderCollapse: 'collapse' }}>
+                        <thead>
+                          <tr className="bg-slate-100 border-b border-slate-400">
+                            <th className="text-left py-1.5 px-2 border-r border-slate-400 font-bold text-slate-700 w-24">Date</th>
+                            <th className="text-left py-1.5 px-2 border-r border-slate-400 font-bold text-slate-700 w-20">MB No</th>
+                            <th className="text-left py-1.5 px-2 border-r border-slate-400 font-bold text-slate-700 w-20">Voucher</th>
+                            <th className="text-left py-1.5 px-2 border-r border-slate-400 font-bold text-slate-700">Narration</th>
+                            <th className="text-right py-1.5 px-2 border-r border-slate-400 font-bold text-slate-700 w-24">Debit</th>
+                            <th className="text-right py-1.5 px-2 border-r border-slate-400 font-bold text-slate-700 w-24">Credit</th>
+                            <th className="text-right py-1.5 px-2 font-bold text-slate-700 w-28">Balance</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {/* Opening Balance Row */}
+                          <tr className="border-b border-slate-300 bg-emerald-50/40">
+                            <td colSpan={4} className="py-1 px-2 border-r border-slate-300 font-bold text-slate-700 text-right">Opening Balance :</td>
+                            <td className="text-right py-1 px-2 border-r border-slate-300 font-bold text-slate-700">-</td>
+                            <td className="text-right py-1 px-2 border-r border-slate-300 font-bold text-slate-700">-</td>
+                            <td className="text-right py-1 px-2 font-bold text-emerald-700">{formatCurrency(ledgerData.openingBalance)}</td>
+                          </tr>
+
+                          {ledgerData.entries.map((entry, idx) => (
+                            <motion.tr
+                              key={idx}
+                              className="border-b border-slate-300 hover:bg-emerald-50/30 transition-colors"
+                              initial={{ opacity: 0, y: 8 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ delay: Math.min(idx * 0.01, 0.5) }}
+                            >
+                              <td className="py-1 px-2 border-r border-slate-300 text-slate-700 font-semibold whitespace-nowrap">
+                                {dayjs(entry.transactionDate).format('DD-MMM-YYYY')}
+                              </td>
+                              <td className="py-1 px-2 border-r border-slate-300 text-slate-600 font-semibold">
+                                {entry.memberNumber || '-'}
+                              </td>
+                              <td className="py-1 px-2 border-r border-slate-300 text-slate-700 font-semibold">{entry.voucherNo || '-'}</td>
+                              <td className="py-1 px-2 border-r border-slate-300 text-slate-700">{entry.narration}</td>
+                              <td className={`text-right py-1 px-2 border-r border-slate-300 font-semibold ${entry.debit > 0 ? 'text-rose-600' : 'text-slate-300'}`}>
+                                {entry.debit > 0 ? formatCurrency(entry.debit) : '-'}
+                              </td>
+                              <td className={`text-right py-1 px-2 border-r border-slate-300 font-semibold ${entry.credit > 0 ? 'text-emerald-600' : 'text-slate-300'}`}>
+                                {entry.credit > 0 ? formatCurrency(entry.credit) : '-'}
+                              </td>
+                              <td className="text-right py-1 px-2 text-teal-700 font-bold">{formatCurrency(entry.balance)}</td>
+                            </motion.tr>
+                          ))}
+
+                          {/* Summary */}
+                          <tr className="border-t-2 border-slate-400 bg-slate-50">
+                            <td colSpan={4} className="text-right py-1.5 px-2 border-r border-slate-400 font-bold text-slate-700">Opening Balance :</td>
+                            <td colSpan={2} className="text-right py-1.5 px-2 border-r border-slate-400 font-semibold text-slate-700">{formatCurrency(ledgerData.openingBalance)}</td>
+                            <td className="py-1.5 px-2"></td>
+                          </tr>
+                          <tr className="border-b border-slate-300 bg-slate-50">
+                            <td colSpan={4} className="text-right py-1.5 px-2 border-r border-slate-400 font-bold text-slate-700">Total Debits :</td>
+                            <td colSpan={2} className="text-right py-1.5 px-2 border-r border-slate-400 font-semibold text-rose-600">{formatCurrency(ledgerData.totalDebits)}</td>
+                            <td className="py-1.5 px-2"></td>
+                          </tr>
+                          <tr className="border-b border-slate-300 bg-slate-50">
+                            <td colSpan={4} className="text-right py-1.5 px-2 border-r border-slate-400 font-bold text-slate-700">Total Credits :</td>
+                            <td colSpan={2} className="text-right py-1.5 px-2 border-r border-slate-400 font-semibold text-emerald-600">{formatCurrency(ledgerData.totalCredits)}</td>
+                            <td className="py-1.5 px-2"></td>
+                          </tr>
+                          <tr className="border-b-2 border-slate-400 bg-slate-50">
+                            <td colSpan={4} className="text-right py-1.5 px-2 border-r border-slate-400 font-bold text-emerald-700">Closing Balance :</td>
+                            <td colSpan={2} className="text-right py-1.5 px-2 border-r border-slate-400 font-black text-emerald-700">{formatCurrency(ledgerData.closingBalance)}</td>
+                            <td className="py-1.5 px-2"></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="text-center mt-2 text-[8px] text-slate-400">* Report As Per Data Available</div>
+                  </div>
                 ) : (
-                  <div className="h-full flex flex-col items-center justify-center py-24 grayscale opacity-40 select-none">
-                    <Layers size={100} className="text-slate-200 mb-6" />
-                    <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest">General Ledger Empty</h3>
-                    <p className="text-[10px] font-bold text-slate-300 uppercase mt-2 text-center max-w-[240px]">No transaction history has been synchronized for this head architecture</p>
+                  <div className="h-full flex flex-col items-center justify-center py-20 grayscale opacity-40 select-none">
+                    <FileText size={60} className="text-slate-200 mb-4" />
+                    <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest">No Transactions Found</h3>
+                    <p className="text-[10px] font-bold text-slate-300 uppercase mt-2 text-center max-w-[200px]">Select head code and date range to load ledger</p>
                   </div>
                 )}
               </Spin>
             </div>
           </div>
         </div>
-
-        {/* Audit Stripes */}
-        <div className="px-6 py-3 bg-white border-t border-slate-200 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-2 h-2 bg-emerald-500 rounded-full" />
-            <span className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em]">Compliance Hash: {Math.random().toString(36).substring(4).toUpperCase()}</span>
-          </div>
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2 group cursor-pointer hover:opacity-80 transition-opacity">
-              <Info size={14} className="text-emerald-500" />
-              <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest underline decoration-emerald-200 underline-offset-4">Legal Disclaimer</span>
-            </div>
-            <div className="w-px h-3 bg-slate-200" />
-            <Tag color="success" className="m-0 border-0 text-[10px] font-black uppercase px-4 bg-emerald-50 text-emerald-600 rounded-lg">Verified Accountancy Standalone</Tag>
-          </div>
-        </div>
       </div>
 
       <style>{`
-        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
-        
+        .custom-scrollbar-emerald::-webkit-scrollbar { width: 4px; height: 4px; }
+        .custom-scrollbar-emerald::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar-emerald::-webkit-scrollbar-thumb {
+          background: linear-gradient(to bottom, #34d399, #10b981);
+          border-radius: 10px;
+        }
+
         .ant-select-selector {
-           height: 48px !important;
-           border-radius: 16px !important;
-           border-color: #f1f5f9 !important;
-           background-color: #f8fafc !important;
-           display: flex;
-           align-items: center;
-        }
-        .ant-select-selection-item { font-size: 11px !important; font-weight: 800 !important; color: #334155 !important; text-transform: uppercase !important; }
-
-        .gl-radio-group .ant-radio-button-wrapper {
-          border-radius: 12px !important;
-          font-size: 9px !important;
-          font-weight: 950 !important;
-          padding: 0 16px !important;
-          height: 32px !important;
-          line-height: 30px !important;
+          height: 36px !important;
+          border-radius: 8px !important;
           border-color: #f1f5f9 !important;
-          margin: 0 4px !important;
-          text-transform: uppercase !important;
-          tracking-widest: 0.1em;
+          background-color: #f8fafc !important;
+          display: flex;
+          align-items: center;
+        }
+        .ant-select-selection-item {
+          font-size: 10px !important;
+          font-weight: 700 !important;
+          color: #475569 !important;
         }
 
-        .premium-gl-table .ant-table { background: transparent !important; }
-        .premium-gl-table .ant-table-thead > tr > th { 
-          background: #f8fafc !important; 
-          font-size: 9px !important; 
-          font-weight: 950 !important; 
-          text-transform: uppercase !important; 
-          letter-spacing: 1.5px !important;
-          color: #64748b !important;
-          border-bottom: 2px solid #f1f5f9 !important;
-          padding: 20px !important;
+        .gl-radio-compact .ant-radio-button-wrapper {
+          border-radius: 8px !important;
+          font-size: 9px !important;
+          font-weight: 700 !important;
+          padding: 0 10px !important;
+          height: 28px !important;
+          line-height: 26px !important;
+          border-color: #f1f5f9 !important;
+          margin: 0 2px !important;
+          text-transform: uppercase !important;
         }
-        .premium-gl-table .ant-table-tbody > tr > td {
-          padding: 18px 20px !important;
-          border-bottom: 1px solid #f1f5f9 !important;
-        }
-        .ant-table-summary > tr > td { border-bottom: 0 !important; }
+
+        .legacy-report-compact table { border-collapse: collapse; }
 
         @media print {
-           .h-screen { height: auto !important; overflow: visible !important; }
-           .z-10, .w-[360px], .px-6.py-3 { display: none !important; }
-           .flex-1 { margin: 0 !important; padding: 0 !important; overflow: visible !important; }
-           .rounded-\[2\.5rem\] { border-radius: 0 !important; border: 1px solid #eee !important; }
-           .bg-slate-50\/20 { background: white !important; }
-           .ant-table-summary { display: table-row-group !important; }
+          .h-screen { height: auto !important; overflow: visible !important; }
+          .w-\\[280px\\] { display: none !important; }
+          .flex-1 { margin: 0 !important; padding: 0 !important; overflow: visible !important; }
+          .rounded-xl { border-radius: 0 !important; }
+          .bg-white { background: white !important; }
         }
       `}</style>
     </ConfigProvider>

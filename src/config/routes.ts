@@ -39,7 +39,6 @@ export const ROUTES = {
     FINANCIAL_YEAR_TRANSFER_ENTRIES: '/financial-year/transfer-entries',
     FINANCIAL_YEAR_CLOSING: '/financial-year/closing',
     FINANCIAL_YEAR_BALANCE_TRANSFER: '/financial-year/balance-transfer',
-    FINANCIAL_YEAR_PL_PROCESS: '/financial-year/pl-process',
 
     // Administration - Business Rules & Printing
     MODIFY_BUSINESS_RULES: '/modify-business-rules',
@@ -84,7 +83,6 @@ export const ROUTES = {
     LOAN_PAYMENT: '/transaction/loan-payment',
     LOAN_SANCTION: '/loan-sanction',
     COMPULSORY_DEPOSIT: '/transaction/compulsory-deposit',
-    MEMBER_BALANCE_TRANSFER: '/transaction/member-balance-transfer',
     PASS_TRANSACTIONS: '/transaction/pass-transactions',
 
     // Transaction - Demand & Recovery
@@ -146,8 +144,6 @@ export const ROUTES = {
     OPEN_TRIAL_BALANCE: '/reports/yearly/customized-trial-balance/open-trial-balance',
     DEFINE_BALANCE_SHEET: '/reports/yearly/customized-trial-balance/define-balance-sheet',
     OPEN_BALANCE_SHEET: '/reports/yearly/customized-trial-balance/open-balance-sheet',
-    DEFINE_PL: '/reports/yearly/customized-trial-balance/define-pl',
-    OPEN_PL: '/reports/yearly/customized-trial-balance/open-pl',
 
     // Reports - Member Statement
     MEMBER_STATEMENT: '/reports/member-statement/member-statement',

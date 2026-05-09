@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   ConfigProvider,
   Input,
@@ -8,7 +8,8 @@ import {
   message,
   Modal,
   Badge,
-  Slider
+  Slider,
+  Tag
 } from 'antd';
 import {
   Settings,
@@ -27,13 +28,16 @@ import {
   ShieldCheck,
   Terminal,
   Activity,
-  Check
+  Check,
+  KeyRound,
+  AlertTriangle,
+  Clock
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '../../store';
 import { setTheme } from '../../store/slices/themeSlice';
 import { apiService } from '../../services/api';
+import { useLicense } from '../license/LicenseContext';
 
 // --- Types & Defaults ---
 
@@ -62,8 +66,6 @@ interface AppSettings {
   notifications: boolean;
   syncAcrossWindows: boolean;
   soundEffects: boolean;
-  inactivityLogout: boolean;
-  inactivityTimeoutMinutes: number;
 }
 
 const defaultSettings: AppSettings = {
@@ -80,14 +82,12 @@ const defaultSettings: AppSettings = {
   backgroundColor2: '#000000',
   backgroundImage: null,
 
-  welcomeText: 'Welcome to the Loan Management System',
+  welcomeText: 'Welcome to Paper White Technology LMS',
   textColor: '#1f2937',
 
   notifications: true,
   syncAcrossWindows: true,
-  soundEffects: true,
-  inactivityLogout: true,
-  inactivityTimeoutMinutes: 60
+  soundEffects: true
 };
 
 // Preset Palettes
@@ -115,6 +115,135 @@ const BG_PRESETS = [
 
 const DEVELOPER_PIN = '0786';
 const MAX_ATTEMPTS = 3;
+
+// --- License Section Component ---
+const LicenseSection: React.FC = () => {
+  const { status, daysRemaining, graceDaysRemaining, message: licenseMsg, customerName, expiresAt, refresh } = useLicense();
+  const [activateKey, setActivateKey] = useState('');
+  const [activating, setActivating] = useState(false);
+  const [activateError, setActivateError] = useState('');
+
+  const formatKey = (value: string) => {
+    const clean = value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 16);
+    const parts = clean.match(/.{1,4}/g) || [];
+    return parts.join('-');
+  };
+
+  const handleActivate = async () => {
+    if (activateKey.length !== 19) {
+      setActivateError('Enter a complete key: XXXX-XXXX-XXXX-XXXX');
+      return;
+    }
+    setActivating(true);
+    setActivateError('');
+    try {
+      const res = await apiService.activateLicense(activateKey);
+      if (res.success) {
+        message.success('License activated!');
+        setActivateKey('');
+        await refresh();
+      } else {
+        setActivateError(res.message || res.error || 'Invalid key');
+      }
+    } catch {
+      setActivateError('Cannot connect to server');
+    } finally {
+      setActivating(false);
+    }
+  };
+
+  const statusConfig = {
+    active: { color: 'success', icon: <ShieldCheck size={16} />, label: 'Active', bg: 'bg-emerald-50 border-emerald-200' },
+    grace: { color: 'warning', icon: <AlertTriangle size={16} />, label: 'Grace Period', bg: 'bg-amber-50 border-amber-200' },
+    expired: { color: 'error', icon: <AlertTriangle size={16} />, label: 'Expired', bg: 'bg-red-50 border-red-200' },
+    not_activated: { color: 'default', icon: <KeyRound size={16} />, label: 'Not Activated', bg: 'bg-slate-50 border-slate-200' },
+    checking: { color: 'processing', icon: <Clock size={16} />, label: 'Checking...', bg: 'bg-slate-50 border-slate-200' },
+  } as const;
+
+  const cfg = statusConfig[status] || statusConfig.checking;
+
+  return (
+    <div className="space-y-6">
+      {/* Status Card */}
+      <div className={`border rounded-2xl p-6 ${cfg.bg}`}>
+        <div className="flex items-center gap-3 mb-4">
+          <div className="bg-white p-2 rounded-lg shadow-sm">{cfg.icon}</div>
+          <div>
+            <h3 className="text-sm font-black text-slate-800 uppercase tracking-wide">License Status</h3>
+            <Tag color={cfg.color} className="mt-1">{cfg.label}</Tag>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4 text-sm">
+          {customerName && (
+            <div>
+              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Customer</span>
+              <span className="font-semibold text-slate-700">{customerName}</span>
+            </div>
+          )}
+          {expiresAt && (
+            <div>
+              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Expires</span>
+              <span className="font-semibold text-slate-700">{new Date(expiresAt).toLocaleDateString()}</span>
+            </div>
+          )}
+          {status === 'active' && (
+            <div>
+              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Days Remaining</span>
+              <span className={`font-bold text-lg ${daysRemaining <= 30 ? 'text-amber-600' : 'text-emerald-600'}`}>{daysRemaining}</span>
+            </div>
+          )}
+          {status === 'grace' && (
+            <div>
+              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Grace Days Left</span>
+              <span className="font-bold text-lg text-red-600">{graceDaysRemaining}</span>
+            </div>
+          )}
+        </div>
+
+        {licenseMsg && (
+          <p className="mt-4 text-xs text-slate-500 bg-white/60 rounded-lg px-3 py-2">{licenseMsg}</p>
+        )}
+      </div>
+
+      {/* Activate / Renew */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+        <div className="flex items-center gap-3 mb-4 border-b border-slate-100 pb-4">
+          <div className="bg-indigo-100 p-2 rounded-lg text-indigo-600"><KeyRound size={18} /></div>
+          <div>
+            <h3 className="text-sm font-black text-slate-800 uppercase tracking-wide">
+              {status === 'not_activated' ? 'Activate Software' : 'Renew License'}
+            </h3>
+            <p className="text-[10px] text-slate-400 uppercase tracking-widest">Enter your license key</p>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <Input
+            value={activateKey}
+            onChange={e => { setActivateKey(formatKey(e.target.value)); setActivateError(''); }}
+            placeholder="XXXX-XXXX-XXXX-XXXX"
+            maxLength={19}
+            className="font-mono tracking-widest text-base"
+            style={{ letterSpacing: '0.1em', height: '44px' }}
+            onPressEnter={handleActivate}
+          />
+          {activateError && <p className="text-red-500 text-xs">{activateError}</p>}
+          <Button
+            type="primary"
+            onClick={handleActivate}
+            loading={activating}
+            disabled={activateKey.length !== 19}
+            block
+            className="h-10 font-bold"
+          >
+            {status === 'not_activated' ? 'Activate' : 'Apply New Key'}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 // --- Main Component ---
 
@@ -185,9 +314,7 @@ const SettingsPage: React.FC = () => {
             textColor: remotePrefs.textColor || prev.textColor,
             notifications: remotePrefs.notifications !== undefined ? remotePrefs.notifications : prev.notifications,
             syncAcrossWindows: remotePrefs.syncAcrossWindows !== undefined ? remotePrefs.syncAcrossWindows : prev.syncAcrossWindows,
-            soundEffects: remotePrefs.soundEffects !== undefined ? remotePrefs.soundEffects : prev.soundEffects,
-            inactivityLogout: remotePrefs.inactivityLogout !== undefined ? remotePrefs.inactivityLogout : prev.inactivityLogout,
-            inactivityTimeoutMinutes: remotePrefs.inactivityTimeoutMinutes !== undefined ? remotePrefs.inactivityTimeoutMinutes : prev.inactivityTimeoutMinutes
+            soundEffects: remotePrefs.soundEffects !== undefined ? remotePrefs.soundEffects : prev.soundEffects
           }));
 
           // Also sync global Redux state as a side effect
@@ -222,7 +349,7 @@ const SettingsPage: React.FC = () => {
 
   // --- Handlers ---
 
-  const handleDeveloperModeToggle = () => {
+  const handleDeveloperModeToggle = useCallback(() => {
     if (isDeveloperMode) {
       setIsDeveloperMode(false);
       sessionStorage.removeItem('developerModeEnabled');
@@ -233,9 +360,9 @@ const SettingsPage: React.FC = () => {
       setPinInput('');
       setPinError('');
     }
-  };
+  }, [isDeveloperMode]);
 
-  const handlePinSubmit = () => {
+  const handlePinSubmit = useCallback(() => {
     if (pinInput === DEVELOPER_PIN) {
       setIsDeveloperMode(true);
       sessionStorage.setItem('developerModeEnabled', 'true');
@@ -259,20 +386,17 @@ const SettingsPage: React.FC = () => {
         setPinInput('');
       }
     }
-  };
+  }, [pinInput, attempts]);
 
-  const handleSaveWithAnimation = async () => {
+  const handleSaveWithAnimation = useCallback(async () => {
     setIsSaving(true);
 
-    // Map local UI settings back to the global ThemeState
     const userPreferences = {
       interfaceMode: settings.themeMode,
       accentColor: settings.accentColor,
       fontScale: settings.fontSize === 'small' ? 0.9 : settings.fontSize === 'large' ? 1.2 : 1.0,
       density: settings.density === 'compact' ? 0.8 : 1.0,
       cornerRadius: settings.borderRadius,
-
-      // New Fields
       fontFamily: settings.fontFamily,
       backgroundType: settings.backgroundType,
       backgroundColor1: settings.backgroundColor1,
@@ -281,9 +405,7 @@ const SettingsPage: React.FC = () => {
       textColor: settings.textColor,
       notifications: settings.notifications,
       syncAcrossWindows: settings.syncAcrossWindows,
-      soundEffects: settings.soundEffects,
-      inactivityLogout: settings.inactivityLogout,
-      inactivityTimeoutMinutes: settings.inactivityTimeoutMinutes
+      soundEffects: settings.soundEffects
     };
 
     const systemSettings = {
@@ -303,13 +425,12 @@ const SettingsPage: React.FC = () => {
           window.electronAPI.send('update-settings', fullThemeState);
         }
 
-        // Secondary broadcast (cross-window sync fallback)
         try {
           const bc = new BroadcastChannel('theme_sync');
           bc.postMessage(fullThemeState);
           bc.close();
         } catch (e) {
-          console.warn('BroadcastChannel sync failed:', e);
+          // Silent fail
         }
 
         const CheckCircle2 = ({ className }: { className?: string }) => (
@@ -320,14 +441,13 @@ const SettingsPage: React.FC = () => {
         message.error('Failed to persist settings to server');
       }
     } catch (error) {
-      console.error('Save error:', error);
       message.error('Connection error while saving');
     } finally {
       setIsSaving(false);
     }
-  };
+  }, [settings, dispatch]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
@@ -341,30 +461,29 @@ const SettingsPage: React.FC = () => {
       };
       reader.readAsDataURL(file);
     }
-  };
+  }, []);
 
-  // --- Electron / Window Handlers ---
-  const openWindow = (url: string, title: string, width: number = 1200, height: number = 850) => {
+  const openWindow = useCallback((url: string, title: string, width: number = 1200, height: number = 850) => {
     if (window.electronAPI?.openNewWindow) {
       window.electronAPI.openNewWindow(url);
     } else {
       window.open(`/#${url}`, title, `width=${width},height=${height},scrollbars=yes,resizable=yes`);
     }
-  };
+  }, []);
 
-  const resetWindowStates = () => {
+  const resetWindowStates = useCallback(() => {
     if (window.electronAPI?.send) {
       window.electronAPI.send('reset-window-states');
       message.success('Window layouts reset to default');
     } else {
       message.warning('Only available in desktop app');
     }
-  };
+  }, []);
 
   // --- Render Sections ---
 
   const renderAppearance = () => (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="space-y-6">
 
       {/* Theme & Typography Group */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -613,7 +732,7 @@ const SettingsPage: React.FC = () => {
   );
 
   const renderSystem = () => (
-    <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
       <div className="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
         <div className="bg-amber-100 p-2 rounded-lg text-amber-600">
           <Monitor size={20} />
@@ -658,41 +777,12 @@ const SettingsPage: React.FC = () => {
           />
         </div>
 
-        <div className="flex flex-col p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="space-y-1">
-              <span className="text-xs font-bold text-slate-700 block">Inactivity Auto-Logout</span>
-              <span className="text-[10px] text-slate-400 block">Logout if no mouse or keyboard activity is detected</span>
-            </div>
-            <Switch
-              checked={settings.inactivityLogout}
-              onChange={(c) => setSettings(prev => ({ ...prev, inactivityLogout: c }))}
-            />
-          </div>
-
-          {settings.inactivityLogout && (
-            <div className="space-y-2 animate-in fade-in duration-300">
-              <div className="flex justify-between items-center">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Timeout (Minutes)</label>
-                <Badge count={`${settings.inactivityTimeoutMinutes}m`} color={settings.accentColor} />
-              </div>
-              <Slider
-                min={5}
-                max={480}
-                step={5}
-                value={settings.inactivityTimeoutMinutes}
-                onChange={(v) => setSettings(prev => ({ ...prev, inactivityTimeoutMinutes: v }))}
-                marks={{ 5: '5m', 60: '1h', 240: '4h', 480: '8h' }}
-              />
-            </div>
-          )}
-        </div>
       </div>
     </div>
   );
 
   const renderDeveloper = () => (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="space-y-6">
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
         <div className="absolute top-0 right-0 p-8 opacity-10">
           <Code size={120} className="text-indigo-400" />
@@ -714,7 +804,7 @@ const SettingsPage: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 relative z-10">
           <button
             onClick={() => openWindow('/analytics-dashboard', 'Analytics Dashboard')}
-            className="group bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-indigo-500/50 p-4 rounded-xl text-left transition-all duration-300"
+            className="group bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-indigo-500/50 p-4 rounded-xl text-left"
           >
             <div className="flex items-center justify-between mb-3">
               <div className="bg-indigo-500/20 p-2 rounded-lg text-indigo-400 group-hover:text-indigo-300 group-hover:bg-indigo-500/30 transition-colors">
@@ -728,7 +818,7 @@ const SettingsPage: React.FC = () => {
 
           <button
             onClick={() => openWindow('/analytics-realtime', 'Real-time Monitor', 1600, 1000)}
-            className="group bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-emerald-500/50 p-4 rounded-xl text-left transition-all duration-300"
+            className="group bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-emerald-500/50 p-4 rounded-xl text-left"
           >
             <div className="flex items-center justify-between mb-3">
               <div className="bg-emerald-500/20 p-2 rounded-lg text-emerald-400 group-hover:text-emerald-300 group-hover:bg-emerald-500/30 transition-colors">
@@ -769,6 +859,8 @@ const SettingsPage: React.FC = () => {
       </div>
     </div>
   );
+
+  const renderLicense = () => <LicenseSection />;
 
   return (
     <ConfigProvider
@@ -875,29 +967,30 @@ const SettingsPage: React.FC = () => {
                   </button>
                 </>
               )}
+
+              {/* License Tab - always visible */}
+              <div className="my-4 px-2">
+                <div className="h-px bg-slate-100 w-full" />
+              </div>
+              <button
+                onClick={() => setActiveTab('license')}
+                className={`w-full text-left px-4 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-3 transition-all ${activeTab === 'license'
+                  ? 'bg-indigo-50 text-indigo-600 shadow-sm ring-1 ring-indigo-100'
+                  : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'
+                  }`}
+              >
+                <KeyRound size={16} /> License
+              </button>
             </nav>
           </div>
 
           {/* Content Area */}
           <div className="flex-1 bg-slate-50/50 overflow-auto p-8 relative">
             <div className="max-w-5xl mx-auto">
-              <AnimatePresence mode="wait">
-                {activeTab === 'appearance' && (
-                  <motion.div key="appearance" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }}>
-                    {renderAppearance()}
-                  </motion.div>
-                )}
-                {activeTab === 'system' && (
-                  <motion.div key="system" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }}>
-                    {renderSystem()}
-                  </motion.div>
-                )}
-                {activeTab === 'developer' && (
-                  <motion.div key="developer" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }}>
-                    {renderDeveloper()}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                {activeTab === 'appearance' && renderAppearance()}
+                {activeTab === 'system' && renderSystem()}
+                {activeTab === 'developer' && renderDeveloper()}
+                {activeTab === 'license' && renderLicense()}
             </div>
           </div>
         </div>
@@ -949,3 +1042,5 @@ const SettingsPage: React.FC = () => {
 };
 
 export default SettingsPage;
+
+

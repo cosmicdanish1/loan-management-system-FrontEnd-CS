@@ -29,14 +29,25 @@ analyticsMonitoring.initialize().catch(error => {
 });
 
 import { Provider } from 'react-redux';
-import { store } from '../store';
+import { PersistGate } from 'redux-persist/integration/react';
+import { store, persistor } from '../store';
+import { Spin } from 'antd';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <Provider store={store}>
-      <StyleProvider hashPriority="high">
-        <App />
-      </StyleProvider>
+      <PersistGate
+        loading={
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+            <Spin size="large" />
+          </div>
+        }
+        persistor={persistor}
+      >
+        <StyleProvider hashPriority="high">
+          <App />
+        </StyleProvider>
+      </PersistGate>
     </Provider>
   </React.StrictMode>
 )

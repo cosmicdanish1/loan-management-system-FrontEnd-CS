@@ -1,6 +1,6 @@
 // page/HeadAdditionModification.tsx
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   TreePine,
   Search,
@@ -16,14 +16,21 @@ import {
   FileText,
   IndianRupee,
   LayoutDashboard,
-  LucideIcon
+  LucideIcon,
+  Loader2
 } from 'lucide-react';
-import { ConfigProvider } from 'antd';
+import { ConfigProvider, message } from 'antd';
+import apiService from '../../../../services/api';
 
 // Interface for account entries
 interface AccountEntry {
   code: string;
+  parentCode: string;
   headName: string;
+  headType: string;
+  interest: string;
+  pflag: string;
+  opBal: number;
   opening: number;
   debit: number;
   credit: number;
@@ -51,9 +58,32 @@ const MetricBadge: React.FC<{ icon: LucideIcon, label: string, value: string, co
 const HeadAdditionModification: React.FC<HeadAdditionModificationProps> = ({
   className = ''
 }) => {
-  const [entries] = useState<AccountEntry[]>([]);
+  const [entries, setEntries] = useState<AccountEntry[]>([]);
+  const [loading, setLoading] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState<AccountEntry | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+
+  const loadHeads = async () => {
+    setLoading(true);
+    try {
+      const response = await apiService.getHeadMaster();
+      if (response.success && Array.isArray(response.data)) {
+        setEntries(response.data as AccountEntry[]);
+      } else {
+        setEntries([]);
+      }
+    } catch (err) {
+      console.error('Error loading head master:', err);
+      message.error('Failed to load account heads');
+      setEntries([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadHeads();
+  }, []);
 
   // Helper function to format numbers
   const formatNumber = (num: number): string => {
@@ -63,9 +93,24 @@ const HeadAdditionModification: React.FC<HeadAdditionModificationProps> = ({
     });
   };
 
-  // Calculate totals
+  const handleBuildTree = () => {
+    loadHeads();
+  };
+
+  // Filter entries by search term
+  const filteredEntries = useMemo(() => {
+    if (!searchTerm) return entries;
+    const term = searchTerm.toLowerCase();
+    return entries.filter(e =>
+      e.code.toLowerCase().includes(term) ||
+      e.headName.toLowerCase().includes(term) ||
+      (e.parentCode || '').toLowerCase().includes(term)
+    );
+  }, [entries, searchTerm]);
+
+  // Calculate totals from filtered entries
   const totals = useMemo(() => {
-    return entries.reduce(
+    return filteredEntries.reduce(
       (acc, entry) => ({
         totalOpening: acc.totalOpening + entry.opening,
         totalDebit: acc.totalDebit + entry.debit,
@@ -74,12 +119,7 @@ const HeadAdditionModification: React.FC<HeadAdditionModificationProps> = ({
       }),
       { totalOpening: 0, totalDebit: 0, totalCredit: 0, totalBalance: 0 }
     );
-  }, [entries]);
-
-  const handleBuildTree = () => {
-    console.log('Building tree structure...');
-    // Tree building logic would go here
-  };
+  }, [filteredEntries]);
 
   return (
     <ConfigProvider
@@ -112,7 +152,7 @@ const HeadAdditionModification: React.FC<HeadAdditionModificationProps> = ({
 
           <div className="flex items-center gap-2">
             <button
-              onClick={() => console.log('Reset')}
+              onClick={loadHeads}
               className="px-4 py-2 text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-lg text-sm font-semibold transition-all flex items-center gap-2"
             >
               <RotateCcw size={16} />
@@ -204,7 +244,12 @@ const HeadAdditionModification: React.FC<HeadAdditionModificationProps> = ({
               </div>
 
               <div className="flex-1 overflow-auto min-h-[400px]">
-                {entries.length === 0 ? (
+                {loading ? (
+                  <div className="flex flex-col items-center justify-center h-[400px] space-y-4">
+                    <Loader2 size={40} className="text-indigo-400 animate-spin" />
+                    <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">Loading account heads...</p>
+                  </div>
+                ) : filteredEntries.length === 0 ? (
                   <div className="flex flex-col items-center justify-center h-[400px] space-y-6">
                     <div className="relative group">
                       <div className="absolute inset-0 bg-indigo-100 blur-2xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
@@ -214,7 +259,7 @@ const HeadAdditionModification: React.FC<HeadAdditionModificationProps> = ({
                     </div>
                     <div className="text-center">
                       <h4 className="text-xl font-black text-slate-800 tracking-tighter uppercase">No Master Heads Found</h4>
-                      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1 opacity-60">Click 'Build Tree Structure' to initialize account hierarchy</p>
+                      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1 opacity-60">Click 'Refresh' to load account hierarchy</p>
                     </div>
                   </div>
                 ) : (
@@ -230,7 +275,7 @@ const HeadAdditionModification: React.FC<HeadAdditionModificationProps> = ({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-50 text-sm font-medium">
-                        {entries.map((entry, i) => (
+                        {filteredEntries.map((entry, i) => (
                           <tr
                             key={i}
                             onClick={() => setSelectedEntry(entry)}

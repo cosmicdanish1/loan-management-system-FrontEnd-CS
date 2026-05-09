@@ -6,8 +6,14 @@ export interface NomineeDetail {
   relation: string;
 }
 
+export interface FdAccountOption {
+  accountNumber: string;
+  label: string;
+}
+
 export interface ModifyFDData {
   selectFD: string;
+  allFdAccounts: FdAccountOption[];
   prefix: string;
   firstName: string;
   middleName: string;
@@ -31,25 +37,8 @@ export interface ModifyFDData {
 
 export interface ModifyFDHookReturn {
   data: ModifyFDData;
-  updateSelectFD: (value: string) => void;
-  updatePrefix: (value: string) => void;
-  updateFirstName: (value: string) => void;
-  updateMiddleName: (value: string) => void;
-  updateLastName: (value: string) => void;
-  updateCertificateNo: (value: string) => void;
-  updateDepositDate: (value: string) => void;
-  updateRate: (value: string) => void;
-  updateDepositUnit: (value: string) => void;
-  updateDepositPeriod: (value: string) => void;
-  updateMaturityDate: (value: string) => void;
-  updateModeOfPayment: (value: string) => void;
-  updateFdAmount: (value: string) => void;
-  updateMaturityAmount: (value: string) => void;
-  updateIntAmount: (value: string) => void;
-  updateInterestBalance: (value: string) => void;
-  updateLastIntPaymentDate: (value: string) => void;
-  updateInterestPaid: (value: string) => void;
-  updateStatus: (value: string) => void;
+  handleFdSelect: (accountNumber: string) => void;
+  updateField: <K extends keyof ModifyFDData>(key: K, value: ModifyFDData[K]) => void;
   addNominee: () => void;
   removeNominee: (id: string) => void;
   updateNominee: (id: string, field: keyof Omit<NomineeDetail, 'id'>, value: string) => void;

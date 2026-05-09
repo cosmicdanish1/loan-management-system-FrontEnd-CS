@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { message } from 'antd';
 import type { RDMasterData, RDMasterHookReturn, NomineeDetail } from '../interfaces/interface';
-import { apiService } from '../../../../../services/api';
+import { API_BASE_URL } from '../../../../../services/apiVersionConfig';
 
 export const useRDMaster = (): RDMasterHookReturn => {
   const [data, setData] = useState<RDMasterData>({
@@ -117,52 +117,86 @@ export const useRDMaster = (): RDMasterHookReturn => {
     }));
   }, []);
 
-  const save = useCallback(async () => {
-    if (!data.memberNo || !data.accountNo) {
-      message.warning('Member No and Account No are required');
+  const save = async () => {
+    if (!data.memberNo) {
+      message.warning('Member No is required — please select a member first');
+      return;
+    }
+    if (!data.accountNo) {
+      message.warning('Account No is required — please enter an account number');
+      return;
+    }
+    if (!data.depositDate) {
+      message.warning('Deposit Date is required');
+      return;
+    }
+    if (!data.amount) {
+      message.warning('Installment Amount is required');
       return;
     }
 
     try {
       const primaryNominee = data.nominees.length > 0 ? data.nominees[0] : null;
 
+      // Helper: convert any date string to YYYY-MM-DD for the backend
+      const toISODate = (val: string): string | null => {
+        if (!val) return null;
+        // Already YYYY-MM-DD
+        if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
+        // DD-MMM-YYYY (e.g. 01-May-2026)
+        const d = new Date(val);
+        if (!isNaN(d.getTime())) {
+          return d.toISOString().split('T')[0] || null;
+        }
+        return null;
+      };
+
       const payload = {
-        accountNumber: parseFloat(data.accountNo), // Convert to number as per Entity
+        accountNumber: parseFloat(data.accountNo),
         memberNo: parseFloat(data.memberNo),
         prefix: data.prefix,
         firstName: data.firstName,
         middleName: data.middleName,
         lastName: data.lastName,
-        depositDate: data.depositDate,
+        depositDate: toISODate(data.depositDate),
         amount: parseFloat(data.amount) || 0,
         rate: parseFloat(data.rate) || 0,
         depositPeriod: parseFloat(data.depositPeriod) || 0,
-        maturityDate: data.maturityDate,
+        depositUnit: data.depositUnit === 'Years' ? 2 : 1,
+        maturityDate: toISODate(data.maturityDate),
         maturityAmount: parseFloat(data.maturityAmount) || 0,
-        // Nominee flattening
         nominee: primaryNominee ? primaryNominee.name : undefined,
         nomineeAge: primaryNominee ? primaryNominee.age : undefined,
+        nomineeAddress: primaryNominee ? primaryNominee.address : undefined,
         nomineeRelation: primaryNominee ? primaryNominee.relation : undefined,
-
         specialInstructions: data.specialInstructions
       };
 
-      // Note: Check for existence or just create?
-      // Assuming creation for "Opening".
-      const response = await apiService.createRdAccount(payload);
+      // Use fetch directly to avoid any apiService token issues
+      const token = localStorage.getItem('accessToken');
+      const fetchResponse = await fetch(`${API_BASE_URL}/admin/rd-accounts`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(payload),
+      });
 
-      if (response.success) {
+      const result = await fetchResponse.json();
+
+      if (fetchResponse.ok) {
         message.success('RD Account opened successfully');
         reset();
       } else {
-        message.error(response.message || 'Failed to open RD Account');
+        message.error(result.message || 'Failed to open RD Account');
       }
 
     } catch (error: any) {
       console.error('RD Account Save Error:', error);
       message.error(error.message || 'Error occurred during save');
     }
-  }, [data]);
+  };
 
   const reset = useCallback((): void => {
     setData({

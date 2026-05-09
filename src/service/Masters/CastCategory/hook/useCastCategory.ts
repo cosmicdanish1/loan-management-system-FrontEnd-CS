@@ -16,10 +16,10 @@ export const useCastCategory = (): CastCategoryHookReturn => {
         try {
             const response = await apiService.getCastCategories();
             if (response.success && response.data) {
-                // Map API response (id, name) to frontend model (categoryCode, categoryName)
-                const mapped = response.data.map((item: any) => ({
+                const raw = Array.isArray(response.data) ? response.data : [];
+                const mapped = raw.map((item: any) => ({
                     categoryCode: item.id.toString(),
-                    categoryName: item.name || item.castcategory // Handle both casing
+                    categoryName: item.name || item.castcategory || ''
                 }));
                 setCategories(mapped);
             }
@@ -64,7 +64,7 @@ export const useCastCategory = (): CastCategoryHookReturn => {
                     fetchCategories();
                     reset();
                 } else {
-                    message.error(response.message || 'Failed to update category');
+                    message.error(response.error || 'Failed to update category');
                 }
             } else {
                 const response = await apiService.createCastCategory({ id, name: data.categoryName });
@@ -73,7 +73,7 @@ export const useCastCategory = (): CastCategoryHookReturn => {
                     fetchCategories();
                     reset();
                 } else {
-                    message.error(response.message || 'Failed to create category');
+                    message.error(response.error || 'Failed to create category');
                 }
             }
         } catch (error: any) {
@@ -96,7 +96,7 @@ export const useCastCategory = (): CastCategoryHookReturn => {
                 message.success('Category deleted successfully');
                 fetchCategories();
             } else {
-                message.error(response.message || 'Failed to delete category');
+                message.error(response.error || 'Failed to delete category');
             }
         } catch (error: any) {
             message.error(error.message || 'Error deleting category');

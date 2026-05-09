@@ -103,7 +103,7 @@ const WingOfficeMaster: React.FC = () => {
               <RotateCcw size={12} /> Purge
             </button>
             <button onClick={handleSave} className="h-7 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg shadow-indigo-600/20">
-              <Save size={12} /> Commit Save
+              <Save size={12} /> Save
             </button>
             <div className="h-4 w-px bg-slate-700 mx-1" />
             <button onClick={handleExit} className="h-7 px-3 bg-rose-600/10 hover:bg-rose-600 text-rose-500 hover:text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">

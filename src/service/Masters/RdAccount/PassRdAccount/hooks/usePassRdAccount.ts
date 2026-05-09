@@ -1,7 +1,7 @@
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import { message } from 'antd';
 import { apiService } from '../../../../../services/api';
-import dayjs from 'dayjs';
+import { API_BASE_URL } from '../../../../../services/apiVersionConfig';
 
 export interface PassRdAccountData {
     memberNo: string;
@@ -39,28 +39,41 @@ export const usePassRdAccount = () => {
         if (!accountNo) return;
 
         try {
-            // Note: Currently apiService.getRdAccount takes 'number' as ID.
-            // If accountNo from UI is numeric string, we parse it.
             const response = await apiService.getRdAccount(Number(accountNo));
             if (response.success && response.data) {
-                const data = response.data;
+                const data = response.data as any;
+                // Handle double-wrapped response
+                const d = data.data || data;
+
+                // Convert depunit integer to string label
+                const unitLabel = d.depositUnit === 2 || d.depunit === 2 ? 'Years' : 'Months';
+
+                // Extract date safely (handle ISO timestamp or plain date)
+                const extractDate = (val: any): string => {
+                    if (!val) return '';
+                    if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
+                    if (typeof val === 'string' && val.includes('T')) return val.split('T')[0] || '';
+                    return '';
+                };
+
                 setFormData({
-                    memberNo: data.memberNo?.toString() || '',
-                    accountNo: data.accountNumber?.toString() || accountNo,
-                    depositDate: data.depositDate ? dayjs(data.depositDate).format('YYYY-MM-DD') : '',
-                    depositPeriod: data.depositPeriod?.toString() || '',
-                    depositUnit: data.depositUnit || 'Months',
-                    rate: data.rate?.toString() || '',
-                    amount: data.amount?.toString() || '',
-                    maturityAmount: data.maturityAmount?.toString() || '',
-                    specialInstructions: data.specialInstructions || ''
+                    memberNo: (d.memberNo || d.mbno)?.toString() || '',
+                    accountNo: (d.accountNumber || d.account_number)?.toString() || accountNo,
+                    depositDate: extractDate(d.depositDate || d.depdate),
+                    depositPeriod: (d.depositPeriod || d.depperiod)?.toString() || '',
+                    depositUnit: unitLabel,
+                    rate: (d.rate)?.toString() || '',
+                    amount: (d.amount || d.fdamount)?.toString() || '',
+                    maturityAmount: (d.maturityAmount || d.matamount)?.toString() || '',
+                    specialInstructions: (d.specialInstructions || d.remarks) || ''
                 });
                 message.success('Account Details Fetched');
             } else {
-                // Silent fail or message?
+                message.warning('Account not found');
             }
         } catch (error) {
             console.error(error);
+            message.error('Error fetching account');
         }
     };
 
@@ -72,23 +85,33 @@ export const usePassRdAccount = () => {
 
         try {
             const payload = {
-                memberNo: parseFloat(formData.memberNo),
+                memberNo: parseFloat(formData.memberNo) || undefined,
                 accountNumber: parseFloat(formData.accountNo),
-                depositDate: formData.depositDate,
-                depositPeriod: parseFloat(formData.depositPeriod),
-                depositUnit: formData.depositUnit,
-                rate: parseFloat(formData.rate),
-                amount: parseFloat(formData.amount),
-                maturityAmount: parseFloat(formData.maturityAmount),
+                depositDate: formData.depositDate || null,
+                depositPeriod: parseFloat(formData.depositPeriod) || 0,
+                depositUnit: formData.depositUnit === 'Years' ? 2 : 1,
+                rate: parseFloat(formData.rate) || 0,
+                amount: parseFloat(formData.amount) || 0,
+                maturityAmount: parseFloat(formData.maturityAmount) || 0,
                 specialInstructions: formData.specialInstructions
             };
 
-            const response = await apiService.updateRdAccount(Number(formData.accountNo), payload);
-            if (response.success) {
-                message.success('RD Account Passed (Updated) Successfully');
+            const token = localStorage.getItem('accessToken');
+            const response = await fetch(`${API_BASE_URL}/admin/rd-accounts/${formData.accountNo}`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+                body: JSON.stringify(payload),
+            });
+
+            const result = await response.json();
+            if (response.ok) {
+                message.success('RD Account updated successfully');
                 handleClear();
             } else {
-                message.error('Failed to update account');
+                message.error(result.message || 'Failed to update account');
             }
         } catch (error) {
             message.error('Error during save');

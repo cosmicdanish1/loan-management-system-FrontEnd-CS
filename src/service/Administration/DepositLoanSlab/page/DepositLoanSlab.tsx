@@ -1,12 +1,11 @@
 // page/DepositLoanSlab.tsx
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X,
   Layers,
   TrendingUp,
   Calendar,
-  Info,
   Search,
   FileText,
   IndianRupee,
@@ -18,25 +17,30 @@ import {
   Percent,
   List,
   Timer,
-  LucideIcon
+  LucideIcon,
+  Loader2
 } from 'lucide-react';
-import { DatePicker, ConfigProvider } from 'antd';
+import { DatePicker, ConfigProvider, message } from 'antd';
 import dayjs from 'dayjs';
+import apiService from '../../../../services/api';
 
 interface SlabRow {
+  id?: number;
   srNo: number;
-  amountFrom: string;
-  amountUpTo: string;
-  periodFrom: string;
-  periodUpTo: string;
-  unit: string;
-  rate: string;
-  prematureRate: string;
-  applicableFrom: string;
-  applicableUpTo: string;
+  fdrd: string;
+  schemeCode: string;
+  fromAmount: number;
+  uptoAmount: number;
+  fromPeriod: number;
+  uptoPeriod: number;
+  periodUnit: string;
+  interestRate: number;
+  prematureInterestRate: number;
+  applicableFromDate: string;
+  applicableUptoDate: string;
 }
 
-type DepositType = 'fixed' | 'recurring' | 'loan';
+type DepositType = 'FD' | 'RD' | 'LN';
 
 const MetricBadge: React.FC<{ icon: LucideIcon, label: string, value: string, colorClass: string }> = ({
   icon: Icon, label, value, colorClass
@@ -53,16 +57,52 @@ const MetricBadge: React.FC<{ icon: LucideIcon, label: string, value: string, co
 );
 
 const DepositLoanSlab: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
-  const [selectedType, setSelectedType] = useState<DepositType>('loan');
-  const [filterStartDate, setFilterStartDate] = useState<dayjs.Dayjs | null>(dayjs());
+  const [selectedType, setSelectedType] = useState<DepositType>('FD');
+  const [filterStartDate, setFilterStartDate] = useState<dayjs.Dayjs | null>(null);
   const [filterEndDate, setFilterEndDate] = useState<dayjs.Dayjs | null>(null);
+  const [slabData, setSlabData] = useState<SlabRow[]>([]);
+  const [loading, setLoading] = useState(false);
 
-  // Mock data - in a real app, this would come from a service/hook
-  const [slabData] = useState<SlabRow[]>([]);
+  const loadSlabs = async (type: DepositType) => {
+    setLoading(true);
+    try {
+      const response = await apiService.getDepositLoanSlabs(type);
+      if (response.success && response.data) {
+        const rows = (response.data as any[]).map((row: any, i: number) => ({
+          ...row,
+          srNo: i + 1,
+        }));
+        setSlabData(rows);
+      } else {
+        setSlabData([]);
+      }
+    } catch (err) {
+      console.error('Error loading slabs:', err);
+      message.error('Failed to load slab data');
+      setSlabData([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSlabs(selectedType);
+  }, [selectedType]);
 
   const handleTypeChange = (type: DepositType) => {
     setSelectedType(type);
   };
+
+  // Filter by date if set
+  const filteredData = slabData.filter(row => {
+    if (filterStartDate && row.applicableFromDate) {
+      if (dayjs(row.applicableFromDate).isBefore(filterStartDate, 'day')) return false;
+    }
+    if (filterEndDate && row.applicableUptoDate) {
+      if (dayjs(row.applicableUptoDate).isAfter(filterEndDate, 'day')) return false;
+    }
+    return true;
+  });
 
   return (
     <ConfigProvider
@@ -91,7 +131,7 @@ const DepositLoanSlab: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
 
           <div className="flex items-center gap-3">
             <div className="hidden md:flex items-center bg-slate-100 rounded-full p-1 border border-slate-200">
-              {(['fixed', 'recurring', 'loan'] as DepositType[]).map((type) => (
+              {(['FD', 'RD', 'LN'] as DepositType[]).map((type) => (
                 <button
                   key={type}
                   onClick={() => handleTypeChange(type)}
@@ -100,7 +140,7 @@ const DepositLoanSlab: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
                     : 'text-slate-500 hover:text-indigo-600'
                     }`}
                 >
-                  {type} {type === 'loan' ? '' : 'Deposit'}
+                  {type === 'FD' ? 'Fixed Deposit' : type === 'RD' ? 'Recurring Deposit' : 'Loan'}
                 </button>
               ))}
             </div>
@@ -123,25 +163,27 @@ const DepositLoanSlab: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
               <MetricBadge
                 icon={TrendingUp}
                 label="Active Slabs"
-                value="12 Configurations"
+                value={`${filteredData.length} Configurations`}
                 colorClass="bg-indigo-50 text-indigo-600 border-indigo-400"
               />
               <MetricBadge
                 icon={Clock}
-                label="Latest Update"
-                value="24 Oct 2025"
+                label="Type"
+                value={selectedType === 'FD' ? 'Fixed Deposit' : selectedType === 'RD' ? 'Recurring Deposit' : 'Loan'}
                 colorClass="bg-emerald-50 text-emerald-600 border-emerald-400"
               />
               <MetricBadge
                 icon={Percent}
                 label="Avg. Interest"
-                value="8.45% PA"
+                value={filteredData.length > 0
+                  ? `${(filteredData.reduce((s, r) => s + Number(r.interestRate), 0) / filteredData.length).toFixed(2)}% PA`
+                  : '—'}
                 colorClass="bg-amber-50 text-amber-600 border-amber-400"
               />
               <MetricBadge
                 icon={CheckCircle2}
                 label="System Status"
-                value="Synchronized"
+                value={loading ? 'Loading...' : 'Synchronized'}
                 colorClass="bg-blue-50 text-blue-600 border-blue-400"
               />
             </div>
@@ -175,9 +217,9 @@ const DepositLoanSlab: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
                   onChange={(e) => handleTypeChange(e.target.value as DepositType)}
                   className="w-full h-11 bg-slate-50 border-2 border-slate-50 rounded-xl px-4 text-sm font-black uppercase tracking-tighter outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
                 >
-                  <option value="fixed">Fixed Deposit</option>
-                  <option value="recurring">Recurring Deposit</option>
-                  <option value="loan">Loan Portfolio</option>
+                  <option value="FD">Fixed Deposit</option>
+                  <option value="RD">Recurring Deposit</option>
+                  <option value="LN">Loan</option>
                 </select>
               </div>
 
@@ -215,7 +257,12 @@ const DepositLoanSlab: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
               </div>
 
               <div className="flex-1 overflow-auto min-h-[450px]">
-                {slabData.length === 0 ? (
+                {loading ? (
+                  <div className="flex flex-col items-center justify-center h-[450px] space-y-4">
+                    <Loader2 size={40} className="text-indigo-400 animate-spin" />
+                    <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">Loading slabs...</p>
+                  </div>
+                ) : filteredData.length === 0 ? (
                   <div className="flex flex-col items-center justify-center h-[450px] space-y-6">
                     <div className="relative group">
                       <div className="absolute inset-0 bg-indigo-100 blur-2xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
@@ -237,23 +284,29 @@ const DepositLoanSlab: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
                       <thead className="bg-slate-50/50 text-[10px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-100">
                         <tr>
                           <th className="px-6 py-4 text-center">Sr.</th>
+                          <th className="px-6 py-4 border-l border-slate-50">Scheme</th>
                           <th className="px-6 py-4 border-l border-slate-50">Amount Range (₹)</th>
                           <th className="px-6 py-4 border-l border-slate-50">Period Range</th>
                           <th className="px-6 py-4 border-l border-slate-50 text-center">Unit</th>
                           <th className="px-6 py-4 border-l border-slate-50 text-center">Base Rate</th>
                           <th className="px-6 py-4 border-l border-slate-50 text-center">Premature</th>
-                          <th className="px-6 py-4 border-l border-slate-50">Applicability</th>
+                          <th className="px-6 py-4 border-l border-slate-50">Applicable From</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-50 text-sm font-medium">
-                        {slabData.map((row, i) => (
+                        {filteredData.map((row, i) => (
                           <tr key={i} className="group hover:bg-indigo-50/30 transition-all cursor-default relative overflow-hidden">
                             <td className="px-6 py-4 text-center">
                               <span className="bg-slate-100 text-slate-500 w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-black">{row.srNo}</span>
                             </td>
                             <td className="px-6 py-4 border-l border-slate-50">
+                              <span className="font-mono text-[11px] font-black text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">{row.schemeCode || '—'}</span>
+                            </td>
+                            <td className="px-6 py-4 border-l border-slate-50">
                               <div className="flex flex-col">
-                                <span className="text-slate-800 font-black tracking-tight">{row.amountFrom} <span className="text-slate-300 font-medium">to</span> {row.amountUpTo}</span>
+                                <span className="text-slate-800 font-black tracking-tight">
+                                  ₹{Number(row.fromAmount).toLocaleString()} <span className="text-slate-300 font-medium">to</span> ₹{Number(row.uptoAmount).toLocaleString()}
+                                </span>
                                 <span className="text-[9px] text-slate-400 font-black uppercase tracking-tighter flex items-center gap-1 mt-0.5">
                                   <IndianRupee size={8} /> Principal Bracket
                                 </span>
@@ -261,32 +314,36 @@ const DepositLoanSlab: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
                             </td>
                             <td className="px-6 py-4 border-l border-slate-50">
                               <div className="flex flex-col">
-                                <span className="text-slate-800 font-black tracking-tight">{row.periodFrom} <span className="text-slate-300 font-medium">to</span> {row.periodUpTo}</span>
+                                <span className="text-slate-800 font-black tracking-tight">
+                                  {row.fromPeriod} <span className="text-slate-300 font-medium">to</span> {row.uptoPeriod}
+                                </span>
                                 <span className="text-[9px] text-slate-400 font-black uppercase tracking-tighter flex items-center gap-1 mt-0.5">
-                                  <Timer size={10} /> Duration Scan
+                                  <Timer size={10} /> Duration
                                 </span>
                               </div>
                             </td>
                             <td className="px-6 py-4 border-l border-slate-50 text-center">
-                              <span className="px-2 py-1 bg-slate-100 text-slate-600 rounded text-[9px] font-black uppercase tracking-widest">{row.unit}</span>
+                              <span className="px-2 py-1 bg-slate-100 text-slate-600 rounded text-[9px] font-black uppercase tracking-widest">{row.periodUnit}</span>
                             </td>
                             <td className="px-6 py-4 border-l border-slate-50 text-center">
-                              <span className="text-indigo-600 font-black text-base">{row.rate}<span className="text-xs opacity-60">%</span></span>
+                              <span className="text-indigo-600 font-black text-base">{Number(row.interestRate).toFixed(2)}<span className="text-xs opacity-60">%</span></span>
                             </td>
                             <td className="px-6 py-4 border-l border-slate-50 text-center">
-                              <span className="text-rose-500 font-black">{row.prematureRate}<span className="text-[10px] opacity-60">%</span></span>
+                              <span className="text-rose-500 font-black">{Number(row.prematureInterestRate).toFixed(2)}<span className="text-[10px] opacity-60">%</span></span>
                             </td>
                             <td className="px-6 py-4 border-l border-slate-50">
                               <div className="flex items-center gap-2 group-hover:translate-x-1 transition-transform">
                                 <div className="space-y-1">
                                   <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
                                     <div className="w-1.5 h-1.5 bg-indigo-500 rounded-full"></div>
-                                    {row.applicableFrom}
+                                    {row.applicableFromDate ? dayjs(row.applicableFromDate).format('DD-MMM-YYYY') : '—'}
                                   </div>
-                                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
-                                    <div className="w-1.5 h-1.5 bg-slate-200 rounded-full"></div>
-                                    {row.applicableUpTo}
-                                  </div>
+                                  {row.applicableUptoDate && (
+                                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
+                                      <div className="w-1.5 h-1.5 bg-slate-200 rounded-full"></div>
+                                      {dayjs(row.applicableUptoDate).format('DD-MMM-YYYY')}
+                                    </div>
+                                  )}
                                 </div>
                                 <ChevronRight size={14} className="text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity ml-auto" />
                               </div>

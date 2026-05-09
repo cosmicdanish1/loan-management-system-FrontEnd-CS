@@ -1,177 +1,131 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import dayjs from 'dayjs';
-import {
-    VoucherPaymentData,
-    PendingVoucher,
-    VoucherPaymentHookReturn,
-    PaymentEntry
-} from '../interface/VoucherPaymentInterfaces';
-import apiService from '../../../../../services/api';
 import { message } from 'antd';
+import { VoucherPaymentData, VoucherPaymentHookReturn, ReceiptRow } from '../interface/VoucherPaymentInterfaces';
+import { apiService } from '../../../../../services/api';
+
+const emptyForm = (): VoucherPaymentData => ({
+  memberNo: '',
+  memberName: '',
+  voucherNo: '',
+  transDate: dayjs().format('YYYY-MM-DD'),
+  paymentType: 'payment',
+  subDivision: '',
+  modeOfPay: 'cash',
+  chequeDate: dayjs().format('YYYY-MM-DD'),
+  chequeNo: '',
+  bankName: '',
+  narration: '',
+  rows: [],
+});
+
+const newRow = (): ReceiptRow => ({
+  id: Date.now().toString() + Math.random().toString(36).slice(2),
+  code: '',
+  accType: '',
+  description: '',
+  amount: '',
+});
 
 export const useVoucherPayment = (): VoucherPaymentHookReturn => {
-    const [formData, setFormData] = useState<VoucherPaymentData>({
-        voucherNo: '',
-        memberNo: '',
-        subDivision: '',
-        paymentType: 'payment',
-        paymentMode: 'cash',
-        chequeDate: dayjs(),
-        chequeNo: '',
-        bankName: ''
-    });
+  const [formData, setFormData] = useState<VoucherPaymentData>(emptyForm());
+  const [isLoading, setIsLoading] = useState(false);
+  const [lastSaved, setLastSaved] = useState<{ voucherNo: string; memberNo: string; memberName: string; total: number } | null>(null);
 
-    const [pendingVouchers, setPendingVouchers] = useState<PendingVoucher[]>([]);
-    const [isLoadingVouchers, setIsLoadingVouchers] = useState(false);
-    const [selectedVoucher, setSelectedVoucher] = useState<PendingVoucher | null>(null);
-    const [isPassModalOpen, setIsPassModalOpen] = useState(false);
+  const totalAmount = useMemo(() =>
+    formData.rows.reduce((s, r) => s + (parseFloat(r.amount) || 0), 0),
+    [formData.rows]
+  );
 
-    const fetchPendingVouchers = useCallback(async () => {
-        setIsLoadingVouchers(true);
-        try {
-            const response = await apiService.getPendingVouchers();
-            if (response.success && response.data) {
-                setPendingVouchers(response.data);
-            } else {
-                setPendingVouchers([]);
-            }
-        } catch (error) {
-            console.error('Error fetching pending vouchers:', error);
-            setPendingVouchers([]);
-        } finally {
-            setIsLoadingVouchers(false);
-        }
-    }, []);
+  const updateField = useCallback((field: keyof VoucherPaymentData, value: any) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  }, []);
 
-    useEffect(() => {
-        fetchPendingVouchers();
-    }, [fetchPendingVouchers]);
+  const handleMemberSelect = useCallback((memberNo: string, memberData?: any) => {
+    const actualNo = memberData?.memberNo || memberNo;
+    setFormData(prev => ({
+      ...prev,
+      memberNo: actualNo,
+      memberName: memberData?.memberName || '',
+      subDivision: memberData?.officeNo?.toString() || prev.subDivision,
+    }));
+  }, []);
 
-    // Derived State: Transaction breakdown rows for the selected voucher
-    const data = useMemo<PaymentEntry[]>(() => {
-        if (!formData.voucherNo) return [];
-        const voucher = pendingVouchers.find(v => v.voucherNo === formData.voucherNo);
-        if (!voucher || !voucher.breakdown) return [];
+  const addRow = useCallback(() => {
+    setFormData(prev => ({ ...prev, rows: [...prev.rows, newRow()] }));
+  }, []);
 
-        return voucher.breakdown.map(b => ({
-            key: b.srNo,
-            code: b.code || 'GL-ACC',
-            name: b.name,
-            amount: b.amount
-        }));
-    }, [formData.voucherNo, pendingVouchers]);
+  const updateRow = useCallback((id: string, field: keyof ReceiptRow, value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      rows: prev.rows.map(r => r.id === id ? { ...r, [field]: value } : r)
+    }));
+  }, []);
 
-    const actualAmount = useMemo(() => {
-        return data.reduce((acc, curr) => acc + curr.amount, 0);
-    }, [data]);
+  const removeRow = useCallback((id: string) => {
+    setFormData(prev => ({ ...prev, rows: prev.rows.filter(r => r.id !== id) }));
+  }, []);
 
-    const bankBalance = 2450000; // This should ideally come from an API if needed
+  const handleSave = useCallback(async () => {
+    if (!formData.memberNo) { message.warning('Please enter Member No'); return; }
+    const validRows = formData.rows.filter(r => r.code && parseFloat(r.amount) > 0);
+    if (validRows.length === 0) { message.warning('Please add at least one row with code and amount'); return; }
 
-    const updateField = useCallback((field: keyof VoucherPaymentData, value: any) => {
-        setFormData(prev => {
-            const next = { ...prev, [field]: value };
+    setIsLoading(true);
+    try {
+      const payload = {
+        memberNo: parseInt(formData.memberNo),
+        voucherNo: formData.voucherNo || '',
+        transDate: formData.transDate,
+        modeOfPay: formData.modeOfPay === 'bank' ? 'B' : 'C',
+        narration: formData.narration || '',
+        cheqNo: formData.chequeNo || '',
+        cheqDate: formData.chequeDate || '',
+        bankName: formData.bankName || '',
+        rows: validRows.map(r => ({
+          code: r.code,
+          accType: r.accType || 'OTH',
+          amount: parseFloat(r.amount) || 0,
+        })),
+      };
 
-            // Auto-populate when voucher is selected
-            if (field === 'voucherNo' && value) {
-                const selected = pendingVouchers.find(v => v.voucherNo === value);
-                if (selected) {
-                    return {
-                        ...next,
-                        memberNo: selected.memberNo || '',
-                        subDivision: selected.loanType || 'GENERAL',
-                        paymentMode: selected.paymentMode?.toLowerCase() || 'cash'
-                    };
-                }
-            }
-            return next;
+      const response = await apiService.saveReceiptVoucher(payload);
+      if (response.success) {
+        const result = response.data;
+        message.success(result?.message || `Voucher ${result?.voucherNo} saved`);
+        setLastSaved({
+          voucherNo: result?.voucherNo || '',
+          memberNo: formData.memberNo,
+          memberName: formData.memberName,
+          total: totalAmount,
         });
-    }, [pendingVouchers]);
+        setFormData(emptyForm());
+      } else {
+        message.error(response.error || 'Failed to save voucher');
+      }
+    } catch (err: any) {
+      message.error(err.message || 'An error occurred');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [formData, totalAmount]);
 
-    const handlePassTransaction = useCallback((voucher: PendingVoucher) => {
-        setSelectedVoucher(voucher);
-        // Also update form to show what's being passed
-        updateField('voucherNo', voucher.voucherNo);
-        setIsPassModalOpen(true);
-    }, [updateField]);
+  const handleClear = useCallback(() => {
+    setFormData(emptyForm());
+    setLastSaved(null);
+  }, []);
 
-    const confirmPassTransaction = useCallback(async () => {
-        if (!selectedVoucher) return;
+  const handleExit = useCallback(() => {
+    if ((window as any).electron?.ipcRenderer) {
+      (window as any).electron.ipcRenderer.send('close-window');
+    }
+  }, []);
 
-        setIsLoadingVouchers(true);
-        try {
-            const response = await apiService.passTransaction(selectedVoucher.voucherNo);
-
-            if (response.success) {
-                message.success(`Transaction ${selectedVoucher.voucherNo} posted and locked successfully.`);
-                setIsPassModalOpen(false);
-                setSelectedVoucher(null);
-                setFormData(prev => ({ ...prev, voucherNo: '' })); // Reset selection
-                fetchPendingVouchers();
-            } else {
-                message.error(response.error || 'Failed to post transaction');
-            }
-        } catch (error: any) {
-            console.error('Posting Error:', error);
-            message.error('Critical failure during transaction posting phase');
-        } finally {
-            setIsLoadingVouchers(false);
-        }
-    }, [selectedVoucher, fetchPendingVouchers]);
-
-    const closePassModal = useCallback(() => {
-        setIsPassModalOpen(false);
-    }, []);
-
-    const handleClear = useCallback(() => {
-        setFormData({
-            voucherNo: '',
-            memberNo: '',
-            subDivision: '',
-            paymentType: 'payment',
-            paymentMode: 'cash',
-            chequeDate: dayjs(),
-            chequeNo: '',
-            bankName: ''
-        });
-        fetchPendingVouchers();
-    }, [fetchPendingVouchers]);
-
-    const handleSave = useCallback(() => {
-        if (!formData.voucherNo) {
-            message.warning('Please select a voucher to commit payment');
-            return;
-        }
-        // In this screen, "Save" is equivalent to "Pass" if we are authorizing
-        // Or if it's meant to record additional payment info, we'd call a different API.
-        // Given the UI, let's trigger the pass workflow.
-        const voucher = pendingVouchers.find(v => v.voucherNo === formData.voucherNo);
-        if (voucher) handlePassTransaction(voucher);
-    }, [formData.voucherNo, pendingVouchers, handlePassTransaction]);
-
-    const handleExit = useCallback(() => {
-        if (window.electronAPI?.closeWindow) {
-            window.electronAPI.closeWindow();
-        } else {
-            console.warn('Close window only available in Electron');
-        }
-    }, []);
-
-    return {
-        formData,
-        actualAmount,
-        bankBalance,
-        pendingVouchers,
-        isLoadingVouchers,
-        isPassModalOpen,
-        selectedVoucher,
-        updateField,
-        fetchPendingVouchers,
-        handlePassTransaction,
-        confirmPassTransaction,
-        closePassModal,
-        handleClear,
-        handleSave,
-        handleExit,
-        data
-    };
+  return {
+    formData, totalAmount, lastSaved,
+    updateField, handleMemberSelect,
+    addRow, updateRow, removeRow,
+    handleSave, handleClear, handleExit,
+    isLoading,
+  };
 };

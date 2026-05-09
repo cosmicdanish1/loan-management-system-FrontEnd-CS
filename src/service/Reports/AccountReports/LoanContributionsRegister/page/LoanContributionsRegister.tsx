@@ -1,490 +1,238 @@
-import React, { useState, useEffect } from 'react';
-import { Input, Select, Card, Row, Col, Typography, Space, Button, message, Tag, Divider, Table, DatePicker } from 'antd';
-import { BankOutlined, PrinterOutlined, UserOutlined, EyeOutlined, LoadingOutlined, FileTextOutlined, SafetyOutlined, SearchOutlined, DollarOutlined } from '@ant-design/icons';
-import dayjs from 'dayjs';
+import React, { useState } from 'react';
+import { FileText, Briefcase, Settings, RefreshCw, Printer, FileDown, Search, TrendingUp, Database, User, Calendar } from 'lucide-react';
+import { ConfigProvider, Button, Input, DatePicker, message, Spin, Tooltip } from 'antd';
+import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../../services/api';
-
-const { Text, Title } = Typography;
-const { Option } = Select;
-
-interface LoanContributionsData {
-  memberNo: string;
-  memberName: string;
-  address: string;
-  fromDate: string;
-  toDate: string;
-  loanContributions: Array<{
-    loanDetails: {
-      loanType: string;
-      loanCaseNo: string;
-      loanAmount: number;
-      disbursementDate: string;
-      interestRate: number;
-      numberOfInstallments: number;
-      installmentAmount: number;
-      outstandingBalance: number;
-      purpose: string;
-    };
-    transactions: Array<{
-      transactionDate: string;
-      transactionType: string;
-      transactionAmount: number;
-      narration: string;
-      voucherNo: string;
-    }>;
-  }>;
-  totalTransactions: number;
-  summary: {
-    totalDebits: number;
-    totalCredits: number;
-  };
-}
+import dayjs from 'dayjs';
 
 const LoanContributionsRegister: React.FC = () => {
-  const [memberNumber, setMemberNumber] = useState<string>('');
+  const [memberNo, setMemberNo] = useState<string>('');
   const [memberName, setMemberName] = useState<string>('');
-  const [fromDate, setFromDate] = useState(dayjs().subtract(1, 'month'));
-  const [toDate, setToDate] = useState(dayjs());
-  const [outputType, setOutputType] = useState<string>('screen');
+  const [fromDate, setFromDate] = useState<dayjs.Dayjs>(dayjs().startOf('month'));
+  const [toDate, setToDate] = useState<dayjs.Dayjs>(dayjs());
   const [loading, setLoading] = useState(false);
-  const [contributionsData, setContributionsData] = useState<LoanContributionsData | null>(null);
+  const [data, setData] = useState<any>(null);
 
-  // Listen for member selection from lookup window
-  useEffect(() => {
-    const handleMemberSelected = (_event: any, memberData: any) => {
-      console.log('✅ [LOAN-CONTRIBUTIONS] Member auto-fill data received:', memberData);
-      if (memberData && memberData.memberNo) {
-        setMemberNumber(memberData.memberNo);
-        if (memberData.name) setMemberName(memberData.name);
-      }
-    };
-
-    if (window.electronAPI && window.electronAPI.ipcRenderer) {
-      window.electronAPI.ipcRenderer.on('member-selected', handleMemberSelected);
-    }
-
-    return () => {
-      if (window.electronAPI && window.electronAPI.ipcRenderer) {
-        window.electronAPI.ipcRenderer.removeAllListeners('member-selected');
-      }
-    };
-  }, []);
-
-  const handleMemberLookup = () => {
-    if (window.electronAPI && window.electronAPI.openNewWindow) {
-      window.electronAPI.openNewWindow('/common/member-lookup');
-    } else {
-      message.warning('Member Lookup is only available in Electron app');
-    }
-  };
-
-  const handleMemberNoChange = (value: string) => {
-    const numbersOnly = value.replace(/[^0-9]/g, '');
-    setMemberNumber(numbersOnly);
-    setMemberName(''); // Clear member name when number changes
-  };
-
-  const handleGenerate = async () => {
-    if (!memberNumber.trim()) {
-      message.error('Please enter member number');
-      return;
-    }
-
+  const loadData = async () => {
+    if (!memberNo.trim()) { message.error('Please enter member number'); return; }
     setLoading(true);
-    setContributionsData(null);
     try {
-      const requestData = {
-        memberNo: memberNumber.trim(),
+      const response = await apiService.getLoanContributionsRegister({
+        memberNo: memberNo.trim(),
         fromDate: fromDate.format('YYYY-MM-DD'),
-        toDate: toDate.format('YYYY-MM-DD'),
-        outputType: outputType
-      };
-
-      const response = await apiService.getLoanContributionsRegister(requestData);
-
+        toDate: toDate.format('YYYY-MM-DD')
+      });
       if (response.success && response.data) {
-        setContributionsData(response.data);
+        setData(response.data);
         setMemberName(response.data.memberName);
-        message.success('Loan Contributions Register generated successfully');
-        
-        // Handle print output
-        if (outputType === 'printer') {
-          setTimeout(() => {
-            handlePrint();
-          }, 500); // Small delay to ensure data is rendered
-        }
+        message.success('Loan contributions loaded successfully');
       } else {
-        message.error(response.error || 'Failed to generate loan contributions register');
+        setData(null);
+        message.error(response.error || 'Failed to load data');
       }
     } catch (error) {
-      console.error('Loan Contributions Register Error:', error);
-      message.error('Failed to generate loan contributions register');
+      message.error('Failed to load data');
+      setData(null);
     } finally {
       setLoading(false);
     }
   };
 
-  const handlePrint = () => {
-    const printContent = document.getElementById('loan-contributions-print-area');
-    if (!printContent) {
-      message.error('Print content not found');
-      return;
-    }
-
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) {
-      message.error('Unable to open print window. Please check popup blocker.');
-      return;
-    }
-
-    printWindow.document.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Loan Contributions Register - ${memberName || memberNumber}</title>
-          <style>
-            @media print {
-              body { margin: 0; padding: 20px; font-family: Arial, sans-serif; }
-              .no-print { display: none !important; }
-              .print-header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 10px; }
-              .print-member-info { margin-bottom: 15px; }
-              .print-summary { display: flex; justify-content: space-around; margin: 15px 0; }
-              .print-summary-card { text-align: center; border: 1px solid #ccc; padding: 10px; margin: 5px; }
-              .print-loan-section { margin-bottom: 20px; page-break-inside: avoid; }
-              .print-loan-header { background-color: #f5f5f5; padding: 10px; border: 1px solid #ddd; margin-bottom: 10px; }
-              .print-table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
-              .print-table th, .print-table td { border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 12px; }
-              .print-table th { background-color: #f5f5f5; font-weight: bold; }
-              .print-amount { text-align: right; }
-              .page-break { page-break-before: always; }
-            }
-            @page { size: A4 portrait; margin: 1cm; }
-          </style>
-        </head>
-        <body>
-          ${printContent.innerHTML}
-        </body>
-      </html>
-    `);
-
-    printWindow.document.close();
-    printWindow.focus();
-    printWindow.print();
-    printWindow.close();
+  const formatCurrency = (amount: number) => new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
+  const handlePrint = () => { window.print(); };
+  const handleExportCSV = () => {
+    if (!data) { message.warning('No data to export'); return; }
+    message.success('CSV export feature coming soon');
   };
 
-  const transactionColumns = [
-    {
-      title: 'Date',
-      dataIndex: 'transactionDate',
-      key: 'transactionDate',
-      render: (date: string) => dayjs(date).format('DD-MMM-YYYY'),
-    },
-    {
-      title: 'Type',
-      dataIndex: 'transactionType',
-      key: 'transactionType',
-      render: (type: string) => (
-        <Tag color={type === 'DR' ? 'red' : 'green'}>{type === 'DR' ? 'Debit' : 'Credit'}</Tag>
-      ),
-    },
-    {
-      title: 'Amount',
-      dataIndex: 'transactionAmount',
-      key: 'transactionAmount',
-      render: (amount: number) => `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
-    },
-    {
-      title: 'Narration',
-      dataIndex: 'narration',
-      key: 'narration',
-    },
-    {
-      title: 'Voucher No',
-      dataIndex: 'voucherNo',
-      key: 'voucherNo',
-    },
-  ];
-
   return (
-    <div className="h-screen flex flex-col bg-white overflow-hidden p-2">
-      <style jsx>{`
-        @media print {
-          .no-print { display: none !important; }
-          .print-header { display: block !important; }
-          .print-member-info { display: block !important; }
-          .print-summary-card { 
-            border: 1px solid #ccc !important; 
-            margin: 5px !important; 
-            padding: 10px !important; 
-          }
-          .print-loan-section { 
-            page-break-inside: avoid; 
-            margin-bottom: 20px !important; 
-          }
-          .print-loan-header { 
-            background-color: #f5f5f5 !important; 
-            border: 1px solid #ddd !important; 
-          }
-          .ant-table { 
-            font-size: 11px !important; 
-          }
-          .ant-table-thead > tr > th { 
-            background-color: #f5f5f5 !important; 
-            border: 1px solid #ddd !important; 
-          }
-          .ant-table-tbody > tr > td { 
-            border: 1px solid #ddd !important; 
-          }
-        }
-        @page { 
-          size: A4 portrait; 
-          margin: 1cm; 
-        }
-      `}</style>
-      <div className="max-w-[1200px] mx-auto w-full flex flex-col h-full space-y-2">
-
-        {/* Header */}
-        <div className="bg-white px-4 py-2 rounded-lg border border-slate-100 shadow-sm flex justify-between items-center">
-          <div className="flex items-center space-x-3">
-            <div className="bg-indigo-50 p-2 rounded-lg">
-              <DollarOutlined className="text-indigo-600 text-xl" />
-            </div>
+    <ConfigProvider theme={{ token: { colorPrimary: '#0ea5e9', borderRadius: 8, fontSize: 13 } }}>
+      <div className="h-screen flex flex-col bg-gradient-to-br from-slate-50 via-sky-50/30 to-slate-50 font-sans selection:bg-sky-100 overflow-hidden">
+        <div className="bg-white/80 backdrop-blur-sm border-b border-slate-200/60 px-4 py-2.5 flex items-center justify-between z-10 shadow-sm shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="bg-gradient-to-br from-sky-600 to-sky-700 p-2 rounded-lg text-white shadow-md"><Briefcase size={18} /></div>
             <div>
-              <Title level={5} style={{ margin: 0, fontWeight: 700 }}>6. LOAN CONTRIBUTIONS REGISTER</Title>
-              <Text type="secondary" style={{ fontSize: '11px' }}>View loan contribution transactions</Text>
+              <h1 className="text-base font-extrabold text-slate-800 tracking-tight leading-none">Loan Contributions Register</h1>
+              <div className="flex items-center gap-1.5 mt-0.5 text-[9px] font-semibold text-slate-400 uppercase tracking-wide leading-none">
+                <Briefcase size={10} className="text-sky-500" /> Loan Transactions
+              </div>
             </div>
           </div>
-          <Tag color="indigo" className="rounded-full border-0 bg-indigo-50 text-indigo-600 font-bold px-4 py-0.5">CONTRIBUTIONS</Tag>
+          <div className="flex items-center gap-2">
+            <Button icon={<Printer size={13} />} size="small" className="h-8 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wide border-slate-200 hover:border-sky-500 hover:text-sky-600 transition-all" onClick={handlePrint} disabled={!data}>Print</Button>
+            <Button type="primary" icon={<FileDown size={13} />} size="small" className="h-8 px-4 bg-gradient-to-r from-sky-600 to-sky-700 hover:from-sky-700 hover:to-sky-800 rounded-lg text-[10px] font-bold uppercase tracking-wide shadow-md transition-all" onClick={handleExportCSV} disabled={!data}>CSV</Button>
+          </div>
         </div>
 
-        {/* Control Panel */}
-        <Card className="border border-slate-100 shadow-md rounded-lg" styles={{ body: { padding: '12px' } }}>
-          <Row gutter={[16, 12]} align="bottom">
-            <Col xs={24} sm={12} md={6} lg={6}>
-              <div className="space-y-1">
-                <Text strong className="text-slate-500 text-[10px] uppercase">Member Number</Text>
-                <div className="flex">
-                  <Input
-                    value={memberNumber}
-                    onChange={(e) => handleMemberNoChange(e.target.value)}
-                    className="h-9 rounded-r-none flex-1"
-                    placeholder="Enter member number"
-                    prefix={<UserOutlined className="text-slate-400" />}
-                  />
-                  <Button
-                    onClick={handleMemberLookup}
-                    className="h-9 rounded-l-none border-l-0"
-                    icon={<SearchOutlined />}
-                    title="Open Member Lookup"
-                  />
+        <div className="flex-1 overflow-hidden p-3 flex gap-3">
+          <div className="flex-1 bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-xl shadow-sm flex flex-col overflow-hidden">
+            <div className="bg-gradient-to-r from-slate-50 to-sky-50/50 border-b border-slate-100 px-4 py-2.5 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="bg-white p-1.5 rounded-lg shadow-sm border border-slate-100"><Briefcase size={14} className="text-sky-600" /></div>
+                <div>
+                  <h3 className="text-xs font-extrabold text-slate-700 uppercase tracking-wide leading-none">Loan Register</h3>
+                  <p className="text-[9px] font-semibold text-slate-400 uppercase mt-0.5 tracking-tight">{fromDate.format('DD MMM')} - {toDate.format('DD MMM YYYY')}</p>
                 </div>
-                {memberName && (
-                  <div className="text-xs text-green-600 font-medium">
-                    Member: {memberName}
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-auto p-3 custom-scrollbar-compact bg-white">
+              <Spin spinning={loading} tip="Loading..." size="small">
+                {data ? (
+                  <div className="legacy-report-compact font-mono text-[10px]">
+                    <div className="text-center mb-3 border-b border-dashed border-slate-300 pb-2">
+                      <div className="text-xs font-bold text-slate-800">Espat Karmchari Co-Operative Credit Society Ltd.</div>
+                      <div className="text-[9px] text-slate-600">Avenue A, Sahakari Sadan, Sector-C, Bhilai Nagar, DURG-490006</div>
+                      <div className="flex justify-between text-[9px] mt-1 text-slate-500"><span>Reg: A.R/DRG/1796</span><span>Tel: 0788-2298736</span></div>
+                    </div>
+                    <div className="flex justify-between text-[9px] mb-2 text-slate-600">
+                      <div>Generated: {dayjs().format('DD-MMM-YYYY')} / {dayjs().format('h:mmA')}</div>
+                      <div>Page: 1</div>
+                    </div>
+                    <div className="border-t border-b border-dashed border-slate-400 py-1.5 text-center mb-3">
+                      <div className="text-xs font-bold text-slate-800">LOAN CONTRIBUTIONS REGISTER</div>
+                      <div className="text-[9px] text-right text-slate-600">Period: {fromDate.format('DD-MMM-YYYY')} to {toDate.format('DD-MMM-YYYY')}</div>
+                    </div>
+
+                    <div className="bg-gradient-to-r from-sky-50/30 to-transparent rounded-lg p-2 border border-sky-100/50 mb-3">
+                      <div className="text-[9px] space-y-1">
+                        <div className="font-semibold text-slate-700">Member: <span className="text-sky-600 font-bold">{data.memberName}</span> ({data.memberNo})</div>
+                        <div className="text-slate-600">Address: {data.address}</div>
+                      </div>
+                    </div>
+
+                    {data.loanContributions && data.loanContributions.length > 0 ? (
+                      data.loanContributions.map((loan: any, idx: number) => (
+                        <div key={idx} className="mb-4 border border-dashed border-slate-300 rounded p-2">
+                          <div className="text-[9px] font-bold text-slate-700 mb-1.5 border-b border-dashed border-slate-200 pb-1">
+                            Loan: {loan.loanDetails.loanType} - {loan.loanDetails.loanCaseNo}
+                          </div>
+                          <div className="text-[9px] space-y-0.5 mb-2 text-slate-600">
+                            <div>Amount: ₹{formatCurrency(loan.loanDetails.loanAmount)} | Rate: {loan.loanDetails.interestRate}% | Installments: {loan.loanDetails.numberOfInstallments}</div>
+                            <div>Disbursed: {dayjs(loan.loanDetails.disbursementDate).format('DD-MMM-YYYY')} | Outstanding: ₹{formatCurrency(loan.loanDetails.outstandingBalance)}</div>
+                          </div>
+                          {loan.transactions && loan.transactions.length > 0 && (
+                            <table className="w-full text-[9px] border-t border-dashed border-slate-200">
+                              <thead>
+                                <tr className="border-b border-dashed border-slate-200 bg-slate-50/50">
+                                  <th className="text-left py-1 px-1 font-bold text-slate-700">Date</th>
+                                  <th className="text-left py-1 px-1 font-bold text-slate-700">Type</th>
+                                  <th className="text-right py-1 px-1 font-bold text-slate-700">Amount</th>
+                                  <th className="text-left py-1 px-1 font-bold text-slate-700">Narration</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {loan.transactions.map((txn: any, tidx: number) => (
+                                  <tr key={tidx} className="border-b border-dashed border-slate-100">
+                                    <td className="py-1 px-1 text-slate-600">{dayjs(txn.transactionDate).format('DD-MMM-YY')}</td>
+                                    <td className="py-1 px-1"><span className={`px-1 py-0.5 rounded text-[8px] ${txn.transactionType === 'CR' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>{txn.transactionType}</span></td>
+                                    <td className="py-1 px-1 text-right font-semibold text-sky-600">₹{formatCurrency(txn.transactionAmount)}</td>
+                                    <td className="py-1 px-1 text-slate-500 text-[8px]">{txn.narration}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          )}
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center text-[9px] text-slate-400 py-4">No loan transactions found for this period</div>
+                    )}
+
+                    <div className="mt-3 text-[8px] text-slate-400 italic">* Report as per data available</div>
+                  </div>
+                ) : (
+                  <div className="h-full flex flex-col items-center justify-center opacity-40">
+                    <FileText size={60} className="text-slate-300 mb-4" />
+                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wide">No Loan Data</h3>
+                    <p className="text-[10px] font-medium text-slate-300 uppercase mt-1.5 text-center max-w-[180px]">Enter member details to load</p>
                   </div>
                 )}
-              </div>
-            </Col>
-
-            <Col xs={24} sm={12} md={5} lg={5}>
-              <div className="space-y-1">
-                <Text strong className="text-slate-500 text-[10px] uppercase">From Date</Text>
-                <DatePicker
-                  value={fromDate}
-                  onChange={(date) => setFromDate(date || dayjs())}
-                  format="DD-MMM-YYYY"
-                  className="w-full h-9"
-                />
-              </div>
-            </Col>
-
-            <Col xs={24} sm={12} md={5} lg={5}>
-              <div className="space-y-1">
-                <Text strong className="text-slate-500 text-[10px] uppercase">To Date</Text>
-                <DatePicker
-                  value={toDate}
-                  onChange={(date) => setToDate(date || dayjs())}
-                  format="DD-MMM-YYYY"
-                  className="w-full h-9"
-                />
-              </div>
-            </Col>
-
-            <Col xs={24} sm={12} md={4} lg={4}>
-              <div className="space-y-1">
-                <Text strong className="text-slate-500 text-[10px] uppercase">Output Type</Text>
-                <Select
-                  value={outputType}
-                  onChange={setOutputType}
-                  className="w-full h-9"
-                  placeholder="Select output type"
-                >
-                  <Option value="screen">Screen</Option>
-                  <Option value="printer">Printer</Option>
-                </Select>
-              </div>
-            </Col>
-
-            <Col xs={24} sm={24} md={4} lg={4}>
-              <Space>
-                <Button
-                  type="primary"
-                  block
-                  icon={loading ? <LoadingOutlined /> : <EyeOutlined />}
-                  onClick={handleGenerate}
-                  loading={loading}
-                  className="bg-indigo-600 h-9 rounded font-bold shadow-sm"
-                >
-                  GENERATE
-                </Button>
-                {contributionsData && (
-                  <Button
-                    icon={<PrinterOutlined />}
-                    onClick={handlePrint}
-                    className="h-9 rounded"
-                    title="Print Report"
-                  />
-                )}
-              </Space>
-            </Col>
-          </Row>
-        </Card>
-
-        {/* Content Area */}
-        <div className="flex-1 overflow-auto bg-white rounded-lg border border-slate-100 shadow-sm">
-          {contributionsData ? (
-            <div className="h-full flex flex-col">
-              <div className="px-4 py-2 bg-slate-50 border-b flex justify-between items-center no-print">
-                <Space>
-                  <SafetyOutlined className="text-indigo-500" />
-                  <Text strong className="text-xs text-slate-600 uppercase">
-                    Loan Contributions - {dayjs(contributionsData.fromDate).format('DD-MMM-YYYY')} to {dayjs(contributionsData.toDate).format('DD-MMM-YYYY')}
-                  </Text>
-                </Space>
-                <Text className="text-xs text-slate-500">
-                  {contributionsData.totalTransactions} transaction(s)
-                </Text>
-              </div>
-
-              {/* Print-optimized content */}
-              <div id="loan-contributions-print-area" className="flex-1 p-4 overflow-auto">
-                {/* Print Header */}
-                <div className="print-header" style={{ display: 'none' }}>
-                  <h1 style={{ margin: 0, fontSize: '18px', fontWeight: 'bold' }}>LOAN CONTRIBUTIONS REGISTER</h1>
-                  <p style={{ margin: '5px 0', fontSize: '14px' }}>
-                    Period: {dayjs(contributionsData.fromDate).format('DD-MMM-YYYY')} to {dayjs(contributionsData.toDate).format('DD-MMM-YYYY')}
-                  </p>
-                </div>
-
-                {/* Print Member Info */}
-                <div className="print-member-info" style={{ display: 'none' }}>
-                  <p><strong>Member No:</strong> {contributionsData.memberNo}</p>
-                  <p><strong>Member Name:</strong> {contributionsData.memberName}</p>
-                  <p><strong>Address:</strong> {contributionsData.address}</p>
-                </div>
-
-                <div className="space-y-6">
-                  {/* Summary Cards */}
-                  <Row gutter={[16, 16]}>
-                    <Col xs={24} sm={8}>
-                      <Card className="text-center bg-green-50 border-green-200 print-summary-card">
-                        <Text className="block text-xs text-slate-500 uppercase">Total Credits</Text>
-                        <Text className="block text-2xl font-bold text-green-600">
-                          ₹{contributionsData.summary.totalCredits.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                        </Text>
-                      </Card>
-                    </Col>
-                    <Col xs={24} sm={8}>
-                      <Card className="text-center bg-red-50 border-red-200 print-summary-card">
-                        <Text className="block text-xs text-slate-500 uppercase">Total Debits</Text>
-                        <Text className="block text-2xl font-bold text-red-600">
-                          ₹{contributionsData.summary.totalDebits.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                        </Text>
-                      </Card>
-                    </Col>
-                    <Col xs={24} sm={8}>
-                      <Card className="text-center bg-blue-50 border-blue-200 print-summary-card">
-                        <Text className="block text-xs text-slate-500 uppercase">Net Amount</Text>
-                        <Text className="block text-2xl font-bold text-blue-600">
-                          ₹{(contributionsData.summary.totalCredits - contributionsData.summary.totalDebits).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                        </Text>
-                      </Card>
-                    </Col>
-                  </Row>
-
-                  {/* Loan Contributions Details */}
-                  {contributionsData.loanContributions.map((contribution, index) => (
-                    <div key={index} className="print-loan-section">
-                      <Card className="shadow-sm">
-                        <div className="print-loan-header">
-                          <Title level={5} className="text-indigo-600 mb-4">
-                            {contribution.loanDetails.loanType} - Case No: {contribution.loanDetails.loanCaseNo}
-                          </Title>
-                          
-                          {/* Loan Details */}
-                          <Row gutter={[16, 8]} className="mb-4">
-                            <Col xs={24} sm={12} md={6}>
-                              <Text className="block text-xs text-slate-500 uppercase">Loan Amount</Text>
-                              <Text className="block font-semibold">
-                                ₹{contribution.loanDetails.loanAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                              </Text>
-                            </Col>
-                            <Col xs={24} sm={12} md={6}>
-                              <Text className="block text-xs text-slate-500 uppercase">Interest Rate</Text>
-                              <Text className="block font-semibold">{contribution.loanDetails.interestRate}%</Text>
-                            </Col>
-                            <Col xs={24} sm={12} md={6}>
-                              <Text className="block text-xs text-slate-500 uppercase">Installment Amount</Text>
-                              <Text className="block font-semibold">
-                                ₹{contribution.loanDetails.installmentAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                              </Text>
-                            </Col>
-                            <Col xs={24} sm={12} md={6}>
-                              <Text className="block text-xs text-slate-500 uppercase">Outstanding Balance</Text>
-                              <Text className="block font-semibold text-red-600">
-                                ₹{contribution.loanDetails.outstandingBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                              </Text>
-                            </Col>
-                          </Row>
-                        </div>
-
-                        <Divider />
-
-                        {/* Transactions Table */}
-                        <Table
-                          columns={transactionColumns}
-                          dataSource={contribution.transactions}
-                          rowKey={(record, index) => `${index}`}
-                          pagination={false}
-                          size="small"
-                          scroll={{ x: 600 }}
-                          className="print-table"
-                        />
-                      </Card>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              </Spin>
             </div>
-          ) : !loading && (
-            <div className="h-full flex flex-col items-center justify-center bg-slate-50/30">
-              <div className="text-center p-8">
-                <div className="bg-white p-6 rounded-full shadow-lg inline-block mb-4">
-                  <DollarOutlined style={{ fontSize: 32 }} className="text-indigo-200" />
-                </div>
-                <Title level={5} className="text-slate-400 uppercase tracking-widest" style={{ marginBottom: 4 }}>Register Ready</Title>
-                <Text type="secondary" className="block mb-6">Enter member number and date range to view contributions</Text>
-                <div className="flex justify-center space-x-4">
-                  <Tag icon={<SafetyOutlined />} color="processing" className="border-0 bg-indigo-50 text-indigo-600">Loan Transactions</Tag>
-                  <Tag icon={<FileTextOutlined />} color="processing" className="border-0 bg-indigo-50 text-indigo-600">Contribution Register</Tag>
-                </div>
+          </div>
+
+          <div className="w-[280px] flex flex-col gap-3 shrink-0">
+            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-xl overflow-hidden shadow-sm">
+              <div className="bg-gradient-to-r from-slate-50 to-sky-50/50 border-b border-slate-100 px-3 py-2 flex items-center justify-between">
+                <h3 className="text-[10px] font-extrabold text-slate-700 tracking-wide uppercase flex items-center gap-1.5"><Settings size={12} className="text-sky-600" />Parameters</h3>
+                <Tooltip title="Reload"><Button type="text" size="small" icon={<RefreshCw size={11} />} onClick={loadData} className="h-6 w-6" /></Tooltip>
               </div>
+              <div className="p-3 space-y-3">
+                <div className="space-y-1">
+                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-tight">Member Number</label>
+                  <Input value={memberNo} onChange={e => setMemberNo(e.target.value.replace(/[^0-9]/g, ''))} size="small" className="h-8 text-xs font-semibold" placeholder="Enter member number" prefix={<User size={12} className="text-slate-400" />} />
+                  {memberName && <div className="text-[8px] text-emerald-600 font-medium">{memberName}</div>}
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-tight">From Date</label>
+                  <DatePicker value={fromDate} onChange={v => v && setFromDate(v)} size="small" className="w-full h-8 text-xs font-semibold" format="DD-MMM-YYYY" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-tight">To Date</label>
+                  <DatePicker value={toDate} onChange={v => v && setToDate(v)} size="small" className="w-full h-8 text-xs font-semibold" format="DD-MMM-YYYY" />
+                </div>
+                <Button type="primary" block size="small" icon={<Search size={13} />} onClick={loadData} loading={loading} className="h-9 bg-gradient-to-r from-sky-600 to-sky-700 hover:from-sky-700 hover:to-sky-800 font-bold uppercase tracking-wide text-[10px] mt-1 shadow-md">Load Report</Button>
+              </div>
+            </motion.div>
+
+            <AnimatePresence>
+              {data && data.summary && (
+                <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="grid grid-cols-1 gap-2">
+                  <div className="bg-gradient-to-br from-sky-500 to-sky-600 rounded-lg p-3 text-white shadow-md hover:shadow-lg transition-all relative overflow-hidden group">
+                    <TrendingUp size={50} className="absolute -right-2 -bottom-2 opacity-10 group-hover:scale-110 transition-transform" />
+                    <div className="text-[9px] font-bold uppercase tracking-wide opacity-90 mb-0.5">Total Transactions</div>
+                    <div className="text-lg font-black font-mono relative z-10">{data.totalTransactions || 0}</div>
+                  </div>
+                  <div className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg p-3 shadow-sm hover:shadow-md transition-all">
+                    <div className="text-[9px] font-bold uppercase tracking-wide text-slate-500 mb-1">Total Debits</div>
+                    <div className="text-sm font-black text-rose-600">₹{formatCurrency(data.summary.totalDebits || 0)}</div>
+                  </div>
+                  <div className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg p-3 shadow-sm hover:shadow-md transition-all">
+                    <div className="text-[9px] font-bold uppercase tracking-wide text-slate-500 mb-1">Total Credits</div>
+                    <div className="text-sm font-black text-emerald-600">₹{formatCurrency(data.summary.totalCredits || 0)}</div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+
+        <div className="bg-white/80 backdrop-blur-sm border-t border-slate-200/60 px-4 py-2 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5">
+              <div className="w-1.5 h-1.5 bg-sky-500 rounded-full animate-pulse" />
+              <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wide">Loan System v2</span>
             </div>
-          )}
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-[8px] font-semibold text-slate-300 uppercase tracking-tight">LOAN-CONTRIB</span>
+            <div className="w-px h-2.5 bg-slate-200" />
+            <div className="bg-gradient-to-r from-sky-50 to-sky-100 px-2 py-0.5 rounded text-[8px] font-bold text-sky-600 uppercase tabular-nums tracking-wide">v5.2.0</div>
+          </div>
         </div>
       </div>
-    </div>
+
+      <style>{`
+        .custom-scrollbar-compact::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar-compact::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar-compact::-webkit-scrollbar-thumb { background: linear-gradient(to bottom, #e0f2fe, #bae6fd); border-radius: 10px; }
+        .custom-scrollbar-compact::-webkit-scrollbar-thumb:hover { background: linear-gradient(to bottom, #bae6fd, #7dd3fc); }
+        .legacy-report-compact { max-width: 100%; margin: 0 auto; background: white; }
+        @media print {
+          * { margin: 0; padding: 0; box-sizing: border-box; }
+          body { margin: 0; padding: 0; }
+          body * { visibility: hidden; }
+          .legacy-report-compact, .legacy-report-compact * { visibility: visible; }
+          .legacy-report-compact { position: absolute; left: 50% !important; top: 0 !important; transform: translateX(-50%) !important; width: 7.5in !important; max-width: 7.5in !important; margin: 0 auto !important; padding: 0.5in !important; font-size: 10pt !important; background: white !important; }
+          .h-screen { height: auto !important; overflow: visible !important; }
+          button, .ant-btn, .ant-spin { display: none !important; }
+          @page { margin: 0.5in; size: A4 portrait; }
+          table { page-break-inside: auto; width: 100%; }
+          tr { page-break-inside: avoid; page-break-after: auto; }
+        }
+      `}</style>
+    </ConfigProvider>
   );
 };
 

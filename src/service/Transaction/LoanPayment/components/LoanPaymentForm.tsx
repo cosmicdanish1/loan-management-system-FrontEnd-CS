@@ -123,6 +123,8 @@ const LoanPaymentForm: React.FC<LoanPaymentHookReturn> = ({
                                             className="w-full h-9 custom-select-premium font-bold"
                                             placeholder="Search by ID or Name..."
                                             optionFilterProp="children"
+                                            listHeight={400}
+                                            popupClassName="premium-dropdown-list"
                                             suffixIcon={<span className="text-slate-400">🔍</span>}
                                         >
                                             {loanCases.map(loan => (
@@ -559,6 +561,33 @@ const LoanPaymentForm: React.FC<LoanPaymentHookReturn> = ({
                     .custom-select-premium .ant-select-selection-item {
                         font-weight: 700 !important;
                         color: #334155 !important;
+                    }
+                    .premium-dropdown-list {
+                        border-radius: 12px !important;
+                        padding: 8px !important;
+                        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+                        border: 1px solid #f1f5f9 !important;
+                    }
+                    .premium-dropdown-list .ant-select-item {
+                        border-radius: 8px !important;
+                        margin-bottom: 2px !important;
+                        transition: all 0.2s ease !important;
+                    }
+                    .premium-dropdown-list .ant-select-item-option-active {
+                        background-color: #f5f3ff !important;
+                        color: #6366f1 !important;
+                    }
+                    .premium-dropdown-list .ant-select-item-option-selected {
+                        background-color: #6366f1 !important;
+                        color: white !important;
+                    }
+                    /* Ensure scrollbar is visible and styled */
+                    .premium-dropdown-list .rc-virtual-list-scrollbar {
+                        width: 6px !important;
+                    }
+                    .premium-dropdown-list .rc-virtual-list-scrollbar-thumb {
+                        background: #e2e8f0 !important;
+                        border-radius: 10px !important;
                     }
                 `}</style>
             </div>

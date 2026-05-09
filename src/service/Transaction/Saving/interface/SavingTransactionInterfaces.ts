@@ -3,6 +3,7 @@
 export interface SavingTransactionData {
     voucherNo: string;
     memberNo: string;
+    memberName: string;
     accountNo: string;
     accountType: string;
     transactionType: 'deposit' | 'withdrawal';
@@ -18,8 +19,11 @@ export interface SavingTransactionData {
 export interface SavingTransactionHookReturn {
     formData: SavingTransactionData;
     accountBalance: number;
-    data: any[]; // Placeholder for transaction history
+    data: any[];
+    isLoading: boolean;
+    lastSaved: { voucherNo: string; memberNo: string; memberName: string; amount: number; type: string } | null;
     updateField: (field: keyof SavingTransactionData, value: any) => void;
+    handleMemberSelect: (memberNo: string, memberData?: any) => void;
     handleSave: () => void;
     handleReset: () => void;
     handleExit: () => void;

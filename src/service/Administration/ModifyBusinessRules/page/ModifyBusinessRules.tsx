@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import {
-  FileText,
   DollarSign,
   Calculator,
   ShieldCheck,
@@ -76,8 +75,11 @@ const ModifyBusinessRules: React.FC = () => {
 
   const handleChartChange = (index: number, field: 'monthlyContribution' | 'yearlyInterest', value: number) => {
     const newChart = [...businessRules.fundManagement.interestChart];
-    newChart[index][field] = value;
-    updateFundManagement('interestChart', newChart);
+    const row = newChart[index];
+    if (row) {
+      row[field] = value;
+      updateFundManagement('interestChart', newChart);
+    }
   };
 
   const addChartRow = () => {

@@ -1,23 +1,21 @@
-import React, { useState } from 'react';
-import { Card, Row, Col, Input, Button, Table, message, DatePicker, Modal, Typography, Tag } from 'antd';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Select, Input, Button, message, DatePicker, Modal, ConfigProvider, Tooltip } from 'antd';
 import {
   Printer,
   Search,
   User,
   FileText,
   Calendar,
-  Briefcase,
-  Layers,
   Share2,
-  RotateCcw
+  RotateCcw,
+  ShieldCheck,
+  Settings,
+  RefreshCw,
+  DollarSign
 } from 'lucide-react';
-import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
 import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
-import { motion, AnimatePresence } from 'framer-motion';
-
-const { Text, Title } = Typography;
 
 interface ShareWarrantItem {
   key: string;
@@ -39,12 +37,8 @@ const ShareWarrantPrinting: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [showLookup, setShowLookup] = useState<boolean>(false);
   const [lookupTarget, setLookupTarget] = useState<'from' | 'to'>('from');
-  const [societyInfo, setSocietyInfo] = useState({
-    name: 'EMP ESPAT EMPLOYEES CO-OP CREDIT SOCIETY LTD.',
-    address: 'Sector 27A, Nigdi, Pradhikaran, Pune - 411044'
-  });
 
-  const handleSearch = async () => {
+  const handleSearch = useCallback(async () => {
     if (!memberFrom || !memberTo) {
       message.error('Please enter both Member From and Member To range');
       return;
@@ -58,13 +52,6 @@ const ShareWarrantPrinting: React.FC = () => {
       if (response && response.success && response.data) {
         const data = Array.isArray(response.data) ? response.data : (response.data.reportData || []);
         setTableData(data);
-
-        if (response.data.societyName) {
-          setSocietyInfo({
-            name: response.data.societyName,
-            address: response.data.societyAddress || societyInfo.address
-          });
-        }
 
         if (data.length > 0) {
           message.success(`Found ${data.length} share warrants`);
@@ -82,21 +69,21 @@ const ShareWarrantPrinting: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [memberFrom, memberTo, warrantDate]);
 
-  const handleReset = () => {
+  const handleReset = useCallback(() => {
     setMemberFrom('');
     setMemberTo('');
     setWarrantDate(dayjs());
     setTableData([]);
-  };
+  }, []);
 
-  const openLookup = (target: 'from' | 'to') => {
+  const openLookup = useCallback((target: 'from' | 'to') => {
     setLookupTarget(target);
     setShowLookup(true);
-  };
+  }, []);
 
-  const handleMemberSelect = (member: any) => {
+  const handleMemberSelect = useCallback((member: any) => {
     const mNo = member.mbno || member.memberNo;
     if (lookupTarget === 'from') {
       setMemberFrom(mNo);
@@ -104,341 +91,334 @@ const ShareWarrantPrinting: React.FC = () => {
       setMemberTo(mNo);
     }
     setShowLookup(false);
-  };
+  }, [lookupTarget]);
 
-  const columns: ColumnsType<ShareWarrantItem> = [
-    {
-      title: 'SR.',
-      dataIndex: 'srno',
-      key: 'srno',
-      width: 70,
-      align: 'center',
-      render: (val) => <span className="text-slate-400 font-mono text-xs italic">{val}</span>
-    },
-    {
-      title: 'Member Code',
-      dataIndex: 'mbno',
-      key: 'mbno',
-      width: 120,
-      render: (val) => (
-        <div className="flex items-center gap-2 italic">
-          <div className="p-2 bg-blue-50 rounded-lg italic">
-            <User size={20} className="text-blue-600" />
-          </div>
-          <span className="font-bold text-slate-700 italic">{val}</span>
-        </div>
-      )
-    },
-    {
-      title: 'Member Full Name',
-      dataIndex: 'memberName',
-      key: 'memberName',
-      render: (val, record) => (
-        <div className="flex flex-col italic">
-          <span className="font-semibold text-slate-900 italic">{val}</span>
-          <div className="flex items-center gap-3 mt-1 italic">
-            <span className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1 italic">
-              <Briefcase size={10} /> PF: {record.pfno || 'N/A'}
-            </span>
-            <span className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1 italic">
-              <Layers size={10} /> Office: {record.officeno || 'N/A'}
-            </span>
-          </div>
-        </div>
-      )
-    },
-    {
-      title: 'Share Capital',
-      dataIndex: 'shareAmount',
-      key: 'shareAmount',
-      width: 160,
-      align: 'right',
-      render: (val) => (
-        <span className="font-bold text-indigo-700 font-mono text-base tracking-tighter italic">
-          ₹ {val}
-        </span>
-      )
-    },
-    {
-      title: 'Warrant Date',
-      dataIndex: 'warrantDate',
-      key: 'warrantDate',
-      width: 130,
-      align: 'center',
-      render: (val) => (
-        <Tag icon={<Calendar size={12} />} color="blue" className="px-2 py-0.5 rounded-full border-blue-100 font-medium italic">
-          {val}
-        </Tag>
-      )
-    }
-  ];
+  const totalShares = useMemo(() => {
+    return tableData.reduce((sum, item) => {
+      const amount = parseFloat(item.shareAmount.replace(/,/g, '')) || 0;
+      return sum + amount;
+    }, 0);
+  }, [tableData]);
+
+  const formatCurrency = useCallback((amount: number) => {
+    return new Intl.NumberFormat('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(amount);
+  }, []);
 
   return (
-    <div className="report-container min-h-screen bg-[#FDFDFF]">
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
-        
-        body {
-          font-family: 'Outfit', sans-serif;
-        }
-
-        .corporate-navy-card {
-           background: #FFFFFF;
-           border: 1px solid #F1F5F9;
-           box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.04);
-           border-radius: 20px;
-        }
-
-        .dark-navy-accent {
-           background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
-        }
-
-        .custom-table .ant-table-thead > tr > th {
-          background: #F8FAFC !important;
-          color: #64748B !important;
-          font-weight: 700 !important;
-          text-transform: uppercase;
-          font-size: 10px;
-          letter-spacing: 0.1em;
-          border-bottom: 2px solid #E2E8F0 !important;
-          padding: 16px !important;
-        }
-
-        .custom-table .ant-table-tbody > tr > td {
-           padding: 16px !important;
-        }
-
-        .action-button-hover:hover {
-           transform: translateY(-2px);
-           box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
-        }
-
-        @media print {
-          @page { size: portrait; margin: 15mm; }
-          body { background: white !important; }
-          .no-print { display: none !important; }
-          .report-header { display: block !important; margin-bottom: 40px; text-align: center; border-bottom: 3px solid #1E293B; padding-bottom: 20px; }
-          .report-footer { display: block !important; margin-top: 60px; border-top: 1px solid #E2E8F0; padding-top: 30px; }
-          .ant-table { font-size: 9pt !important; }
-          .ant-table-thead > tr > th { 
-            background: #F1F5F9 !important; 
-            color: black !important; 
-            border: 1px solid #94A3B8 !important;
-          }
-          .ant-table-tbody > tr > td {
-            border: 1px solid #E2E8F0 !important;
-          }
-          .corporate-navy-card { box-shadow: none !important; border: none !important; }
-        }
-        .report-header { display: none; }
-        .report-footer { display: none; }
-      `}</style>
-
-      <div className="max-w-[1400px] mx-auto p-4 md:p-10 space-y-10">
-
-        {/* Top Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 no-print">
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="flex items-center gap-5"
-          >
-            <div className="w-16 h-16 dark-navy-accent rounded-3xl flex items-center justify-center shadow-xl shadow-slate-200 italic">
-              <Share2 size={32} className="text-white" />
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#4f46e5',
+          borderRadius: 8,
+          fontSize: 13,
+        },
+      }}
+    >
+      <div className="h-screen flex flex-col bg-gradient-to-br from-slate-50 via-indigo-50/30 to-slate-50 font-sans selection:bg-indigo-100 overflow-hidden">
+        {/* Compact Header */}
+        <div className="bg-white/80 backdrop-blur-sm border-b border-slate-200/60 px-4 py-2.5 flex items-center justify-between z-10 shadow-sm shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="bg-gradient-to-br from-indigo-600 to-indigo-700 p-2 rounded-lg text-white shadow-md">
+              <Share2 size={18} />
             </div>
             <div>
-              <Title level={2} className="!m-0 text-slate-800 font-extrabold tracking-tight italic">Share Warrant Portal</Title>
-              <div className="flex items-center gap-2 text-slate-400 mt-1 uppercase font-bold text-xs tracking-widest italic">
-                <Briefcase size={12} className="text-blue-500" /> Registry / Dividend & Capital Management
+              <h1 className="text-base font-extrabold text-slate-800 tracking-tight leading-none">Share Warrant Printing</h1>
+              <div className="flex items-center gap-1.5 mt-0.5 text-[9px] font-semibold text-slate-400 uppercase tracking-wide leading-none">
+                <ShieldCheck size={10} className="text-indigo-500" /> Capital Management
               </div>
             </div>
-          </motion.div>
+          </div>
 
-          <div className="flex gap-4 italic">
+          <div className="flex items-center gap-2">
             <Button
-              icon={<Printer size={18} />}
+              icon={<Printer size={13} />}
+              size="small"
+              className="h-8 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wide border-slate-200 hover:border-indigo-500 hover:text-indigo-600 transition-all"
               onClick={() => window.print()}
               disabled={tableData.length === 0}
-              className="h-11 px-6 rounded-xl flex items-center gap-2 border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-600 transition-all font-medium italic"
             >
-              Print Warrants
+              Print
             </Button>
           </div>
         </div>
 
-        {/* Filter Workspace */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-        >
-          <Card className="corporate-navy-card p-2 no-print">
-            <Row gutter={[32, 32]} align="bottom">
-              <Col xs={24} sm={12} md={6}>
-                <div className="px-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block mb-3 italic">Range Start</label>
+        {/* Compact Main Content */}
+        <div className="flex-1 overflow-hidden p-3 flex gap-3">
+
+          {/* Compact Left Panel: Controls & Stats */}
+          <div className="w-[280px] flex flex-col gap-3 shrink-0">
+
+            {/* Parameters Card */}
+            <div className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-xl overflow-hidden shadow-sm">
+              <div className="bg-gradient-to-r from-slate-50 to-indigo-50/50 border-b border-slate-100 px-3 py-2 flex items-center justify-between">
+                <h3 className="text-[10px] font-extrabold text-slate-700 tracking-wide uppercase flex items-center gap-1.5">
+                  <Settings size={12} className="text-indigo-600" />
+                  Parameters
+                </h3>
+                <Tooltip title="Reload">
+                  <Button type="text" size="small" icon={<RefreshCw size={11} />} onClick={handleSearch} className="h-6 w-6" />
+                </Tooltip>
+              </div>
+
+              <div className="p-3 space-y-3">
+                <div className="space-y-1">
+                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-tight flex items-center gap-1">
+                    <User size={10} className="text-blue-500" />
+                    Member From
+                  </label>
                   <Input.Search
-                    placeholder="Member ID"
-                    size="large"
+                    placeholder="Starting member"
                     value={memberFrom}
                     onChange={e => setMemberFrom(e.target.value)}
                     onSearch={() => openLookup('from')}
-                    className="rounded-xl italic"
-                    prefix={<User size={14} className="text-blue-500" />}
+                    className="h-8 text-xs font-semibold"
                   />
                 </div>
-              </Col>
-              <Col xs={24} sm={12} md={6}>
-                <div className="px-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block mb-3 italic">Range Finish</label>
+
+                <div className="space-y-1">
+                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-tight flex items-center gap-1">
+                    <User size={10} className="text-indigo-500" />
+                    Member To
+                  </label>
                   <Input.Search
-                    placeholder="Member ID"
-                    size="large"
+                    placeholder="Ending member"
                     value={memberTo}
                     onChange={e => setMemberTo(e.target.value)}
                     onSearch={() => openLookup('to')}
-                    className="rounded-xl italic"
-                    prefix={<User size={14} className="text-indigo-500" />}
+                    className="h-8 text-xs font-semibold"
                   />
                 </div>
-              </Col>
-              <Col xs={24} sm={12} md={6}>
-                <div className="px-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block mb-3 italic">Warrant Validity</label>
+
+                <div className="space-y-1">
+                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-tight flex items-center gap-1">
+                    <Calendar size={10} className="text-amber-500" />
+                    Warrant Date
+                  </label>
                   <DatePicker
-                    className="w-full h-[40px] rounded-xl"
-                    format="DD-MM-YYYY"
+                    className="w-full h-8 text-xs"
+                    format="DD-MMM-YYYY"
                     value={warrantDate}
                     onChange={date => date && setWarrantDate(date)}
-                    suffixIcon={<Calendar size={16} className="text-amber-500" />}
                   />
                 </div>
-              </Col>
-              <Col xs={24} sm={12} md={6}>
-                <div className="flex gap-3 px-2 italic">
+
+                <div className="flex gap-2">
                   <Button
-                    icon={<RotateCcw size={18} />}
+                    size="small"
+                    icon={<RotateCcw size={13} />}
                     onClick={handleReset}
-                    className="h-11 flex-1 rounded-xl border-slate-200 text-slate-500 hover:bg-slate-50 transition-all font-medium italic"
+                    className="flex-1 h-8 text-[10px] font-bold uppercase tracking-wide"
                   >
                     Reset
                   </Button>
                   <Button
                     type="primary"
-                    icon={<Search size={18} />}
+                    size="small"
+                    icon={<Search size={13} />}
                     onClick={handleSearch}
                     loading={loading}
-                    className="h-11 flex-[1.5] bg-blue-600 rounded-xl font-bold italic border-none action-button-hover"
+                    className="flex-1 h-9 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 font-bold uppercase tracking-wide text-[10px] shadow-md"
                   >
-                    Generate Warrants
+                    Load
                   </Button>
                 </div>
-              </Col>
-            </Row>
-          </Card>
-        </motion.div>
-
-        {/* Data Presentation */}
-        <div className="printing-content">
-          {/* Print Branding */}
-          <div className="report-header italic">
-            <Title level={1} className="!m-0 text-slate-900 font-black tracking-tight italic uppercase">{societyInfo.name}</Title>
-            <Text className="text-slate-500 font-medium tracking-wide italic">{societyInfo.address}</Text>
-            <div className="mt-8 py-3 border-y-2 border-slate-900 bg-slate-50 flex items-center justify-between px-10 italic">
-              <Title level={4} className="!m-0 uppercase font-black text-slate-800 italic">Share Warrant Register</Title>
-              <div className="flex gap-10 text-[10px] font-bold uppercase tracking-widest text-slate-600 italic">
-                <div>Range: {memberFrom} - {memberTo}</div>
-                <div>Warrant Date: {warrantDate.format('DD-MMM-YYYY')}</div>
               </div>
             </div>
+
+            {/* Compact Stats Grid */}
+            {tableData.length > 0 && (
+              <div className="grid grid-cols-1 gap-2">
+                <div className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg p-3 shadow-sm hover:shadow-md transition-all group">
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="text-[9px] font-bold uppercase tracking-wide text-slate-500">Warrants</div>
+                    <FileText size={12} className="text-slate-300 group-hover:text-indigo-400 transition-colors" />
+                  </div>
+                  <div className="text-lg font-black text-slate-800 font-mono">{tableData.length}</div>
+                </div>
+
+                <div className="bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg p-3 text-white shadow-md hover:shadow-lg transition-all relative overflow-hidden group">
+                  <DollarSign size={50} className="absolute -right-2 -bottom-2 opacity-10 group-hover:scale-110 transition-transform" />
+                  <div className="text-[9px] font-bold uppercase tracking-wide opacity-90 mb-0.5">Total Shares</div>
+                  <div className="text-base font-black font-mono relative z-10">₹{formatCurrency(totalShares)}</div>
+                </div>
+              </div>
+            )}
           </div>
 
-          <Card className="corporate-navy-card border-none overflow-hidden italic">
-            <Table
-              columns={columns}
-              dataSource={tableData}
-              pagination={tableData.length > 20 ? {
-                pageSize: 20,
-                className: "no-print px-8 italic",
-                showTotal: (total) => <span className="font-bold text-slate-400 italic">Total {total} Warrants Pending Print</span>
-              } : false}
-              size="middle"
-              loading={loading}
-              className="custom-table italic"
-              rowKey="mbno"
-              locale={{
-                emptyText: (
-                  <div className="py-32 text-center no-print italic">
-                    <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner italic">
-                      <Layers size={40} className="text-slate-200" />
-                    </div>
-                    <Title level={4} className="text-slate-400 font-medium italic">Initialize search to view warrants</Title>
-                    <Text className="text-slate-300 italic">Waiting for member criteria input...</Text>
-                  </div>
-                )
-              }}
-            />
-          </Card>
-
-          {/* Print Sign-off */}
-          <div className="report-footer italic">
-            <div className="grid grid-cols-3 gap-20 px-10 italic">
-              <div className="text-center italic">
-                <div className="h-12 border-b border-slate-400 mb-4"></div>
-                <Text strong className="text-slate-800 uppercase italic text-[10px]">Verified By Clerk</Text>
-              </div>
-              <div className="text-center italic">
-                <div className="h-12 border-b border-slate-400 mb-4"></div>
-                <Text strong className="text-slate-800 uppercase italic text-[10px]">Checked By Accountant</Text>
-              </div>
-              <div className="text-center italic">
-                <div className="h-12 border-b border-slate-400 mb-4"></div>
-                <Text strong className="text-slate-800 uppercase italic text-[10px]">Approved By Manager</Text>
+          {/* Compact Report Panel with Scroll */}
+          <div className="flex-1 bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-xl shadow-sm flex flex-col overflow-hidden">
+            <div className="bg-gradient-to-r from-slate-50 to-indigo-50/50 border-b border-slate-100 px-4 py-2.5 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="bg-white p-1.5 rounded-lg shadow-sm border border-slate-100">
+                  <Share2 size={14} className="text-indigo-600" />
+                </div>
+                <div>
+                  <h3 className="text-xs font-extrabold text-slate-700 uppercase tracking-wide leading-none">Warrant Register</h3>
+                  <p className="text-[9px] font-semibold text-slate-400 uppercase mt-0.5 tracking-tight">
+                    {memberFrom && memberTo ? `${memberFrom} to ${memberTo}` : 'All Members'} • {warrantDate.format('DD-MMM-YYYY')}
+                  </p>
+                </div>
               </div>
             </div>
-            <div className="mt-16 flex justify-between items-center text-[9px] text-slate-400 font-bold uppercase italic">
-              <div>* Verified documentation generated on {dayjs().format('DD-MMM-YYYY HH:mm')}</div>
-              <div>Sahkari ERP Corporate Module 2024</div>
+
+            <div className="flex-1 overflow-auto p-3 custom-scrollbar-compact bg-white">
+              {tableData.length > 0 ? (
+                <div className="legacy-warrant-report">
+                  {/* Horizontal Scroll Container */}
+                  <div className="overflow-x-auto">
+                    {/* Legacy Table */}
+                    <table className="w-full border-collapse text-[11px] font-mono min-w-[900px]">
+                      <thead>
+                        <tr className="bg-slate-100 border-b-2 border-slate-400">
+                          <th className="border border-slate-300 px-2 py-1.5 text-center font-bold text-blue-700">SR.</th>
+                          <th className="border border-slate-300 px-2 py-1.5 text-left font-bold text-blue-700">Member Code</th>
+                          <th className="border border-slate-300 px-2 py-1.5 text-left font-bold text-blue-700">Member Name</th>
+                          <th className="border border-slate-300 px-2 py-1.5 text-left font-bold text-blue-700">PF No.</th>
+                          <th className="border border-slate-300 px-2 py-1.5 text-left font-bold text-blue-700">Office</th>
+                          <th className="border border-slate-300 px-2 py-1.5 text-right font-bold text-blue-700">Share Capital</th>
+                          <th className="border border-slate-300 px-2 py-1.5 text-center font-bold text-blue-700">Warrant Date</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {tableData.map((item, idx) => (
+                          <tr key={item.key} className="hover:bg-blue-50 transition-colors">
+                            <td className="border border-slate-300 px-2 py-1 text-center text-slate-600">{item.srno}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-blue-600 font-semibold">{item.mbno}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-blue-600 font-semibold uppercase">{item.memberName}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-slate-700">{item.pfno}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-slate-700">{item.officeno}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-right text-indigo-700 font-bold">
+                              ₹ {item.shareAmount}
+                            </td>
+                            <td className="border border-slate-300 px-2 py-1 text-center text-slate-700">{item.warrantDate}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr className="bg-slate-100 border-t-2 border-slate-400 font-bold">
+                          <td colSpan={5} className="border border-slate-300 px-2 py-1.5 text-right text-slate-700">
+                            TOTAL ({tableData.length} warrants):
+                          </td>
+                          <td className="border border-slate-300 px-2 py-1.5 text-right text-indigo-700 font-black">
+                            ₹ {formatCurrency(totalShares)}
+                          </td>
+                          <td className="border border-slate-300 px-2 py-1.5"></td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center opacity-40">
+                  <Share2 size={60} className="text-slate-300 mb-4" />
+                  <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wide">No Warrant Data</h3>
+                  <p className="text-[10px] font-medium text-slate-300 uppercase mt-1.5 text-center max-w-[200px]">
+                    Configure member range to view share warrants
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Compact Footer */}
+        <div className="bg-white/80 backdrop-blur-sm border-t border-slate-200/60 px-4 py-2 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5">
+              <div className="w-1.5 h-1.5 bg-indigo-500 rounded-full animate-pulse" />
+              <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wide">Share Registry v2</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-[8px] font-semibold text-slate-300 uppercase tracking-tight">
+              Date: {warrantDate.format('DD-MMM-YYYY')}
+            </span>
+            <div className="w-px h-2.5 bg-slate-200" />
+            <div className="bg-gradient-to-r from-indigo-50 to-indigo-100 px-2 py-0.5 rounded text-[8px] font-bold text-indigo-600 uppercase tabular-nums tracking-wide">
+              v5.6.0
             </div>
           </div>
         </div>
       </div>
 
-      {/* Member Selection Overlay */}
-      <AnimatePresence>
-        {showLookup && (
-          <Modal
-            title={
-              <div className="flex items-center gap-4 py-2 border-b border-slate-100 italic">
-                <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-200 italic">
-                  <FileText size={20} className="text-white" />
-                </div>
-                <div>
-                  <div className="text-lg font-black text-slate-800 italic">Member Master Directory</div>
-                  <div className="text-[10px] text-slate-400 font-bold uppercase italic tracking-wider">Selection for {lookupTarget === 'from' ? 'Range Start' : 'Range End'}</div>
-                </div>
-              </div>
-            }
-            open={showLookup}
-            onCancel={() => setShowLookup(false)}
-            footer={null}
-            width={1000}
-            styles={{ body: { padding: 0 } }}
-            centered
-            className="premium-lookup font-['Outfit'] italic"
-            destroyOnClose
-          >
-            <div className="p-3 bg-slate-50 italic">
-              <MemberLookup
-                isModal={true}
-                onSelect={handleMemberSelect}
-                onClose={() => setShowLookup(false)}
-              />
+      {/* Member Lookup Modal */}
+      <Modal
+        title={
+          <div className="flex items-center gap-3 p-4 border-b border-slate-100">
+            <div className="p-2 bg-blue-50 rounded-lg">
+              <User size={20} className="text-blue-600" />
             </div>
-          </Modal>
-        )}
-      </AnimatePresence>
-    </div>
+            <div>
+              <div className="text-lg font-bold text-slate-800">Member Search Directory</div>
+              <div className="text-xs text-slate-500 font-normal">Selecting for: {lookupTarget === 'from' ? 'Range Start' : 'Range End'}</div>
+            </div>
+          </div>
+        }
+        open={showLookup}
+        onCancel={() => setShowLookup(false)}
+        footer={null}
+        width={950}
+        styles={{
+          body: { padding: 0 }
+        }}
+        className="premium-modal"
+        centered
+        destroyOnClose
+      >
+        <div className="p-2">
+          <MemberLookup
+            isModal={true}
+            onSelect={handleMemberSelect}
+            onClose={() => setShowLookup(false)}
+          />
+        </div>
+      </Modal>
+
+      <style>{`
+        .custom-scrollbar-compact::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar-compact::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar-compact::-webkit-scrollbar-thumb { 
+          background: linear-gradient(to bottom, #e0e7ff, #c7d2fe); 
+          border-radius: 10px; 
+        }
+        .custom-scrollbar-compact::-webkit-scrollbar-thumb:hover { 
+          background: linear-gradient(to bottom, #c7d2fe, #a5b4fc); 
+        }
+
+        .legacy-warrant-report {
+          background: white;
+          padding: 8px;
+        }
+
+        .legacy-warrant-report table {
+          border: 2px solid #94a3b8;
+        }
+
+        .legacy-warrant-report thead tr {
+          background: linear-gradient(to bottom, #f1f5f9, #e2e8f0);
+        }
+
+        .legacy-warrant-report tbody tr:nth-child(even) {
+          background: #fafafa;
+        }
+
+        .legacy-warrant-report tbody tr:hover {
+          background: #eff6ff !important;
+        }
+
+        @media print {
+          @page { size: portrait; margin: 10mm; }
+          body { background: white !important; }
+          .shrink-0, .no-print { display: none !important; }
+          .flex-1 { height: auto !important; overflow: visible !important; }
+          .legacy-warrant-report { padding: 0; }
+          .legacy-warrant-report table { font-size: 9pt; }
+        }
+      `}</style>
+    </ConfigProvider>
   );
 };
 

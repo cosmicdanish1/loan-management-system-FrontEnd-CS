@@ -3,6 +3,37 @@ import * as path from 'path';
 import * as isDev from 'electron-is-dev';
 import * as fs from 'fs';
 import * as os from 'os';
+import * as https from 'https';
+import * as http from 'http';
+
+// ===== LICENSE CHECK (once per app launch) =====
+// Stored here in the main process so every renderer window shares the same result
+let licenseResult: any = null;
+
+function fetchLicenseFromBackend(): Promise<any> {
+  return new Promise((resolve) => {
+    const backendUrl = isDev
+      ? 'http://localhost:3001/license/status'
+      : 'http://localhost:3001/license/status';
+
+    const client = backendUrl.startsWith('https') ? https : http;
+    const req = client.get(backendUrl, (res) => {
+      let data = '';
+      res.on('data', (chunk) => { data += chunk; });
+      res.on('end', () => {
+        try {
+          const parsed = JSON.parse(data);
+          // Unwrap TransformInterceptor envelope: { success, data: { ... } }
+          resolve(parsed?.data ?? parsed);
+        } catch {
+          resolve(null);
+        }
+      });
+    });
+    req.on('error', () => resolve(null));
+    req.setTimeout(5000, () => { req.destroy(); resolve(null); });
+  });
+}
 
 // Debug flag to control verbose logging (set to false before shipping)
 const DEBUG_LOGGING = true;
@@ -335,7 +366,6 @@ const WINDOW_CONFIGS: Record<string, {
   '/transaction/loan-sanction': { title: 'Loan Sanction', frameless: false, width: 1200, height: 800 },
   '/loan-sanction': { title: 'Loan Sanction', frameless: false, width: 1200, height: 800 },
   '/transaction/compulsory-deposit': { title: 'Compulsory Deposit Transaction', frameless: false, width: 1000, height: 750 },
-  '/transaction/member-balance-transfer': { title: 'Member Balance Transfer', frameless: false, width: 900, height: 700 },
   '/transaction/pass-transactions': { title: 'Pass Transactions', frameless: false, width: 1000, height: 750 },
 
   // Demand / Recovery List
@@ -392,8 +422,6 @@ const WINDOW_CONFIGS: Record<string, {
   '/reports/yearly/customized-trial-balance/open-trial-balance': { title: 'Open Trial Balance', frameless: false, width: 1300, height: 900 },
   '/reports/yearly/customized-trial-balance/define-balance-sheet': { title: 'Define BalanceSheet', frameless: false, width: 1200, height: 850 },
   '/reports/yearly/customized-trial-balance/open-balance-sheet': { title: 'Open BalanceSheet', frameless: false, width: 1300, height: 900 },
-  '/reports/yearly/customized-trial-balance/define-pl': { title: 'Define P & L', frameless: false, width: 1200, height: 850 },
-  '/reports/yearly/customized-trial-balance/open-pl': { title: 'Open P & L', frameless: false, width: 1300, height: 900 },
 
   // Member Reports
   '/reports/yearly/member-loan-detail': { title: 'Member Loan Detail', frameless: false, width: 1300, height: 900 },
@@ -1290,7 +1318,18 @@ ipcMain.on('close-latest-window', () => {
   if (DEBUG_LOGGING) console.log('[DEBUG] No child windows found to close.');
 });
 
-app.whenReady().then(() => {
+// IPC handler: renderer windows ask for the cached license result
+ipcMain.handle('get-license-status', () => {
+  return licenseResult;
+});
+
+app.whenReady().then(async () => {
+  // Fetch license ONCE before creating any window so the result is ready
+  // when the renderer asks for it via IPC
+  console.log('[License] Checking license on app launch...');
+  licenseResult = await fetchLicenseFromBackend();
+  console.log('[License] License check complete:', licenseResult?.status ?? 'unreachable');
+
   createWindow()
 
   app.on('activate', () => {

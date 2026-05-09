@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Input, Select, Radio, Table, Typography, Button, message, Modal } from 'antd';
 import { BankOutlined, CalendarOutlined, SearchOutlined } from '@ant-design/icons';
 import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
@@ -50,7 +50,7 @@ const FDInterestVoucherPosting: React.FC = () => {
   const [inttToPay, setInttToPay] = useState('');
 
   const [narration, setNarration] = useState('');
-  const [totalAmount, setTotalAmount] = useState(0);
+  // totalAmount is derived from inttToPay
 
   // Aux State
   const [showLookupModal, setShowLookupModal] = useState(false);
@@ -64,7 +64,11 @@ const FDInterestVoucherPosting: React.FC = () => {
       const res = await apiService.getMemberActiveFDs(mbNo);
       if (res.success && Array.isArray(res.data)) {
         setMemberFDs(res.data);
-        message.success(`Found ${res.data.length} active FDs`);
+        if (res.data.length > 0) {
+          message.success(`Found ${res.data.length} active FD(s)`);
+        } else {
+          message.info('No active FDs found for this member');
+        }
       } else {
         setMemberFDs([]);
         message.info('No active FDs found for this member');
@@ -85,34 +89,33 @@ const FDInterestVoucherPosting: React.FC = () => {
 
   const handleCertSelect = (val: string) => {
     setCertNo(val);
-    if (val === 'all') {
-      // Handle All logic if needed, complex for now
-      return;
-    }
+    if (val === 'all') return;
     const fd = memberFDs.find(f => f.certNo === val);
     if (fd) {
       setFdDetails({
-        certNo: fd.certNo,
-        depositDate: fd.depositDate ? dayjs(fd.depositDate).format('DD-MM-YYYY') : '',
-        rate: fd.rate,
-        depositUnit: fd.depositUnit || '',
-        depPer: fd.depPer,
-        maturityDate: fd.maturityDate ? dayjs(fd.maturityDate).format('DD-MM-YYYY') : '',
-        fdInterest: fd.interest || '0',
-        lastIntPaidDate: fd.lastPayDate ? dayjs(fd.lastPayDate).format('DD-MM-YYYY') : '',
-        fdAmount: fd.amount,
-        interestPaid: fd.interestPaid || '0',
-        intPaymentMode: fd.intPaymentMode,
-        maturityAmount: fd.maturityAmount
+        certNo: fd.certNo || '',
+        depositDate: fd.depositDate ? dayjs(fd.depositDate).format('DD-MMM-YYYY') : '',
+        rate: fd.rate?.toString() || '',
+        depositUnit: fd.depositUnit === 1 ? 'Months' : fd.depositUnit === 2 ? 'Years' : '',
+        depPer: fd.depositPeriod?.toString() || '',
+        maturityDate: fd.maturityDate ? dayjs(fd.maturityDate).format('DD-MMM-YYYY') : '',
+        fdInterest: fd.interestAmount?.toString() || '0',
+        lastIntPaidDate: fd.lastIntPayDate ? dayjs(fd.lastIntPayDate).format('DD-MMM-YYYY') : '',
+        fdAmount: fd.fdAmount?.toString() || '',
+        interestPaid: fd.interestPaid?.toString() || '0',
+        intPaymentMode: fd.intPaymentMode?.toString() || '',
+        maturityAmount: fd.maturityAmount?.toString() || ''
       });
-      setApplRate(fd.rate);
-      // Simple calc assumption
-      const amt = parseFloat(fd.amount) || 0;
-      const rt = parseFloat(fd.rate) || 0;
-      // Calculate interest since last pay date
-      // For now just putting dummy or trying to calc logic
-      setCalculatedIntt('0');
-      setInttToPay('0');
+      setApplRate(fd.rate?.toString() || '');
+      // Calculate interest: Principal × Rate × Period / (12 × 100)
+      const principal = parseFloat(fd.fdAmount || 0);
+      const rate = parseFloat(fd.rate || 0);
+      const period = parseFloat(fd.depositPeriod || 12);
+      const interest = (principal * rate * period) / (12 * 100);
+      const alreadyPaid = parseFloat(fd.interestPaid || 0);
+      const toPay = Math.max(0, interest - alreadyPaid);
+      setCalculatedIntt(interest.toFixed(2));
+      setInttToPay(toPay.toFixed(2));
     }
   };
 
@@ -122,23 +125,32 @@ const FDInterestVoucherPosting: React.FC = () => {
       return;
     }
 
+    const selectedFd = memberFDs.find(f => f.certNo === certNo);
+    if (!selectedFd) {
+      message.error('FD account not found');
+      return;
+    }
+
+    const interestAmt = parseFloat(inttToPay) || 0;
+    if (interestAmt <= 0) {
+      message.error('Please enter interest amount to pay');
+      return;
+    }
+
     try {
       const payload = {
-        voucherNo,
-        transDate: new Date(),
-        fdOption,
-        memberNo,
-        certNo,
-        officeNo,
-        narration,
-        totalAmount: parseFloat(inttToPay) || 0,
-        calculatedIntt: parseFloat(calculatedIntt) || 0,
-        fdDetails // include details snapshot
+        memberNo: parseInt(memberNo),
+        accountNumber: selectedFd.accountNumber,
+        certNo: selectedFd.certNo,
+        interestAmount: interestAmt,
+        transDate: dayjs().format('YYYY-MM-DD'),
+        narration: narration || `FD Interest Credit - ${selectedFd.certNo}`,
       };
 
       const res = await apiService.createInterestVoucher(payload);
       if (res.success) {
-        message.success('Voucher created successfully');
+        const result = res.data;
+        message.success(result?.message || `Interest voucher ${result?.voucherNo} posted`);
         // Reset form
         setMemberNo('');
         setFdDetails({
@@ -148,12 +160,15 @@ const FDInterestVoucherPosting: React.FC = () => {
         });
         setCertNo(undefined);
         setMemberFDs([]);
+        setInttToPay('');
+        setCalculatedIntt('');
+        setNarration('');
       } else {
-        message.error('Failed to create voucher');
+        message.error(res.error || 'Failed to post interest voucher');
       }
     } catch (e) {
       console.error(e);
-      message.error('Error creating voucher');
+      message.error('Error posting interest voucher');
     }
   };
 
@@ -164,12 +179,12 @@ const FDInterestVoucherPosting: React.FC = () => {
   // Convert memberFDs to table data
   const data: FDEntry[] = memberFDs.map((fd, idx) => ({
     key: idx.toString(),
-    acNo: fd.acNo,
-    certNo: fd.certNo,
-    amount: parseFloat(fd.amount),
-    rate: parseFloat(fd.rate),
-    lastPayDate: fd.lastPayDate ? dayjs(fd.lastPayDate).format('DD-MM-YYYY') : '-',
-    interest: parseFloat(fd.interest || 0)
+    acNo: fd.accountNumber?.toString() || '',
+    certNo: fd.certNo || '',
+    amount: parseFloat(fd.fdAmount || 0),
+    rate: parseFloat(fd.rate || 0),
+    lastPayDate: fd.lastIntPayDate ? dayjs(fd.lastIntPayDate).format('DD-MMM-YYYY') : '-',
+    interest: parseFloat(fd.interestAmount || 0)
   }));
 
   const columns = [
@@ -191,15 +206,12 @@ const FDInterestVoucherPosting: React.FC = () => {
             <Text className="text-sm font-semibold text-purple-700">
               Voucher No.
             </Text>
-            <Select
+            <Input
               value={voucherNo}
-              onChange={setVoucherNo}
+              onChange={e => setVoucherNo(e.target.value)}
               className="w-48"
-              placeholder="Select Voucher"
-            >
-              <Option value="V001">V001</Option>
-              <Option value="V002">V002</Option>
-            </Select>
+              placeholder="Auto-generated (J00001...)"
+            />
           </div>
           <div className="flex items-center space-x-3">
             <CalendarOutlined className="text-purple-600" />
@@ -263,7 +275,7 @@ const FDInterestVoucherPosting: React.FC = () => {
                     Cert .No.
                   </label>
                   <Select
-                    value={certNo || undefined}
+                    value={certNo ?? null}
                     onChange={handleCertSelect}
                     className="w-full"
                     placeholder="Select Certificate"

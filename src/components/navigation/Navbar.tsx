@@ -63,7 +63,6 @@ const navConfig: NavItem[] = [
           { title: '1 Transfer Entries For Closing', action: 'FIN_YEAR_TRANSFER' },
           { title: '2 Financial Year Closing', action: 'FIN_YEAR_CLOSING' },
           { title: '3 Balance Transfer', action: 'FIN_YEAR_BALANCE_TRANSFER' },
-          { title: '4 P and L Year End Process', action: 'FIN_YEAR_PL_PROCESS' },
         ]
       },
       { title: 'Modify Business Rules', action: 'MODIFY_BIZ_RULES' },
@@ -132,7 +131,6 @@ const navConfig: NavItem[] = [
       { title: 'Journal / Transfer Entry', action: 'JOURNAL_TRANSFER_ENTRY' },
       { title: 'Loan Payment', action: 'LOAN_PAYMENT' },
       { title: 'Compulsory Deposit Transaction', action: 'COMPULSORY_DEPOSIT_TRANSACTION' },
-      { title: 'Member Balance Transfer', action: 'MEMBER_BALANCE_TRANSFER' },
       { title: 'Pass Transactions', action: 'PASS_TRANSACTIONS' },
       {
         title: 'Demand / Recovery List',
@@ -154,6 +152,7 @@ const navConfig: NavItem[] = [
       {
         title: '1. Daily',
         submenu: [
+          { title: '1.1 Cash-Book (Receiptwise Rough)', action: 'CASH_BOOK_RECEIPTWISE' },
           { title: '1.2 Cash-Book', action: 'CASH_BOOK' },
           { title: '1.3 Day-Book', action: 'DAY_BOOK' },
           { title: '1.4 Day-Book [SB]', action: 'DAY_BOOK_SB' },
@@ -206,8 +205,6 @@ const navConfig: NavItem[] = [
               { title: '5.4.2 Open Trial Balance', action: 'OPEN_TRIAL_BALANCE' },
               { title: '5.4.3 Define BalanceSheet', action: 'DEFINE_BALANCE_SHEET' },
               { title: '5.4.4 Open BalanceSheet', action: 'OPEN_BALANCE_SHEET' },
-              { title: '5.4.5 Define P & L', action: 'DEFINE_PL' },
-              { title: '5.4.6 Open P & L', action: 'OPEN_PL' },
             ]
           },
           { title: '5.5 Member Loan Detail', action: 'MEMBER_LOAN_DETAIL' },
@@ -330,9 +327,9 @@ const ExitConfirmationModal: React.FC<ExitConfirmationModalProps> = ({ isOpen, o
             <AlertCircle size={32} className="text-red-500" />
           </div>
 
-          <h3 className="text-xl font-serif font-bold text-gray-800 mb-2">Exit Application</h3>
+          <h3 className="text-xl font-bold text-gray-800 mb-2">Exit Application</h3>
           <p className="text-gray-600 text-sm mb-8 max-w-[80%] leading-relaxed">
-            Are you sure you want to exit Bican Loan Management System?
+            Are you sure you want to exit Paper White Technology LMS?
           </p>
 
           <div className="flex gap-4 w-full justify-center">
@@ -422,7 +419,6 @@ const Navbar: React.FC = () => {
       'JOURNAL_TRANSFER_ENTRY': { route: '/transaction/journal-transfer', electronMethod: 'openNewWindow' },
       'LOAN_PAYMENT': { route: '/transaction/loan-payment', electronMethod: 'openNewWindow' },
       'COMPULSORY_DEPOSIT_TRANSACTION': { route: '/transaction/compulsory-deposit', electronMethod: 'openNewWindow' },
-      'MEMBER_BALANCE_TRANSFER': { route: '/transaction/member-balance-transfer', electronMethod: 'openNewWindow' },
       'PASS_TRANSACTIONS': { route: '/transaction/pass-transactions', electronMethod: 'openNewWindow' },
 
       // Administration
@@ -444,7 +440,6 @@ const Navbar: React.FC = () => {
       'FIN_YEAR_TRANSFER': { route: '/financial-year/transfer-entries', electronMethod: 'openNewWindow' },
       'FIN_YEAR_CLOSING': { route: '/financial-year/closing', electronMethod: 'openNewWindow' },
       'FIN_YEAR_BALANCE_TRANSFER': { route: '/financial-year/balance-transfer', electronMethod: 'openNewWindow' },
-      'FIN_YEAR_PL_PROCESS': { route: '/financial-year/pl-process', electronMethod: 'openNewWindow' },
 
       // Business Rules and Printing
       'MODIFY_BIZ_RULES': { route: '/modify-business-rules', electronMethod: 'openNewWindow' },
@@ -494,6 +489,7 @@ const Navbar: React.FC = () => {
       'PASS_BOOK_PRINTING': { route: '/reports/pass-book-printing', electronMethod: 'openNewWindow' },
 
       // Daily Reports
+      'CASH_BOOK_RECEIPTWISE': { route: '/reports/daily/cash-book-receiptwise', electronMethod: 'openNewWindow' },
       'CASH_BOOK': { route: '/reports/daily/cash-book', electronMethod: 'openNewWindow' },
       'DAY_BOOK': { route: '/reports/daily/day-book', electronMethod: 'openNewWindow' },
       'DAY_BOOK_SB': { route: '/reports/daily/day-book-sb', electronMethod: 'openNewWindow' },
@@ -518,8 +514,6 @@ const Navbar: React.FC = () => {
       'OPEN_TRIAL_BALANCE': { route: '/reports/yearly/customized-trial-balance/open-trial-balance', electronMethod: 'openNewWindow' },
       'DEFINE_BALANCE_SHEET': { route: '/reports/yearly/customized-trial-balance/define-balance-sheet', electronMethod: 'openNewWindow' },
       'OPEN_BALANCE_SHEET': { route: '/reports/yearly/customized-trial-balance/open-balance-sheet', electronMethod: 'openNewWindow' },
-      'DEFINE_PL': { route: '/reports/yearly/customized-trial-balance/define-pl', electronMethod: 'openNewWindow' },
-      'OPEN_PL': { route: '/reports/yearly/customized-trial-balance/open-pl', electronMethod: 'openNewWindow' },
       'MEMBER_LOAN_DETAIL': { route: '/reports/yearly/member-loan-detail', electronMethod: 'openNewWindow' },
       'SHARE_WARRANT_PRINTING': { route: '/reports/yearly/share-warrant-printing', electronMethod: 'openNewWindow' },
       'ANNUAL_MEMBER_STATEMENT': { route: '/reports/yearly/annual-member-statement', electronMethod: 'openNewWindow' },

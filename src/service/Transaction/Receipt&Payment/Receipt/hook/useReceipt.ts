@@ -1,197 +1,206 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import dayjs from 'dayjs';
-import {
-    ReceiptData,
-    ReceiptHookReturn,
-    ReceiptEntry
-} from '../interface/ReceiptInterfaces';
-import apiService from '../../../../../services/api';
 import { message } from 'antd';
+import { ReceiptData, ReceiptHookReturn, ReceiptRow } from '../interfaces/ReceiptInterfaces';
+import { apiService } from '../../../../../services/api';
+
+const emptyForm = (): ReceiptData => ({
+  memberNo: '',
+  memberName: '',
+  voucherNo: '',
+  transDate: dayjs().format('YYYY-MM-DD'),
+  receiptType: 'receipt',
+  officeNo: '',
+  month: dayjs().format('MMM').toUpperCase(),
+  year: dayjs().year().toString(),
+  rlnBal: 0, rlnIntt: 0,
+  elnBal: 0, elnIntt: 0,
+  flnBal: 0, flnIntt: 0,
+  bankBal: 0,
+  modeOfPay: 'cash',
+  bankCode: 'A1008',
+  chequeDate: dayjs().format('YYYY-MM-DD'),
+  chequeNo: '',
+  bankName: '',
+  customerBankName: '',
+  narration: '',
+  rows: [],
+});
+
+const newRow = (): ReceiptRow => ({
+  id: Date.now().toString() + Math.random().toString(36).slice(2),
+  code: '', accType: '', description: '', amount: '', rdSrNo: '',
+});
 
 export const useReceipt = (): ReceiptHookReturn => {
-    const [formData, setFormData] = useState<ReceiptData>({
-        receiptType: 'receipt',
-        memberNo: '',
-        memberName: '',
-        office: '',
-        selectedMonth: dayjs().format('MMM').toUpperCase(),
-        selectedYear: dayjs().year().toString(),
-        paymentMode: 'cash',
-        chequeDate: dayjs(),
-        chequeNo: '',
-        bankName: '',
-        customerBankName: '',
-        narration: ''
+  const [formData, setFormData] = useState<ReceiptData>(emptyForm());
+  const [bankHeads, setBankHeads] = useState<{ code: string; name: string }[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingMember, setIsLoadingMember] = useState(false);
+  const [lastSaved, setLastSaved] = useState<{ voucherNo: string; memberNo: string; memberName: string; total: number } | null>(null);
+
+  // Load bank head codes on mount
+  useEffect(() => {
+    apiService.get('/utilities/head-master')
+      .then(response => {
+        const all = Array.isArray(response.data) ? response.data : [];
+        const banks = all
+          .filter((h: any) => h.code && h.code.startsWith('A10'))
+          .map((h: any) => ({ code: h.code, name: h.headName || h.head_name || h.code }));
+        if (banks.length > 0) setBankHeads(banks);
+        else setBankHeads([
+          { code: 'A1008', name: 'CURRENT ACCOUNT PRAGTI MAHILA SAH.BANK' },
+          { code: 'A1009', name: 'CURRENT ACCOUNT ANDHRA BANK' },
+          { code: 'A1010', name: 'CURRENT ACCOUNT APEX BANK' },
+          { code: 'A1011', name: 'CURRENT ACCOUNT SBI RAJHARA' },
+          { code: 'A1012', name: 'CURRENT ACCOUNT SBI NANDINI' },
+          { code: 'A1013', name: 'CURRENT ACCOUNT BANK OF BARODA' },
+        ]);
+      })
+      .catch(() => {
+        setBankHeads([
+          { code: 'A1008', name: 'CURRENT ACCOUNT PRAGTI MAHILA SAH.BANK' },
+          { code: 'A1009', name: 'CURRENT ACCOUNT ANDHRA BANK' },
+          { code: 'A1010', name: 'CURRENT ACCOUNT APEX BANK' },
+          { code: 'A1011', name: 'CURRENT ACCOUNT SBI RAJHARA' },
+          { code: 'A1012', name: 'CURRENT ACCOUNT SBI NANDINI' },
+          { code: 'A1013', name: 'CURRENT ACCOUNT BANK OF BARODA' },
+        ]);
+      });
+  }, []);
+
+  const totalAmount = useMemo(() =>
+    formData.rows.reduce((s, r) => s + (parseFloat(r.amount) || 0), 0),
+    [formData.rows]
+  );
+
+  const updateField = useCallback((field: keyof ReceiptData, value: any) => {
+    setFormData(prev => {
+      const updated = { ...prev, [field]: value };
+      // When switching to General Receipt, clear member fields and set memberNo to '0'
+      if (field === 'receiptType' && value === 'general') {
+        updated.memberNo = '0';
+        updated.memberName = '';
+        updated.officeNo = '';
+        updated.rlnBal = 0; updated.rlnIntt = 0;
+        updated.elnBal = 0; updated.elnIntt = 0;
+        updated.flnBal = 0; updated.flnIntt = 0;
+      }
+      // When switching away from General Receipt, clear the '0'
+      if (field === 'receiptType' && value !== 'general' && prev.memberNo === '0') {
+        updated.memberNo = '';
+      }
+      return updated;
     });
+  }, []);
 
-    const [flnBal, setFlnBal] = useState(0.00);
-    const [elnBal, setElnBal] = useState(0.00);
-    const [flnBalIntl, setFlnBalIntl] = useState(0.00);
-    const [bankBalance] = useState(0);
-    const [isLoading, setIsLoading] = useState(false);
-    const [showLookupModal, setShowLookupModal] = useState(false);
-    const [data, setData] = useState<ReceiptEntry[]>([]);
+  // Load loan balances for a member
+  const loadMemberBalances = useCallback(async (memberNo: string, memberName: string, officeNo: string) => {
+    setIsLoadingMember(true);
+    try {
+      // Get loan balances from loan_master
+      const response = await apiService.get(`/utilities/member/balance?memberNo=${memberNo}`);
+      const data = response?.data;
 
-    const actualAmount = useMemo(() => {
-        return data.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-    }, [data]);
+      setFormData(prev => ({
+        ...prev,
+        memberNo,
+        memberName,
+        officeNo: officeNo || prev.officeNo,
+        rlnBal: data?.rd_summary?.total_rd_deposited || 0,
+        rlnIntt: 0,
+        elnBal: 0,
+        elnIntt: 0,
+        flnBal: 0,
+        flnIntt: 0,
+      }));
+    } catch {
+      setFormData(prev => ({ ...prev, memberNo, memberName, officeNo: officeNo || prev.officeNo }));
+    } finally {
+      setIsLoadingMember(false);
+    }
+  }, []);
 
-    const updateField = useCallback((field: keyof ReceiptData, value: any) => {
-        setFormData(prev => ({
-            ...prev,
-            [field]: value
-        }));
-    }, []);
+  const handleMemberSelect = useCallback((memberNo: string, memberData?: any) => {
+    const actualNo = memberData?.memberNo || memberNo;
+    const name = memberData?.memberName || '';
+    const officeNo = memberData?.officeNo?.toString() || '';
+    loadMemberBalances(actualNo, name, officeNo);
+  }, [loadMemberBalances]);
 
-    const updateEntry = useCallback((key: string, amount: number) => {
-        setData(prev => prev.map(item =>
-            item.key === key ? { ...item, amount } : item
-        ));
-    }, []);
+  const addRow = useCallback(() => {
+    setFormData(prev => ({ ...prev, rows: [...prev.rows, newRow()] }));
+  }, []);
 
-    const fetchMemberData = useCallback(async (mNo: string) => {
-        if (!mNo) return;
-        setIsLoading(true);
-        try {
-            const balanceResponse = await apiService.getMemberBalanceV2(mNo);
-            if (balanceResponse.success && balanceResponse.data) {
-                const bal = balanceResponse.data;
-                setFormData(prev => ({
-                    ...prev,
-                    memberName: bal.memberInfo.memberName,
-                    office: bal.memberInfo.officeName
-                }));
+  const updateRow = useCallback((id: string, field: keyof ReceiptRow, value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      rows: prev.rows.map(r => r.id === id ? { ...r, [field]: value } : r)
+    }));
+  }, []);
 
-                // Map balance items to allocation ledger
-                const items: ReceiptEntry[] = (bal.balanceItems || []).map((bi: any, idx: number) => ({
-                    key: `bal-${idx}`,
-                    code: bi.code,
-                    name: bi.headName,
-                    amount: 0,
-                    rdSrNo: bi.code === 'RD' ? 'RD-MOCK' : ''
-                }));
+  const removeRow = useCallback((id: string) => {
+    setFormData(prev => ({ ...prev, rows: prev.rows.filter(r => r.id !== id) }));
+  }, []);
 
-                // Separate specific loan balances for display with safety checks
-                setFlnBal(bal.loans?.balances?.RLN || 0);
-                setElnBal(bal.loans?.balances?.ELN || 0);
-                setFlnBalIntl(0);
+  const handleSave = useCallback(async () => {
+    if (!formData.memberNo) { message.warning('Please enter Member No'); return; }
+    const validRows = formData.rows.filter(r => r.code && parseFloat(r.amount) > 0);
+    if (validRows.length === 0) { message.warning('Please add at least one row with code and amount'); return; }
 
-                setData(items);
-            } else {
-                message.error('Member lookup failed: ' + (balanceResponse.error || 'Identity not found'));
-                setFormData(prev => ({ ...prev, memberName: '', office: '' }));
-                setData([]);
-                setFlnBal(0);
-                setElnBal(0);
-            }
-        } catch (error) {
-            console.error('Error fetching member data:', error);
-            message.error('System failure during member retrieval');
-        } finally {
-            setIsLoading(false);
-        }
-    }, []);
+    setIsLoading(true);
+    try {
+      const payload = {
+        memberNo: parseInt(formData.memberNo),
+        voucherNo: formData.voucherNo || '',
+        transDate: formData.transDate,
+        modeOfPay: formData.modeOfPay === 'bank' ? 'B' : 'C',
+        bankCode: formData.bankCode || 'A1008',
+        narration: formData.narration || '',
+        rows: validRows.map(r => ({
+          code: r.code,
+          accType: r.accType || 'OTH',
+          amount: parseFloat(r.amount) || 0,
+        })),
+      };
 
-    // Effect to trigger fetch when memberNo is entered manually (blur or debounced)
-    // For now, let's rely on manual trigger or updateField calling it
-    useEffect(() => {
-        if (formData.memberNo?.length >= 3) {
-            const timer = setTimeout(() => {
-                fetchMemberData(formData.memberNo);
-            }, 600);
-            return () => clearTimeout(timer);
-        }
-    }, [formData.memberNo, fetchMemberData]);
-
-    const handleCancel = useCallback(() => {
-        setFormData({
-            receiptType: 'receipt',
-            memberNo: '',
-            memberName: '',
-            office: '',
-            selectedMonth: dayjs().format('MMM').toUpperCase(),
-            selectedYear: dayjs().year().toString(),
-            paymentMode: 'cash',
-            chequeDate: dayjs(),
-            chequeNo: '',
-            bankName: '',
-            customerBankName: '',
-            narration: ''
+      const response = await apiService.saveReceipt(payload);
+      if (response.success) {
+        const result = response.data;
+        message.success(result?.message || `Receipt ${result?.voucherNo} saved`);
+        setLastSaved({
+          voucherNo: result?.voucherNo || '',
+          memberNo: formData.memberNo,
+          memberName: formData.memberName,
+          total: totalAmount,
         });
-        setData([]);
-        setFlnBal(0);
-        setElnBal(0);
-        setFlnBalIntl(0);
-    }, []);
+        setFormData(emptyForm());
+      } else {
+        message.error(response.error || 'Failed to save receipt');
+      }
+    } catch (err: any) {
+      message.error(err.message || 'An error occurred');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [formData, totalAmount]);
 
-    const handleSave = useCallback(async () => {
-        if (!formData.memberNo) {
-            message.warning('Member identification required');
-            return;
-        }
+  const handleCancel = useCallback(() => {
+    setFormData(emptyForm());
+    setLastSaved(null);
+  }, []);
 
-        if (actualAmount <= 0) {
-            message.warning('Net receivable must be greater than zero');
-            return;
-        }
+  const handleExit = useCallback(() => {
+    if ((window as any).electron?.ipcRenderer) {
+      (window as any).electron.ipcRenderer.send('close-window');
+    }
+  }, []);
 
-        setIsLoading(true);
-        try {
-            const payload = {
-                voucherType: 'RECEIPT',
-                voucherDate: new Date(),
-                memberId: formData.memberNo,
-                paymentMethod: formData.paymentMode.toUpperCase(),
-                description: formData.narration || `Receipt from member ${formData.memberNo}`,
-                chequeNumber: formData.paymentMode === 'bank' ? formData.chequeNo : null,
-                chequeDate: formData.paymentMode === 'bank' ? (formData.chequeDate ? dayjs(formData.chequeDate).toDate() : null) : null,
-                bankName: formData.paymentMode === 'bank' ? formData.bankName : null,
-                transactions: data.filter(item => item.amount > 0).map(item => ({
-                    code: item.code,
-                    amount: item.amount,
-                    description: item.name,
-                    rdSrNo: item.rdSrNo
-                }))
-            };
-
-            const response = await apiService.createVoucher(payload);
-            if (response.success) {
-                message.success(`Receipt committed successfully. Reference: ${response.data?.voucherNumber || 'RV-TRN'}`);
-                handleCancel();
-            } else {
-                message.error(response.error || 'Failed to commit receipt');
-            }
-        } catch (error: any) {
-            console.error('Commit error:', error);
-            message.error('Transaction commitment phase failed');
-        } finally {
-            setIsLoading(false);
-        }
-    }, [formData, data, actualAmount, handleCancel]);
-
-    const handleExit = useCallback(() => {
-        if (window.electronAPI?.closeWindow) {
-            window.electronAPI.closeWindow();
-        } else {
-            console.warn('Exit only supported in desktop environment');
-        }
-    }, []);
-
-    return {
-        formData,
-        flnBal,
-        elnBal,
-        flnBalIntl,
-        actualAmount,
-        bankBalance,
-        data,
-        isLoading,
-        showLookupModal,
-        setShowLookupModal,
-        updateField,
-        updateEntry,
-        handleSave,
-        handleCancel,
-        handleExit,
-    };
+  return {
+    formData, totalAmount, bankHeads, lastSaved, isLoadingMember,
+    updateField, handleMemberSelect,
+    addRow, updateRow, removeRow,
+    handleSave, handleCancel, handleExit,
+    isLoading,
+  };
 };

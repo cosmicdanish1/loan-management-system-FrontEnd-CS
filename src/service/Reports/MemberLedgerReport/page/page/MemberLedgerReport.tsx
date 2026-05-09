@@ -1,56 +1,29 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   FileText,
   Search,
   Printer,
   FileDown,
-  Calendar,
   User,
-  BookOpen,
-  TrendingUp,
-  TrendingDown,
-  Calculator,
-  RefreshCw,
+  RotateCcw,
   ShieldCheck,
-  Building2,
-  Clock,
-  Layers,
-  ArrowRightLeft,
-  SearchCode,
-  Monitor
+  BookOpen,
+  Calendar,
+  List
 } from 'lucide-react';
-import { ConfigProvider, Table, Button, DatePicker, message, Spin, Tag, Tooltip, Select, Radio, Input, Badge } from 'antd';
-import { motion, AnimatePresence } from 'framer-motion';
+import { ConfigProvider, Button, DatePicker, message, Spin, Radio, Select } from 'antd';
 import { apiService } from '../../../../../services/api';
 import dayjs, { Dayjs } from 'dayjs';
-
-const { Option } = Select;
+import MemberLookupInput from '../../../../../components/shared/MemberLookup/MemberLookupInput';
 
 interface MemberLedgerEntry {
-  transactionNo: number;
-  transactionDate: string;
-  voucherNo: string;
+  transDate: string;
+  transType: 'DR' | 'CR';
+  code: string;
+  transAmt: string;
   narration: string;
-  debit: number;
-  credit: number;
-  balance: number;
-  transactionType: 'DR' | 'CR';
-  username: string;
-}
-
-interface MemberLedgerData {
-  memberNumber: string;
-  memberName: string;
-  headCode: string;
-  headName: string;
-  fromDate: string;
-  toDate: string;
-  openingBalance: number;
-  totalDebits: number;
-  totalCredits: number;
-  closingBalance: number;
-  entries: MemberLedgerEntry[];
-  totalTransactions: number;
+  voucherNo: string;
+  runningBalance: string;
 }
 
 interface HeadMaster {
@@ -62,41 +35,20 @@ const MemberLedgerReport: React.FC = () => {
   const [headCode, setHeadCode] = useState<string>('');
   const [memberNumber, setMemberNumber] = useState<string>('');
   const [memberName, setMemberName] = useState<string>('');
-  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs().startOf('month'));
-  const [toDate, setToDate] = useState<Dayjs | null>(dayjs());
+  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs('2024-01-01'));
+  const [toDate, setToDate] = useState<Dayjs | null>(dayjs('2024-01-31'));
   const [outputType, setOutputType] = useState<string>('screen');
 
   const [headMasters, setHeadMasters] = useState<HeadMaster[]>([]);
-  const [ledgerData, setLedgerData] = useState<MemberLedgerData | null>(null);
+  const [ledgerData, setLedgerData] = useState<MemberLedgerEntry[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isValidatingMember, setIsValidatingMember] = useState(false);
   const [isLoadingHeads, setIsLoadingHeads] = useState(false);
 
   useEffect(() => {
     loadHeadMasters();
   }, []);
 
-  // Listen for member selection from lookup window
-  useEffect(() => {
-    if (window.electronAPI) {
-      const handleMemberSelected = async (_event: any, memberData: any) => {
-        try {
-          setMemberNumber(memberData.memberNo);
-          setMemberName(memberData.memberName || memberData.name || '');
-          validateMember(memberData.memberNo);
-        } catch (error) {
-          console.error('Error handling member selection:', error);
-        }
-      };
-
-      window.electronAPI.ipcRenderer?.on('member-selected', handleMemberSelected);
-      return () => {
-        window.electronAPI.ipcRenderer?.removeAllListeners('member-selected');
-      };
-    }
-  }, []);
-
-  const loadHeadMasters = async () => {
+  const loadHeadMasters = useCallback(async () => {
     setIsLoadingHeads(true);
     try {
       const response = await apiService.getHeadMasters();
@@ -108,461 +60,485 @@ const MemberLedgerReport: React.FC = () => {
         }
       }
     } catch (error) {
-      message.error('Failed to load Account Heads');
+      message.error('Failed to load heads');
     } finally {
       setIsLoadingHeads(false);
     }
-  };
+  }, []);
 
-  const handleMemberLookup = () => {
-    if (window.electronAPI && window.electronAPI.openNewWindow) {
-      window.electronAPI.openNewWindow('/common/member-lookup');
-    }
-  };
-
-  const validateMember = async (num: string) => {
-    if (!num.trim()) return;
-    setIsValidatingMember(true);
-    try {
-      const resp = await apiService.validateMember(num);
-      if (resp.success && resp.data.exists) {
-        setMemberName(resp.data.memberName);
-      } else {
-        setMemberName('');
-        message.warning('Member not found');
-      }
-    } catch (err) {
-      setMemberName('');
-    } finally {
-      setIsValidatingMember(false);
-    }
-  };
-
-  const generateReport = async () => {
-    if (!memberNumber.trim() || !headCode || !fromDate || !toDate) {
-      message.warning('Please select Member, Head and Date Range');
+  const generateReport = useCallback(async () => {
+    if (!headCode || !memberNumber.trim() || !fromDate || !toDate) {
+      message.warning('Please fill all fields');
       return;
     }
 
     setIsLoading(true);
     try {
-      const response = await apiService.getMemberLedgerReport({
-        memberNumber: memberNumber.trim(),
-        headCode,
-        fromDate: fromDate.format('YYYY-MM-DD'),
-        toDate: toDate.format('YYYY-MM-DD'),
-        outputType
-      });
+      const response = await apiService.getMemberLedger(
+        memberNumber.trim(),
+        fromDate.format('YYYY-MM-DD'),
+        toDate.format('YYYY-MM-DD'),
+        headCode
+      );
 
       if (response.success && response.data) {
-        let actualData = response.data;
-        if (actualData.data) actualData = actualData.data;
-        setLedgerData(actualData);
-        message.success(`Found ${actualData.totalTransactions} transactions`);
+        setLedgerData(Array.isArray(response.data) ? response.data : []);
+        message.success(`Found ${response.data.length} transactions`);
       } else {
-        message.error(response.message || 'Report generation failed');
+        setLedgerData([]);
+        message.error(response.message || 'Failed');
       }
     } catch (error) {
-      message.error('An error occurred');
+      message.error('Error occurred');
+      setLedgerData([]);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [headCode, memberNumber, fromDate, toDate]);
 
-  const formatCurrency = (amount: number) => {
+  const handleReset = useCallback(() => {
+    setHeadCode('');
+    setMemberNumber('');
+    setMemberName('');
+    setFromDate(dayjs('2024-01-01'));
+    setToDate(dayjs('2024-01-31'));
+    setLedgerData([]);
+    setOutputType('screen');
+  }, []);
+
+  const formatCurrency = useCallback((amount: number | string) => {
+    const num = typeof amount === 'string' ? parseFloat(amount) : amount;
     return new Intl.NumberFormat('en-IN', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
-    }).format(amount);
-  };
+    }).format(num);
+  }, []);
+
+  const handlePrint = useCallback(() => {
+    window.print();
+  }, []);
+
+  const handleExportCSV = useCallback(() => {
+    if (!ledgerData || ledgerData.length === 0) {
+      message.warning('No data to export');
+      return;
+    }
+
+    const headers = ['Date', 'Voucher', 'Code', 'Narration', 'Debit', 'Credit', 'Balance'];
+    const rows = ledgerData.map(entry => [
+      dayjs(entry.transDate).format('DD-MMM-YYYY'),
+      entry.voucherNo || '',
+      entry.code || '',
+      entry.narration || '',
+      entry.transType === 'DR' ? entry.transAmt : '0.00',
+      entry.transType === 'CR' ? entry.transAmt : '0.00',
+      entry.runningBalance
+    ]);
+
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(row => row.map(cell => String(cell).replace(/"/g, '""')).map(cell => `"${cell}"`).join(','))
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `MemberLedger_${memberNumber}_${dayjs().format('YYYYMMDD')}.csv`;
+    link.click();
+    message.success('CSV exported');
+  }, [ledgerData, memberNumber]);
+
+  const summary = useMemo(() => {
+    if (!ledgerData || ledgerData.length === 0) {
+      return { totalDebit: 0, totalCredit: 0, openingBalance: 0, closingBalance: 0 };
+    }
+
+    let totalDebit = 0;
+    let totalCredit = 0;
+
+    ledgerData.forEach(entry => {
+      const amt = parseFloat(entry.transAmt);
+      if (entry.transType === 'DR') {
+        totalDebit += amt;
+      } else if (entry.transType === 'CR') {
+        totalCredit += amt;
+      }
+    });
+
+    const openingBalance = 0;
+    const closingBalance = ledgerData.length > 0 ? parseFloat(ledgerData[ledgerData.length - 1].runningBalance) : 0;
+
+    return { totalDebit, totalCredit, openingBalance, closingBalance };
+  }, [ledgerData]);
 
   return (
     <ConfigProvider
       theme={{
         token: {
-          colorPrimary: '#4f46e5',
-          borderRadius: 16,
+          colorPrimary: '#0891b2',
+          borderRadius: 6,
+          fontSize: 12,
         },
       }}
     >
-      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden">
-        {/* Header Strip */}
-        <div className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10 shadow-sm shrink-0">
-          <div className="flex items-center gap-4">
-            <div className="bg-indigo-600 p-2.5 rounded-2xl text-white shadow-lg shadow-indigo-100 ring-4 ring-indigo-50">
-              <User size={22} />
+      <style>{`
+        @media print {
+          @page { size: portrait; margin: 10mm; }
+          body { background: white !important; }
+          .no-print { display: none !important; }
+          .print-show { display: block !important; }
+        }
+        .print-show { display: none; }
+        
+        .legacy-table-cyan {
+          width: 100%;
+          border-collapse: collapse;
+          font-family: 'Courier New', monospace;
+          font-size: 9px;
+        }
+        .legacy-table-cyan th {
+          background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%);
+          color: white;
+          font-weight: 800;
+          text-align: left;
+          padding: 4px 6px;
+          border: 1px solid #0e7490;
+          text-transform: uppercase;
+          font-size: 8px;
+          letter-spacing: 0.8px;
+        }
+        .legacy-table-cyan td {
+          padding: 3px 6px;
+          border: 1px dashed #cffafe;
+          background: white;
+          font-size: 9px;
+        }
+        .legacy-table-cyan tbody tr:hover {
+          background: #ecfeff !important;
+        }
+        .legacy-table-cyan .summary-row {
+          background: linear-gradient(135deg, #67e8f9 0%, #22d3ee 100%) !important;
+          font-weight: 800;
+          color: #164e63;
+          border: 2px solid #0891b2 !important;
+        }
+        .legacy-table-cyan .amount-debit {
+          color: #dc2626;
+          font-weight: 700;
+        }
+        .legacy-table-cyan .amount-credit {
+          color: #059669;
+          font-weight: 700;
+        }
+        .legacy-table-cyan .balance {
+          color: #0891b2;
+          font-weight: 800;
+        }
+        
+        .custom-scrollbar-cyan::-webkit-scrollbar {
+          width: 6px;
+          height: 6px;
+        }
+        .custom-scrollbar-cyan::-webkit-scrollbar-track {
+          background: #f8fafc;
+          border-radius: 3px;
+        }
+        .custom-scrollbar-cyan::-webkit-scrollbar-thumb {
+          background: #67e8f9;
+          border-radius: 3px;
+        }
+        .custom-scrollbar-cyan::-webkit-scrollbar-thumb:hover {
+          background: #22d3ee;
+        }
+      `}</style>
+
+      <div className="h-screen flex flex-col bg-gradient-to-br from-slate-50 via-cyan-50/20 to-slate-50 font-sans overflow-hidden">
+        {/* Ultra-Compact Header */}
+        <div className="bg-white/90 backdrop-blur-sm border-b border-slate-200/60 px-3 py-1.5 flex items-center justify-between z-10 shadow-sm shrink-0 no-print">
+          <div className="flex items-center gap-2">
+            <div className="bg-gradient-to-br from-cyan-600 to-cyan-700 p-1.5 rounded-lg text-white shadow-md">
+              <BookOpen size={14} />
             </div>
             <div>
-              <h1 className="text-lg font-black text-slate-800 tracking-tight leading-none uppercase">Member Ledger</h1>
-              <div className="flex items-center gap-2 mt-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none">
-                <ShieldCheck size={12} className="text-indigo-500" /> Individual Member Financial Audit
+              <h1 className="text-xs font-black text-slate-800 tracking-tight leading-none">Member Ledger</h1>
+              <div className="flex items-center gap-1 mt-0.5 text-[8px] font-bold text-slate-400 uppercase tracking-wider leading-none">
+                <ShieldCheck size={8} className="text-cyan-500" /> Transaction History
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5">
             <Button
-              icon={<Printer size={14} />}
-              className="h-10 px-4 rounded-xl text-[11px] font-black uppercase tracking-widest border-slate-200 hover:border-indigo-500 hover:text-indigo-600 transition-all"
-              onClick={() => window.print()}
+              icon={<RotateCcw size={11} />}
+              size="small"
+              className="h-7 px-2 rounded-lg text-[9px] font-bold uppercase tracking-wide border-slate-200 hover:border-cyan-500 hover:text-cyan-600"
+              onClick={handleReset}
+            >
+              Reset
+            </Button>
+            <Button
+              icon={<Printer size={11} />}
+              size="small"
+              className="h-7 px-2 rounded-lg text-[9px] font-bold uppercase tracking-wide border-slate-200 hover:border-cyan-500 hover:text-cyan-600"
+              onClick={handlePrint}
+              disabled={ledgerData.length === 0}
             >
               Print
             </Button>
             <Button
               type="primary"
-              icon={<FileDown size={14} />}
-              className="h-10 px-6 bg-indigo-600 hover:bg-indigo-700 rounded-xl text-[11px] font-black uppercase tracking-widest shadow-md border-0"
+              icon={<FileDown size={11} />}
+              size="small"
+              className="h-7 px-3 bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-cyan-800 rounded-lg text-[9px] font-bold uppercase tracking-wide shadow-md"
+              onClick={handleExportCSV}
+              disabled={ledgerData.length === 0}
             >
-              Export
+              CSV
             </Button>
           </div>
         </div>
 
-        {/* Main Workspace */}
-        <div className="flex-1 overflow-hidden p-6 flex gap-6">
+        {/* Main Content */}
+        <div className="flex-1 overflow-hidden p-2 flex gap-2">
 
-          {/* Controls Panel */}
-          <div className="w-[380px] flex flex-col gap-4 shrink-0 overflow-y-auto pr-1 select-none custom-scrollbar">
+          {/* LEFT SIDEBAR: Ultra-Compact Filters (260px) */}
+          <div className="w-[260px] flex flex-col gap-2 shrink-0 no-print overflow-y-auto custom-scrollbar-cyan">
 
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              className="bg-white border border-slate-200 rounded-[2rem] overflow-hidden shadow-sm"
-            >
-              <div className="bg-slate-50 border-b border-slate-100 px-6 py-5">
-                <h3 className="text-[11px] font-black text-slate-700 tracking-[0.2em] uppercase flex items-center gap-2">
-                  <SearchCode size={15} className="text-indigo-500" />
-                  Query Filters
-                </h3>
+            {/* Member */}
+            <div className="bg-white/95 backdrop-blur-sm border border-cyan-200/60 rounded-lg overflow-hidden shadow-sm">
+              <div className="bg-gradient-to-r from-cyan-600 to-cyan-700 px-2 py-1 flex items-center gap-1">
+                <User size={10} className="text-white" />
+                <h3 className="text-[9px] font-black text-white tracking-wide uppercase">Member</h3>
               </div>
-
-              <div className="p-6 space-y-5">
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Member Information</label>
-                  <div className="flex gap-2">
-                    <Input
-                      className="w-28 h-12 font-black text-indigo-600 bg-indigo-50/50 border-indigo-100 rounded-2xl text-center"
-                      value={memberNumber}
-                      onChange={e => setMemberNumber(e.target.value)}
-                      onBlur={() => validateMember(memberNumber)}
-                      placeholder="MB NO"
-                    />
-                    <Button
-                      icon={<Search size={16} />}
-                      className="h-12 w-12 rounded-2xl bg-white border-slate-200 flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:border-indigo-300 transition-all"
-                      onClick={handleMemberLookup}
-                    />
-                    <div className="flex-1 h-12 rounded-2xl bg-slate-50 border border-slate-100 flex items-center px-4 overflow-hidden">
-                      <span className={`text-[11px] font-black uppercase tracking-tight truncate ${memberName ? 'text-slate-700' : 'text-slate-300 italic'}`}>
-                        {isValidatingMember ? 'Validating...' : (memberName || 'Select Member...')}
-                      </span>
-                    </div>
-                  </div>
+              <div className="p-2 space-y-1.5">
+                <div>
+                  <label className="text-[8px] font-bold text-slate-600 uppercase tracking-tight block mb-0.5">Member No</label>
+                  <MemberLookupInput
+                    value={memberNumber}
+                    onChange={setMemberNumber}
+                    placeholder="Member"
+                    showLookupButton={true}
+                    autoSearch={true}
+                    size="small"
+                  />
                 </div>
+                {memberName && (
+                  <div className="text-[9px] font-bold text-cyan-700 bg-cyan-50 px-2 py-1 rounded">
+                    {memberName}
+                  </div>
+                )}
+              </div>
+            </div>
 
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Accounting Head</label>
-                  <Select
-                    className="w-full h-12"
-                    value={headCode}
-                    onChange={setHeadCode}
-                    placeholder="CHOOSE ACCOUNT HEAD"
-                    showSearch
-                    optionFilterProp="label"
+            {/* Account Head */}
+            <div className="bg-white/95 backdrop-blur-sm border border-cyan-200/60 rounded-lg overflow-hidden shadow-sm">
+              <div className="bg-gradient-to-r from-cyan-600 to-cyan-700 px-2 py-1 flex items-center gap-1">
+                <List size={10} className="text-white" />
+                <h3 className="text-[9px] font-black text-white tracking-wide uppercase">Account Head</h3>
+              </div>
+              <div className="p-2">
+                <label className="text-[8px] font-bold text-slate-600 uppercase tracking-tight block mb-0.5">Head Code</label>
+                <Select
+                  className="w-full text-[10px]"
+                  placeholder="Select Head"
+                  value={headCode || undefined}
+                  onChange={setHeadCode}
+                  loading={isLoadingHeads}
+                  showSearch
+                  filterOption={(input, option) =>
+                    (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+                  }
+                  options={headMasters.map(h => ({
+                    value: h.code,
+                    label: `${h.code} - ${h.headName}`
+                  }))}
+                  size="small"
+                />
+              </div>
+            </div>
+
+            {/* Date Range */}
+            <div className="bg-white/95 backdrop-blur-sm border border-cyan-200/60 rounded-lg overflow-hidden shadow-sm">
+              <div className="bg-gradient-to-r from-cyan-600 to-cyan-700 px-2 py-1 flex items-center gap-1">
+                <Calendar size={10} className="text-white" />
+                <h3 className="text-[9px] font-black text-white tracking-wide uppercase">Date Range</h3>
+              </div>
+              <div className="p-2 space-y-1.5">
+                <div>
+                  <label className="text-[8px] font-bold text-slate-600 uppercase tracking-tight block mb-0.5">From</label>
+                  <DatePicker
+                    className="w-full h-7 text-[10px] font-semibold"
+                    value={fromDate}
+                    onChange={v => setFromDate(v)}
+                    format="DD-MMM-YY"
+                  />
+                </div>
+                <div>
+                  <label className="text-[8px] font-bold text-slate-600 uppercase tracking-tight block mb-0.5">To</label>
+                  <DatePicker
+                    className="w-full h-7 text-[10px] font-semibold"
+                    value={toDate}
+                    onChange={v => setToDate(v)}
+                    format="DD-MMM-YY"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Options */}
+            <div className="bg-white/95 backdrop-blur-sm border border-cyan-200/60 rounded-lg overflow-hidden shadow-sm">
+              <div className="bg-gradient-to-r from-cyan-600 to-cyan-700 px-2 py-1 flex items-center gap-1">
+                <FileText size={10} className="text-white" />
+                <h3 className="text-[9px] font-black text-white tracking-wide uppercase">Output</h3>
+              </div>
+              <div className="p-2 space-y-1.5">
+                <div>
+                  <label className="text-[8px] font-bold text-slate-600 uppercase tracking-tight block mb-0.5">Type</label>
+                  <Radio.Group
+                    size="small"
+                    value={outputType}
+                    onChange={e => setOutputType(e.target.value)}
+                    className="w-full"
                   >
-                    {headMasters.map(h => (
-                      <Option key={h.code} value={h.code} label={`${h.code} ${h.headName}`}>
-                        <div className="flex items-center justify-between w-full">
-                          <span className="font-bold text-[11px] text-slate-700 uppercase">{h.headName}</span>
-                          <Tag color="blue" className="text-[9px] font-black m-0">{h.code}</Tag>
-                        </div>
-                      </Option>
-                    ))}
-                  </Select>
+                    <Radio.Button value="screen" className="w-1/2 text-center text-[9px] font-bold">SCR</Radio.Button>
+                    <Radio.Button value="printer" className="w-1/2 text-center text-[9px] font-bold">PTR</Radio.Button>
+                  </Radio.Group>
                 </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Start Date</label>
-                    <DatePicker
-                      className="w-full h-12 rounded-2xl"
-                      value={fromDate}
-                      onChange={setFromDate}
-                      format="DD-MMM-YYYY"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">End Date</label>
-                    <DatePicker
-                      className="w-full h-12 rounded-2xl"
-                      value={toDate}
-                      onChange={setToDate}
-                      format="DD-MMM-YYYY"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Retrieve Mode</label>
-                  <div className="bg-slate-50 p-2 rounded-2xl border border-slate-100">
-                    <Radio.Group
-                      block
-                      value={outputType}
-                      onChange={e => setOutputType(e.target.value)}
-                      className="member-ledger-radio"
-                    >
-                      <Radio.Button value="screen" className="flex-1">
-                        <div className="flex items-center justify-center gap-2">
-                          <Monitor size={14} /> <span>Screen</span>
-                        </div>
-                      </Radio.Button>
-                      <Radio.Button value="printer" className="flex-1">
-                        <div className="flex items-center justify-center gap-2">
-                          <Printer size={14} /> <span>Printer</span>
-                        </div>
-                      </Radio.Button>
-                    </Radio.Group>
-                  </div>
-                </div>
-
                 <Button
                   type="primary"
                   block
-                  size="large"
-                  icon={<RefreshCw size={18} />}
+                  size="small"
+                  icon={<Search size={11} />}
                   onClick={generateReport}
                   loading={isLoading}
-                  className="h-14 bg-indigo-600 font-black uppercase tracking-[0.2em] rounded-2xl shadow-lg shadow-indigo-100 mt-4 active:scale-95 transition-transform"
+                  className="h-8 bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-cyan-800 font-black uppercase tracking-wider text-[9px] mt-1 shadow-lg"
                 >
-                  Load Ledger
+                  Generate
                 </Button>
               </div>
-            </motion.div>
-
-            {/* Metric Capsules */}
-            <AnimatePresence>
-              {ledgerData && (
-                <div className="grid grid-cols-1 gap-3">
-                  <div className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between group hover:border-indigo-300 transition-all">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-all">
-                        <Calculator size={18} />
-                      </div>
-                      <div>
-                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Opening</p>
-                        <p className="text-sm font-black text-slate-700 font-mono">₹{formatCurrency(ledgerData.openingBalance)}</p>
-                      </div>
-                    </div>
-                    <ArrowRightLeft size={16} className="text-slate-200" />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="bg-white border border-slate-200 rounded-2xl p-4 relative overflow-hidden group">
-                      <div className="absolute top-0 right-0 w-1 h-full bg-rose-500" />
-                      <p className="text-[9px] font-black text-rose-500 uppercase tracking-widest leading-none mb-2">Total Debits</p>
-                      <p className="text-sm font-black text-slate-800 font-mono">₹{formatCurrency(ledgerData.totalDebits)}</p>
-                    </div>
-                    <div className="bg-white border border-slate-200 rounded-2xl p-4 relative overflow-hidden group">
-                      <div className="absolute top-0 right-0 w-1 h-full bg-emerald-500" />
-                      <p className="text-[9px] font-black text-emerald-500 uppercase tracking-widest leading-none mb-2">Total Credits</p>
-                      <p className="text-sm font-black text-slate-800 font-mono">₹{formatCurrency(ledgerData.totalCredits)}</p>
-                    </div>
-                  </div>
-
-                  <div className="bg-slate-900 rounded-[2rem] p-6 text-white shadow-2xl relative overflow-hidden group ring-4 ring-indigo-500/10">
-                    <TrendingUp size={120} className="absolute -right-8 -bottom-8 opacity-10 group-hover:scale-110 transition-transform" />
-                    <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40 mb-1">Final Net Position</p>
-                    <div className="text-2xl font-black font-mono text-indigo-400">₹{formatCurrency(ledgerData.closingBalance)}</div>
-                    <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between">
-                      <span className="text-[10px] font-bold text-white/50 uppercase">Entries Found</span>
-                      <span className="text-lg font-black">{ledgerData.totalTransactions}</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </AnimatePresence>
+            </div>
           </div>
 
-          {/* Ledger Table Panel */}
-          <div className="flex-1 bg-white border border-slate-200 rounded-[2.5rem] shadow-sm flex flex-col overflow-hidden">
-
-            <div className="px-8 py-6 border-b border-slate-100 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="bg-indigo-50 p-2.5 rounded-2xl border border-indigo-100">
-                  <Layers size={18} className="text-indigo-600" />
+          {/* RIGHT PANEL: Report */}
+          <div className="flex-1 bg-white/95 backdrop-blur-sm border border-cyan-200/60 rounded-lg shadow-sm flex flex-col overflow-hidden">
+            <div className="bg-gradient-to-r from-cyan-600 to-cyan-700 px-3 py-1.5 flex items-center justify-between shrink-0 no-print">
+              <div className="flex items-center gap-1.5">
+                <div className="bg-white/20 p-1 rounded-md shadow-sm">
+                  <FileText size={12} className="text-white" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest leading-none">Transaction Timeline</h3>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase mt-1.5 tracking-tighter">Detailed Financial Statement for {memberName || 'N/A'}</p>
+                  <h3 className="text-[10px] font-black text-white uppercase tracking-wide leading-none">Ledger Report</h3>
+                  <p className="text-[8px] font-bold text-cyan-200 uppercase mt-0.5 tracking-tight leading-none">
+                    {fromDate?.format('DD-MMM-YY')} - {toDate?.format('DD-MMM-YY')}
+                  </p>
                 </div>
               </div>
-              {ledgerData && <Badge count={`${ledgerData.totalTransactions} Postings`} overflowCount={99999} style={{ backgroundColor: '#4f46e5' }} />}
+              <div className="text-[9px] font-black text-white bg-white/20 px-2 py-0.5 rounded">
+                {ledgerData.length} Entries
+              </div>
             </div>
 
-            <div className="flex-1 overflow-auto custom-scrollbar p-6 bg-slate-50/20">
-              <Spin spinning={isLoading} tip="Auditing ledger segments...">
-                {ledgerData && ledgerData.entries.length > 0 ? (
-                  <Table
-                    dataSource={ledgerData.entries}
-                    pagination={false}
-                    className="premium-ledger-table"
-                    rowKey="transactionNo"
-                    sticky
-                    columns={[
-                      {
-                        title: 'DATE',
-                        dataIndex: 'transactionDate',
-                        width: 120,
-                        render: (date) => (
-                          <div className="flex flex-col">
-                            <span className="text-[10px] font-black text-slate-700 uppercase tracking-tight">{dayjs(date).format('DD MMM YYYY')}</span>
-                            <span className="text-[9px] font-bold text-slate-400 mt-0.5">{dayjs(date).format('ddd')}</span>
-                          </div>
-                        )
-                      },
-                      {
-                        title: 'VOUCHER',
-                        dataIndex: 'voucherNo',
-                        width: 100,
-                        render: (v) => <Tag color="blue" className="text-[10px] font-black m-0 border-0 bg-indigo-50 text-indigo-600">{v || 'SYS-0'}</Tag>
-                      },
-                      {
-                        title: 'PARTICULARS / NARRATION',
-                        dataIndex: 'narration',
-                        render: (text) => (
-                          <div className="max-w-[300px]">
-                            <p className="text-[11px] font-black text-slate-600 uppercase tracking-tight leading-none mb-1">{text}</p>
-                            <div className="flex items-center gap-2">
-                              <Clock size={10} className="text-slate-300" />
-                              <span className="text-[9px] font-bold text-slate-400 uppercase">Posting Index Verified</span>
-                            </div>
-                          </div>
-                        )
-                      },
-                      {
-                        title: 'DEBIT (DR)',
-                        dataIndex: 'debit',
-                        align: 'right',
-                        width: 130,
-                        render: (val) => val > 0 ? <span className="text-[11px] font-black text-rose-600 bg-rose-50 px-2 py-1 rounded-lg">₹{formatCurrency(val)}</span> : <span className="text-slate-200">--</span>
-                      },
-                      {
-                        title: 'CREDIT (CR)',
-                        dataIndex: 'credit',
-                        align: 'right',
-                        width: 130,
-                        render: (val) => val > 0 ? <span className="text-[11px] font-black text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg">₹{formatCurrency(val)}</span> : <span className="text-slate-200">--</span>
-                      },
-                      {
-                        title: 'RUNNING BALANCE',
-                        dataIndex: 'balance',
-                        align: 'right',
-                        width: 150,
-                        render: (val) => (
-                          <span className={`text-[11px] font-black ${val >= 0 ? 'text-indigo-600' : 'text-rose-600'}`}>
-                            ₹{formatCurrency(Math.abs(val))} {val < 0 ? 'DR' : 'CR'}
-                          </span>
-                        )
-                      }
-                    ]}
-                    summary={(pageData) => {
-                      const totalD = pageData.reduce((s, r) => s + r.debit, 0);
-                      const totalC = pageData.reduce((s, r) => s + r.credit, 0);
-                      return (
-                        <Table.Summary fixed>
-                          <Table.Summary.Row className="bg-slate-900 border-0">
-                            <Table.Summary.Cell index={0} colSpan={3} className="text-white text-[10px] font-black uppercase tracking-widest pl-8 py-4">Periodic Variance Accumulation</Table.Summary.Cell>
-                            <Table.Summary.Cell index={1} align="right" className="text-rose-400 font-mono text-[11px] font-black">₹{formatCurrency(totalD)}</Table.Summary.Cell>
-                            <Table.Summary.Cell index={2} align="right" className="text-emerald-400 font-mono text-[11px] font-black">₹{formatCurrency(totalC)}</Table.Summary.Cell>
-                            <Table.Summary.Cell index={3} align="right" className="text-indigo-400 font-mono text-[11px] font-black pr-8">
-                              ₹{formatCurrency(totalC - totalD)}
-                            </Table.Summary.Cell>
-                          </Table.Summary.Row>
-                        </Table.Summary>
-                      )
-                    }}
-                  />
+            <div className="flex-1 overflow-auto p-2 custom-scrollbar-cyan bg-gradient-to-br from-white to-cyan-50/10">
+              <Spin spinning={isLoading} tip="Loading..." size="small">
+                {ledgerData && ledgerData.length > 0 ? (
+                  <div className="legacy-report-cyan font-mono">
+                    {/* Print Header */}
+                    <div className="print-show text-center mb-2 border-b-2 border-cyan-600 pb-2">
+                      <div className="text-[11px] font-black text-slate-900">MEMBER LEDGER REPORT</div>
+                      <div className="text-[9px] text-slate-600">
+                        Member: {memberNumber} | {fromDate?.format('DD-MMM-YYYY')} to {toDate?.format('DD-MMM-YYYY')}
+                      </div>
+                    </div>
+
+                    {/* Ultra-Compact Legacy Table */}
+                    <table className="legacy-table-cyan">
+                      <thead>
+                        <tr>
+                          <th style={{ width: '10%' }}>DATE</th>
+                          <th style={{ width: '10%' }}>VOUCHER</th>
+                          <th style={{ width: '8%' }}>CODE</th>
+                          <th style={{ width: '32%' }}>NARRATION</th>
+                          <th style={{ width: '13%', textAlign: 'right' }}>DEBIT</th>
+                          <th style={{ width: '13%', textAlign: 'right' }}>CREDIT</th>
+                          <th style={{ width: '14%', textAlign: 'right' }}>BALANCE</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {ledgerData.map((entry, idx) => (
+                          <tr key={idx}>
+                            <td style={{ fontWeight: 600 }}>
+                              {dayjs(entry.transDate).format('DD-MMM-YY')}
+                            </td>
+                            <td style={{ fontWeight: 600 }}>{entry.voucherNo || '-'}</td>
+                            <td style={{ fontWeight: 700, color: '#0891b2' }}>{entry.code}</td>
+                            <td>{entry.narration}</td>
+                            <td style={{ textAlign: 'right' }} className={entry.transType === 'DR' ? 'amount-debit' : ''}>
+                              {entry.transType === 'DR' ? `₹${formatCurrency(entry.transAmt)}` : '-'}
+                            </td>
+                            <td style={{ textAlign: 'right' }} className={entry.transType === 'CR' ? 'amount-credit' : ''}>
+                              {entry.transType === 'CR' ? `₹${formatCurrency(entry.transAmt)}` : '-'}
+                            </td>
+                            <td style={{ textAlign: 'right' }} className="balance">
+                              ₹{formatCurrency(entry.runningBalance)}
+                            </td>
+                          </tr>
+                        ))}
+
+                        {/* Summary Rows */}
+                        <tr className="summary-row">
+                          <td colSpan={4} style={{ textAlign: 'right', fontWeight: 900, letterSpacing: '1px' }}>
+                            OPENING BALANCE:
+                          </td>
+                          <td colSpan={3} style={{ textAlign: 'right', fontWeight: 900 }}>
+                            ₹{formatCurrency(summary.openingBalance)}
+                          </td>
+                        </tr>
+                        <tr className="summary-row">
+                          <td colSpan={4} style={{ textAlign: 'right', fontWeight: 900, letterSpacing: '1px' }}>
+                            TOTAL DEBITS:
+                          </td>
+                          <td colSpan={3} style={{ textAlign: 'right', fontWeight: 900 }}>
+                            ₹{formatCurrency(summary.totalDebit)}
+                          </td>
+                        </tr>
+                        <tr className="summary-row">
+                          <td colSpan={4} style={{ textAlign: 'right', fontWeight: 900, letterSpacing: '1px' }}>
+                            TOTAL CREDITS:
+                          </td>
+                          <td colSpan={3} style={{ textAlign: 'right', fontWeight: 900 }}>
+                            ₹{formatCurrency(summary.totalCredit)}
+                          </td>
+                        </tr>
+                        <tr className="summary-row">
+                          <td colSpan={4} style={{ textAlign: 'right', fontWeight: 900, letterSpacing: '1px' }}>
+                            CLOSING BALANCE:
+                          </td>
+                          <td colSpan={3} style={{ textAlign: 'right', fontWeight: 900 }}>
+                            ₹{formatCurrency(summary.closingBalance)}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+                    {/* Print Footer */}
+                    <div className="print-show mt-3 text-[8px] text-slate-500 text-center border-t border-dashed border-slate-300 pt-1.5">
+                      Generated: {dayjs().format('DD-MMM-YYYY HH:mm')} | System Report
+                    </div>
+                  </div>
                 ) : (
-                  <div className="h-full flex flex-col items-center justify-center py-20 grayscale opacity-40 select-none">
-                    <FileText size={80} className="text-slate-200 mb-6" />
-                    <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest">No Postings Found</h3>
-                    <p className="text-[10px] font-bold text-slate-300 uppercase mt-2 text-center max-w-[200px]">There are no recorded ledger matches for this combination</p>
+                  <div className="py-32 text-center">
+                    <div className="w-20 h-20 bg-cyan-50 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-inner">
+                      <FileText className="text-4xl text-cyan-200" />
+                    </div>
+                    <h4 className="text-slate-400 font-black text-xs uppercase tracking-wider">No Data</h4>
+                    <p className="text-slate-300 text-[10px] mt-1 font-semibold">Set filters and generate</p>
                   </div>
                 )}
               </Spin>
             </div>
           </div>
         </div>
-
-        {/* Audit Footner */}
-        <div className="px-6 py-3 bg-white border-t border-slate-200 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
-            <div className="w-1.5 h-1.5 bg-indigo-500 rounded-full animate-pulse" />
-            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Global Audit Hash: {Math.random().toString(36).substring(5).toUpperCase()}</span>
-          </div>
-          <div className="flex items-center gap-6">
-            <span className="text-[9px] font-black text-indigo-500 uppercase tracking-widest underline decoration-2 underline-offset-4 cursor-pointer">Export CSV Dump</span>
-            <div className="w-px h-3 bg-slate-200" />
-            <div className="bg-slate-50 px-3 py-1 rounded-full text-[9px] font-bold text-slate-400 uppercase">
-              Audit Protocol v4.0.1
-            </div>
-          </div>
-        </div>
       </div>
-
-      <style>{`
-        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
-        
-        .ant-select-selector {
-           height: 48px !important;
-           border-radius: 16px !important;
-           border-color: #f1f5f9 !important;
-           background-color: #f8fafc !important;
-           display: flex;
-           align-items: center;
-        }
-        .ant-select-selection-item { font-size: 11px !important; font-weight: 800 !important; color: #475569 !important; text-transform: uppercase !important; }
-
-        .member-ledger-radio .ant-radio-button-wrapper {
-          border-radius: 12px !important;
-          font-size: 9px !important;
-          font-weight: 900 !important;
-          padding: 0 14px !important;
-          height: 32px !important;
-          line-height: 30px !important;
-          border-color: #f1f5f9 !important;
-          margin: 0 4px !important;
-          text-transform: uppercase !important;
-        }
-
-        .premium-ledger-table .ant-table { background: transparent !important; }
-        .premium-ledger-table .ant-table-thead > tr > th { 
-          background: #f8fafc !important; 
-          font-size: 9px !important; 
-          font-weight: 950 !important; 
-          text-transform: uppercase !important; 
-          letter-spacing: 1.5px !important;
-          color: #94a3b8 !important;
-          border-bottom: 2px solid #f1f5f9 !important;
-          padding: 20px !important;
-        }
-        .premium-ledger-table .ant-table-tbody > tr > td {
-          padding: 16px 20px !important;
-          border-bottom: 1px solid #f1f5f9 !important;
-        }
-        .ant-table-summary > tr > td { border-bottom: 0 !important; }
-
-        @media print {
-           .h-screen { height: auto !important; overflow: visible !important; }
-           .z-10, .w-[380px], .px-6.py-3 { display: none !important; }
-           .flex-1 { margin: 0 !important; padding: 0 !important; overflow: visible !important; }
-           .rounded-\[2\.5rem\] { border-radius: 0 !important; border: 1px solid #eee !important; }
-           .bg-slate-50\/20 { background: white !important; }
-           .ant-table-summary { display: table-row-group !important; }
-        }
-      `}</style>
     </ConfigProvider>
   );
 };

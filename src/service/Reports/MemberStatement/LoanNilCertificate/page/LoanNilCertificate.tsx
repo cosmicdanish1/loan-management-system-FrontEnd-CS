@@ -1,226 +1,212 @@
-import React, { useState, useEffect } from 'react';
-import { Card, Row, Col, Input, Button, Typography, Space, message, Radio, Divider, Result, Table, Tag } from 'antd';
-import { SearchOutlined, PrinterOutlined, IdcardOutlined, CheckCircleOutlined, InfoCircleOutlined, FileProtectOutlined, DesktopOutlined } from '@ant-design/icons';
-import dayjs from 'dayjs';
+import React, { useState, useCallback } from 'react';
+import { ConfigProvider, Button, message, Spin, Input, Modal } from 'antd';
+import { FileText, Printer, Search, RotateCcw, Award, User, Users, CheckCircle, XCircle } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
-
-const { Title, Text } = Typography;
+import dayjs from 'dayjs';
+import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
 
 const LoanNilCertificate: React.FC = () => {
-  const [memberNumber, setMemberNumber] = useState<string>('');
-  const [memberName, setMemberName] = useState<string>('');
-  const [outputType, setOutputType] = useState<string>('screen');
-  const [loading, setLoading] = useState<boolean>(false);
-  const [data, setData] = useState<any>(null);
+  const [memberNo, setMemberNo] = useState<string>('610026281');
+  const [loading, setLoading] = useState(false);
+  const [certificateData, setCertificateData] = useState<any>(null);
+  const [showLookup, setShowLookup] = useState<boolean>(false);
 
-  useEffect(() => {
-    const handleMemberSelected = (_event: any, memberData: any) => {
-      if (memberData && memberData.memberNo) {
-        setMemberNumber(memberData.memberNo);
-        if (memberData.name) setMemberName(memberData.name);
-      }
-    };
-    if (window.electronAPI?.ipcRenderer) {
-      window.electronAPI.ipcRenderer.on('member-selected', handleMemberSelected);
-    }
-    return () => {
-      window.electronAPI?.ipcRenderer?.removeAllListeners('member-selected');
-    };
+  const [societyInfo] = useState({
+    name: 'Espat Karmchari Co-Operative Credit Society Limited.',
+    address: 'Avenue A, Sahakari Sadan, Sector-C, AT Post:Bhilai Nagar,Dist:DURG-490006',
+    regNo: 'A.R/DRG/1796',
+    tel: '0788-2298736'
+  });
+
+  const handleMemberSelect = useCallback((member: any) => {
+    const memberNumber = member.memberNo || member.mbno;
+    setMemberNo(memberNumber);
+    setShowLookup(false);
   }, []);
 
-  const handleMemberLookup = () => {
-    window.electronAPI?.openNewWindow?.('/common/member-lookup');
-  };
+  const openLookup = useCallback(() => {
+    setShowLookup(true);
+  }, []);
 
-  const fetchCertificate = async () => {
-    if (!memberNumber) {
-      message.warning('Please enter member number');
+  const handleGenerate = useCallback(async () => {
+    if (!memberNo) {
+      message.warning('Please enter Member Number');
       return;
     }
+
     setLoading(true);
-    setData(null);
     try {
-      const response = await apiService.getLoanNilCertificate(memberNumber);
-      const responseData = (response as any).data || response;
-      setData(responseData);
-      if (responseData.memberName) setMemberName(responseData.memberName);
+      const response = await apiService.get(`/loan-nil-certificate/${memberNo}`);
+      
+      if (response.success && response.data) {
+        setCertificateData(response.data);
+        if (response.data.hasActiveLoans) {
+          message.warning('Member has active loans');
+        } else {
+          message.success('Certificate generated - No active loans');
+        }
+      } else {
+        setCertificateData(null);
+        message.error(response.error || 'Failed to generate certificate');
+      }
     } catch (error) {
-      message.error('Failed to verify loan status');
+      console.error('Failed to generate certificate', error);
+      message.error('Failed to generate certificate');
+      setCertificateData(null);
     } finally {
       setLoading(false);
     }
-  };
+  }, [memberNo]);
+
+  const handleReset = useCallback(() => {
+    setMemberNo('');
+    setCertificateData(null);
+  }, []);
+
+  const handlePrint = useCallback(() => {
+    window.print();
+  }, []);
 
   return (
-    <div className="h-screen flex flex-col overflow-auto bg-slate-50 p-3">
-      <div className="max-w-6xl mx-auto w-full">
-        <Title level={4} style={{ marginBottom: 16 }}>Loan Nil Certificate (NOC)</Title>
+    <ConfigProvider theme={{ token: { colorPrimary: '#10b981', borderRadius: 6, fontSize: 12 } }}>
+      <style>{`
+        @media print {
+          @page { size: portrait; margin: 15mm; }
+          body { background: white !important; }
+          .no-print { display: none !important; }
+        }
+        .certificate-border {
+          border: 3px double #10b981;
+          padding: 24px;
+          border-radius: 8px;
+          background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+        }
+      `}</style>
 
-        {/* Control Panel - Consistent with other modules */}
-        <Card className="mb-3 shadow-sm border-0">
-          <div className="space-y-3">
-            <Row gutter={[16, 16]} align="bottom">
-              <Col xs={24} md={6}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Member Number <span className="text-red-500">*</span>
-                  </label>
-                  <Input
-                    value={memberNumber}
-                    onChange={(e) => setMemberNumber(e.target.value)}
-                    placeholder="Enter MB No"
-                    suffix={<SearchOutlined className="cursor-pointer text-blue-500" onClick={handleMemberLookup} />}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') fetchCertificate();
-                      if (e.key === 'F2') handleMemberLookup();
-                    }}
-                  />
-                </div>
-              </Col>
-
-              <Col xs={24} md={10}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">Member Name</label>
-                  <Input value={memberName} readOnly placeholder="Member name will appear here" className="bg-slate-50 cursor-not-allowed" />
-                </div>
-              </Col>
-
-              <Col xs={24} md={8}>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">Output Type</label>
-                  <Radio.Group value={outputType} onChange={(e) => setOutputType(e.target.value)}>
-                    <Space>
-                      <Radio value="screen"><DesktopOutlined className="text-blue-600" /> Screen</Radio>
-                      <Radio value="printer"><PrinterOutlined className="text-green-600" /> Printer</Radio>
-                    </Space>
-                  </Radio.Group>
-                </div>
-              </Col>
-            </Row>
-
-            <Row gutter={[16, 16]} align="bottom">
-              <Col xs={24}>
-                <div className="flex justify-end">
-                  <Button
-                    type="primary"
-                    size="large"
-                    icon={<SearchOutlined />}
-                    onClick={fetchCertificate}
-                    loading={loading}
-                    className="bg-blue-600 h-10 px-12"
-                  >
-                    Check Status & Generate NOC
-                  </Button>
-                </div>
-              </Col>
-            </Row>
-          </div>
-        </Card>
-
-        {/* Dynamic Content Region */}
-        {data ? (
-          <Card className="shadow-2xl rounded-xl border-t-8 border-slate-800 mb-6 overflow-hidden print-area" styles={{ body: { padding: '60px' } }}>
-            {data.isNil ? (
-              <div className="animate-in fade-in zoom-in-95 duration-500">
-                <Result
-                  icon={<CheckCircleOutlined className="text-emerald-500 text-7xl" />}
-                  title={<Title level={1} className="uppercase tracking-widest text-[#1e293b] font-black" style={{ fontSize: '2.5rem' }}>Clearance Certificate</Title>}
-                  subTitle={<Text className="text-xl text-slate-500">Official No-Dues Verification</Text>}
-                />
-
-                <Divider className="my-10" />
-
-                <div className="space-y-8 text-xl leading-relaxed text-slate-800 text-center max-w-3xl mx-auto">
-                  <p>This is to certify that <b>{data.memberName}</b> (Member No: <b>{data.memberNo}</b>),
-                    who has been associated with the society since <b>{data.joiningDate ? dayjs(data.joiningDate).format('DD MMMM YYYY') : '[N/A]'}</b>,
-                    has <b>NO OUTSTANDING DUES</b> towards any loan, advance, or facility accounts with this institution as of <b>{dayjs().format('DD-MMM-YYYY')}</b>.</p>
-
-                  <p>The member's repayment record is clear, and all previous liabilities have been satisfactorily discharged.</p>
-                </div>
-
-                <div className="mt-24 flex justify-between items-end">
-                  <div className="text-left">
-                    <div className="bg-emerald-50 border-2 border-emerald-500 rounded-xl p-4 px-6 mb-3 shadow-sm inline-block">
-                      <Text className="text-emerald-800 font-black block text-xs uppercase tracking-widest mb-1">Electronic Verification</Text>
-                      <Text className="text-emerald-600 font-bold text-lg uppercase">NIL BALANCE VERIFIED</Text>
-                    </div>
-                    <p className="text-xs text-slate-400 font-mono tracking-tighter">CERT-UID: {dayjs().valueOf()}-{data.memberNo}</p>
-                  </div>
-                  <div className="text-center w-64">
-                    <div className="h-0.5 bg-slate-400 mb-4"></div>
-                    <Text strong className="text-sm uppercase block tracking-widest">Authorized Signatory</Text>
-                    <Text className="text-xs text-slate-400 uppercase font-semibold">Society Administrative Office</Text>
-                  </div>
-                </div>
-
-                <div className="text-center mt-16 no-print">
-                  <Button
-                    type="primary"
-                    size="large"
-                    icon={<PrinterOutlined />}
-                    onClick={() => window.print()}
-                    className="bg-slate-900 h-12 px-16 rounded-full border-0 text-lg font-bold shadow-xl"
-                  >
-                    PRINT OFFICIAL NOC
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div className="animate-in slide-in-from-bottom-8 duration-500">
-                <Result
-                  status="warning"
-                  title={<span style={{ fontSize: '2rem', fontWeight: 900 }} className="text-orange-600">UNCLEARED BALANCES FOUND</span>}
-                  subTitle={<span className="text-lg">Generation blocked: Member has active liabilities that must be cleared for Nil Certificate issuance.</span>}
-                />
-
-                <Card title={<Space className="text-lg font-bold"><InfoCircleOutlined className="text-orange-600" /> Current Outstanding Liability</Space>} className="bg-orange-50/50 border-orange-200 mt-6 shadow-sm">
-                  <Table
-                    dataSource={data.outstandingLoans}
-                    pagination={false}
-                    size="middle"
-                    bordered
-                    rowKey="headCode"
-                    columns={[
-                      { title: 'Loan Category / Account Name', dataIndex: 'headName', key: 'headName', className: 'font-bold' },
-                      { title: 'A/C Code', dataIndex: 'headCode', key: 'headCode', width: 140, align: 'center' },
-                      {
-                        title: 'Closing Balance',
-                        dataIndex: 'balance',
-                        align: 'right',
-                        width: 200,
-                        render: (v) => <Text strong className="text-xl text-red-600">₹ {v.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</Text>
-                      }
-                    ]}
-                    footer={() => (
-                      <div className="bg-white p-4 border-t flex justify-between items-center">
-                        <Text strong className="text-lg">AGGREGATE DUES PAYABLE:</Text>
-                        <Text strong className="text-2xl text-red-600">₹ {data.outstandingLoans.reduce((s: any, i: any) => s + i.balance, 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</Text>
-                      </div>
-                    )}
-                  />
-                </Card>
-
-                <div className="mt-10 text-center">
-                  <Button size="large" onClick={() => fetchCertificate()} type="dashed" className="h-12 px-10 border-orange-400 text-orange-600 font-bold hover:bg-orange-50">
-                    RE-SCAN RECORDS
-                  </Button>
-                </div>
-              </div>
-            )}
-          </Card>
-        ) : !loading && (
-          <div className="py-24 text-center bg-white rounded-xl shadow-sm border-2 border-dashed border-slate-200">
-            <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-6">
-              <FileProtectOutlined style={{ fontSize: 36 }} className="text-emerald-400" />
+      <div className="h-screen flex flex-col bg-gradient-to-br from-slate-50 via-emerald-50/20 to-slate-50 overflow-hidden">
+        <div className="bg-white/90 backdrop-blur-sm border-b border-slate-200/60 px-3 py-1.5 flex items-center justify-between z-10 shadow-sm shrink-0 no-print">
+          <div className="flex items-center gap-2">
+            <div className="bg-gradient-to-br from-emerald-600 to-emerald-700 p-1.5 rounded-lg text-white shadow-md">
+              <Award size={14} />
             </div>
-            <Title level={5} className="text-slate-600 uppercase tracking-widest">Awaiting Verification</Title>
-            <Text className="text-slate-400 max-w-sm mx-auto block px-4 italic">
-              Search member above to initiate automatic loan auditing and NOC generation.
-            </Text>
+            <div>
+              <h1 className="text-xs font-black text-slate-800 tracking-tight leading-none">Loan Nil Certificate</h1>
+              <div className="flex items-center gap-1 mt-0.5 text-[8px] font-bold text-slate-400 uppercase tracking-wider leading-none">
+                <User size={8} className="text-emerald-500" /> No Objection Certificate
+              </div>
+            </div>
           </div>
-        )}
+
+          <div className="flex items-center gap-1.5">
+            <Button icon={<RotateCcw size={11} />} size="small" className="h-7 px-2 rounded-lg text-[9px] font-bold uppercase tracking-wide border-slate-200 hover:border-emerald-500 hover:text-emerald-600" onClick={handleReset}>Reset</Button>
+            <Button icon={<Printer size={11} />} size="small" className="h-7 px-2 rounded-lg text-[9px] font-bold uppercase tracking-wide border-slate-200 hover:border-emerald-500 hover:text-emerald-600" onClick={handlePrint} disabled={!certificateData}>Print</Button>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-hidden p-2 flex gap-2">
+          <div className="w-[260px] flex flex-col gap-2 shrink-0 no-print">
+            <div className="bg-white/95 backdrop-blur-sm border border-emerald-200/60 rounded-lg overflow-hidden shadow-sm">
+              <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 px-2 py-1 flex items-center gap-1">
+                <User size={10} className="text-white" />
+                <h3 className="text-[9px] font-black text-white tracking-wide uppercase">Member</h3>
+              </div>
+              <div className="p-2">
+                <div className="flex gap-1">
+                  <Input value={memberNo} onChange={e => setMemberNo(e.target.value)} placeholder="Member No" size="small" className="flex-1 h-7 text-[10px] font-semibold" />
+                  <Button icon={<Users size={11} />} size="small" onClick={openLookup} className="h-7 px-2 bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600" />
+                </div>
+              </div>
+            </div>
+
+            <Button type="primary" block size="small" icon={<Search size={11} />} onClick={handleGenerate} loading={loading} className="h-8 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 font-black uppercase tracking-wider text-[9px] mt-1 shadow-lg">Generate</Button>
+          </div>
+
+          <div className="flex-1 bg-white/95 backdrop-blur-sm border border-emerald-200/60 rounded-lg shadow-sm flex flex-col overflow-hidden">
+            <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 px-3 py-1.5 flex items-center justify-between shrink-0 no-print">
+              <div className="flex items-center gap-1.5">
+                <div className="bg-white/20 p-1 rounded-md shadow-sm"><FileText size={12} className="text-white" /></div>
+                <div>
+                  <h3 className="text-[10px] font-black text-white uppercase tracking-wide leading-none">Loan Nil Certificate</h3>
+                  <p className="text-[8px] font-bold text-emerald-200 uppercase mt-0.5 tracking-tight leading-none">Member: {memberNo || 'N/A'}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-auto p-4">
+              <Spin spinning={loading} tip="Loading...">
+                {certificateData ? (
+                  <div className="certificate-border max-w-3xl mx-auto">
+                    <div className="text-center mb-6">
+                      <h2 className="text-2xl font-black text-emerald-700 mb-2">{societyInfo.name}</h2>
+                      <p className="text-sm text-slate-600">{societyInfo.address}</p>
+                      <p className="text-xs text-slate-500 mt-1">Reg No: {societyInfo.regNo} | Tel: {societyInfo.tel}</p>
+                    </div>
+
+                    <div className="text-center my-6">
+                      <h3 className="text-xl font-black text-emerald-600 uppercase tracking-wider border-b-2 border-emerald-300 inline-block pb-1">Loan Nil Certificate</h3>
+                    </div>
+
+                    <div className="space-y-4 text-sm">
+                      <p className="text-slate-700"><span className="font-bold">Certificate No:</span> LNC-{memberNo}-{dayjs().format('YYYYMMDD')}</p>
+                      <p className="text-slate-700"><span className="font-bold">Date:</span> {dayjs().format('DD-MMM-YYYY')}</p>
+                      
+                      <div className="my-6 p-4 bg-white rounded-lg border-2 border-emerald-200">
+                        <p className="text-slate-700 leading-relaxed">
+                          This is to certify that <span className="font-bold text-emerald-700">Mr./Mrs. {certificateData.memberName}</span>, 
+                          Member No: <span className="font-bold">{certificateData.memberNo}</span>, 
+                          {certificateData.hasActiveLoans ? (
+                            <span className="text-red-600 font-bold"> has active loan(s) with outstanding balance.</span>
+                          ) : (
+                            <span className="text-emerald-600 font-bold"> has no outstanding loan balance with our society as on {dayjs().format('DD-MMM-YYYY')}.</span>
+                          )}
+                        </p>
+                      </div>
+
+                      {certificateData.hasActiveLoans && certificateData.activeLoans && (
+                        <div className="my-4 p-4 bg-red-50 rounded-lg border-2 border-red-200">
+                          <h4 className="font-bold text-red-700 mb-2 flex items-center gap-2"><XCircle size={16} /> Active Loans:</h4>
+                          {certificateData.activeLoans.map((loan: any, idx: number) => (
+                            <div key={idx} className="text-sm text-slate-700 ml-6">• Loan Case: {loan.loanCaseNo} - Balance: ₹{loan.balance?.toLocaleString('en-IN')}</div>
+                          ))}
+                        </div>
+                      )}
+
+                      {!certificateData.hasActiveLoans && (
+                        <div className="my-4 p-4 bg-emerald-50 rounded-lg border-2 border-emerald-200">
+                          <h4 className="font-bold text-emerald-700 flex items-center gap-2"><CheckCircle size={16} /> No Outstanding Loans</h4>
+                          <p className="text-sm text-slate-600 mt-2">This member has cleared all loan obligations.</p>
+                        </div>
+                      )}
+
+                      <div className="mt-12 pt-8 border-t-2 border-emerald-200 flex justify-between">
+                        <div className="text-center">
+                          <div className="border-t-2 border-slate-400 pt-2 w-48"><p className="text-xs font-bold text-slate-600">Authorized Signatory</p></div>
+                        </div>
+                        <div className="text-center">
+                          <div className="border-t-2 border-slate-400 pt-2 w-48"><p className="text-xs font-bold text-slate-600">Manager</p></div>
+                        </div>
+                      </div>
+
+                      <p className="text-center text-xs text-slate-400 mt-6 italic">This is a computer-generated certificate</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="py-32 text-center">
+                    <div className="w-20 h-20 bg-emerald-50 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-inner"><FileText className="text-4xl text-emerald-200" /></div>
+                    <h4 className="text-slate-400 font-black text-xs uppercase tracking-wider">No Certificate</h4>
+                    <p className="text-slate-300 text-[10px] mt-1 font-semibold">Enter member number and generate certificate</p>
+                  </div>
+                )}
+              </Spin>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+
+      <Modal title={<div className="flex items-center gap-2 py-1"><div className="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center shadow-md"><Users size={16} className="text-white" /></div><div><div className="text-sm font-black text-slate-800">Member Lookup</div><div className="text-[9px] text-slate-400 font-bold uppercase tracking-wide">Select Member</div></div></div>} open={showLookup} onCancel={() => setShowLookup(false)} footer={null} width={1000} centered destroyOnClose>
+        <div className="p-2"><MemberLookup isModal={true} onSelect={handleMemberSelect} onClose={() => setShowLookup(false)} /></div>
+      </Modal>
+    </ConfigProvider>
   );
 };
 

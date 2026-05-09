@@ -1,29 +1,22 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   FileText,
   Printer,
-  Monitor,
   Search,
-  Filter,
   Calendar,
   Building,
-  ArrowRight,
-  RefreshCcw,
+  RotateCcw,
   BookOpen,
-  Layout,
+  Users,
   ChevronDown
 } from 'lucide-react';
-import { ConfigProvider, Table, Button, DatePicker, message, Spin, Card, Select, Radio, Typography, Tag, Divider } from 'antd';
-import { motion, AnimatePresence } from 'framer-motion';
+import { ConfigProvider, Button, DatePicker, message, Spin, Select } from 'antd';
 import { apiService } from '../../../../services/api';
 import dayjs, { Dayjs } from 'dayjs';
-import type { ColumnsType } from 'antd/es/table';
 
 const { Option } = Select;
-const { Title, Text } = Typography;
 
 interface JottingItem {
-  key: string;
   memberNo: string;
   memberName: string;
   wing: string;
@@ -31,77 +24,61 @@ interface JottingItem {
   balance: number;
 }
 
-interface DropdownItem {
+interface HeadMaster {
   code: string;
-  name: string;
+  headName: string;
 }
 
 const JottingReport: React.FC = () => {
   const [selectedHead, setSelectedHead] = useState<string>('');
   const [selectedWing, setSelectedWing] = useState<string>('');
   const [selectedOffice, setSelectedOffice] = useState<string>('');
-  const [asOnDate, setAsOnDate] = useState<Dayjs | null>(dayjs());
+  const [asOnDate, setAsOnDate] = useState<Dayjs>(dayjs());
   const [sortBy, setSortBy] = useState<string>('MBNO');
-  const [outputType, setOutputType] = useState<string>('screen');
   const [loading, setLoading] = useState(false);
   const [reportData, setReportData] = useState<JottingItem[]>([]);
 
-  const [headList, setHeadList] = useState<DropdownItem[]>([]);
+  const [headList, setHeadList] = useState<HeadMaster[]>([]);
   const [wingList, setWingList] = useState<string[]>([]);
   const [officeList, setOfficeList] = useState<string[]>([]);
 
-  // Fetch initial data
+  const [societyInfo] = useState({
+    name: 'Espat Karmchari Co-Operative Credit Society Limited.',
+    address: 'Avenue A, Sahakari Sadan, Sector-C, AT Post:Bhilai Nagar,Dist:DURG-490006',
+    regNo: 'A.R/DRG/1796',
+    tel: '0788-2298736'
+  });
+
   useEffect(() => {
     fetchInitialData();
   }, []);
 
-  const fetchInitialData = async () => {
+  const fetchInitialData = useCallback(async () => {
     try {
-      const headsResponse = await apiService.get('/jotting-report/head-masters');
+      const [headsRes, wingsRes, officesRes] = await Promise.all([
+        apiService.get('/jotting-report/head-masters'),
+        apiService.get('/jotting-report/wings'),
+        apiService.get('/jotting-report/offices')
+      ]);
 
-      let heads: any[] = [];
-      if (headsResponse?.success && headsResponse?.data && Array.isArray(headsResponse.data)) {
-        heads = headsResponse.data;
-      } else if (headsResponse?.data && Array.isArray(headsResponse.data)) {
-        heads = headsResponse.data;
-      } else if (Array.isArray(headsResponse)) {
-        heads = headsResponse;
+      if (headsRes.success && headsRes.data) {
+        setHeadList(Array.isArray(headsRes.data) ? headsRes.data : []);
       }
 
-      const mappedHeads: DropdownItem[] = heads.map((h: any) => ({
-        code: h.code,
-        name: h.headName || h.name || h.code
-      }));
-
-      setHeadList(mappedHeads);
-
-      // Fetch Wings
-      const wingsResponse = await apiService.get('/jotting-report/wings');
-      let wings: string[] = [];
-      if (wingsResponse?.success && wingsResponse?.data && Array.isArray(wingsResponse.data)) {
-        wings = wingsResponse.data;
-      } else if (Array.isArray(wingsResponse)) {
-        wings = wingsResponse;
+      if (wingsRes.success && wingsRes.data) {
+        setWingList(Array.isArray(wingsRes.data) ? wingsRes.data : []);
       }
-      setWingList(wings);
 
-      // Fetch Offices
-      const officesResponse = await apiService.get('/jotting-report/offices');
-      let offices: string[] = [];
-      if (officesResponse?.success && officesResponse?.data && Array.isArray(officesResponse.data)) {
-        offices = officesResponse.data;
-      } else if (Array.isArray(officesResponse)) {
-        offices = officesResponse;
+      if (officesRes.success && officesRes.data) {
+        setOfficeList(Array.isArray(officesRes.data) ? officesRes.data : []);
       }
-      setOfficeList(offices);
-
     } catch (error) {
       console.error('Failed to fetch initial data', error);
       message.error('Failed to load dropdown data');
     }
-  };
+  }, []);
 
-  const handleGenerateReport = async () => {
+  const handleGenerateReport = useCallback(async () => {
     if (!selectedHead || !asOnDate) {
       message.warning('Please select Head Code and As On Date');
       return;
@@ -113,29 +90,23 @@ const JottingReport: React.FC = () => {
         params: {
           headCode: selectedHead,
           asOnDate: asOnDate.format('YYYY-MM-DD'),
-          wingName: selectedWing,
-          officeName: selectedOffice,
+          wingName: selectedWing || undefined,
+          officeName: selectedOffice || undefined,
           sortBy: sortBy
         }
       });
 
-      let reportData: any[] = [];
-      if (response?.success && response?.data && Array.isArray(response.data)) {
-        reportData = response.data;
-      } else if (Array.isArray(response)) {
-        reportData = response;
-      }
-
-      if (reportData.length > 0) {
-        const dataWithKeys = reportData.map((item: any, index: number) => ({
-          ...item,
-          key: index.toString()
-        }));
-        setReportData(dataWithKeys);
-        message.success(`Report generated with ${reportData.length} records`);
+      if (response.success && response.data) {
+        const data = Array.isArray(response.data) ? response.data : [];
+        setReportData(data);
+        if (data.length > 0) {
+          message.success(`Found ${data.length} records`);
+        } else {
+          message.info('No records found for the selected criteria');
+        }
       } else {
         setReportData([]);
-        message.info('No records found for the selected criteria');
+        message.error(response.error || 'Failed to generate report');
       }
     } catch (error) {
       console.error('Report generation failed', error);
@@ -144,452 +115,504 @@ const JottingReport: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedHead, asOnDate, selectedWing, selectedOffice, sortBy]);
 
-  const handleReset = () => {
+  const handleReset = useCallback(() => {
     setSelectedHead('');
     setSelectedWing('');
     setSelectedOffice('');
     setAsOnDate(dayjs());
     setSortBy('MBNO');
     setReportData([]);
-    message.info('Filters reset');
-  };
+  }, []);
 
-  const columns: ColumnsType<JottingItem> = [
-    {
-      title: 'Member No',
-      dataIndex: 'memberNo',
-      key: 'memberNo',
-      width: 120,
-      render: (text) => <Tag color="blue" className="font-mono">{text}</Tag>
-    },
-    {
-      title: 'Member Name',
-      dataIndex: 'memberName',
-      key: 'memberName',
-      render: (text) => <Text strong className="text-slate-700">{text}</Text>
-    },
-    {
-      title: 'Wing',
-      dataIndex: 'wing',
-      key: 'wing',
-      width: 120,
-      render: (text) => <Tag className="bg-slate-50 border-slate-200">{text}</Tag>
-    },
-    {
-      title: 'Office',
-      dataIndex: 'office',
-      key: 'office',
-      width: 150,
-      render: (text) => <Text type="secondary" className="text-xs">{text}</Text>
-    },
-    {
-      title: 'Balance (₹)',
-      dataIndex: 'balance',
-      key: 'balance',
-      width: 150,
-      align: 'right',
-      render: (val: number) => (
-        <Text strong className={val >= 0 ? 'text-emerald-600' : 'text-rose-600'}>
-          {val.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-        </Text>
-      )
-    },
-  ];
+  const formatCurrency = useCallback((amount: number) => {
+    return new Intl.NumberFormat('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  }, []);
 
-  const handlePrint = () => {
-    if (reportData.length === 0) {
-      message.warning('No data to print');
+  const handlePrint = useCallback(() => {
+    window.print();
+  }, []);
+
+  const handleExportCSV = useCallback(() => {
+    if (!reportData || reportData.length === 0) {
+      message.warning('No data to export');
       return;
     }
 
-    const totalMembers = reportData.length;
-    const totalBalance = reportData.reduce((sum, item) => sum + item.balance, 0);
-    const headName = headList.find(h => h.code === selectedHead)?.name || selectedHead;
+    const headers = ['Member No', 'Member Name', 'Wing', 'Office', 'Balance'];
+    const rows = reportData.map(item => [
+      item.memberNo,
+      item.memberName,
+      item.wing,
+      item.office,
+      item.balance.toFixed(2)
+    ]);
 
-    const tableRows = reportData.map(item => `
-      <tr>
-        <td>${item.memberNo}</td>
-        <td>${item.memberName}</td>
-        <td>${item.wing}</td>
-        <td>${item.office}</td>
-        <td style="text-align: right;">${item.balance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-      </tr>
-    `).join('');
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+    ].join('\n');
 
-    const printContent = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Jotting Report - ${headName}</title>
-          <style>
-            @media print { @page { margin: 15mm; } }
-            body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; color: #333; font-size: 11px; }
-            .container { padding: 0px; }
-            .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #1e293b; padding-bottom: 10px; }
-            .header h1 { margin: 0; font-size: 18px; color: #1e293b; text-transform: uppercase; }
-            .header p { margin: 5px 0 0 0; font-size: 12px; color: #64748b; }
-            .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; padding: 10px; background: #f8fafc; border-radius: 4px; border: 1px solid #e2e8f0; }
-            .meta-item { display: flex; align-items: center; }
-            .meta-label { font-weight: bold; color: #475569; width: 100px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-            th { background: #1e293b; color: white; text-align: left; padding: 8px; font-weight: 600; text-transform: uppercase; font-size: 9px; }
-            td { border-bottom: 1px solid #e2e8f0; padding: 6px 8px; vertical-align: middle; }
-            tr:nth-child(even) { background-color: #f8fafc; }
-            .total-row { background: #f1f5f9; font-weight: bold; font-size: 12px; }
-            .footer { margin-top: 30px; text-align: center; font-size: 9px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 10px; }
-            .text-right { text-align: right; }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h1>Jotting Report</h1>
-              <p>ESP Employees Co-Operative Credit Society Ltd.</p>
-            </div>
-            
-            <div class="meta">
-              <div class="meta-item"><span class="meta-label">Head:</span> <span>${headName} (${selectedHead})</span></div>
-              <div class="meta-item"><span class="meta-label">As On Date:</span> <span>${asOnDate?.format('DD-MMM-YYYY')}</span></div>
-              <div class="meta-item"><span class="meta-label">Wing:</span> <span>${selectedWing || 'All'}</span></div>
-              <div class="meta-item"><span class="meta-label">Office:</span> <span>${selectedOffice || 'All'}</span></div>
-              <div class="meta-item"><span class="meta-label">Generated:</span> <span>${dayjs().format('DD-MMM-YYYY HH:mm')}</span></div>
-              <div class="meta-item"><span class="meta-label">Sorting:</span> <span>${sortBy}</span></div>
-            </div>
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `JottingReport_${selectedHead}_${dayjs().format('YYYYMMDD')}.csv`;
+    link.click();
+    message.success('CSV exported');
+  }, [reportData, selectedHead]);
 
-            <table>
-              <thead>
-                <tr>
-                  <th>Member No</th>
-                  <th>Member Name</th>
-                  <th>Wing</th>
-                  <th>Office</th>
-                  <th class="text-right">Balance (₹)</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${tableRows}
-                <tr class="total-row">
-                  <td colspan="4">TOTAL (${totalMembers} Members)</td>
-                  <td class="text-right">${totalBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-                </tr>
-              </tbody>
-            </table>
-
-            <div class="footer">
-              This is a system-generated report. Printed on ${dayjs().format('DD-MMM-YYYY')}
-            </div>
-          </div>
-        </body>
-      </html>
-    `;
-
-    const iframe = document.createElement('iframe');
-    iframe.style.display = 'none';
-    document.body.appendChild(iframe);
-    const doc = iframe.contentDocument || iframe.contentWindow?.document;
-    if (doc) {
-      doc.open();
-      doc.write(printContent);
-      doc.close();
-      setTimeout(() => {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-        document.body.removeChild(iframe);
-      }, 500);
+  const totals = useMemo(() => {
+    if (!reportData || reportData.length === 0) {
+      return { count: 0, balance: 0 };
     }
-  };
+
+    return {
+      count: reportData.length,
+      balance: reportData.reduce((sum, item) => sum + (item.balance || 0), 0)
+    };
+  }, [reportData]);
+
+  const selectedHeadName = useMemo(() => {
+    const head = headList.find(h => h.code === selectedHead);
+    return head ? head.headName : selectedHead;
+  }, [headList, selectedHead]);
 
   return (
     <ConfigProvider
       theme={{
         token: {
-          colorPrimary: '#6366f1',
-          borderRadius: 8,
-        },
-        components: {
-          Card: {
-            boxShadowTertiary: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
-          },
-          Table: {
-            headerBg: '#f8fafc',
-            headerColor: '#475569',
-          }
+          colorPrimary: '#f59e0b',
+          borderRadius: 6,
+          fontSize: 12,
         },
       }}
     >
-      <div className="min-h-screen bg-slate-50/50 p-4 md:p-8">
-        <div className="max-w-7xl mx-auto space-y-6">
+      <style>{`
+        @media print {
+          @page { size: portrait; margin: 10mm; }
+          body { background: white !important; }
+          .no-print { display: none !important; }
+          .print-show { display: block !important; }
+        }
+        .print-show { display: none; }
+        
+        .legacy-jotting {
+          font-family: 'Courier New', monospace;
+          font-size: 11px;
+          line-height: 1.5;
+          background: white;
+          padding: 16px;
+        }
+        .legacy-jotting .company-header {
+          text-align: center;
+          margin-bottom: 12px;
+          background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+          padding: 8px;
+          border-radius: 6px;
+          border: 2px solid #f59e0b;
+        }
+        .legacy-jotting .company-name {
+          font-weight: 900;
+          font-size: 14px;
+          color: #92400e;
+          text-shadow: 1px 1px 0px #fef3c7;
+        }
+        .legacy-jotting .company-address {
+          font-size: 10px;
+          color: #78350f;
+          margin-top: 4px;
+        }
+        .legacy-jotting .company-contact {
+          font-size: 10px;
+          color: #78350f;
+          display: flex;
+          justify-content: space-between;
+          margin-top: 4px;
+          font-weight: 600;
+        }
+        .legacy-jotting .report-title {
+          text-align: center;
+          font-weight: 900;
+          font-size: 16px;
+          margin: 12px 0;
+          letter-spacing: 3px;
+          color: #f59e0b;
+          text-shadow: 2px 2px 0px #fef3c7;
+          background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+          padding: 8px;
+          border-radius: 6px;
+          border: 2px solid #f59e0b;
+        }
+        .legacy-jotting .report-info {
+          margin: 12px 0;
+          padding: 8px;
+          background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+          border-radius: 6px;
+          border: 2px solid #f59e0b;
+        }
+        .legacy-jotting .info-row {
+          display: flex;
+          justify-content: space-between;
+          font-size: 10px;
+          color: #78350f;
+          padding: 3px 0;
+          font-weight: 600;
+        }
+        .legacy-jotting .info-label {
+          font-weight: 800;
+          color: #92400e;
+        }
+        .legacy-jotting .table-header {
+          display: flex;
+          justify-content: space-between;
+          font-weight: 900;
+          padding: 8px 4px;
+          background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+          color: white;
+          margin: 12px 0 6px 0;
+          font-size: 11px;
+          border-radius: 6px;
+          text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+        .legacy-jotting .table-row {
+          display: flex;
+          justify-content: space-between;
+          padding: 6px 4px;
+          border-bottom: 1px solid #fde68a;
+          font-size: 10px;
+          color: #78350f;
+          font-weight: 600;
+          transition: all 0.2s;
+        }
+        .legacy-jotting .table-row:nth-child(even) {
+          background: #fffbeb;
+        }
+        .legacy-jotting .table-row:hover {
+          background: #fef3c7;
+          transform: translateX(4px);
+          border-left: 3px solid #f59e0b;
+        }
+        .legacy-jotting .col-mbno { width: 12%; color: #1e40af; font-weight: 700; }
+        .legacy-jotting .col-name { width: 35%; color: #1e293b; font-weight: 700; }
+        .legacy-jotting .col-wing { width: 15%; color: #7c3aed; font-weight: 600; }
+        .legacy-jotting .col-office { width: 15%; color: #0891b2; font-weight: 600; }
+        .legacy-jotting .col-balance { width: 18%; text-align: right; color: #059669; font-weight: 800; }
+        .legacy-jotting .total-row {
+          display: flex;
+          justify-content: space-between;
+          font-weight: 900;
+          padding: 10px 4px;
+          margin-top: 8px;
+          background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+          border: 2px solid #f59e0b;
+          border-radius: 6px;
+          font-size: 12px;
+          color: #92400e;
+        }
+        .legacy-jotting .total-row .col-balance {
+          color: #059669;
+          font-size: 14px;
+        }
+        
+        .custom-scrollbar-amber::-webkit-scrollbar {
+          width: 6px;
+          height: 6px;
+        }
+        .custom-scrollbar-amber::-webkit-scrollbar-track {
+          background: #f8fafc;
+          border-radius: 3px;
+        }
+        .custom-scrollbar-amber::-webkit-scrollbar-thumb {
+          background: #fcd34d;
+          border-radius: 3px;
+        }
+        .custom-scrollbar-amber::-webkit-scrollbar-thumb:hover {
+          background: #fbbf24;
+        }
+      `}</style>
 
-          {/* Header Section */}
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200"
-          >
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center text-indigo-600 shadow-inner">
-                <BookOpen size={24} />
+      <div className="h-screen flex flex-col bg-gradient-to-br from-slate-50 via-amber-50/20 to-slate-50 font-sans overflow-hidden">
+        {/* Ultra-Compact Header */}
+        <div className="bg-white/90 backdrop-blur-sm border-b border-slate-200/60 px-3 py-1.5 flex items-center justify-between z-10 shadow-sm shrink-0 no-print">
+          <div className="flex items-center gap-2">
+            <div className="bg-gradient-to-br from-amber-600 to-amber-700 p-1.5 rounded-lg text-white shadow-md">
+              <BookOpen size={14} />
+            </div>
+            <div>
+              <h1 className="text-xs font-black text-slate-800 tracking-tight leading-none">Jotting Report</h1>
+              <div className="flex items-center gap-1 mt-0.5 text-[8px] font-bold text-slate-400 uppercase tracking-wider leading-none">
+                <Users size={8} className="text-amber-500" /> Balance Snapshot
               </div>
-              <div>
-                <Title level={2} style={{ margin: 0, fontSize: '1.5rem', fontWeight: 700, color: '#1e293b' }}>
-                  Jotting Report
-                </Title>
-                <Text type="secondary" className="text-slate-500 flex items-center gap-1">
-                  <Layout size={14} /> Balance Snapshot Across Accounts
-                </Text>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <Button
+              icon={<RotateCcw size={11} />}
+              size="small"
+              className="h-7 px-2 rounded-lg text-[9px] font-bold uppercase tracking-wide border-slate-200 hover:border-amber-500 hover:text-amber-600"
+              onClick={handleReset}
+            >
+              Reset
+            </Button>
+            <Button
+              icon={<Printer size={11} />}
+              size="small"
+              className="h-7 px-2 rounded-lg text-[9px] font-bold uppercase tracking-wide border-slate-200 hover:border-amber-500 hover:text-amber-600"
+              onClick={handlePrint}
+              disabled={reportData.length === 0}
+            >
+              Print
+            </Button>
+            <Button
+              type="primary"
+              icon={<FileText size={11} />}
+              size="small"
+              className="h-7 px-3 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 rounded-lg text-[9px] font-bold uppercase tracking-wide shadow-md"
+              onClick={handleExportCSV}
+              disabled={reportData.length === 0}
+            >
+              CSV
+            </Button>
+          </div>
+        </div>
+
+        {/* Main Content */}
+        <div className="flex-1 overflow-hidden p-2 flex gap-2">
+
+          {/* LEFT SIDEBAR: Ultra-Compact Filters (260px) */}
+          <div className="w-[260px] flex flex-col gap-2 shrink-0 no-print overflow-y-auto custom-scrollbar-amber">
+
+            {/* Head Code */}
+            <div className="bg-white/95 backdrop-blur-sm border border-amber-200/60 rounded-lg overflow-hidden shadow-sm">
+              <div className="bg-gradient-to-r from-amber-600 to-amber-700 px-2 py-1 flex items-center gap-1">
+                <BookOpen size={10} className="text-white" />
+                <h3 className="text-[9px] font-black text-white tracking-wide uppercase">Head Code</h3>
+              </div>
+              <div className="p-2">
+                <Select
+                  value={selectedHead}
+                  onChange={setSelectedHead}
+                  placeholder="Select Head"
+                  size="small"
+                  className="w-full h-7 text-[10px] font-semibold"
+                  showSearch
+                  optionFilterProp="children"
+                  suffixIcon={<ChevronDown size={12} />}
+                >
+                  {headList.map(head => (
+                    <Option key={head.code} value={head.code}>
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[10px]">{head.headName}</span>
+                        <span className="text-[8px] text-slate-400 font-mono">{head.code}</span>
+                      </div>
+                    </Option>
+                  ))}
+                </Select>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <Button
-                onClick={handleReset}
-                icon={<RefreshCcw size={16} />}
-                className="flex items-center gap-2 border-slate-200 text-slate-600 hover:text-indigo-600 hover:border-indigo-200"
-              >
-                Reset
-              </Button>
-              <Button
-                type="primary"
-                onClick={handlePrint}
-                disabled={reportData.length === 0}
-                icon={<Printer size={16} />}
-                className="flex items-center gap-2 bg-indigo-600 shadow-md shadow-indigo-200"
-              >
-                Print Report
-              </Button>
+            {/* As On Date */}
+            <div className="bg-white/95 backdrop-blur-sm border border-amber-200/60 rounded-lg overflow-hidden shadow-sm">
+              <div className="bg-gradient-to-r from-amber-600 to-amber-700 px-2 py-1 flex items-center gap-1">
+                <Calendar size={10} className="text-white" />
+                <h3 className="text-[9px] font-black text-white tracking-wide uppercase">As On Date</h3>
+              </div>
+              <div className="p-2">
+                <DatePicker
+                  className="w-full h-7 text-[10px] font-semibold"
+                  value={asOnDate}
+                  onChange={v => v && setAsOnDate(v)}
+                  format="DD-MMM-YY"
+                />
+              </div>
             </div>
-          </motion.div>
 
-          {/* Filters Card */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.1 }}
-          >
-            <Card className="border-slate-200 shadow-sm overflow-hidden">
-              <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
-                <Filter size={120} />
+            {/* Wing */}
+            <div className="bg-white/95 backdrop-blur-sm border border-amber-200/60 rounded-lg overflow-hidden shadow-sm">
+              <div className="bg-gradient-to-r from-amber-600 to-amber-700 px-2 py-1 flex items-center gap-1">
+                <Building size={10} className="text-white" />
+                <h3 className="text-[9px] font-black text-white tracking-wide uppercase">Wing</h3>
               </div>
+              <div className="p-2">
+                <Select
+                  value={selectedWing}
+                  onChange={setSelectedWing}
+                  placeholder="All Wings"
+                  size="small"
+                  className="w-full h-7 text-[10px] font-semibold"
+                  allowClear
+                  suffixIcon={<ChevronDown size={12} />}
+                >
+                  {wingList.map(wing => (
+                    <Option key={wing} value={wing}>{wing}</Option>
+                  ))}
+                </Select>
+              </div>
+            </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10">
-                <div className="space-y-2">
-                  <Text strong className="text-slate-700 ml-1 flex items-center gap-2">
-                    <BookOpen size={14} className="text-indigo-500" /> Account Head Master
-                  </Text>
-                  <Select
-                    value={selectedHead}
-                    onChange={setSelectedHead}
-                    placeholder="Search or Select Account Head"
-                    className="w-full h-10"
-                    allowClear
-                    showSearch
-                    optionFilterProp="children"
-                    suffixIcon={<ChevronDown size={16} className="text-slate-400" />}
-                  >
-                    {headList.map(head => (
-                      <Option key={head.code} value={head.code}>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-medium text-slate-700">{head.name}</span>
-                          <Tag className="m-0 bg-slate-100 text-[10px] font-mono">{head.code}</Tag>
-                        </div>
-                      </Option>
-                    ))}
-                  </Select>
+            {/* Office */}
+            <div className="bg-white/95 backdrop-blur-sm border border-amber-200/60 rounded-lg overflow-hidden shadow-sm">
+              <div className="bg-gradient-to-r from-amber-600 to-amber-700 px-2 py-1 flex items-center gap-1">
+                <Building size={10} className="text-white" />
+                <h3 className="text-[9px] font-black text-white tracking-wide uppercase">Office</h3>
+              </div>
+              <div className="p-2">
+                <Select
+                  value={selectedOffice}
+                  onChange={setSelectedOffice}
+                  placeholder="All Offices"
+                  size="small"
+                  className="w-full h-7 text-[10px] font-semibold"
+                  allowClear
+                  suffixIcon={<ChevronDown size={12} />}
+                >
+                  {officeList.map(office => (
+                    <Option key={office} value={office}>{office}</Option>
+                  ))}
+                </Select>
+              </div>
+            </div>
+
+            {/* Sort By */}
+            <div className="bg-white/95 backdrop-blur-sm border border-amber-200/60 rounded-lg overflow-hidden shadow-sm">
+              <div className="bg-gradient-to-r from-amber-600 to-amber-700 px-2 py-1 flex items-center gap-1">
+                <Users size={10} className="text-white" />
+                <h3 className="text-[9px] font-black text-white tracking-wide uppercase">Sort By</h3>
+              </div>
+              <div className="p-2">
+                <Select
+                  value={sortBy}
+                  onChange={setSortBy}
+                  size="small"
+                  className="w-full h-7 text-[10px] font-semibold"
+                  suffixIcon={<ChevronDown size={12} />}
+                >
+                  <Option value="MBNO">Member Number</Option>
+                  <Option value="Name">Member Name</Option>
+                </Select>
+              </div>
+            </div>
+
+            {/* Generate Button */}
+            <Button
+              type="primary"
+              block
+              size="small"
+              icon={<Search size={11} />}
+              onClick={handleGenerateReport}
+              loading={loading}
+              className="h-8 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 font-black uppercase tracking-wider text-[9px] mt-1 shadow-lg"
+            >
+              Generate
+            </Button>
+          </div>
+
+          {/* RIGHT PANEL: Report */}
+          <div className="flex-1 bg-white/95 backdrop-blur-sm border border-amber-200/60 rounded-lg shadow-sm flex flex-col overflow-hidden">
+            <div className="bg-gradient-to-r from-amber-600 to-amber-700 px-3 py-1.5 flex items-center justify-between shrink-0 no-print">
+              <div className="flex items-center gap-1.5">
+                <div className="bg-white/20 p-1 rounded-md shadow-sm">
+                  <FileText size={12} className="text-white" />
                 </div>
-
-                <div className="space-y-2">
-                  <Text strong className="text-slate-700 ml-1 flex items-center gap-2">
-                    <Calendar size={14} className="text-indigo-500" /> As On Date
-                  </Text>
-                  <DatePicker
-                    value={asOnDate}
-                    onChange={setAsOnDate}
-                    className="w-full h-10"
-                    format="DD-MM-YYYY"
-                    placeholder="Select current date"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Text strong className="text-slate-700 ml-1 flex items-center gap-2">
-                    <Filter size={14} className="text-indigo-500" /> Sort Order
-                  </Text>
-                  <Select
-                    value={sortBy}
-                    onChange={setSortBy}
-                    className="w-full h-10"
-                    suffixIcon={<ChevronDown size={16} className="text-slate-400" />}
-                  >
-                    <Option value="MBNO">Member Number</Option>
-                    <Option value="Name">Member Name</Option>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Text strong className="text-slate-700 ml-1 flex items-center gap-2">
-                    <Building size={14} className="text-indigo-500" /> Wing Group
-                  </Text>
-                  <Select
-                    value={selectedWing}
-                    onChange={setSelectedWing}
-                    placeholder="All Wings"
-                    className="w-full h-10"
-                    allowClear
-                    suffixIcon={<ChevronDown size={16} className="text-slate-400" />}
-                  >
-                    {wingList.map(wing => (
-                      <Option key={wing} value={wing}>{wing}</Option>
-                    ))}
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Text strong className="text-slate-700 ml-1 flex items-center gap-2">
-                    <Building size={14} className="text-indigo-500" /> Office Location
-                  </Text>
-                  <Select
-                    value={selectedOffice}
-                    onChange={setSelectedOffice}
-                    placeholder="All Offices"
-                    className="w-full h-10"
-                    allowClear
-                    suffixIcon={<ChevronDown size={16} className="text-slate-400" />}
-                  >
-                    {officeList.map(office => (
-                      <Option key={office} value={office}>{office}</Option>
-                    ))}
-                  </Select>
-                </div>
-
-                <div className="flex items-end h-full">
-                  <Button
-                    type="primary"
-                    size="large"
-                    icon={loading ? <Spin size="small" className="mr-2" /> : <Search size={18} />}
-                    onClick={handleGenerateReport}
-                    loading={loading}
-                    className="w-full h-10 bg-indigo-600 hover:bg-indigo-700 flex items-center justify-center font-semibold"
-                  >
-                    Generate Preview
-                  </Button>
+                <div>
+                  <h3 className="text-[10px] font-black text-white uppercase tracking-wide leading-none">Jotting Report</h3>
+                  <p className="text-[8px] font-bold text-amber-200 uppercase mt-0.5 tracking-tight leading-none">
+                    {selectedHeadName} - {asOnDate.format('DD-MMM-YY')}
+                  </p>
                 </div>
               </div>
-
-              <Divider className="my-6 border-slate-100" />
-
-              <div className="flex flex-wrap items-center gap-6">
-                <div className="space-y-1">
-                  <Text type="secondary" className="text-[10px] uppercase tracking-wider block ml-1">Output Mode</Text>
-                  <Radio.Group
-                    value={outputType}
-                    onChange={e => setOutputType(e.target.value)}
-                    className="bg-slate-50 p-1 rounded-lg border border-slate-200"
-                  >
-                    <Radio.Button value="screen" className="border-none rounded-md flex-1">
-                      <div className="flex items-center gap-2 px-2">
-                        <Monitor size={14} className={outputType === 'screen' ? 'text-indigo-600' : 'text-slate-400'} />
-                        <span>Screen</span>
-                      </div>
-                    </Radio.Button>
-                    <Radio.Button value="printer" className="border-none rounded-md flex-1">
-                      <div className="flex items-center gap-2 px-2">
-                        <Printer size={14} className={outputType === 'printer' ? 'text-indigo-600' : 'text-slate-400'} />
-                        <span>Printer</span>
-                      </div>
-                    </Radio.Button>
-                  </Radio.Group>
-                </div>
+              <div className="text-[9px] font-black text-white bg-white/20 px-2 py-0.5 rounded">
+                {totals.count} Members
               </div>
-            </Card>
-          </motion.div>
+            </div>
 
-          {/* Results Section */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.98 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.2 }}
-          >
-            <Card className="border-slate-200 shadow-lg overflow-hidden min-h-[500px]">
-              <AnimatePresence mode="wait">
-                {reportData.length > 0 ? (
-                  <motion.div
-                    key="data"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="space-y-6"
-                  >
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                      <div className="flex gap-4">
-                        <div className="px-4 py-2 bg-indigo-50 border border-indigo-100 rounded-xl">
-                          <Text type="secondary" className="text-[10px] uppercase block">Total Members</Text>
-                          <Text strong className="text-indigo-600 text-lg">{reportData.length}</Text>
-                        </div>
-                        <div className="px-4 py-2 bg-emerald-50 border border-emerald-100 rounded-xl">
-                          <Text type="secondary" className="text-[10px] uppercase block">Total Balance</Text>
-                          <Text strong className="text-emerald-600 text-lg">
-                            ₹{reportData.reduce((sum, item) => sum + item.balance, 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                          </Text>
-                        </div>
+            <div className="flex-1 overflow-auto p-2 custom-scrollbar-amber bg-gradient-to-br from-white to-amber-50/10">
+              <Spin spinning={loading} tip="Loading..." size="small">
+                {reportData && reportData.length > 0 ? (
+                  <div className="legacy-jotting">
+                    {/* Company Header */}
+                    <div className="company-header">
+                      <div className="company-name">{societyInfo.name}</div>
+                      <div className="company-address">{societyInfo.address}</div>
+                      <div className="company-contact">
+                        <span>Reg No: {societyInfo.regNo}</span>
+                        <span>Tel No: {societyInfo.tel}</span>
                       </div>
-                      <Tag color="cyan" className="m-0 rounded-full px-4 border-none shadow-sm flex items-center gap-2 py-1">
-                        <div className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-                        Previewing {reportData.length} Records
-                      </Tag>
                     </div>
 
-                    <Table
-                      columns={columns}
-                      dataSource={reportData}
-                      size="middle"
-                      pagination={{
-                        pageSize: 15,
-                        showSizeChanger: true,
-                        showQuickJumper: true,
-                        position: ['bottomRight']
-                      }}
-                      className="border border-slate-100 rounded-xl overflow-hidden"
-                      scroll={{ x: 'max-content' }}
-                    />
-                  </motion.div>
+                    {/* Report Title */}
+                    <div className="report-title">JOTTING REPORT</div>
+
+                    {/* Report Info */}
+                    <div className="report-info">
+                      <div className="info-row">
+                        <span className="info-label">Head Code :-</span>
+                        <span>{selectedHead} - {selectedHeadName}</span>
+                      </div>
+                      <div className="info-row">
+                        <span className="info-label">As On Date :-</span>
+                        <span>{asOnDate.format('DD-MMM-YYYY')}</span>
+                        <span className="info-label">Generated: {dayjs().format('DD-MMM-YYYY HH:mm')}</span>
+                      </div>
+                      {(selectedWing || selectedOffice) && (
+                        <div className="info-row">
+                          {selectedWing && <><span className="info-label">Wing :-</span><span>{selectedWing}</span></>}
+                          {selectedOffice && <><span className="info-label">Office :-</span><span>{selectedOffice}</span></>}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Table Header */}
+                    <div className="table-header">
+                      <span className="col-mbno">Member No</span>
+                      <span className="col-name">Member Name</span>
+                      <span className="col-wing">Wing</span>
+                      <span className="col-office">Office</span>
+                      <span className="col-balance">Balance</span>
+                    </div>
+
+                    {/* Table Rows */}
+                    {reportData.map((item, idx) => (
+                      <div key={idx} className="table-row">
+                        <span className="col-mbno">{item.memberNo}</span>
+                        <span className="col-name">{item.memberName}</span>
+                        <span className="col-wing">{item.wing}</span>
+                        <span className="col-office">{item.office}</span>
+                        <span className="col-balance">{formatCurrency(item.balance)}</span>
+                      </div>
+                    ))}
+
+                    {/* Total Row */}
+                    <div className="total-row">
+                      <span className="col-mbno"></span>
+                      <span className="col-name">Total : - ({totals.count} Members)</span>
+                      <span className="col-wing"></span>
+                      <span className="col-office"></span>
+                      <span className="col-balance">{formatCurrency(totals.balance)}</span>
+                    </div>
+
+                    {/* Print Footer */}
+                    <div className="print-show mt-3 text-[8px] text-center text-slate-500">
+                      Generated: {dayjs().format('DD-MMM-YYYY HH:mm')}
+                    </div>
+                  </div>
                 ) : (
-                  <motion.div
-                    key="empty"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="flex flex-col items-center justify-center py-20 text-center space-y-4"
-                  >
-                    <div className="w-24 h-24 bg-slate-100 rounded-full flex items-center justify-center text-slate-300">
-                      <FileText size={48} />
+                  <div className="py-32 text-center">
+                    <div className="w-20 h-20 bg-amber-50 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-inner">
+                      <FileText className="text-4xl text-amber-200" />
                     </div>
-                    <div className="space-y-2">
-                      <Title level={4} style={{ margin: 0, color: '#64748b' }}>No Data Available</Title>
-                      <Text className="text-slate-400 block max-w-sm">
-                        Select an account head and generate the report to see the balance snapshot preview here.
-                      </Text>
-                      <div className="flex items-center justify-center gap-3 mt-4">
-                        <div className="flex items-center gap-1 text-xs text-slate-400">
-                          <div className="w-2 h-2 rounded-full bg-indigo-300" /> Filter
-                        </div>
-                        <ArrowRight size={12} className="text-slate-200" />
-                        <div className="flex items-center gap-1 text-xs text-slate-400">
-                          <div className="w-2 h-2 rounded-full bg-emerald-300" /> Generate
-                        </div>
-                        <ArrowRight size={12} className="text-slate-200" />
-                        <div className="flex items-center gap-1 text-xs text-slate-400">
-                          <div className="w-2 h-2 rounded-full bg-cyan-300" /> Preview
-                        </div>
-                      </div>
-                    </div>
-                  </motion.div>
+                    <h4 className="text-slate-400 font-black text-xs uppercase tracking-wider">No Data</h4>
+                    <p className="text-slate-300 text-[10px] mt-1 font-semibold">Select head code and generate report</p>
+                  </div>
                 )}
-              </AnimatePresence>
-            </Card>
-          </motion.div>
-
+              </Spin>
+            </div>
+          </div>
         </div>
       </div>
     </ConfigProvider>

@@ -1,177 +1,107 @@
 // hook/useLoanEntry.ts
 
 import { useState, useCallback } from 'react';
-import { LoanEntryData, LoanEntryHookReturn, Guarantor } from '../interface/LoanEntryInterfaces';
-import { API_ROUTES, API_BASE_URL } from '../../../../../services/apiVersionConfig';
+import { message } from 'antd';
+import dayjs from 'dayjs';
+import { LoanEntryData, LoanEntryHookReturn } from '../interface/LoanEntryInterfaces';
 import { apiService } from '../../../../../services/api';
 
-export const useLoanEntry = (): LoanEntryHookReturn & { searchMember: (memberNo: string) => Promise<void>; searchGuarantor: (id: string, memberNo: string) => Promise<void>; isSearching: boolean } => {
-    const [formData, setFormData] = useState<LoanEntryData>({
-        memberNo: '',
-        memberName: '',
-        loanType: '',
-        loanAmount: '',
-        interestRate: '',
-        loanPeriod: '',
-        disbursementDate: '',
-        installmentAmount: '',
-        purpose: '',
-        guarantors: [],
-        remarks: ''
-    });
+const emptyForm = (): LoanEntryData => ({
+  memberNo: '', memberName: '',
+  loanType: 'ALN',
+  loanAmount: '', rate: '', noOfInstal: '', instalAmt: '',
+  paymentDate: dayjs().format('YYYY-MM-DD'),
+  purpose: '', penalRate: '2',
+  g1MbNo: '', g1Name: '',
+  g2MbNo: '', g2Name: '',
+});
 
-    const [isSearching, setIsSearching] = useState(false);
+export const useLoanEntry = (): LoanEntryHookReturn => {
+  const [formData, setFormData] = useState<LoanEntryData>(emptyForm());
+  const [isLoading, setIsLoading] = useState(false);
 
-    const updateField = useCallback((field: keyof LoanEntryData, value: any) => {
-        setFormData(prev => ({
-            ...prev,
-            [field]: value
-        }));
-    }, []);
+  const updateField = useCallback((field: keyof LoanEntryData, value: any) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  }, []);
 
-    const searchMember = useCallback(async (memberNo: string) => {
-        if (!memberNo) return;
-        setIsSearching(true);
-        try {
-            const response = await apiService.getMemberDetails(memberNo); // Assuming getMemberDetails exists in apiService
-            if (response && response.data) {
-                const member = response.data;
-                const fullName = member.fullname || `${member.f_name} ${member.m_name || ''} ${member.l_name}`;
-                setFormData(prev => ({
-                    ...prev,
-                    memberName: fullName.replace(/\s+/g, ' ').trim()
-                }));
-            } else {
-                // Determine if we should clear or alert. For now, just log.
-                console.warn('Member not found');
-                setFormData(prev => ({ ...prev, memberName: '' }));
-            }
-        } catch (error) {
-            console.error('Error searching member:', error);
-        } finally {
-            setIsSearching(false);
-        }
-    }, []);
+  const handleMemberSelect = useCallback((memberNo: string, memberData?: any) => {
+    const actualNo = memberData?.memberNo || memberNo;
+    setFormData(prev => ({
+      ...prev,
+      memberNo: actualNo,
+      memberName: memberData?.memberName || '',
+    }));
+  }, []);
 
-    const searchGuarantor = useCallback(async (id: string, memberNo: string) => {
-        if (!memberNo) return;
-        try {
-            const response = await apiService.getMemberDetails(memberNo);
-            if (response && response.data) {
-                const member = response.data;
-                const fullName = member.fullname || `${member.f_name} ${member.m_name || ''} ${member.l_name}`;
-                setFormData(prev => ({
-                    ...prev,
-                    guarantors: prev.guarantors.map(g =>
-                        g.id === id ? { ...g, name: fullName.replace(/\s+/g, ' ').trim() } : g
-                    )
-                }));
-            }
-        } catch (error) {
-            console.error('Error searching guarantor:', error);
-        }
-    }, []);
+  const handleG1Select = useCallback((memberNo: string, memberData?: any) => {
+    const actualNo = memberData?.memberNo || memberNo;
+    setFormData(prev => ({
+      ...prev,
+      g1MbNo: actualNo,
+      g1Name: memberData?.memberName || '',
+    }));
+  }, []);
 
-    const addGuarantor = useCallback(() => {
-        const newGuarantor: Guarantor = {
-            id: Date.now().toString(),
-            name: '',
-            memberNo: '',
-            relation: ''
-        };
-        setFormData(prev => ({
-            ...prev,
-            guarantors: [...prev.guarantors, newGuarantor]
-        }));
-    }, []);
+  const handleG2Select = useCallback((memberNo: string, memberData?: any) => {
+    const actualNo = memberData?.memberNo || memberNo;
+    setFormData(prev => ({
+      ...prev,
+      g2MbNo: actualNo,
+      g2Name: memberData?.memberName || '',
+    }));
+  }, []);
 
-    const updateGuarantor = useCallback((id: string, field: keyof Guarantor, value: string) => {
-        setFormData(prev => ({
-            ...prev,
-            guarantors: prev.guarantors.map(g =>
-                g.id === id ? { ...g, [field]: value } : g
-            )
-        }));
-    }, []);
+  const handleSave = useCallback(async () => {
+    if (!formData.memberNo) { message.warning('Please select a member'); return; }
+    if (!formData.loanType) { message.warning('Please select loan type'); return; }
+    if (!formData.loanAmount || parseFloat(formData.loanAmount) <= 0) { message.warning('Please enter loan amount'); return; }
+    if (!formData.noOfInstal || parseInt(formData.noOfInstal) <= 0) { message.warning('Please enter number of installments'); return; }
 
-    const removeGuarantor = useCallback((id: string) => {
-        setFormData(prev => ({
-            ...prev,
-            guarantors: prev.guarantors.filter(g => g.id !== id)
-        }));
-    }, []);
+    setIsLoading(true);
+    try {
+      const payload = {
+        memberNo: parseInt(formData.memberNo),
+        loanType: formData.loanType,
+        loanAmount: parseFloat(formData.loanAmount) || 0,
+        rate: parseFloat(formData.rate) || 0,
+        noOfInstal: parseInt(formData.noOfInstal) || 0,
+        instalAmt: parseFloat(formData.instalAmt) || 0,
+        paymentDate: formData.paymentDate,
+        purpose: formData.purpose,
+        penalRate: parseFloat(formData.penalRate) || 0,
+        g1MbNo: formData.g1MbNo ? parseInt(formData.g1MbNo) : 0,
+        g2MbNo: formData.g2MbNo ? parseInt(formData.g2MbNo) : 0,
+      };
 
-    const handleClear = useCallback(() => {
-        setFormData({
-            memberNo: '',
-            memberName: '',
-            loanType: '',
-            loanAmount: '',
-            interestRate: '',
-            loanPeriod: '',
-            disbursementDate: '',
-            installmentAmount: '',
-            purpose: '',
-            guarantors: [],
-            remarks: ''
-        });
-    }, []);
+      const response = await apiService.saveLoanEntry(payload);
+      if (response.success) {
+        const result = response.data;
+        message.success(result?.message || `Loan saved. Case No: ${result?.loanCaseNo}`);
+        setFormData(emptyForm());
+      } else {
+        message.error(response.error || 'Failed to save loan');
+      }
+    } catch (err: any) {
+      message.error(err.message || 'An error occurred');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [formData]);
 
-    const handleSave = useCallback(async () => {
-        if (!formData.memberNo || !formData.loanAmount || !formData.loanType) {
-            alert('Please fill in all required fields (Member No, Amount, Type)');
-            return;
-        }
+  const handleClear = useCallback(() => {
+    setFormData(emptyForm());
+  }, []);
 
-        try {
-            console.log('🚀 Submitting loan application:', formData);
-            const endpoint = API_ROUTES.loans.apply();
-            const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    memberNo: formData.memberNo,
-                    loanType: formData.loanType.split(' ')[0], // Extract 'Personal' from 'Personal Loan'
-                    loanAmount: parseFloat(formData.loanAmount),
-                    noOfInstallments: parseInt(formData.loanPeriod) || 60,
-                    reason: formData.purpose,
-                    surety1: formData.guarantors[0]?.memberNo || '0',
-                    surety2: formData.guarantors[1]?.memberNo || '0',
-                    formNumber: 'AUTO-' + Date.now().toString().slice(-6)
-                })
-            });
+  const handleExit = useCallback(() => {
+    if ((window as any).electron?.ipcRenderer) {
+      (window as any).electron.ipcRenderer.send('close-window');
+    }
+  }, []);
 
-            if (response.ok) {
-                const result = await response.json();
-                alert(`✅ Loan Application Submitted! Case No: ${result.loanCaseNo}`);
-                handleClear();
-            } else {
-                const errorData = await response.json();
-                alert(`❌ Failed to submit application: ${errorData.message || 'Unknown error'}`);
-            }
-        } catch (error: any) {
-            console.error('❌ Network error submitting loan:', error);
-            alert(`❌ Error connecting to server: ${error.message}`);
-        }
-    }, [formData, handleClear]);
-
-    const handleExit = useCallback(() => {
-        if (window.electron?.ipcRenderer) {
-            window.electron.ipcRenderer.send('close-window');
-        }
-    }, []);
-
-    return {
-        formData,
-        updateField,
-        addGuarantor,
-        updateGuarantor,
-        removeGuarantor,
-        handleSave,
-        handleClear,
-        handleExit,
-        searchMember,
-        searchGuarantor,
-        isSearching
-    };
+  return {
+    formData, updateField,
+    handleMemberSelect, handleG1Select, handleG2Select,
+    handleSave, handleClear, handleExit,
+    isLoading,
+  };
 };

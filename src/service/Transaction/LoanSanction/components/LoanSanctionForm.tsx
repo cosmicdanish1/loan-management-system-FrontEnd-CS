@@ -105,6 +105,8 @@ const LoanSanctionForm: React.FC<LoanSanctionHookReturn> = ({
                                     className="w-full h-9 custom-select-premium"
                                     placeholder="Select a loan case for review..."
                                     optionFilterProp="children"
+                                    listHeight={400}
+                                    popupClassName="premium-dropdown-list"
                                 >
                                     {loanCases.map(loan => (
                                         <Option key={loan.loanCaseNo} value={loan.loanCaseNo}>
@@ -390,6 +392,33 @@ const LoanSanctionForm: React.FC<LoanSanctionHookReturn> = ({
         .ant-input:focus, .ant-picker-focused, .ant-select-focused .ant-select-selector {
           box-shadow: none !important;
           border-color: #16a34a !important;
+        }
+
+        .premium-dropdown-list {
+            border-radius: 12px !important;
+            padding: 8px !important;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+            border: 1px solid #f1f5f9 !important;
+        }
+        .premium-dropdown-list .ant-select-item {
+            border-radius: 8px !important;
+            margin-bottom: 2px !important;
+            transition: all 0.2s ease !important;
+        }
+        .premium-dropdown-list .ant-select-item-option-active {
+            background-color: #f0fdf4 !important;
+            color: #16a34a !important;
+        }
+        .premium-dropdown-list .ant-select-item-option-selected {
+            background-color: #16a34a !important;
+            color: white !important;
+        }
+        .premium-dropdown-list .rc-virtual-list-scrollbar {
+            width: 6px !important;
+        }
+        .premium-dropdown-list .rc-virtual-list-scrollbar-thumb {
+            background: #dcfce7 !important;
+            border-radius: 10px !important;
         }
       `}</style>
         </ConfigProvider>

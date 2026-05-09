@@ -117,7 +117,10 @@ const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
                     colorPrimary: theme.accentColor,
                     borderRadius: theme.cornerRadius,
                     fontSize: 14 * theme.fontScale,
-                    fontFamily: theme.fontFamily || 'Inter, sans-serif',
+                    fontFamily: theme.fontFamily || "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+                    motionDurationFast: '0ms',
+                    motionDurationMid: '0ms',
+                    motionDurationSlow: '0ms',
                 },
             }}
         >
@@ -160,7 +163,7 @@ const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
         }
 
         .theme-transition-wrapper {
-          transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+          /* transitions removed for instant theme application */
         }
       `}} />
         </ConfigProvider>

@@ -73,21 +73,19 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
     let shouldAutoPopulate = false;
 
     switch (value.toUpperCase()) {
-      case 'EMERGENCY':
-        defaultAmount = '300000'; // 3 lakh for Emergency Loan
+      case 'ALN':
+        defaultAmount = '300000'; // 3 lakh for Emergency/Advance Loan
         shouldAutoPopulate = true;
         break;
-      case 'REGULAR':
+      case 'RLN':
         defaultAmount = '1000000'; // 10 lakh for Regular Loan
         shouldAutoPopulate = true;
         break;
-      case 'AGAINST':
-        // For loan against deposit, keep current amount or set to empty
-        // User will need to specify based on their deposit
+      case 'ELN':
+        // Loan Against Recovery — user specifies amount, 120 installments
         shouldAutoPopulate = false;
         break;
       default:
-        // For any other loan type, don't auto-populate
         shouldAutoPopulate = false;
         break;
     }
@@ -219,12 +217,12 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
                 </p>
                 {loanDetails.loanType && (
                   <p className="text-slate-500 text-[10px]">
-                    {loanDetails.loanType.toUpperCase() === 'EMERGENCY' &&
-                      'Default: ₹3,00,000 - Editable'}
-                    {loanDetails.loanType.toUpperCase() === 'REGULAR' &&
-                      'Default: ₹10,00,000 - Editable'}
-                    {loanDetails.loanType.toUpperCase() === 'AGAINST' &&
-                      'Manual entry required'}
+                    {loanDetails.loanType.toUpperCase() === 'ALN' &&
+                      'Emergency Loan - Default: ₹3,00,000'}
+                    {loanDetails.loanType.toUpperCase() === 'RLN' &&
+                      'Regular Loan - Default: ₹10,00,000'}
+                    {loanDetails.loanType.toUpperCase() === 'ELN' &&
+                      'Loan Against Recovery - Manual entry'}
                   </p>
                 )}
               </div>

@@ -1,27 +1,19 @@
-import React, { useState, useEffect } from 'react';
-import { Card, Typography, Row, Col, Select, DatePicker, Radio, Space, Button, message, Table, Tag } from 'antd';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Select, Button, message, DatePicker, ConfigProvider, Tooltip } from 'antd';
 import {
   FileText,
   Printer,
   Search,
-  Filter,
   Calendar,
   Building,
-  User,
-  ArrowRight,
-  RefreshCcw
+  RotateCcw,
+  ShieldCheck,
+  Settings,
+  RefreshCw,
+  DollarSign
 } from 'lucide-react';
-import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
-import { motion, AnimatePresence } from 'framer-motion';
-
-const { Title, Text } = Typography;
-
-interface WingData {
-  wingno: string;
-  wname: string;
-}
 
 interface DivisionData {
   divNo: number;
@@ -45,66 +37,45 @@ interface AnnualStatementData {
 
 const AnnualMemberStatement: React.FC = () => {
   // State
-  const [wings, setWings] = useState<WingData[]>([]);
   const [divisions, setDivisions] = useState<DivisionData[]>([]);
-  const [selectedWing, setSelectedWing] = useState<string>('');
   const [selectedDivision, setSelectedDivision] = useState<string>('');
   const [asOnDate, setAsOnDate] = useState<dayjs.Dayjs>(dayjs());
-  const [outputType, setOutputType] = useState<string>('screen');
   const [loading, setLoading] = useState<boolean>(false);
   const [statementData, setStatementData] = useState<AnnualStatementData[]>([]);
-  const [societyInfo, setSocietyInfo] = useState({
-    name: 'EMP ESPAT EMPLOYEES CO-OP CREDIT SOCIETY LTD.',
-    address: 'Sector 27A, Nigdi, Pradhikaran, Pune - 411044'
-  });
 
   // Effects
   useEffect(() => {
-    loadWings();
+    loadDivisions();
   }, []);
 
-  useEffect(() => {
-    if (selectedWing) {
-      loadDivisions(selectedWing);
-    } else {
-      setDivisions([]);
-      setSelectedDivision('');
-    }
-  }, [selectedWing]);
-
-  const loadWings = async () => {
+  const loadDivisions = useCallback(async () => {
     try {
-      const response = await apiService.getWingList();
-      if (response.success && Array.isArray(response.data)) {
-        setWings(response.data);
-      }
-    } catch (error) {
-      console.error('Error loading wings:', error);
-    }
-  };
-
-  const loadDivisions = async (wingNo: string) => {
-    try {
-      const response = await apiService.getDivisionList(wingNo);
+      // Load all divisions without wing filter
+      const response = await apiService.getDivisionList();
       if (response.success && Array.isArray(response.data)) {
         setDivisions(response.data);
       }
     } catch (error) {
       console.error('Error loading divisions:', error);
     }
-  };
+  }, []);
 
-  const handleGenerate = async () => {
-    if (!selectedWing || !selectedDivision) {
-      message.error('Please select Wing/RO and Branch organization');
+  const handleGenerate = useCallback(async () => {
+    if (!selectedDivision) {
+      message.error('Please select Division/RO');
       return;
     }
 
     setLoading(true);
     try {
       const formattedDate = asOnDate.format('YYYY-MM-DD');
+      
+      // Find the selected division to get wing info
+      const division = divisions.find(d => d.officeNo.toString() === selectedDivision);
+      const wingNo = division?.wingNo || '';
+      
       const response = await apiService.getAnnualMemberStatement(
-        selectedWing,
+        wingNo,
         selectedDivision,
         formattedDate
       );
@@ -112,13 +83,6 @@ const AnnualMemberStatement: React.FC = () => {
       if (response.success && response.data) {
         const data = response.data.reportData || (Array.isArray(response.data) ? response.data : []);
         setStatementData(data);
-
-        if (response.data.societyName) {
-          setSocietyInfo({
-            name: response.data.societyName,
-            address: response.data.societyAddress || societyInfo.address
-          });
-        }
 
         if (data.length > 0) {
           message.success(`Generated ${data.length} member statements`);
@@ -136,345 +100,328 @@ const AnnualMemberStatement: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedDivision, asOnDate, divisions]);
 
-  const handleReset = () => {
-    setSelectedWing('');
+  const handleReset = useCallback(() => {
     setSelectedDivision('');
     setAsOnDate(dayjs());
     setStatementData([]);
-  };
+  }, []);
 
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = useCallback((amount: number) => {
     return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
     }).format(amount || 0);
-  };
+  }, []);
 
-  const columns: ColumnsType<AnnualStatementData> = [
-    {
-      title: 'Acc No',
-      dataIndex: 'accountNo',
-      key: 'accountNo',
-      width: 110,
-      fixed: 'left',
-      render: (val) => <span className="font-mono font-bold text-slate-600 italic">{val}</span>
-    },
-    {
-      title: 'Member Details',
-      dataIndex: 'memberName',
-      key: 'memberName',
-      width: 250,
-      fixed: 'left',
-      render: (val, record) => (
-        <div className="flex flex-col">
-          <span className="font-bold text-slate-800 italic">{val}</span>
-          <span className="text-[10px] text-slate-400 uppercase tracking-tighter italic">M.No: {record.memberNo}</span>
-        </div>
-      )
-    },
-    {
-      title: 'Opening Thrift',
-      dataIndex: 'opThriftAmount',
-      key: 'opThriftAmount',
-      width: 140,
-      align: 'right',
-      render: (val) => <span className="font-medium text-slate-600 italic">{formatCurrency(val)}</span>
-    },
-    {
-      title: 'Current Thrift',
-      dataIndex: 'curThriftAmount',
-      key: 'curThriftAmount',
-      width: 140,
-      align: 'right',
-      render: (val) => <span className="font-bold text-blue-700 italic">{formatCurrency(val)}</span>
-    },
-    {
-      title: 'Opening Share',
-      dataIndex: 'opShareAmount',
-      key: 'opShareAmount',
-      width: 140,
-      align: 'right',
-      render: (val) => <span className="font-medium text-slate-600 italic">{formatCurrency(val)}</span>
-    },
-    {
-      title: 'Current Share',
-      dataIndex: 'curShareAmount',
-      key: 'curShareAmount',
-      width: 140,
-      align: 'right',
-      render: (val) => <span className="font-bold text-indigo-700 italic">{formatCurrency(val)}</span>
-    },
-    {
-      title: 'Regular Loan',
-      dataIndex: 'regularLoanBalance',
-      key: 'regularLoanBalance',
-      width: 140,
-      align: 'right',
-      render: (val) => <span className={`italic ${val > 0 ? 'text-red-500 font-bold' : 'text-slate-400'}`}>{formatCurrency(val)}</span>
-    },
-    {
-      title: 'Term Loan',
-      dataIndex: 'termLoanBalance',
-      key: 'termLoanBalance',
-      width: 140,
-      align: 'right',
-      render: (val) => <span className={`${val > 0 ? 'text-red-600 font-bold italic' : 'text-slate-400 font-bold italic'}`}>{formatCurrency(val)}</span>
-    }
-  ];
+  const totals = useMemo(() => {
+    return statementData.reduce((acc, item) => ({
+      opThrift: acc.opThrift + item.opThriftAmount,
+      curThrift: acc.curThrift + item.curThriftAmount,
+      opShare: acc.opShare + item.opShareAmount,
+      curShare: acc.curShare + item.curShareAmount,
+      regularLoan: acc.regularLoan + item.regularLoanBalance,
+      termLoan: acc.termLoan + item.termLoanBalance
+    }), {
+      opThrift: 0,
+      curThrift: 0,
+      opShare: 0,
+      curShare: 0,
+      regularLoan: 0,
+      termLoan: 0
+    });
+  }, [statementData]);
 
   return (
-    <div className="report-container min-h-screen bg-[#F1F5F9]">
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#4f46e5',
+          borderRadius: 8,
+          fontSize: 13,
+        },
+      }}
+    >
+      <div className="h-screen flex flex-col bg-gradient-to-br from-slate-50 via-indigo-50/30 to-slate-50 font-sans selection:bg-indigo-100 overflow-hidden">
+        {/* Compact Header */}
+        <div className="bg-white/80 backdrop-blur-sm border-b border-slate-200/60 px-4 py-2.5 flex items-center justify-between z-10 shadow-sm shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="bg-gradient-to-br from-indigo-600 to-indigo-700 p-2 rounded-lg text-white shadow-md">
+              <FileText size={18} />
+            </div>
+            <div>
+              <h1 className="text-base font-extrabold text-slate-800 tracking-tight leading-none">Annual Member Statement</h1>
+              <div className="flex items-center gap-1.5 mt-0.5 text-[9px] font-semibold text-slate-400 uppercase tracking-wide leading-none">
+                <ShieldCheck size={10} className="text-indigo-500" /> Yearly Financial Summary
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              icon={<Printer size={13} />}
+              size="small"
+              className="h-8 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wide border-slate-200 hover:border-indigo-500 hover:text-indigo-600 transition-all"
+              onClick={() => window.print()}
+              disabled={statementData.length === 0}
+            >
+              Print
+            </Button>
+          </div>
+        </div>
+
+        {/* Compact Main Content */}
+        <div className="flex-1 overflow-hidden p-3 flex gap-3">
+
+          {/* Compact Left Panel: Controls & Stats */}
+          <div className="w-[280px] flex flex-col gap-3 shrink-0">
+
+            {/* Parameters Card */}
+            <div className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-xl overflow-hidden shadow-sm">
+              <div className="bg-gradient-to-r from-slate-50 to-indigo-50/50 border-b border-slate-100 px-3 py-2 flex items-center justify-between">
+                <h3 className="text-[10px] font-extrabold text-slate-700 tracking-wide uppercase flex items-center gap-1.5">
+                  <Settings size={12} className="text-indigo-600" />
+                  Parameters
+                </h3>
+                <Tooltip title="Reload">
+                  <Button type="text" size="small" icon={<RefreshCw size={11} />} onClick={handleGenerate} className="h-6 w-6" />
+                </Tooltip>
+              </div>
+
+              <div className="p-3 space-y-3">
+                <div className="space-y-1">
+                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-tight flex items-center gap-1">
+                    <Building size={10} className="text-blue-500" />
+                    Division/RO
+                  </label>
+                  <Select
+                    className="w-full h-8"
+                    placeholder="Select Division"
+                    value={selectedDivision}
+                    onChange={setSelectedDivision}
+                    options={divisions.map(d => ({ value: d.officeNo.toString(), label: d.divName }))}
+                    showSearch
+                    filterOption={(input, option) =>
+                      (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+                    }
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-tight flex items-center gap-1">
+                    <Calendar size={10} className="text-amber-500" />
+                    As On Date
+                  </label>
+                  <DatePicker
+                    className="w-full h-8 text-xs"
+                    format="DD-MMM-YYYY"
+                    value={asOnDate}
+                    onChange={date => date && setAsOnDate(date)}
+                  />
+                </div>
+
+                <div className="flex gap-2">
+                  <Button
+                    size="small"
+                    icon={<RotateCcw size={13} />}
+                    onClick={handleReset}
+                    className="flex-1 h-8 text-[10px] font-bold uppercase tracking-wide"
+                  >
+                    Reset
+                  </Button>
+                  <Button
+                    type="primary"
+                    size="small"
+                    icon={<Search size={13} />}
+                    onClick={handleGenerate}
+                    loading={loading}
+                    className="flex-1 h-9 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 font-bold uppercase tracking-wide text-[10px] shadow-md"
+                  >
+                    Load
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {/* Compact Stats Grid */}
+            {statementData.length > 0 && (
+              <div className="grid grid-cols-1 gap-2">
+                <div className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg p-3 shadow-sm hover:shadow-md transition-all group">
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="text-[9px] font-bold uppercase tracking-wide text-slate-500">Members</div>
+                    <FileText size={12} className="text-slate-300 group-hover:text-indigo-400 transition-colors" />
+                  </div>
+                  <div className="text-lg font-black text-slate-800 font-mono">{statementData.length}</div>
+                </div>
+
+                <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg p-3 text-white shadow-md hover:shadow-lg transition-all relative overflow-hidden group">
+                  <DollarSign size={50} className="absolute -right-2 -bottom-2 opacity-10 group-hover:scale-110 transition-transform" />
+                  <div className="text-[9px] font-bold uppercase tracking-wide opacity-90 mb-0.5">Cur. Thrift</div>
+                  <div className="text-sm font-black font-mono relative z-10">₹{formatCurrency(totals.curThrift)}</div>
+                </div>
+
+                <div className="bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg p-3 text-white shadow-md hover:shadow-lg transition-all relative overflow-hidden group">
+                  <DollarSign size={50} className="absolute -right-2 -bottom-2 opacity-10 group-hover:scale-110 transition-transform" />
+                  <div className="text-[9px] font-bold uppercase tracking-wide opacity-90 mb-0.5">Cur. Share</div>
+                  <div className="text-sm font-black font-mono relative z-10">₹{formatCurrency(totals.curShare)}</div>
+                </div>
+
+                <div className="bg-gradient-to-br from-rose-500 to-rose-600 rounded-lg p-3 text-white shadow-md hover:shadow-lg transition-all relative overflow-hidden group">
+                  <DollarSign size={50} className="absolute -right-2 -bottom-2 opacity-10 group-hover:scale-110 transition-transform" />
+                  <div className="text-[9px] font-bold uppercase tracking-wide opacity-90 mb-0.5">Loans</div>
+                  <div className="text-sm font-black font-mono relative z-10">₹{formatCurrency(totals.regularLoan + totals.termLoan)}</div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Compact Report Panel with Scroll */}
+          <div className="flex-1 bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-xl shadow-sm flex flex-col overflow-hidden">
+            <div className="bg-gradient-to-r from-slate-50 to-indigo-50/50 border-b border-slate-100 px-4 py-2.5 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="bg-white p-1.5 rounded-lg shadow-sm border border-slate-100">
+                  <FileText size={14} className="text-indigo-600" />
+                </div>
+                <div>
+                  <h3 className="text-xs font-extrabold text-slate-700 uppercase tracking-wide leading-none">Financial Statement</h3>
+                  <p className="text-[9px] font-semibold text-slate-400 uppercase mt-0.5 tracking-tight">
+                    As On: {asOnDate.format('DD-MMM-YYYY')}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-auto p-3 custom-scrollbar-compact bg-white">
+              {statementData.length > 0 ? (
+                <div className="legacy-statement-report">
+                  {/* Horizontal Scroll Container */}
+                  <div className="overflow-x-auto">
+                    {/* Legacy Table */}
+                    <table className="w-full border-collapse text-[11px] font-mono min-w-[1200px]">
+                      <thead>
+                        <tr className="bg-slate-100 border-b-2 border-slate-400">
+                          <th className="border border-slate-300 px-2 py-1.5 text-left font-bold text-blue-700">Acc No</th>
+                          <th className="border border-slate-300 px-2 py-1.5 text-left font-bold text-blue-700">Member No</th>
+                          <th className="border border-slate-300 px-2 py-1.5 text-left font-bold text-blue-700">Member Name</th>
+                          <th className="border border-slate-300 px-2 py-1.5 text-right font-bold text-blue-700">Op. Thrift</th>
+                          <th className="border border-slate-300 px-2 py-1.5 text-right font-bold text-blue-700">Cur. Thrift</th>
+                          <th className="border border-slate-300 px-2 py-1.5 text-right font-bold text-blue-700">Op. Share</th>
+                          <th className="border border-slate-300 px-2 py-1.5 text-right font-bold text-blue-700">Cur. Share</th>
+                          <th className="border border-slate-300 px-2 py-1.5 text-right font-bold text-blue-700">Regular Loan</th>
+                          <th className="border border-slate-300 px-2 py-1.5 text-right font-bold text-blue-700">Term Loan</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {statementData.map((item, idx) => (
+                          <tr key={item.key} className="hover:bg-blue-50 transition-colors">
+                            <td className="border border-slate-300 px-2 py-1 text-slate-600 font-semibold">{item.accountNo}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-blue-600 font-semibold">{item.memberNo}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-blue-600 font-semibold uppercase">{item.memberName}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-right text-slate-700">₹{formatCurrency(item.opThriftAmount)}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-right text-blue-700 font-bold">₹{formatCurrency(item.curThriftAmount)}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-right text-slate-700">₹{formatCurrency(item.opShareAmount)}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-right text-indigo-700 font-bold">₹{formatCurrency(item.curShareAmount)}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-right font-bold" style={{
+                              color: item.regularLoanBalance > 0 ? '#dc2626' : '#94a3b8'
+                            }}>₹{formatCurrency(item.regularLoanBalance)}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-right font-bold" style={{
+                              color: item.termLoanBalance > 0 ? '#dc2626' : '#94a3b8'
+                            }}>₹{formatCurrency(item.termLoanBalance)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr className="bg-slate-100 border-t-2 border-slate-400 font-bold">
+                          <td colSpan={3} className="border border-slate-300 px-2 py-1.5 text-right text-slate-700">
+                            TOTAL ({statementData.length} members):
+                          </td>
+                          <td className="border border-slate-300 px-2 py-1.5 text-right text-slate-700">₹{formatCurrency(totals.opThrift)}</td>
+                          <td className="border border-slate-300 px-2 py-1.5 text-right text-blue-700 font-black">₹{formatCurrency(totals.curThrift)}</td>
+                          <td className="border border-slate-300 px-2 py-1.5 text-right text-slate-700">₹{formatCurrency(totals.opShare)}</td>
+                          <td className="border border-slate-300 px-2 py-1.5 text-right text-indigo-700 font-black">₹{formatCurrency(totals.curShare)}</td>
+                          <td className="border border-slate-300 px-2 py-1.5 text-right text-rose-700 font-black">₹{formatCurrency(totals.regularLoan)}</td>
+                          <td className="border border-slate-300 px-2 py-1.5 text-right text-rose-700 font-black">₹{formatCurrency(totals.termLoan)}</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center opacity-40">
+                  <FileText size={60} className="text-slate-300 mb-4" />
+                  <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wide">No Statement Data</h3>
+                  <p className="text-[10px] font-medium text-slate-300 uppercase mt-1.5 text-center max-w-[200px]">
+                    Select wing and branch to view annual statements
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Compact Footer */}
+        <div className="bg-white/80 backdrop-blur-sm border-t border-slate-200/60 px-4 py-2 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5">
+              <div className="w-1.5 h-1.5 bg-indigo-500 rounded-full animate-pulse" />
+              <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wide">Annual Reports v2</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-[8px] font-semibold text-slate-300 uppercase tracking-tight">
+              Date: {asOnDate.format('DD-MMM-YYYY')}
+            </span>
+            <div className="w-px h-2.5 bg-slate-200" />
+            <div className="bg-gradient-to-r from-indigo-50 to-indigo-100 px-2 py-0.5 rounded text-[8px] font-bold text-indigo-600 uppercase tabular-nums tracking-wide">
+              v5.7.0
+            </div>
+          </div>
+        </div>
+      </div>
+
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
-        
-        body {
-          font-family: 'Outfit', sans-serif;
+        .custom-scrollbar-compact::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar-compact::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar-compact::-webkit-scrollbar-thumb { 
+          background: linear-gradient(to bottom, #e0e7ff, #c7d2fe); 
+          border-radius: 10px; 
+        }
+        .custom-scrollbar-compact::-webkit-scrollbar-thumb:hover { 
+          background: linear-gradient(to bottom, #c7d2fe, #a5b4fc); 
         }
 
-        .corporate-navy-header {
-          background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+        .legacy-statement-report {
+          background: white;
+          padding: 8px;
         }
 
-        .premium-card {
-           background: #FFFFFF;
-           border-radius: 24px;
-           border: 1px solid #E2E8F0;
-           box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+        .legacy-statement-report table {
+          border: 2px solid #94a3b8;
         }
 
-        .filter-glass {
-           background: rgba(255, 255, 255, 0.7);
-           backdrop-filter: blur(10px);
-           border: 1px solid rgba(255, 255, 255, 0.5);
+        .legacy-statement-report thead tr {
+          background: linear-gradient(to bottom, #f1f5f9, #e2e8f0);
         }
 
-        .custom-table .ant-table-thead > tr > th {
-          background: #F8FAFC !important;
-          color: #475569 !important;
-          font-weight: 700 !important;
-          text-transform: uppercase;
-          font-size: 10px;
-          letter-spacing: 0.1em;
-          border-bottom: 2px solid #E2E8F0 !important;
+        .legacy-statement-report tbody tr:nth-child(even) {
+          background: #fafafa;
         }
 
-        .custom-table .ant-table-tbody > tr:hover > td {
-           background: #F1F5F9 !important;
-        }
-
-        .search-button {
-           background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
-           border: none;
-           box-shadow: 0 4px 15px rgba(37, 99, 235, 0.2);
+        .legacy-statement-report tbody tr:hover {
+          background: #eff6ff !important;
         }
 
         @media print {
           @page { size: landscape; margin: 10mm; }
-          body { background: white !important; font-family: 'Outfit', sans-serif; }
-          .no-print { display: none !important; }
-          .report-header { display: block !important; margin-bottom: 30px; text-align: center; border-bottom: 4px double #1E293B; padding-bottom: 20px; }
-          .report-footer { display: block !important; margin-top: 50px; }
-          .ant-table { font-size: 8pt !important; }
-          .ant-table-thead > tr > th { 
-            background: #F1F5F9 !important; 
-            color: black !important; 
-            border: 1px solid #CBD5E1 !important;
-          }
-          .ant-table-tbody > tr > td {
-            border: 1px solid #CBD5E1 !important;
-          }
-          .premium-card { box-shadow: none !important; border: none !important; }
+          body { background: white !important; }
+          .shrink-0, .no-print { display: none !important; }
+          .flex-1 { height: auto !important; overflow: visible !important; }
+          .legacy-statement-report { padding: 0; }
+          .legacy-statement-report table { font-size: 9pt; }
         }
-        .report-header { display: none; }
-        .report-footer { display: none; }
       `}</style>
-
-      <div className="max-w-[1600px] mx-auto p-6 md:p-10 space-y-10">
-
-        {/* Superior Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 no-print">
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="flex items-center gap-5"
-          >
-            <div className="w-16 h-16 corporate-navy-header rounded-[2rem] flex items-center justify-center shadow-2xl shadow-slate-300">
-              <FileText className="text-3xl text-white" />
-            </div>
-            <div>
-              <Title level={2} className="!m-0 text-slate-900 font-extrabold tracking-tight italic">Annual Member Statement</Title>
-              <div className="flex items-center gap-2 text-slate-400 mt-1 uppercase text-xs font-black tracking-widest italic">
-                <Calendar size={14} className="text-blue-500" />
-                Cumulative Yearly Financial Aggregates
-              </div>
-            </div>
-          </motion.div>
-
-          <Space size="middle" className="no-print">
-            <Button
-              icon={<RefreshCcw size={18} />}
-              onClick={handleReset}
-              className="h-11 flex-1 rounded-xl border-slate-200 text-slate-500 hover:bg-slate-50 transition-all font-medium italic"
-            >
-              Reset
-            </Button>
-            <Button
-              icon={<Printer size={18} />}
-              onClick={() => window.print()}
-              disabled={statementData.length === 0}
-              className="h-11 px-6 rounded-xl flex items-center gap-2 border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-600 transition-all font-medium italic"
-            >
-              Print Statement
-            </Button>
-          </Space>
-        </div>
-
-        {/* Filter WorkBench */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-        >
-          <Card className="premium-card p-2 no-print">
-            <Row gutter={[32, 32]} align="bottom">
-              <Col xs={24} sm={12} lg={6}>
-                <div className="px-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-3 italic">Organizational Wing</label>
-                  <Select
-                    className="w-full h-11"
-                    placeholder="Select Wing/RO"
-                    value={selectedWing}
-                    onChange={setSelectedWing}
-                    options={wings.map(w => ({ value: w.wingno, label: w.wname }))}
-                    suffixIcon={<Building size={16} className="text-blue-500" />}
-                  />
-                </div>
-              </Col>
-              <Col xs={24} sm={12} lg={6}>
-                <div className="px-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-3 italic">Operating Branch</label>
-                  <Select
-                    className="w-full h-11"
-                    placeholder="Select Branch"
-                    disabled={!selectedWing}
-                    value={selectedDivision}
-                    onChange={setSelectedDivision}
-                    options={divisions.map(d => ({ value: d.officeNo.toString(), label: d.divName }))}
-                    suffixIcon={<Filter size={16} className="text-indigo-500" />}
-                  />
-                </div>
-              </Col>
-              <Col xs={24} sm={12} lg={5}>
-                <div className="px-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-3 italic">Valuation Date</label>
-                  <DatePicker
-                    className="w-full h-11 rounded-xl"
-                    format="DD-MMM-YYYY"
-                    value={asOnDate}
-                    onChange={date => date && setAsOnDate(date)}
-                    suffixIcon={<Calendar size={16} className="text-amber-500" />}
-                  />
-                </div>
-              </Col>
-              <Col xs={24} sm={12} lg={7}>
-                <div className="flex items-center gap-4 bg-slate-50 p-2 rounded-2xl border border-slate-100 italic">
-                  <div className="flex-1 px-2">
-                    <Radio.Group
-                      value={outputType}
-                      onChange={e => setOutputType(e.target.value)}
-                      optionType="button"
-                      buttonStyle="solid"
-                      className="w-full flex italic"
-                    >
-                      <Radio.Button value="screen" className="flex-1 text-center h-10 flex items-center justify-center rounded-l-xl italic">SCREEN</Radio.Button>
-                      <Radio.Button value="printer" className="flex-1 text-center h-10 flex items-center justify-center rounded-r-xl italic">PRINTER</Radio.Button>
-                    </Radio.Group>
-                  </div>
-                  <Button
-                    type="primary"
-                    icon={<Search size={18} />}
-                    onClick={handleGenerate}
-                    loading={loading}
-                    className="h-11 flex-[1.5] rounded-xl search-button font-semibold italic"
-                  >
-                    Generate Report
-                  </Button>
-                </div>
-              </Col>
-            </Row>
-          </Card>
-        </motion.div>
-
-        {/* Statement Content */}
-        <div className="printing-mode">
-          {/* Print Identity */}
-          <div className="report-header italic">
-            <Title level={1} className="!m-0 text-slate-900 font-black tracking-tight italic uppercase">{societyInfo.name}</Title>
-            <Text className="text-slate-500 font-medium italic">{societyInfo.address}</Text>
-            <div className="mt-10 py-4 border-y-4 border-double border-slate-900 flex items-center justify-between px-10 italic">
-              <Title level={3} className="!m-0 uppercase font-black text-slate-800 tracking-widest italic">Annual Member Financial Statement</Title>
-              <div className="text-sm font-bold text-slate-600 italic">
-                VALUATION AS ON: {asOnDate.format('DD MMMM, YYYY')}
-              </div>
-            </div>
-          </div>
-
-          <Card className={`${statementData.length > 0 ? '' : 'no-print'} premium-card border-none overflow-hidden`}>
-            {statementData.length > 0 ? (
-              <Table
-                columns={columns}
-                dataSource={statementData}
-                pagination={outputType === 'screen' ? {
-                  pageSize: 20,
-                  className: "no-print px-10 italic",
-                  showTotal: (total) => <span className="font-bold text-slate-400 italic">Financial Summary for {total} Members</span>
-                } : false}
-                scroll={{ x: 1200 }}
-                size="middle"
-                loading={loading}
-                className="custom-table italic"
-                rowKey="key"
-              />
-            ) : (
-              <div className="py-40 text-center no-print italic">
-                <div className="w-24 h-24 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-8 shadow-inner italic">
-                  <FileText className="text-5xl text-blue-200" />
-                </div>
-                <Title level={4} className="text-slate-400 font-bold tracking-tight italic">Waiting for Executive Execution</Title>
-                <Text className="text-slate-300 italic block mt-2">Filter the organization units and click 'RUN' to fetch data</Text>
-              </div>
-            )}
-          </Card>
-
-          {/* Print Authentication */}
-          <div className="report-footer italic">
-            <div className="grid grid-cols-3 gap-24 px-10">
-              <div className="text-center">
-                <div className="h-16 border-b-2 border-slate-300 mb-4"></div>
-                <Text strong className="text-slate-700 uppercase italic text-[10px] tracking-widest">Compiled By Operations</Text>
-              </div>
-              <div className="text-center">
-                <div className="h-16 border-b-2 border-slate-300 mb-4"></div>
-                <Text strong className="text-slate-700 uppercase italic text-[10px] tracking-widest">Verified By Internal Audit</Text>
-              </div>
-              <div className="text-center">
-                <div className="h-16 border-b-2 border-slate-300 mb-4"></div>
-                <Text strong className="text-slate-700 uppercase italic text-[10px] tracking-widest">Authorized Signatory</Text>
-              </div>
-            </div>
-            <div className="mt-16 flex justify-between items-center text-[9px] text-slate-400 font-bold uppercase tracking-[0.2em] italic">
-              <div>* Standardized Financial Output - Generated on {dayjs().format('DD-MMM-YYYY HH:mm')}</div>
-              <div>Ref: {societyInfo.name.substring(0, 3)}/AMFS/{dayjs().format('YY')}</div>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
+    </ConfigProvider>
   );
 };
 

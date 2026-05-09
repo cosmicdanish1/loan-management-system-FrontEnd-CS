@@ -2,9 +2,45 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ============================================
+   GLOBAL FONT: Inter — clean, readable, modern
+   Paper White Technology LMS
+   ============================================ */
+
+/* ============================================
+   DISABLE ALL ANIMATIONS & TRANSITIONS
+   Fast, snappy business application
+   ============================================ */
+*, *::before, *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0ms !important;
+}
+
+@layer base {
+  *, *::before, *::after {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif !important;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    font-weight: 600;
+  }
+}
+
 @layer components {
   .btn {
-    @apply px-4 py-2 rounded font-medium transition-colors duration-200;
+    @apply px-4 py-2 rounded font-medium;
   }
   
   .btn-primary {

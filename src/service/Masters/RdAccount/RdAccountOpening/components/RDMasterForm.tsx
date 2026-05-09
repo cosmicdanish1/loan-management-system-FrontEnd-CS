@@ -1,13 +1,15 @@
 // components/RDMasterForm.tsx
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ConfigProvider,
   Input,
   Select,
   DatePicker,
   Table,
-  Checkbox
+  Checkbox,
+  Modal,
+  message
 } from 'antd';
 import {
   Landmark,
@@ -29,6 +31,8 @@ import {
 import { useSelector } from 'react-redux';
 import { RootState } from '../../../../../store';
 import type { RDMasterHookReturn } from '../interfaces/interface';
+import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
+import { API_BASE_URL } from '../../../../../services/apiVersionConfig';
 
 const { Option } = Select;
 const { TextArea } = Input;
@@ -58,10 +62,58 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
   save,
   reset
 }) => {
+  const [showMemberLookup, setShowMemberLookup] = useState(false);
 
   const handleExit = () => {
     if (window.electron?.ipcRenderer) {
       window.electron.ipcRenderer.send('close-window');
+    }
+  };
+
+  // When a member is selected from the lookup, populate name fields
+  const handleMemberSelect = async (member: any) => {
+    const memberNo = member.memberNo || member.mbno || member.memberNumber || '';
+    updateMemberNo(String(memberNo));
+
+    // Try to load full member details to populate name fields
+    try {
+      const response = await fetch(`${API_BASE_URL}/members/details/${memberNo}`);
+      if (response.ok) {
+        const result = await response.json();
+        const d = result.data || result;
+        updatePrefix(d.prefix || '');
+        updateFirstName(d.f_name || d.firstName || '');
+        updateMiddleName(d.m_name || d.middleName || '');
+        updateLastName(d.l_name || d.lastName || '');
+      }
+    } catch {
+      // Fallback: use data from lookup result directly
+      const name = member.memberName || member.fullname || '';
+      const parts = name.split(' ');
+      updateFirstName(parts[0] || '');
+      updateMiddleName(parts.length > 2 ? parts[1] : '');
+      updateLastName(parts[parts.length - 1] || '');
+    }
+
+    setShowMemberLookup(false);
+    message.success(`Member ${memberNo} loaded`);
+  };
+
+  // When member no is typed manually and user presses Enter or blurs
+  const handleMemberNoBlur = async () => {
+    if (!data.memberNo) return;
+    try {
+      const response = await fetch(`${API_BASE_URL}/members/details/${data.memberNo}`);
+      if (response.ok) {
+        const result = await response.json();
+        const d = result.data || result;
+        updatePrefix(d.prefix || '');
+        updateFirstName(d.f_name || d.firstName || '');
+        updateMiddleName(d.m_name || d.middleName || '');
+        updateLastName(d.l_name || d.lastName || '');
+      }
+    } catch {
+      // silent
     }
   };
 
@@ -154,7 +206,7 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
               <RotateCcw size={12} /> Purge
             </button>
             <button onClick={save} className="h-7 px-4 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg" style={{ backgroundColor: themeState.accentColor, borderRadius: themeState.cornerRadius }}>
-              <Save size={12} /> Commit
+              <Save size={12} /> Save
             </button>
             <div className="h-4 w-px bg-slate-700 mx-1" />
             <button onClick={handleExit} className="h-7 px-3 bg-rose-600/10 hover:bg-rose-600 text-rose-500 hover:text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest" style={{ borderRadius: themeState.cornerRadius }}>
@@ -184,27 +236,28 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
                       <Input
                         value={data.memberNo}
                         onChange={(e) => updateMemberNo(e.target.value)}
+                        onBlur={handleMemberNoBlur}
+                        onPressEnter={handleMemberNoBlur}
                         className="h-8 pl-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-indigo-600 focus:bg-white w-full"
-                        placeholder="M-00XX"
+                        placeholder="Enter member no..."
                       />
                     </div>
-                    <button className="h-8 w-8 bg-slate-100 hover:bg-slate-200 rounded-lg flex items-center justify-center text-slate-400 transition-all active:scale-90 flex-shrink-0">
+                    <button
+                      onClick={() => setShowMemberLookup(true)}
+                      className="h-8 w-8 bg-slate-100 hover:bg-indigo-600 hover:text-white rounded-lg flex items-center justify-center text-slate-400 transition-all active:scale-90 flex-shrink-0"
+                    >
                       <Search size={14} />
                     </button>
                   </div>
                 </div>
                 <div className="space-y-1">
                   <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Account No</label>
-                  <Select
+                  <Input
                     value={data.accountNo}
-                    onChange={(value) => updateAccountNo(value)}
-                    className="w-full h-8 compact-rd-select"
-                    placeholder="Select..."
-                  >
-                    <Option value="RD001">RD001</Option>
-                    <Option value="RD002">RD002</Option>
-                    <Option value="RD003">RD003</Option>
-                  </Select>
+                    onChange={(e) => updateAccountNo(e.target.value)}
+                    className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-indigo-600 focus:bg-white w-full"
+                    placeholder="Enter account no..."
+                  />
                 </div>
                 <div className="space-y-1">
                   <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Prefix</label>
@@ -243,7 +296,7 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
                     <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Deposit Date</label>
                     <DatePicker
                       className="w-full h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold"
-                      onChange={(date) => updateDepositDate(date ? date.format('DD-MMM-YYYY') : '')}
+                      onChange={(date) => updateDepositDate(date ? date.format('YYYY-MM-DD') : '')}
                       format="DD-MMM-YYYY"
                     />
                   </div>
@@ -284,7 +337,7 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
                     <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Maturity Date</label>
                     <DatePicker
                       className="w-full h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold"
-                      onChange={(date) => updateMaturityDate(date ? date.format('DD-MMM-YYYY') : '')}
+                      onChange={(date) => updateMaturityDate(date ? date.format('YYYY-MM-DD') : '')}
                       format="DD-MMM-YYYY"
                     />
                   </div>
@@ -385,8 +438,24 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
         </div>
       </div>
 
-      <style>{`
-        .compact-rd-select .ant-select-selector {
+      {/* Member Lookup Modal */}
+      <Modal
+        open={showMemberLookup}
+        onCancel={() => setShowMemberLookup(false)}
+        footer={null}
+        width={900}
+        centered
+        styles={{ body: { padding: 0 } }}
+        destroyOnClose
+      >
+        <MemberLookup
+          isModal={true}
+          onSelect={handleMemberSelect}
+          onClose={() => setShowMemberLookup(false)}
+        />
+      </Modal>
+
+      <style>{`        .compact-rd-select .ant-select-selector {
           background-color: #f8fafc !important;
           border: 1px solid #f1f5f9 !important;
           height: 32px !important;

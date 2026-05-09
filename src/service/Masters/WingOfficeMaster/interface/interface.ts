@@ -30,6 +30,7 @@ export interface WingMasterHookReturn {
   updateWingCode: (value: string) => void;
   updateName: (value: string) => void;
   updateState: (value: string) => void;
+  fetchWing: (code: string) => void;
   handleOK: () => void;
   handleCancel: () => void;
 }

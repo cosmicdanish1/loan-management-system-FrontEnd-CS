@@ -1,29 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import {
   FileText,
-  DollarSign,
   Calculator,
   ShieldCheck,
   Settings,
   Database,
-  TrendingUp,
-  TrendingDown,
   RefreshCw,
   Printer,
   FileDown,
-  Calendar,
   Search,
-  Eye,
-  Info,
-  Clock,
   Layers,
-  PieChart,
-  ChevronRight,
-  BookOpen,
-  Filter,
-  Monitor
 } from 'lucide-react';
-import { ConfigProvider, Table, Button, DatePicker, message, Spin, Tag, Tooltip, Select, Badge, Radio } from 'antd';
+import { ConfigProvider, Button, DatePicker, message, Spin, Tooltip, Radio } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
@@ -84,232 +72,394 @@ const ConsolidationOfDailyAccount: React.FC = () => {
     }).format(amount);
   };
 
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleExportCSV = () => {
+    if (!data || !data.entries || data.entries.length === 0) {
+      message.warning('No data to export');
+      return;
+    }
+
+    try {
+      let csvContent = '';
+      csvContent += 'Espat Karmchari Co-Operative Credit Society Limited\n';
+      csvContent += 'CONSOLIDATION OF DAILY A/C REPORT\n';
+      csvContent += 'Date: ' + selectedDate.format('DD-MMM-YYYY') + '\n\n';
+      csvContent += 'Head Code,Head Name,Receipts,Payments,Net Amount\n';
+      
+      data.entries.forEach(entry => {
+        csvContent += entry.headCode + ',"' + entry.headName + '",' + entry.receipts.toString() + ',' + entry.payments.toString() + ',' + entry.netAmount.toString() + '\n';
+      });
+      
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      
+      link.setAttribute('href', url);
+      link.setAttribute('download', 'Consolidation_' + selectedDate.format('YYYY-MM-DD') + '.csv');
+      link.style.visibility = 'hidden';
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      message.success('CSV exported successfully');
+    } catch (error) {
+      message.error('Failed to export CSV');
+    }
+  };
+
   return (
     <ConfigProvider
       theme={{
         token: {
-          colorPrimary: '#8b5cf6', // Violet Theme
-          borderRadius: 12,
+          colorPrimary: '#8b5cf6',
+          borderRadius: 8,
+          fontSize: 13,
         },
       }}
     >
-      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-violet-100 overflow-hidden">
-        {/* Header */}
-        <div className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10 shadow-sm shrink-0">
-          <div className="flex items-center gap-4">
-            <div className="bg-violet-600 p-2.5 rounded-2xl text-white shadow-lg shadow-violet-100 ring-4 ring-violet-50">
-              <Layers size={22} />
+      <div className="h-screen flex flex-col bg-gradient-to-br from-slate-50 via-violet-50/30 to-slate-50 font-sans selection:bg-violet-100 overflow-hidden">
+        {/* Compact Header */}
+        <div className="bg-white/80 backdrop-blur-sm border-b border-slate-200/60 px-4 py-2.5 flex items-center justify-between z-10 shadow-sm shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="bg-gradient-to-br from-violet-600 to-violet-700 p-2 rounded-lg text-white shadow-md">
+              <Layers size={18} />
             </div>
             <div>
-              <h1 className="text-lg font-black text-slate-800 tracking-tight leading-none uppercase">Consolidation</h1>
-              <div className="flex items-center gap-2 mt-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none">
-                <ShieldCheck size={12} className="text-violet-500" /> Daily Account Head Synchronization
+              <h1 className="text-base font-extrabold text-slate-800 tracking-tight leading-none">Consolidation Of Daily A/c</h1>
+              <div className="flex items-center gap-1.5 mt-0.5 text-[9px] font-semibold text-slate-400 uppercase tracking-wide leading-none">
+                <ShieldCheck size={10} className="text-violet-500" /> Account Head Summary
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <Button
-              icon={<Printer size={14} />}
-              className="h-10 px-4 rounded-xl text-[11px] font-black uppercase tracking-widest border-slate-200 hover:border-violet-500 transition-all flex items-center gap-2"
-              onClick={() => window.print()}
+              icon={<Printer size={13} />}
+              size="small"
+              className="h-8 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wide border-slate-200 hover:border-violet-500 hover:text-violet-600 transition-all"
+              onClick={handlePrint}
+              disabled={!data || !data.entries || data.entries.length === 0}
             >
               Print
             </Button>
             <Button
               type="primary"
-              icon={<FileDown size={14} />}
-              className="h-10 px-6 bg-violet-600 hover:bg-violet-700 rounded-xl text-[11px] font-black uppercase tracking-widest shadow-md transition-all flex items-center gap-2 transform active:scale-95 border-0"
+              icon={<FileDown size={13} />}
+              size="small"
+              className="h-8 px-4 bg-gradient-to-r from-violet-600 to-violet-700 hover:from-violet-700 hover:to-violet-800 rounded-lg text-[10px] font-bold uppercase tracking-wide shadow-md transition-all"
+              onClick={handleExportCSV}
+              disabled={!data || !data.entries || data.entries.length === 0}
             >
-              Export
+              CSV
             </Button>
           </div>
         </div>
 
-        {/* Workspace */}
-        <div className="flex-1 overflow-hidden p-6 flex gap-6">
-
-          {/* Controls Sidebar */}
-          <div className="w-[340px] flex flex-col gap-4 shrink-0 overflow-y-auto pr-1 select-none custom-scrollbar uppercase font-black tracking-widest text-[9px]">
-
+        {/* Main Content */}
+        <div className="flex-1 overflow-hidden p-3 flex gap-3">
+          {/* Compact Left Panel */}
+          <div className="w-[280px] flex flex-col gap-3 shrink-0">
             <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm pt-6"
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-xl overflow-hidden shadow-sm"
             >
-              <div className="px-6 space-y-6">
-                <div className="space-y-2">
-                  <label className="text-slate-400 ml-1">Consolidation Date</label>
+              <div className="bg-gradient-to-r from-slate-50 to-violet-50/50 border-b border-slate-100 px-3 py-2 flex items-center justify-between">
+                <h3 className="text-[10px] font-extrabold text-slate-700 tracking-wide uppercase flex items-center gap-1.5">
+                  <Settings size={12} className="text-violet-600" />
+                  Parameters
+                </h3>
+                <Tooltip title="Reload">
+                  <Button type="text" size="small" icon={<RefreshCw size={11} />} onClick={loadData} className="h-6 w-6" />
+                </Tooltip>
+              </div>
+
+              <div className="p-3 space-y-3">
+                <div className="space-y-1">
+                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-tight">Date</label>
                   <DatePicker
-                    className="w-full h-12 font-bold rounded-2xl bg-slate-50 border-slate-100"
+                    className="w-full h-8 text-xs font-semibold"
                     value={selectedDate}
                     onChange={v => v && setSelectedDate(v)}
                     format="DD-MMM-YYYY"
                   />
                 </div>
 
-                <div className="space-y-3">
-                  <label className="text-slate-400 ml-1">View Configuration</label>
-                  <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100 flex items-center justify-between">
-                    <Radio.Group
-                      size="small"
-                      value={outputType}
-                      onChange={e => setOutputType(e.target.value)}
-                      className="consol-mode-radio"
-                    >
-                      <Radio.Button value="screen">WEB</Radio.Button>
-                      <Radio.Button value="printer">PRT</Radio.Button>
-                    </Radio.Group>
-                  </div>
+                <div className="space-y-1.5">
+                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-tight">Output</label>
+                  <Radio.Group
+                    size="small"
+                    value={outputType}
+                    onChange={e => setOutputType(e.target.value)}
+                    className="w-full consol-radio-compact"
+                  >
+                    <Radio.Button value="screen" className="w-1/2 text-center">Screen</Radio.Button>
+                    <Radio.Button value="printer" className="w-1/2 text-center">Print</Radio.Button>
+                  </Radio.Group>
                 </div>
 
                 <Button
                   type="primary"
                   block
-                  size="large"
-                  icon={<RefreshCw size={16} />}
+                  size="small"
+                  icon={<Search size={13} />}
                   onClick={loadData}
                   loading={loading}
-                  className="h-14 bg-violet-600 hover:bg-violet-700 text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl shadow-lg shadow-violet-50 mt-4 mb-8"
+                  className="h-9 bg-gradient-to-r from-violet-600 to-violet-700 hover:from-violet-700 hover:to-violet-800 font-bold uppercase tracking-wide text-[10px] mt-1 shadow-md"
                 >
-                  Sync Accounts
+                  Load Report
                 </Button>
               </div>
             </motion.div>
 
-            {/* Metrics */}
+            {/* Stats */}
             <AnimatePresence>
               {data && (
-                <div className="grid grid-cols-1 gap-3">
-                  <div className="flex gap-3">
-                    <div className="flex-1 bg-white border border-slate-200 rounded-2xl p-4">
-                      <p className="text-emerald-500 mb-1 leading-none">Receipts</p>
-                      <p className="text-sm font-black text-slate-800 font-mono">₹{formatCurrency(data.totalReceipts)}</p>
-                    </div>
-                    <div className="flex-1 bg-white border border-slate-200 rounded-2xl p-4">
-                      <p className="text-rose-500 mb-1 leading-none">Payments</p>
-                      <p className="text-sm font-black text-slate-800 font-mono">₹{formatCurrency(data.totalPayments)}</p>
-                    </div>
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="grid grid-cols-1 gap-2"
+                >
+                  <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-lg p-3 text-white shadow-md">
+                    <div className="text-[9px] font-bold uppercase tracking-wide opacity-90 mb-0.5">Receipts</div>
+                    <div className="text-lg font-black font-mono">₹{formatCurrency(data.totalReceipts)}</div>
                   </div>
 
-                  <div className="bg-violet-600 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden group border-4 border-violet-400/20">
-                    <TrendingUp size={100} className="absolute -right-6 -bottom-6 opacity-10 group-hover:scale-110 transition-transform" />
-                    <p className="opacity-50 mb-1 leading-none">Net Daily Impact</p>
-                    <div className="text-2xl font-black font-mono">₹{formatCurrency(data.netBalance)}</div>
+                  <div className="bg-gradient-to-br from-rose-500 to-rose-600 rounded-lg p-3 text-white shadow-md">
+                    <div className="text-[9px] font-bold uppercase tracking-wide opacity-90 mb-0.5">Payments</div>
+                    <div className="text-lg font-black font-mono">₹{formatCurrency(data.totalPayments)}</div>
                   </div>
 
-                  <div className="bg-slate-900 rounded-3xl p-6 text-white shadow-2xl relative">
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center text-violet-400">
-                        <PieChart size={20} />
-                      </div>
-                      <div>
-                        <p className="text-white/40 mb-1 leading-none">Heads Analyzed</p>
-                        <p className="text-lg font-black">{data.totalHeads}</p>
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                        <div className="h-full bg-violet-500 w-[70%]" />
-                      </div>
-                      <p className="text-[9px] font-bold text-white/30 uppercase tracking-widest text-right italic">Aggregation Consistency Check Passed</p>
-                    </div>
+                  <div className="bg-gradient-to-br from-violet-600 to-violet-700 rounded-lg p-3 text-white shadow-md">
+                    <div className="text-[9px] font-bold uppercase tracking-wide opacity-90 mb-0.5">Net Balance</div>
+                    <div className="text-lg font-black font-mono">₹{formatCurrency(data.netBalance)}</div>
                   </div>
-                </div>
+
+                  <div className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg p-3 shadow-sm">
+                    <div className="text-[9px] font-bold uppercase tracking-wide text-slate-500 mb-1">Total Heads</div>
+                    <div className="text-lg font-black text-slate-800 font-mono">{data.totalHeads}</div>
+                  </div>
+                </motion.div>
               )}
             </AnimatePresence>
           </div>
 
-          {/* Main Table */}
-          <div className="flex-1 bg-white border border-slate-200 rounded-3xl shadow-sm flex flex-col overflow-hidden">
-            <div className="px-8 py-6 border-b border-slate-100 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="bg-violet-50 p-2.5 rounded-xl border border-violet-100">
-                  <Database size={18} className="text-violet-600" />
+          {/* Report Panel */}
+          <div className="flex-1 bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-xl shadow-sm flex flex-col overflow-hidden">
+            <div className="bg-gradient-to-r from-slate-50 to-violet-50/50 border-b border-slate-100 px-4 py-2.5 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="bg-white p-1.5 rounded-lg shadow-sm border border-slate-100">
+                  <Database size={14} className="text-violet-600" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest leading-none">Account Head Consolidation Ledger</h3>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase mt-1.5 tracking-tighter">Unified Summary per General Ledger Posting Code</p>
+                  <h3 className="text-xs font-extrabold text-slate-700 uppercase tracking-wide leading-none">Account Head Summary</h3>
+                  <p className="text-[9px] font-semibold text-slate-400 uppercase mt-0.5 tracking-tight">{selectedDate.format('DD MMM YYYY')}</p>
                 </div>
               </div>
             </div>
 
-            <div className="flex-1 overflow-auto custom-scrollbar p-6 bg-slate-50/20">
-              <Spin spinning={loading} tip="Compiling head variances...">
-                {data && data.entries.length > 0 ? (
-                  <div className="space-y-4">
-                    <Table
-                      dataSource={data.entries}
-                      rowKey="headCode"
-                      columns={[
-                        {
-                          title: 'CODE',
-                          dataIndex: 'headCode',
-                          width: 100,
-                          render: (text) => <span className="text-[10px] font-black font-mono text-violet-500 bg-violet-50 px-2 py-0.5 rounded-md">{text}</span>
-                        },
-                        {
-                          title: 'HEAD ARCHITECTURE',
-                          dataIndex: 'headName',
-                          render: (text) => <span className="text-[11px] font-black text-slate-700 uppercase">{text}</span>
-                        },
-                        {
-                          title: 'RECEIPTS (₹)',
-                          dataIndex: 'receipts',
-                          align: 'right',
-                          render: (val) => val > 0 ? <span className="text-[11px] font-black text-emerald-600">₹{formatCurrency(val)}</span> : <span className="text-slate-200">--</span>
-                        },
-                        {
-                          title: 'PAYMENTS (₹)',
-                          dataIndex: 'payments',
-                          align: 'right',
-                          render: (val) => val > 0 ? <span className="text-[11px] font-black text-rose-600">₹{formatCurrency(val)}</span> : <span className="text-slate-200">--</span>
-                        },
-                        {
-                          title: 'NET VARIANCE',
-                          key: 'net',
-                          align: 'right',
-                          render: (_, row) => (
-                            <span className={`text-[11px] font-black ${row.netAmount >= 0 ? 'text-violet-600' : 'text-rose-600'}`}>
-                              ₹{formatCurrency(row.netAmount)}
-                            </span>
-                          )
-                        }
-                      ]}
-                      pagination={false}
-                      className="consol-custom-table"
-                      rowClassName="hover:bg-violet-50/50 transition-all cursor-default"
-                      summary={() => (
-                        <Table.Summary fixed>
-                          <Table.Summary.Row className="bg-slate-900">
-                            <Table.Summary.Cell index={0} colSpan={2} className="text-white text-[11px] font-black uppercase tracking-[0.2em] pl-8">Consolidated Totals</Table.Summary.Cell>
-                            <Table.Summary.Cell index={1} align="right" className="text-emerald-400 text-[11px] font-bold">₹{formatCurrency(data.totalReceipts)}</Table.Summary.Cell>
-                            <Table.Summary.Cell index={2} align="right" className="text-rose-400 text-[11px] font-black">₹{formatCurrency(data.totalPayments)}</Table.Summary.Cell>
-                            <Table.Summary.Cell index={3} align="right" className="text-violet-400 text-[11px] font-black pr-8 font-mono">₹{formatCurrency(data.netBalance)}</Table.Summary.Cell>
-                          </Table.Summary.Row>
-                        </Table.Summary>
-                      )}
-                    />
+            <div className="flex-1 overflow-auto p-3 custom-scrollbar-compact bg-white">
+              <Spin spinning={loading} tip="Loading..." size="small">
+                {data && data.entries && data.entries.length > 0 ? (
+                  <div className="legacy-report-compact font-mono text-[10px]">
+                    {/* Company Header */}
+                    <div className="text-center mb-3 border-b border-dashed border-slate-300 pb-2">
+                      <div className="text-xs font-bold text-slate-800">Espat Karmchari Co-Operative Credit Society Limited.</div>
+                      <div className="text-[9px] text-slate-600">Avenue A, Sahakari Sadan, Sector-C, AT Post: Bhilai Nagar, Dist: DURG-490006</div>
+                      <div className="text-[9px] text-slate-600 mt-1">Consolidation Of Daily Accounts for Date: {selectedDate.format('DD-MMM-YYYY')}</div>
+                    </div>
 
-                    <div className="p-6 bg-violet-50 border border-violet-100 rounded-3xl flex items-start gap-4 mt-8 group transition-all hover:bg-violet-100/50">
-                      <div className="bg-white p-3 rounded-2xl text-violet-600 shadow-sm border border-violet-100 group-hover:rotate-12 transition-transform">
-                        <Info size={20} />
-                      </div>
-                      <div>
-                        <p className="text-[10px] text-violet-900 font-black uppercase tracking-widest leading-relaxed mb-1">
-                          Aggregation Compliance
-                        </p>
-                        <p className="text-[10px] text-violet-700 font-medium leading-relaxed opacity-70 uppercase tracking-tight">
-                          This report consolidates all ledger postings for the selected accounting period. It provides a strategic view of head-wise cash flows and net positions across the society's financial spectrum.
-                        </p>
-                      </div>
+                    {/* Main Table */}
+                    <div className="border border-slate-400">
+                      <table className="w-full text-[9px]">
+                        <thead>
+                          <tr className="bg-slate-100 border-b border-slate-400">
+                            <th className="text-left py-1.5 px-2 border-r border-slate-400 font-bold text-slate-700 w-24">Code</th>
+                            <th className="text-left py-1.5 px-2 border-r border-slate-400 font-bold text-slate-700">Name</th>
+                            <th className="text-right py-1.5 px-2 font-bold text-slate-700 w-32">Amount</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(() => {
+                            // Separate receipts and payments
+                            const receipts = data.entries.filter(e => e.receipts > 0);
+                            const payments = data.entries.filter(e => e.payments > 0);
+                            
+                            let animationIndex = 0;
+                            const elements = [];
+
+                            // RECEIPT Section
+                            if (receipts.length > 0) {
+                              elements.push(
+                                <motion.tr
+                                  key="receipt-header"
+                                  initial={{ opacity: 0, x: -10 }}
+                                  animate={{ opacity: 1, x: 0 }}
+                                  transition={{ delay: animationIndex++ * 0.02 }}
+                                  className="bg-rose-50 border-b border-slate-300"
+                                >
+                                  <td colSpan={3} className="py-1.5 px-2 font-bold text-rose-700 uppercase text-[10px]">
+                                    RECEIPT
+                                  </td>
+                                </motion.tr>
+                              );
+
+                              receipts.forEach((entry, idx) => {
+                                // Account head row
+                                elements.push(
+                                  <motion.tr
+                                    key={`receipt-${idx}-head`}
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ delay: animationIndex++ * 0.02 }}
+                                    className="border-b border-slate-300 bg-slate-50"
+                                  >
+                                    <td className="py-1 px-2 border-r border-slate-300 text-slate-700 font-bold">{entry.headCode}</td>
+                                    <td className="py-1 px-2 border-r border-slate-300 text-slate-600 uppercase font-semibold">{entry.headName}</td>
+                                    <td className="py-1 px-2"></td>
+                                  </motion.tr>
+                                );
+
+                                // Location detail row (BHILAI)
+                                elements.push(
+                                  <motion.tr
+                                    key={`receipt-${idx}-detail`}
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ delay: animationIndex++ * 0.02 }}
+                                    className="border-b border-slate-300 hover:bg-violet-50/30 transition-colors"
+                                  >
+                                    <td className="py-1 px-2 border-r border-slate-300 text-right text-[8px] text-slate-500">1</td>
+                                    <td className="py-1 px-2 border-r border-slate-300 text-violet-600 font-semibold">BHILAI</td>
+                                    <td className="text-right py-1 px-2 font-semibold text-emerald-600">{formatCurrency(entry.receipts)}</td>
+                                  </motion.tr>
+                                );
+
+                                // Subtotal row
+                                elements.push(
+                                  <motion.tr
+                                    key={`receipt-${idx}-total`}
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    transition={{ delay: animationIndex++ * 0.02 }}
+                                    className="border-b border-slate-300 bg-slate-50"
+                                  >
+                                    <td colSpan={2} className="py-1 px-2 border-r border-slate-400"></td>
+                                    <td className="text-right py-1 px-2 font-bold text-slate-600">{formatCurrency(entry.receipts)}</td>
+                                  </motion.tr>
+                                );
+                              });
+                            }
+
+                            // PAYMENT Section
+                            if (payments.length > 0) {
+                              elements.push(
+                                <motion.tr
+                                  key="payment-header"
+                                  initial={{ opacity: 0, x: -10 }}
+                                  animate={{ opacity: 1, x: 0 }}
+                                  transition={{ delay: animationIndex++ * 0.02 }}
+                                  className="bg-rose-50 border-b border-slate-300"
+                                >
+                                  <td colSpan={3} className="py-1.5 px-2 font-bold text-rose-700 uppercase text-[10px]">
+                                    PAYMENT
+                                  </td>
+                                </motion.tr>
+                              );
+
+                              payments.forEach((entry, idx) => {
+                                // Account head row
+                                elements.push(
+                                  <motion.tr
+                                    key={`payment-${idx}-head`}
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ delay: animationIndex++ * 0.02 }}
+                                    className="border-b border-slate-300 bg-slate-50"
+                                  >
+                                    <td className="py-1 px-2 border-r border-slate-300 text-slate-700 font-bold">{entry.headCode}</td>
+                                    <td className="py-1 px-2 border-r border-slate-300 text-slate-600 uppercase font-semibold">{entry.headName}</td>
+                                    <td className="py-1 px-2"></td>
+                                  </motion.tr>
+                                );
+
+                                // Location detail row (BHILAI)
+                                elements.push(
+                                  <motion.tr
+                                    key={`payment-${idx}-detail`}
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ delay: animationIndex++ * 0.02 }}
+                                    className="border-b border-slate-300 hover:bg-violet-50/30 transition-colors"
+                                  >
+                                    <td className="py-1 px-2 border-r border-slate-300 text-right text-[8px] text-slate-500">1</td>
+                                    <td className="py-1 px-2 border-r border-slate-300 text-violet-600 font-semibold">BHILAI</td>
+                                    <td className="text-right py-1 px-2 font-semibold text-rose-600">{formatCurrency(entry.payments)}</td>
+                                  </motion.tr>
+                                );
+
+                                // Subtotal row
+                                elements.push(
+                                  <motion.tr
+                                    key={`payment-${idx}-total`}
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    transition={{ delay: animationIndex++ * 0.02 }}
+                                    className="border-b border-slate-300 bg-slate-50"
+                                  >
+                                    <td colSpan={2} className="py-1 px-2 border-r border-slate-400"></td>
+                                    <td className="text-right py-1 px-2 font-bold text-slate-600">{formatCurrency(entry.payments)}</td>
+                                  </motion.tr>
+                                );
+                              });
+                            }
+
+                            return elements;
+                          })()}
+
+                          {/* Summary Section */}
+                          <tr className="border-t-2 border-slate-400 bg-slate-50">
+                            <td colSpan={2} className="text-right py-1.5 px-2 border-r border-slate-400 font-bold text-slate-700">Opening Balance :</td>
+                            <td className="text-right py-1.5 px-2 font-semibold text-slate-700">0.00</td>
+                          </tr>
+
+                          <tr className="border-b border-slate-300 bg-slate-50">
+                            <td colSpan={2} className="text-right py-1.5 px-2 border-r border-slate-400 font-bold text-slate-700">Total Receipt :</td>
+                            <td className="text-right py-1.5 px-2 font-semibold text-emerald-600">{formatCurrency(data.totalReceipts)}</td>
+                          </tr>
+
+                          <tr className="border-b border-slate-300 bg-slate-50">
+                            <td colSpan={2} className="text-right py-1.5 px-2 border-r border-slate-400 font-bold text-slate-700">Total Cash :</td>
+                            <td className="text-right py-1.5 px-2 font-semibold text-slate-700">{formatCurrency(data.totalReceipts)}</td>
+                          </tr>
+
+                          <tr className="border-b border-slate-300 bg-slate-50">
+                            <td colSpan={2} className="text-right py-1.5 px-2 border-r border-slate-400 font-bold text-slate-700">Total Payment :</td>
+                            <td className="text-right py-1.5 px-2 font-semibold text-rose-600">{formatCurrency(data.totalPayments)}</td>
+                          </tr>
+
+                          <tr className="border-b-2 border-slate-400 bg-slate-50">
+                            <td colSpan={2} className="text-right py-1.5 px-2 border-r border-slate-400 font-bold text-violet-700">Closing Balance :</td>
+                            <td className="text-right py-1.5 px-2 font-black text-violet-700">{formatCurrency(data.netBalance)}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Footer Note */}
+                    <div className="mt-3 text-[8px] text-slate-400 italic">
+                      * Report As Per Data Available
                     </div>
                   </div>
                 ) : (
-                  <div className="h-full flex flex-col items-center justify-center py-24 grayscale opacity-40 select-none">
-                    <Layers size={80} className="text-slate-200 mb-6" />
-                    <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest">No Aggregated Data</h3>
-                    <p className="text-[10px] font-bold text-slate-300 uppercase mt-2 text-center max-w-[200px]">The consolidation ledger has no entries for this calendar cycle</p>
+                  <div className="h-full flex flex-col items-center justify-center opacity-40">
+                    <FileText size={60} className="text-slate-300 mb-4" />
+                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wide">No Data</h3>
+                    <p className="text-[10px] font-medium text-slate-300 uppercase mt-1.5">No consolidation data for {selectedDate.format('DD MMM YYYY')}</p>
                   </div>
                 )}
               </Spin>
@@ -317,63 +467,105 @@ const ConsolidationOfDailyAccount: React.FC = () => {
           </div>
         </div>
 
-        {/* Audit Strip */}
-        <div className="px-6 py-3 bg-white border-t border-slate-200 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 bg-violet-500 rounded-full" />
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none">System Integrity Hash: {Math.random().toString(36).substring(3, 11).toUpperCase()}</span>
+        {/* Footer */}
+        <div className="bg-white/80 backdrop-blur-sm border-t border-slate-200/60 px-4 py-2 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5">
+              <div className="w-1.5 h-1.5 bg-violet-500 rounded-full animate-pulse" />
+              <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wide">Financial Ledger v2</span>
+            </div>
           </div>
-          <div className="flex items-center gap-6">
-            <span className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Postings Verifier Engine v7.4.1</span>
-            <div className="w-px h-3 bg-slate-200" />
-            <Tag color="purple" className="text-[9px] font-black uppercase m-0 border-0 h-5 flex items-center shadow-sm">Verified Auditor</Tag>
+          <div className="flex items-center gap-3">
+            <span className="text-[8px] font-semibold text-slate-300 uppercase tracking-tight">Index: {selectedDate.format('YYYYMMDD')}</span>
+            <div className="w-px h-2.5 bg-slate-200" />
+            <div className="bg-gradient-to-r from-violet-50 to-violet-100 px-2 py-0.5 rounded text-[8px] font-bold text-violet-600 uppercase tabular-nums tracking-wide">
+              v5.2.0
+            </div>
           </div>
         </div>
       </div>
 
       <style>{`
-        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
-        
-        .consol-mode-radio .ant-radio-button-wrapper {
-          border-radius: 12px !important;
-          font-size: 9px !important;
-          font-weight: 900 !important;
-          padding: 0 14px !important;
-          height: 28px !important;
-          line-height: 26px !important;
-          border-color: #f1f5f9 !important;
-          margin: 0 4px !important;
+        .custom-scrollbar-compact::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar-compact::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar-compact::-webkit-scrollbar-thumb { 
+          background: linear-gradient(to bottom, #ddd6fe, #c4b5fd); 
+          border-radius: 10px; 
+        }
+        .custom-scrollbar-compact::-webkit-scrollbar-thumb:hover { 
+          background: linear-gradient(to bottom, #c4b5fd, #a78bfa); 
         }
 
-        .consol-custom-table .ant-table { background: transparent !important; }
-        .consol-custom-table .ant-table-thead > tr > th { 
-          background: #f8fafc !important; 
-          font-size: 9px !important; 
-          font-weight: 950 !important; 
-          text-transform: uppercase !important; 
-          letter-spacing: 2px !important;
-          color: #94a3b8 !important;
-          border-bottom: 2px solid #f1f5f9 !important;
-          padding: 20px 24px !important;
+        .legacy-report-compact {
+          max-width: 100%;
+          margin: 0 auto;
+          background: white;
         }
-        .consol-custom-table .ant-table-tbody > tr > td {
-          padding: 18px 24px !important;
-          border-bottom: 1px solid #f1f5f9 !important;
-        }
-        .consol-custom-table .ant-table-summary > tr > td {
-          border-bottom: 0 !important;
-          padding: 14px 24px !important;
+
+        .consol-radio-compact .ant-radio-button-wrapper {
+          font-size: 10px !important;
+          font-weight: 700 !important;
+          padding: 0 8px !important;
+          height: 28px !important;
+          line-height: 26px !important;
         }
 
         @media print {
-          .h-screen { height: auto !important; overflow: visible !important; }
-          .z-10, .w-[340px], .px-6.py-3 { display: none !important; }
-          .flex-1 { margin: 0 !important; padding: 0 !important; overflow: visible !important; }
-          .rounded-3xl { border-radius: 0 !important; border: 1px solid #eee !important; }
-          .bg-slate-50\/20 { background: white !important; }
-          .ant-table-summary { display: table-row-group !important; }
+           * { 
+             margin: 0;
+             padding: 0;
+             box-sizing: border-box;
+           }
+           
+           body {
+             margin: 0;
+             padding: 0;
+           }
+           
+           body * { 
+             visibility: hidden; 
+           }
+           
+           .legacy-report-compact, .legacy-report-compact * { 
+             visibility: visible; 
+           }
+           
+           .legacy-report-compact { 
+             position: absolute;
+             left: 50% !important;
+             top: 0 !important;
+             transform: translateX(-50%) !important;
+             width: 7.5in !important;
+             max-width: 7.5in !important; 
+             margin: 0 auto !important;
+             padding: 0.5in !important;
+             font-size: 10pt !important;
+             background: white !important;
+           }
+           
+           .h-screen { 
+             height: auto !important; 
+             overflow: visible !important; 
+           }
+           
+           button, .ant-btn, .ant-spin { 
+             display: none !important; 
+           }
+           
+           @page {
+             margin: 0.5in;
+             size: A4 portrait;
+           }
+           
+           table { 
+             page-break-inside: auto;
+             width: 100%;
+           }
+           
+           tr { 
+             page-break-inside: avoid; 
+             page-break-after: auto; 
+           }
         }
       `}</style>
     </ConfigProvider>

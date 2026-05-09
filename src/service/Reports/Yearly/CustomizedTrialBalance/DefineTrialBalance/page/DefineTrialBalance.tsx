@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Settings,
   Plus,
-  Trash2,
   Save,
   CheckSquare,
   Square,
@@ -12,8 +11,7 @@ import {
   RefreshCw,
   Info
 } from 'lucide-react';
-import { ConfigProvider, Input, Button, Table, message, Select, Spin, Checkbox } from 'antd';
-import { motion, AnimatePresence } from 'framer-motion';
+import { ConfigProvider, Input, Button, Table, message, Select, Spin } from 'antd';
 import { apiService } from '../../../../../../services/api';
 
 const { Option } = Select;
@@ -50,18 +48,23 @@ const DefineTrialBalance: React.FC = () => {
     fetchSchedules();
   }, []);
 
-  const fetchSchedules = async () => {
+  const fetchSchedules = useCallback(async () => {
     try {
       const response = await apiService.getAllReportSchedules('TRIAL');
       if (response.success && response.data) {
-        setSchedules(response.data);
+        // Ensure data is an array
+        const schedulesData = Array.isArray(response.data) ? response.data : [];
+        setSchedules(schedulesData);
+      } else {
+        setSchedules([]);
       }
     } catch (error) {
       console.error('Error fetching schedules:', error);
+      setSchedules([]);
     }
-  };
+  }, []);
 
-  const loadScheduleDetails = async (id: number) => {
+  const loadScheduleDetails = useCallback(async (id: number) => {
     setLoading(true);
     try {
       const response = await apiService.getReportScheduleDetails(id);
@@ -92,9 +95,9 @@ const DefineTrialBalance: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const handleSave = async () => {
+  const handleSave = useCallback(async () => {
     if (!scheduleName || !templateName) {
       message.error('Please enter Schedule Name and Template Name');
       return;
@@ -137,15 +140,15 @@ const DefineTrialBalance: React.FC = () => {
     } finally {
       setSaving(false);
     }
-  };
+  }, [scheduleName, templateName, tableData, selectedScheduleId, fetchSchedules]);
 
-  const updateRow = (key: string, field: keyof TrialBalanceItem, value: any) => {
+  const updateRow = useCallback((key: string, field: keyof TrialBalanceItem, value: any) => {
     setTableData(prev =>
       prev.map(item => item.key === key ? { ...item, [field]: value } : item)
     );
-  };
+  }, []);
 
-  const addNewRow = () => {
+  const addNewRow = useCallback(() => {
     const newRow: TrialBalanceItem = {
       key: Date.now().toString(),
       srNo: tableData.length + 1,
@@ -155,9 +158,9 @@ const DefineTrialBalance: React.FC = () => {
       selected: false
     };
     setTableData(prev => [...prev, newRow]);
-  };
+  }, [tableData.length]);
 
-  const handleReset = () => {
+  const handleReset = useCallback(() => {
     setScheduleName('');
     setTemplateName('');
     setSelectedScheduleId(null);
@@ -170,9 +173,9 @@ const DefineTrialBalance: React.FC = () => {
       selected: false
     })));
     message.info('Form reset');
-  };
+  }, []);
 
-  const columns = [
+  const columns = useMemo(() => [
     {
       title: '',
       dataIndex: 'selected',
@@ -233,7 +236,7 @@ const DefineTrialBalance: React.FC = () => {
         />
       )
     }
-  ];
+  ], [updateRow]);
 
   return (
     <ConfigProvider
@@ -282,14 +285,14 @@ const DefineTrialBalance: React.FC = () => {
           </div>
 
           {/* Control Bar */}
-          <div className="bg-white border-b border-slate-100 px-4 py-3 grid grid-cols-12 gap-4 items-end shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] z-10 shrink-0">
-            <div className="col-span-4 space-y-1.5">
+          <div className="bg-white border-b border-slate-100 px-4 py-2.5 grid grid-cols-12 gap-3 items-end shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] z-10 shrink-0">
+            <div className="col-span-4 space-y-1">
               <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-1">
                 <Search size={10} /> Load Existing Schedule
               </label>
               <Select
                 showSearch
-                className="w-full !h-9"
+                className="w-full !h-8"
                 placeholder="Search schedule to edit..."
                 optionFilterProp="children"
                 onChange={loadScheduleDetails}
@@ -298,37 +301,37 @@ const DefineTrialBalance: React.FC = () => {
                 popupClassName="!rounded-xl !shadow-xl !p-1"
                 dropdownStyle={{ padding: '4px' }}
               >
-                {schedules.map(s => <Option key={s.id} value={s.id}>{s.schedule_name}</Option>)}
+                {Array.isArray(schedules) && schedules.map(s => <Option key={s.id} value={s.id}>{s.schedule_name}</Option>)}
               </Select>
             </div>
 
-            <div className="col-span-4 space-y-1.5">
+            <div className="col-span-4 space-y-1">
               <label className="text-[9px] font-black text-indigo-400 uppercase tracking-widest ml-1 flex items-center gap-1">
                 <LayoutTemplate size={10} /> Schedule Name
               </label>
               <input
                 value={scheduleName}
                 onChange={e => setScheduleName(e.target.value)}
-                className="w-full h-9 px-3 bg-indigo-50/50 border border-indigo-100 rounded-lg text-xs font-bold text-slate-700 focus:bg-white focus:border-indigo-500 outline-none transition-all placeholder:text-indigo-200"
+                className="w-full h-8 px-3 bg-indigo-50/50 border border-indigo-100 rounded-lg text-xs font-bold text-slate-700 focus:bg-white focus:border-indigo-500 outline-none transition-all placeholder:text-indigo-200"
                 placeholder="e.g. FY 2024-25 Main"
               />
             </div>
 
-            <div className="col-span-4 space-y-1.5">
+            <div className="col-span-4 space-y-1">
               <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-1">
                 Template Name
               </label>
               <input
                 value={templateName}
                 onChange={e => setTemplateName(e.target.value)}
-                className="w-full h-9 px-3 bg-slate-50 border border-slate-100 rounded-lg text-xs font-bold text-slate-700 focus:bg-white focus:border-indigo-500 outline-none transition-all"
+                className="w-full h-8 px-3 bg-slate-50 border border-slate-100 rounded-lg text-xs font-bold text-slate-700 focus:bg-white focus:border-indigo-500 outline-none transition-all"
                 placeholder="e.g. Standard Format"
               />
             </div>
           </div>
 
           {/* Main Content Area */}
-          <div className="flex-1 overflow-hidden flex flex-col bg-slate-50/50 p-4">
+          <div className="flex-1 overflow-hidden flex flex-col bg-slate-50/50 p-3">
             <div className="flex-1 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
               {/* Table Header Action */}
               <div className="px-4 py-2 border-b border-slate-100 flex justify-between items-center bg-slate-50/30">
@@ -344,8 +347,8 @@ const DefineTrialBalance: React.FC = () => {
                 </button>
               </div>
 
-              {/* Grid */}
-              <div className="flex-1 overflow-auto">
+              {/* Grid - Scrollable */}
+              <div className="flex-1 overflow-auto" style={{ maxHeight: 'calc(100vh - 280px)' }}>
                 <Table
                   dataSource={tableData}
                   columns={columns as any}
@@ -359,7 +362,7 @@ const DefineTrialBalance: React.FC = () => {
 
               {/* Stats Footer */}
               <div className="px-4 py-2 border-t border-slate-100 bg-slate-50 text-[10px] font-bold text-slate-400 flex justify-between items-center">
-                <span>Total Rows: {tableData.length}</span>
+                <span>Total Rows: {tableData.length} | Valid: {tableData.filter(r => r.particulars && r.codeFrom && r.codeTo).length}</span>
                 <div className="flex items-center gap-2">
                   <Info size={12} />
                   <span>Define sequential code ranges for accurate reporting</span>
@@ -395,6 +398,26 @@ const DefineTrialBalance: React.FC = () => {
             font-size: 12px !important;
             font-weight: 600 !important;
             color: #334155 !important;
+          }
+          
+          /* Scrollbar styling */
+          .overflow-auto::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+          }
+          
+          .overflow-auto::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+          }
+          
+          .overflow-auto::-webkit-scrollbar-thumb {
+            background: #4f46e5;
+            border-radius: 4px;
+          }
+          
+          .overflow-auto::-webkit-scrollbar-thumb:hover {
+            background: #4338ca;
           }
         `}</style>
       </div>

@@ -59,23 +59,34 @@ export const useFixedDepositReceipt = (): FixedDepositHookReturn => {
         setIsLoading(true);
         try {
             const payload = {
-                ...formData,
-                depositDate: formData.depositDate ? formData.depositDate.toISOString() : null,
-                maturityDate: formData.maturityDate ? formData.maturityDate.toISOString() : null,
-                chequeDate: formData.chequeDate ? formData.chequeDate.toISOString() : null,
-                // Add nominee details if available in state, currently hardcoded empty in hook
-                nomineeName: '',
-                nomineeAge: '',
-                nomineeAddress: '',
-                nomineeRelation: ''
+                memberNo: parseInt(formData.memberNo),
+                prefix: formData.prefix,
+                firstName: formData.firstName,
+                middleName: formData.middleName,
+                lastName: formData.lastName,
+                certificateNo: formData.certificateNo,
+                rate: parseFloat(formData.rate) || 0,
+                depositPeriod: parseFloat(formData.depositPeriod) || 12,
+                depositUnit: formData.depositUnit === 'Years' ? 2 : 1,
+                depositAmount: parseFloat(formData.depositAmount) || 0,
+                maturityAmount: parseFloat(formData.maturityAmount) || 0,
+                depositDate: formData.depositDate ? dayjs(formData.depositDate).format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD'),
+                maturityDate: formData.maturityDate ? dayjs(formData.maturityDate).format('YYYY-MM-DD') : dayjs().add(12, 'month').format('YYYY-MM-DD'),
+                modeOfPayment: parseInt(formData.modeOfPayment) || 1,
+                intAmount: parseFloat(formData.intAmount) || 0,
+                paymentMode: formData.paymentMode,
+                chequeNo: formData.chequeNo,
+                bankName: formData.bankName,
+                headCode: formData.fdHeadName || 'A003',
             };
 
             const response = await apiService.createFixedDeposit(payload);
             if (response.success) {
-                message.success('Fixed Deposit created successfully');
+                const result = response.data;
+                message.success(result?.message || `FD account ${result?.accountNumber} created`);
                 handleReset();
             } else {
-                message.error(response.message || 'Failed to create Fixed Deposit');
+                message.error(response.error || 'Failed to create Fixed Deposit');
             }
         } catch (error) {
             console.error('Error saving FD:', error);

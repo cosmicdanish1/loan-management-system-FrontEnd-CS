@@ -23,7 +23,7 @@ import { ConfigProvider, Tooltip } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const DemandPrintOrder: React.FC = () => {
-  const { rows, setRows } = useDemandPrintOrder();
+  const { rows, setRows, loading, saveRows } = useDemandPrintOrder();
   const [showMDAmountModal, setShowMDAmountModal] = useState(false);
   const [selectedHeadCode, setSelectedHeadCode] = useState("");
   const [editingRow, setEditingRow] = useState<number | null>(null);
@@ -46,12 +46,14 @@ const DemandPrintOrder: React.FC = () => {
     setEditedData({ ...rows[index] });
   };
 
-  const handleSave = (index: number) => {
+  const handleSave = async (index: number) => {
     const updatedRows = [...rows];
     updatedRows[index] = editedData;
     setRows(updatedRows);
     setEditingRow(null);
     setEditedData({});
+    // Persist to backend
+    await saveRows(updatedRows);
   };
 
   const handleCancel = () => {
@@ -80,14 +82,15 @@ const DemandPrintOrder: React.FC = () => {
     setEditedData(newRow);
   };
 
-  const handleDeleteRow = (index: number) => {
+  const handleDeleteRow = async (index: number) => {
     if (window.confirm('Are you sure you want to delete this row?')) {
       const updatedRows = rows.filter((_, i) => i !== index);
       setRows(updatedRows);
+      await saveRows(updatedRows);
     }
   };
 
-  const filteredRows = rows.filter(row =>
+  const filteredRows = (rows || []).filter(row =>
     row.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
     row.headCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
     row.mapColName.toLowerCase().includes(searchTerm.toLowerCase())

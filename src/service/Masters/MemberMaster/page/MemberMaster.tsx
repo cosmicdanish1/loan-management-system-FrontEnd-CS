@@ -54,9 +54,7 @@ const MemberMaster: React.FC = () => {
     if (!formData.firstName?.trim()) {
       errors.push('First Name is required');
     }
-    if (!formData.lastName?.trim()) {
-      errors.push('Last Name is required');
-    }
+    // lastName is optional — legacy member_master.l_name is nullable
     if (!formData.divisionRo?.trim()) {
       errors.push('Division/RO is required');
     }
@@ -156,15 +154,56 @@ const MemberMaster: React.FC = () => {
 
       console.log('💾 Saving member data:', memberDataToSave);
 
-      const endpoint = isNewMember ? '/members' : `/members/${formData.memberNumber}`;
-      const method = isNewMember ? 'POST' : 'PUT';
+      // Always use save-member endpoint which handles both insert and update via mbno
+      const endpoint = '/members/save-member';
+      const method = 'POST';
+
+      // Map frontend form fields to legacy member_master column names
+      const memberPayload: any = {
+        mbno: isNewMember ? 'auto' : formData.memberNumber,
+        prefix: formData.title || '',
+        f_name: formData.firstName || '',
+        m_name: formData.middleName || '',
+        l_name: formData.lastName || '',
+        sex: formData.gender === 'female' ? 'F' : 'M',
+        desig: formData.designation || '',
+        present_address: (formData as any).presentAddress || (formData as any).address || '',
+        permanent_address: (formData as any).permanentAddress || (formData as any).address || '',
+        wingno: (formData as any).wingNo || '',
+        officeno: (formData as any).officeNo || 0,
+        age: formData.age || '',
+        dob: formData.dateOfBirth || null,
+        dor: formData.retirementDate || null,
+        gross_salary: (formData as any).grossSalary || 0,
+        basic_pay: formData.basicPay || 0,
+        nominee_name: (formData as any).nomineeName || '',
+        nominee_address: (formData as any).nomineeAddress || '',
+        nominee_relation: (formData as any).nomineeRelation || '',
+        declare_date: (formData as any).declareDate || null,
+        memb_date: formData.membershipDate || null,
+        pfno: formData.srNoEpfPfNo || '',
+        lfno: (formData as any).lfno || '',
+        flg_incometax: (formData as any).flgIncomeTax || 'N',
+        flg_insured: formData.isInsured ? 'Y' : 'N',
+        insureamt: formData.amountOfInsurance || 0,
+        remarks: (formData as any).remarks || '',
+        dept_name: (formData as any).deptName || '',
+        isactive: (formData as any).isActive !== false ? 'Y' : 'N',
+        flg_retire: (formData as any).flgRetire || 'N',
+        aadharno: formData.aadharNo || '',
+        phoneno: formData.mobileNumber || '',
+        pan_no: formData.panCardNo || '',
+        frs_no: formData.frsNumber || '',
+        fathers_name: formData.fatherName || '',
+        branchmsno: formData.branchMsNo || '',
+      };
 
       const response = await fetch(`${API_BASE_URL}${endpoint}`, {
         method,
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(memberDataToSave),
+        body: JSON.stringify(memberPayload),
       });
 
       if (response.ok) {
@@ -291,26 +330,46 @@ const MemberMaster: React.FC = () => {
           return undefined;
         };
 
+        // Helper to format date value to yyyy-MM-dd for date inputs
+        // Handles both plain 'YYYY-MM-DD' strings and ISO timestamps
+        const fmtDate = (val: any): string => {
+          if (!val) return '';
+          try {
+            // If already a plain date string YYYY-MM-DD, return as-is
+            if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
+            // For ISO timestamps, extract date part directly without timezone conversion
+            if (typeof val === 'string' && val.includes('T')) {
+              return val.split('T')[0] || '';
+            }
+            const d = new Date(val);
+            if (isNaN(d.getTime())) return '';
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+          } catch { return ''; }
+        };
+
         // Use setFormValues to update all fields at once
         setFormValues({
-          memberNumber: getVal(memberDetails, ['memberNumber', 'member_no', 'memberNo', 'mbno']) || memberNo,
+          memberNumber: (getVal(memberDetails, ['memberNumber', 'member_no', 'memberNo', 'mbno']) || memberNo) as string,
           title: getVal(memberDetails, ['title', 'prefix']) || 'Mr',
           firstName: getVal(memberDetails, ['firstName', 'first_name', 'f_name', 'memberName']) || '',
           middleName: getVal(memberDetails, ['middleName', 'middle_name', 'm_name']) || '',
           lastName: getVal(memberDetails, ['lastName', 'last_name', 'l_name']) || '',
           fatherName: getVal(memberDetails, ['fatherName', 'father_name', 'f_name_father', 'fathers_name']) || '',
           gender: getVal(memberDetails, ['gender', 'sex'])?.toLowerCase() === 'f' ? 'female' : 'male',
-          dateOfBirth: getVal(memberDetails, ['dateOfBirth', 'date_of_birth', 'dob']) || '',
+          dateOfBirth: fmtDate(getVal(memberDetails, ['dateOfBirth', 'date_of_birth', 'dob'])),
           age: getVal(memberDetails, ['age', 'memberAge']) || 0,
           designation: getVal(memberDetails, ['designation', 'designation_name', 'desig']) || '',
-          membershipDate: getVal(memberDetails, ['membershipDate', 'membership_date', 'join_date', 'memb_date']) || '',
+          membershipDate: fmtDate(getVal(memberDetails, ['membershipDate', 'membership_date', 'join_date', 'memb_date'])),
           department: getVal(memberDetails, ['department', 'dept_name', 'dept']) || '',
           panCardNo: getVal(memberDetails, ['panCardNo', 'pan_card_no', 'pan_no']) || '',
           frsNumber: getVal(memberDetails, ['frsNumber', 'frs_number', 'frs_no']) || '',
           srNoEpfPfNo: getVal(memberDetails, ['srNoEpfPfNo', 'sr_no', 'pf_no', 'epf_no', 'pfno']) || '',
           basicPay: getVal(memberDetails, ['basicPay', 'basic_pay', 'pay']) || '0',
           shareAmt: getVal(memberDetails, ['shareAmt', 'share_amt']) || '0',
-          retirementDate: getVal(memberDetails, ['retirementDate', 'retirement_date', 'retired_date', 'date_of_retire', 'dor']) || '',
+          retirementDate: fmtDate(getVal(memberDetails, ['retirementDate', 'retirement_date', 'retired_date', 'date_of_retire', 'dor'])),
           aadharNo: getVal(memberDetails, ['aadharNo', 'aadhar_no', 'uid_no', 'aadharno']) || '',
           branchMsNo: getVal(memberDetails, ['branchMsNo', 'branch_ms_no', 'ms_no', 'branchmsno']) || '',
           monthlyContribution: getVal(memberDetails, ['monthlyContribution', 'monthly_contribution', 'contri']) || '0',
@@ -322,14 +381,14 @@ const MemberMaster: React.FC = () => {
           homeAddress: getVal(memberDetails, ['homeAddress', 'home_address', 'address', 'present_address']) || '',
           status: getVal(memberDetails, ['status', 'member_status', 'isactive']) === 'Y' && getVal(memberDetails, ['flg_retire']) === 'N' ? 'Regular' : (getVal(memberDetails, ['flg_retire']) === 'Y' ? 'Retire' : (getVal(memberDetails, ['status', 'member_status']) || 'Regular')),
           castCategory: getVal(memberDetails, ['castCategory', 'cast_category', 'category', 'cat']) || 'General',
-          dateOfWithdrawRetire: getVal(memberDetails, ['dateOfWithdrawRetire', 'withdraw_date', 'date_of_withdraw_retire', 'exit_date']) || '',
+          dateOfWithdrawRetire: fmtDate(getVal(memberDetails, ['dateOfWithdrawRetire', 'withdraw_date', 'date_of_withdraw_retire', 'exit_date'])),
+          declarationDate: fmtDate(getVal(memberDetails, ['declarationDate', 'declaration_date', 'declare_date'])),
           memberType: getVal(memberDetails, ['memberType', 'member_type', 'type']) || 'Regular',
           divisionRo: getVal(memberDetails, ['divisionRo', 'division_ro', 'office_name', 'office_no']) || '',
           branch: getVal(memberDetails, ['branch', 'branch_name']) || '',
           nomineeName: getVal(memberDetails, ['nomineeName', 'nominee_name']) || '',
           nomineeAddress: getVal(memberDetails, ['nomineeAddress', 'nominee_address']) || '',
           relationWithNominee: getVal(memberDetails, ['relationWithNominee', 'relation_with_nominee', 'relation', 'nominee_relation']) || '',
-          declarationDate: getVal(memberDetails, ['declarationDate', 'declaration_date', 'declare_date']) || '',
           remarks: getVal(memberDetails, ['remarks', 'remark']) || '',
           isActive: getVal(memberDetails, ['isActive', 'is_active', 'active', 'isactive']) === 'Y' || getVal(memberDetails, ['isActive', 'is_active', 'active', 'isactive']) === true,
         });

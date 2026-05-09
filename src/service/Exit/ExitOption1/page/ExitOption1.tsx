@@ -1,8 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import {
+  LogOut,
+  AlertTriangle,
+  CheckCircle,
+  X,
+  Zap,
+  Shield,
+  Heart
+} from 'lucide-react';
+import { ConfigProvider } from 'antd';
 
-// Extend the Window interface to include Electron API
 declare global {
   interface Window {
     electron?: {
@@ -21,29 +30,23 @@ const ExitOption1: React.FC = () => {
   const [isExiting, setIsExiting] = useState(false);
   const [progress, setProgress] = useState(0);
 
-  const handleExit = () => {
+  const handleExit = useCallback(() => {
     setIsExiting(true);
     setShowConfirmation(false);
     
-    // Start progress animation
     const interval = setInterval(() => {
       setProgress(prev => {
         if (prev >= 100) {
           clearInterval(interval);
           
-          // Use the exposed electronAPI if available
           if (window.electronAPI) {
-            // Try to quit gracefully first
             window.electronAPI.quitApp();
-            
-            // Force quit after a delay if still running
             setTimeout(() => {
               if (window.electronAPI) {
                 window.electronAPI.forceQuitApp();
               }
             }, 1000);
           } 
-          // Fallback to window.electron.ipcRenderer for backward compatibility
           else if (window.electron?.ipcRenderer) {
             window.electron.ipcRenderer.send('app-quit');
             setTimeout(() => {
@@ -52,7 +55,6 @@ const ExitOption1: React.FC = () => {
               }
             }, 1000);
           }
-          // Fallback for development or browser
           else if (window.opener) {
             window.close();
           } else {
@@ -60,7 +62,7 @@ const ExitOption1: React.FC = () => {
               window.open('', '_self', '');
               window.close();
             } catch (e) {
-              console.error('Could not close window:', e);
+              // Silent fail
             }
           }
           
@@ -71,110 +73,269 @@ const ExitOption1: React.FC = () => {
     }, 20);
 
     return () => clearInterval(interval);
-  };
+  }, []);
 
-  const handleCancel = () => {
-    navigate(-1); // Go back to previous page
-  };
+  const handleCancel = useCallback(() => {
+    navigate(-1);
+  }, [navigate]);
+
+  const exitMessages = useMemo(() => [
+    'Saving your session...',
+    'Closing connections...',
+    'Finalizing data...',
+    'Almost done...',
+    'See you soon!'
+  ], []);
+
+  const currentMessage = useMemo(() => {
+    const index = Math.floor((progress / 100) * exitMessages.length);
+    return exitMessages[Math.min(index, exitMessages.length - 1)];
+  }, [progress, exitMessages]);
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-purple-900 to-indigo-900 p-3">
-      <AnimatePresence>
-        {showConfirmation && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: -20 }}
-            transition={{ type: 'spring', damping: 20, stiffness: 300 }}
-            className="bg-white rounded-xl shadow-2xl p-4 max-w-md w-full mx-4"
-          >
-            <div className="text-center">
-              <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-red-100 mb-4">
-                <svg
-                  className="h-8 w-8 text-red-600"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                  />
-                </svg>
-              </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-2">Exit Application</h3>
-              <p className="text-gray-600 mb-3">
-                Are you sure you want to exit Bican Loan Management System?
-              </p>
-              <div className="flex justify-center space-x-4">
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#ef4444',
+          borderRadius: 12,
+        },
+      }}
+    >
+      <div className="h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-rose-900/30 to-slate-900 font-sans selection:bg-rose-100 overflow-hidden">
+        <AnimatePresence mode="wait">
+          {showConfirmation && (
+            <motion.div
+              key="confirmation"
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: -20 }}
+              transition={{ type: 'spring', damping: 20, stiffness: 300 }}
+              className="bg-white rounded-2xl shadow-2xl p-6 max-w-md w-full mx-4"
+            >
+              {/* Icon */}
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
+                className="mx-auto flex items-center justify-center h-20 w-20 rounded-full bg-gradient-to-br from-rose-100 to-red-100 mb-4 shadow-lg shadow-rose-200/50"
+              >
+                <AlertTriangle className="h-10 w-10 text-rose-600" />
+              </motion.div>
+
+              {/* Title */}
+              <motion.h3
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.3 }}
+                className="text-2xl font-black text-slate-900 mb-2 text-center uppercase tracking-tight"
+              >
+                Exit Application
+              </motion.h3>
+
+              {/* Description */}
+              <motion.p
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4 }}
+                className="text-sm font-bold text-slate-500 mb-6 text-center uppercase tracking-wide"
+              >
+                Are you sure you want to exit Paper White Technology LMS?
+              </motion.p>
+
+              {/* Warning Box */}
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.5 }}
+                className="bg-rose-50 border border-rose-200 rounded-xl p-3 mb-6"
+              >
+                <div className="flex items-start gap-2">
+                  <Shield size={14} className="text-rose-600 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-[10px] font-black text-rose-900 uppercase tracking-tight leading-tight mb-1">
+                      Important Notice
+                    </p>
+                    <p className="text-[9px] font-bold text-rose-700 leading-tight">
+                      All unsaved changes will be lost. Make sure you've saved your work before exiting.
+                    </p>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Buttons */}
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.6 }}
+                className="flex gap-3"
+              >
                 <button
                   onClick={handleCancel}
-                  className="px-4 py-2 border-2 border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                  className="flex-1 px-4 py-3 border-2 border-slate-300 rounded-xl text-slate-700 font-black text-sm uppercase tracking-wider hover:bg-slate-50 hover:border-slate-400 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500 flex items-center justify-center gap-2 group"
                 >
+                  <X size={16} className="group-hover:rotate-90 transition-transform" />
                   Cancel
                 </button>
                 <button
                   onClick={handleExit}
-                  className="px-4 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+                  className="flex-1 px-4 py-3 bg-gradient-to-r from-rose-600 via-red-600 to-rose-700 text-white rounded-xl font-black text-sm uppercase tracking-wider hover:from-rose-700 hover:via-red-700 hover:to-rose-800 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500 shadow-lg shadow-rose-200/50 flex items-center justify-center gap-2 group"
                 >
+                  <LogOut size={16} className="group-hover:translate-x-1 transition-transform" />
                   Exit
                 </button>
-              </div>
-            </div>
-          </motion.div>
-        )}
+              </motion.div>
 
-        {isExiting && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="text-center max-w-md w-full"
-          >
-            <motion.div
-              animate={{
-                scale: [1, 1.1, 1],
-                transition: { repeat: Infinity, duration: 1.5 },
-              }}
-              className="mb-3"
-            >
-              <svg
-                className="w-24 h-24 mx-auto text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-                />
-              </svg>
-            </motion.div>
-
-            <h1 className="text-4xl font-bold text-white mb-4">Goodbye!</h1>
-            <p className="text-xl text-gray-300 mb-3">
-              Thank you for using Bican Loan Management System
-            </p>
-
-            <div className="w-full h-2 bg-indigo-700 rounded-full mx-auto overflow-hidden">
+              {/* Footer */}
               <motion.div
-                initial={{ width: '0%' }}
-                animate={{ width: `${progress}%` }}
-                transition={{ duration: 0.3, ease: 'linear' }}
-                className="h-full bg-white rounded-full"
-              />
-            </div>
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.7 }}
+                className="mt-4 text-center"
+              >
+                <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">
+                  Press ESC to cancel
+                </p>
+              </motion.div>
+            </motion.div>
+          )}
 
-            <p className="text-gray-400 text-sm mt-4">
-              {progress < 100 ? 'Closing application...' : 'See you soon!'}
-            </p>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+          {isExiting && (
+            <motion.div
+              key="exiting"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="text-center max-w-md w-full px-4"
+            >
+              {/* Animated Icon */}
+              <motion.div
+                animate={{
+                  scale: [1, 1.1, 1],
+                  rotate: [0, 5, -5, 0],
+                }}
+                transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
+                className="mb-6"
+              >
+                <div className="mx-auto w-28 h-28 rounded-full bg-gradient-to-br from-white/20 to-white/5 backdrop-blur-sm flex items-center justify-center shadow-2xl shadow-rose-500/20 border border-white/10">
+                  <LogOut className="w-14 h-14 text-white" />
+                </div>
+              </motion.div>
+
+              {/* Title */}
+              <motion.h1
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2 }}
+                className="text-5xl font-black text-white mb-3 uppercase tracking-tight"
+              >
+                Goodbye!
+              </motion.h1>
+
+              {/* Subtitle */}
+              <motion.p
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.3 }}
+                className="text-lg font-bold text-slate-300 mb-6 uppercase tracking-wider"
+              >
+                Thank you for using Paper White Technology
+              </motion.p>
+
+              {/* Progress Bar Container */}
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.4 }}
+                className="w-full max-w-sm mx-auto"
+              >
+                {/* Progress Bar */}
+                <div className="relative w-full h-3 bg-slate-800/50 rounded-full overflow-hidden backdrop-blur-sm border border-white/10 shadow-inner mb-3">
+                  <motion.div
+                    initial={{ width: '0%' }}
+                    animate={{ width: `${progress}%` }}
+                    transition={{ duration: 0.3, ease: 'linear' }}
+                    className="h-full bg-gradient-to-r from-rose-500 via-red-500 to-rose-600 rounded-full shadow-lg shadow-rose-500/50 relative overflow-hidden"
+                  >
+                    <motion.div
+                      animate={{
+                        x: ['-100%', '100%'],
+                      }}
+                      transition={{
+                        repeat: Infinity,
+                        duration: 1,
+                        ease: 'linear',
+                      }}
+                      className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent"
+                    />
+                  </motion.div>
+                </div>
+
+                {/* Progress Percentage */}
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-black text-slate-400 uppercase tracking-widest">
+                    {currentMessage}
+                  </span>
+                  <span className="text-xs font-black text-white tabular-nums">
+                    {progress}%
+                  </span>
+                </div>
+              </motion.div>
+
+              {/* Status Icons */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.5 }}
+                className="flex items-center justify-center gap-4 mt-6"
+              >
+                <motion.div
+                  animate={{
+                    opacity: progress > 20 ? 1 : 0.3,
+                    scale: progress > 20 ? 1 : 0.8,
+                  }}
+                  className="flex items-center gap-1.5"
+                >
+                  <CheckCircle size={14} className="text-emerald-400" />
+                  <span className="text-[9px] font-bold text-slate-400 uppercase">Saved</span>
+                </motion.div>
+                <motion.div
+                  animate={{
+                    opacity: progress > 50 ? 1 : 0.3,
+                    scale: progress > 50 ? 1 : 0.8,
+                  }}
+                  className="flex items-center gap-1.5"
+                >
+                  <CheckCircle size={14} className="text-emerald-400" />
+                  <span className="text-[9px] font-bold text-slate-400 uppercase">Closed</span>
+                </motion.div>
+                <motion.div
+                  animate={{
+                    opacity: progress > 80 ? 1 : 0.3,
+                    scale: progress > 80 ? 1 : 0.8,
+                  }}
+                  className="flex items-center gap-1.5"
+                >
+                  <CheckCircle size={14} className="text-emerald-400" />
+                  <span className="text-[9px] font-bold text-slate-400 uppercase">Done</span>
+                </motion.div>
+              </motion.div>
+
+              {/* Footer Message */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.6 }}
+                className="mt-8 flex items-center justify-center gap-2"
+              >
+                <Heart size={12} className="text-rose-400" />
+                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                  See you soon!
+                </span>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </ConfigProvider>
   );
 };
 

@@ -19,10 +19,11 @@ export const useOfficeMaster = (): OfficeMasterHookReturn => {
     try {
       const response = await apiService.getOffice(id);
       if (response.success && response.data) {
-        const office = response.data;
+        // Handle double-wrapped response
+        const office = (response.data as any).data || response.data;
         setData({
-          branchNo: office.officeId.toString(),
-          name: office.officeName || '',
+          branchNo: (office.officeId || office.officeno || id).toString(),
+          name: office.officeName || office.office_name || '',
           divisionRO: office.division || '',
           address: office.address || '',
           city: office.city || ''

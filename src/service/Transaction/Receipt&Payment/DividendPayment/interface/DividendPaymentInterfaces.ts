@@ -2,7 +2,10 @@
 
 export interface DividendEntry {
     key: string;
+    id: number;
     wrNo: string;
+    year: number;
+    shareAmount: number;
     balance: number;
     rate: number;
     dividend: number;
@@ -12,7 +15,7 @@ export interface DividendPaymentData {
     memberNo: string;
     subDivision: string;
     paymentMode: string;
-    chequeDate: any; // Using any for dayjs object to match state
+    chequeDate: any;
     chequeNo: string;
     bankName: string;
     narration: string;

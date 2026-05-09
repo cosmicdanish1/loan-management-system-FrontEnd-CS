@@ -1,643 +1,638 @@
-/* eslint-disable react-hooks/exhaustive-deps */
-import React, { useState, useEffect } from 'react';
-import { Card, Row, Col, Table, message, Button, InputNumber, Space, Tag, Statistic, ConfigProvider, Typography, Badge, Divider } from 'antd';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { DatePicker, Radio, message, Select, Button, ConfigProvider, Spin, Tooltip, Pagination } from 'antd';
 import {
   Printer,
-  RefreshCw,
-  AlertTriangle,
-  Users,
-  TrendingDown,
+  FileDown,
   ShieldAlert,
+  Settings,
+  RefreshCw,
+  Database,
+  TrendingUp,
+  TrendingDown,
+  Calculator,
+  FileText,
   Search,
-  LayoutDashboard,
-  Filter,
-  DollarSign,
-  Briefcase
+  AlertTriangle,
+  Users
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import dayjs, { Dayjs } from 'dayjs';
 import { apiService } from '../../../../../services/api';
 
-const { Title, Text } = Typography;
+const { Option } = Select;
 
 interface DefaulterRecord {
   key: string;
-  mbno: string;
+  memberNo: string;
   memberName: string;
-  designation: string;
-  department: string;
+  officeName: string;
   loanType: string;
   loanCaseNo: string;
   loanAmount: number;
   balance: number;
-  installmentAmount: number;
-  numberOfInstallments: number;
-  purpose: string;
-  paymentDate: string;
+  installments: number;
+  lastPaymentDate: string;
+}
+
+interface DefaulterResponse {
+  metadata: {
+    totalCount: number;
+    limit: number;
+    offset: number;
+  };
+  data: DefaulterRecord[];
 }
 
 const DefaulterList: React.FC = () => {
   const [data, setData] = useState<DefaulterRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
-  const [minBalance, setMinBalance] = useState<number>(1000);
+  const [minBalance, setMinBalance] = useState<number>(10000); // Higher default to reduce data
+  const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(50); // Smaller page size
+  const [totalCount, setTotalCount] = useState<number>(0);
+  
+  // Performance optimization - debounced search
+  const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     fetchDefaulterList();
-  }, []);
+  }, [currentPage, pageSize]);
 
-  const fetchDefaulterList = async () => {
+  // Debounced search when minBalance changes
+  const debouncedSearch = useCallback((balance: number) => {
+    if (searchTimeout) {
+      clearTimeout(searchTimeout);
+    }
+    
+    const timeout = setTimeout(() => {
+      setCurrentPage(1); // Reset to first page
+      fetchDefaulterList(balance);
+    }, 500); // 500ms debounce
+    
+    setSearchTimeout(timeout);
+  }, [searchTimeout]);
+
+  const fetchDefaulterList = async (balance?: number) => {
     setLoading(true);
     try {
-      const response = await apiService.getDefaulterList(minBalance);
+      const offset = (currentPage - 1) * pageSize;
+      const response = await apiService.getDefaulterList(balance || minBalance, pageSize, offset);
+      console.log('Defaulter List Response:', response);
 
-      if (response.success && Array.isArray(response.data)) {
-        setData(response.data);
+      if (response.success && response.data) {
+        const responseData = response.data as DefaulterResponse;
+        setData(responseData.data || []);
+        setTotalCount(responseData.metadata?.totalCount || 0);
       } else {
         setData([]);
-        message.warning('Recovery Node Warning: No exposure data detected');
+        setTotalCount(0);
+        message.warning('No defaulter data found');
       }
     } catch (error) {
       console.error('Error fetching defaulter list:', error);
-      message.error('Critical failure in recovery audit engine');
+      message.error('Failed to load defaulter list');
       setData([]);
+      setTotalCount(0);
     } finally {
       setLoading(false);
     }
   };
 
-  const calculateTotals = () => {
+  // Memoized calculations for performance
+  const { totalLoanAmount, totalOutstanding } = useMemo(() => {
     const totalLoanAmount = data.reduce((sum, item) => sum + (Number(item.loanAmount) || 0), 0);
     const totalOutstanding = data.reduce((sum, item) => sum + (Number(item.balance) || 0), 0);
     return { totalLoanAmount, totalOutstanding };
-  };
+  }, [data]);
 
-  const { totalLoanAmount, totalOutstanding } = calculateTotals();
+  const formatCurrency = useCallback((amount: number) => {
+    return new Intl.NumberFormat('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  }, []);
 
-  const handlePrint = () => {
+  const handleMinBalanceChange = useCallback((value: number) => {
+    setMinBalance(value);
+    debouncedSearch(value);
+  }, [debouncedSearch]);
+
+  const handlePageChange = useCallback((page: number, size?: number) => {
+    setCurrentPage(page);
+    if (size && size !== pageSize) {
+      setPageSize(size);
+    }
+  }, [pageSize]);
+
+  const handlePrint = useCallback(() => {
+    window.print();
+  }, []);
+
+  const handleExportCSV = useCallback(() => {
     if (data.length === 0) {
-      message.warning('No exposure data available for dispatch');
+      message.warning('No data to export');
       return;
     }
 
-    const { totalLoanAmount, totalOutstanding } = calculateTotals();
-
-    const batchedRows = data.map((item, index) => `
-      <tr style="break-inside: avoid;">
-        <td class="text-center font-mono">${index + 1}</td>
-        <td>
-          <div style="font-weight: 800; color: #1e293b;">${item.memberName}</div>
-          <div style="font-size: 8px; color: #94a3b8; font-family: monospace;">UUID: ${item.mbno}</div>
-        </td>
-        <td style="font-size: 8px;">
-         <div style="font-weight: 700;">${item.designation || '-'}</div>
-         <div style="color: #64748b;">${item.department || '-'}</div>
-        </td>
-        <td>
-          <div style="font-weight: 700; color: #be123c;">${item.loanType}</div>
-          <div style="font-size: 8px; color: #94a3b8;">CASE: ${item.loanCaseNo}</div>
-        </td>
-        <td class="text-right font-mono">${item.loanAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-        <td class="text-right font-mono" style="font-weight: 800; color: #be123c;">${item.balance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-        <td class="text-right font-mono">${item.installmentAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-      </tr>
-    `).join('');
-
-    const printContent = `
-      <html>
-        <head>
-          <title>Risk Compliance Dispatch - DEFAULTER_MANIFEST</title>
-          <style>
-            @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
-            body { font-family: 'Plus Jakarta Sans', sans-serif; margin: 40px; color: #1e293b; line-height: 1.5; background: white; }
-            .header { border-bottom: 4px solid #be123c; padding-bottom: 25px; margin-bottom: 35px; display: flex; justify-content: space-between; align-items: end; }
-            .org-name { font-size: 22px; font-weight: 800; text-transform: uppercase; letter-spacing: -1px; }
-            .report-title { font-size: 13px; font-weight: 700; color: #be123c; letter-spacing: 4px; margin-top: 5px; }
-            .risk-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 30px 0; background: #fff1f2; padding: 25px; border-radius: 16px; border: 1px solid #fecdd3; }
-            .risk-item { display: flex; flex-direction: column; gap: 4px; }
-            .risk-label { font-size: 8px; font-weight: 800; color: #9f1239; text-transform: uppercase; letter-spacing: 1px; }
-            .risk-value { font-size: 16px; font-weight: 800; color: #1e293b; }
-            table { width: 100%; border-collapse: collapse; margin-top: 30px; }
-            th { border-bottom: 2px solid #1e293b; padding: 12px 10px; text-align: left; font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; }
-            td { padding: 12px 10px; border-bottom: 1px solid #f1f5f9; font-size: 10px; font-weight: 600; }
-            .text-right { text-align: right; }
-            .text-center { text-align: center; }
-            .font-mono { font-family: 'JetBrains Mono', monospace; }
-            .total-row td { background: #be123c !important; color: white !important; font-weight: 800; font-size: 12px; }
-            .footer { margin-top: 80px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
-            .sig-box { border-top: 1px solid #cbd5e1; padding-top: 10px; text-align: center; font-size: 9px; font-weight: 800; color: #94a3b8; text-transform: uppercase; }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <div>
-              <div class="org-name">Employee Cooperative Credit Society</div>
-              <div class="report-title">RISK COMPLIANCE & RECOVERY MANIFEST</div>
-            </div>
-            <div style="text-align: right; font-size: 9px; color: #94a3b8; font-weight: 800;">
-              MANIFEST-ID: REC-${Math.random().toString(36).substring(7).toUpperCase()}
-            </div>
-          </div>
-
-          <div class="risk-strip">
-            <div class="risk-item">
-              <span class="risk-label">High-Risk Exposure Node Count</span>
-              <span class="risk-value" style="color: #be123c;">${data.length} Members</span>
-            </div>
-            <div class="risk-item">
-              <span class="risk-label">Total Capital Outflow</span>
-              <span class="risk-value">₹ ${totalLoanAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-            </div>
-            <div class="risk-item">
-              <span class="risk-label">Critical Recoverable Delta</span>
-              <span class="risk-value" style="color: #be123c; font-size: 20px;">₹ ${totalOutstanding.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-            </div>
-          </div>
-
-          <table>
-            <thead>
-              <tr>
-                <th style="width: 30px;">#</th>
-                <th>Member Node Details</th>
-                <th>Occupational Metadata</th>
-                <th>Asset Type</th>
-                <th class="text-right" style="width: 110px;">Loan Magnitude</th>
-                <th class="text-right" style="width: 110px;">Outstanding Expo</th>
-                <th class="text-right" style="width: 100px;">Recovery EMI</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${batchedRows}
-              <tr class="total-row">
-                <td colspan="4" class="text-right" style="letter-spacing: 2px;">GLOBAL RISK AGGREGATION</td>
-                <td class="text-right font-mono">${totalLoanAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-                <td class="text-right font-mono">${totalOutstanding.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-                <td class="text-right font-mono">—</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div class="footer">
-            <div class="sig-box">Recovery Officer</div>
-            <div class="sig-box">Chief Accountant</div>
-            <div class="sig-box">General Secretary</div>
-          </div>
-        </body>
-      </html>
-    `;
-
     try {
-      const iframe = document.createElement('iframe');
-      iframe.style.position = 'fixed';
-      iframe.style.right = '0';
-      iframe.style.bottom = '0';
-      iframe.style.width = '0';
-      iframe.style.height = '0';
-      iframe.style.border = '0';
-      document.body.appendChild(iframe);
-
-      const iframeDoc = iframe.contentWindow?.document;
-      if (iframeDoc) {
-        iframeDoc.open();
-        iframeDoc.write(printContent);
-        iframeDoc.close();
-
-        setTimeout(() => {
-          iframe.contentWindow?.focus();
-          iframe.contentWindow?.print();
-          setTimeout(() => document.body.removeChild(iframe), 1000);
-        }, 800);
-      }
+      let csvContent = '';
+      
+      csvContent += 'Espat Karmchari Co-Operative Credit Society Limited\n';
+      csvContent += 'Avenue A, Sahakari Sadan, Sector-C, AT Post: Bhilai Nagar, Dist: DURG-490006\n';
+      csvContent += 'Reg No : A.R/DRG/1796, Tel No : 0788-2298736\n\n';
+      csvContent += 'DEFAULTER LIST REPORT\n';
+      csvContent += `Minimum Balance: ₹${formatCurrency(minBalance)}\n`;
+      csvContent += `Page: ${currentPage} of ${Math.ceil(totalCount / pageSize)}\n\n`;
+      
+      csvContent += 'Member No,Member Name,Office,Loan Type,Case No,Loan Amount,Outstanding Balance,Installments\n';
+      
+      data.forEach(item => {
+        csvContent += `${item.memberNo},"${item.memberName}","${item.officeName || ''}",${item.loanType},${item.loanCaseNo},${item.loanAmount},${item.balance},${item.installments}\n`;
+      });
+      
+      csvContent += `\nPage Total,,,,${totalLoanAmount},${totalOutstanding},\n`;
+      csvContent += `Total Records: ${totalCount}\n`;
+      
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      
+      link.setAttribute('href', url);
+      link.setAttribute('download', `DefaulterList_Page${currentPage}_${minBalance}_${dayjs().format('YYYY-MM-DD')}.csv`);
+      link.style.visibility = 'hidden';
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      message.success('CSV exported successfully');
     } catch (error) {
-      message.error('Manifest dispatch failed');
+      message.error('Failed to export CSV');
+      console.error('Export error:', error);
     }
-  };
-
-  const getRiskTag = (balance: number) => {
-    if (balance >= 100000) return <Tag className="bg-rose-600 border-none text-white font-black text-[9px] uppercase tracking-widest px-3 rounded-full shadow-lg shadow-rose-200">Critical</Tag>;
-    if (balance >= 50000) return <Tag className="bg-orange-500 border-none text-white font-black text-[9px] uppercase tracking-widest px-3 rounded-full shadow-lg shadow-orange-100">High Risk</Tag>;
-    if (balance >= 20000) return <Tag className="bg-amber-500 border-none text-white font-black text-[9px] uppercase tracking-widest px-3 rounded-full shadow-lg shadow-amber-100">Moderate</Tag>;
-    return <Tag className="bg-emerald-500 border-none text-white font-black text-[9px] uppercase tracking-widest px-3 rounded-full shadow-lg shadow-emerald-100">Stabilized</Tag>;
-  };
-
-  const columns = [
-    {
-      title: <span className="text-[10px] font-black tracking-widest uppercase">Magnitude</span>,
-      key: 'risk',
-      width: 120,
-      align: 'center' as const,
-      render: (_: any, record: DefaulterRecord) => (
-        <div className="flex flex-col items-center gap-1.5 py-1">
-          {getRiskTag(record.balance)}
-          <div className="w-16 h-1 bg-slate-100 rounded-full overflow-hidden">
-            <div
-              className={`h-full ${record.balance > 100000 ? 'bg-rose-500' : 'bg-orange-400'}`}
-              style={{ width: `${Math.min(100, (record.balance / 200000) * 100)}%` }}
-            />
-          </div>
-        </div>
-      ),
-    },
-    {
-      title: <span className="text-[10px] font-black tracking-widest uppercase">Member No</span>,
-      key: 'member',
-      width: 300,
-      render: (_: any, record: DefaulterRecord) => (
-        <div className="flex items-center gap-4">
-          <div className="bg-slate-100 w-10 h-10 rounded-xl flex items-center justify-center text-slate-400 font-black text-[10px]">
-            {record.mbno.slice(-3)}
-          </div>
-          <div>
-            <div className="text-[11px] font-black text-slate-800 uppercase tracking-tight leading-none">{record.memberName}</div>
-            <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1.5 flex items-center gap-2">
-              <Users size={12} className="text-rose-400" /> ID-{record.mbno}
-            </div>
-          </div>
-        </div>
-      ),
-    },
-    {
-      title: <span className="text-[10px] font-black tracking-widest uppercase">Professional Node</span>,
-      key: 'dept',
-      width: 220,
-      render: (_: any, record: DefaulterRecord) => (
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <Briefcase size={12} className="text-slate-400" />
-            <span className="text-[10px] font-black text-slate-600 uppercase tracking-tight truncate max-w-[150px]">{record.designation || 'UNSPECIFIED'}</span>
-          </div>
-          <div className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter truncate max-w-[150px] italic">{record.department || 'GLOBAL ARCHIVE'}</div>
-        </div>
-      ),
-    },
-    {
-      title: <span className="text-[10px] font-black tracking-widest uppercase">Asset Exposure</span>,
-      key: 'loan',
-      width: 180,
-      render: (_: any, record: DefaulterRecord) => (
-        <div>
-          <div className="text-[10px] font-black text-rose-600 uppercase tracking-tight">{record.loanType}</div>
-          <div className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1 leading-none">CASE/ID: {record.loanCaseNo}</div>
-        </div>
-      ),
-    },
-    {
-      title: <span className="text-[10px] font-black tracking-widest uppercase text-right block">Loan Principal</span>,
-      dataIndex: 'loanAmount',
-      key: 'loanAmount',
-      width: 150,
-      align: 'right' as const,
-      render: (val: number) => <span className="text-[13px] font-black font-mono tracking-tighter text-slate-400">₹{val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>,
-    },
-    {
-      title: <span className="text-[10px] font-black tracking-widest uppercase text-right block">Critical Exposure</span>,
-      dataIndex: 'balance',
-      key: 'balance',
-      width: 160,
-      align: 'right' as const,
-      render: (val: number) => (
-        <div className="flex flex-col items-end">
-          <span className="text-[14px] font-black font-mono tracking-tighter text-rose-600">₹{val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-          <span className="text-[8px] font-black text-rose-300 uppercase tracking-[0.2em] mt-0.5 animate-pulse">Action Required</span>
-        </div>
-      ),
-    },
-    {
-      title: <span className="text-[10px] font-black tracking-widest uppercase text-right block">Recovery EMI</span>,
-      dataIndex: 'installmentAmount',
-      key: 'installmentAmount',
-      width: 130,
-      align: 'right' as const,
-      render: (val: number) => <span className="text-[12px] font-black font-mono text-slate-700 tracking-tighter">₹{val.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>,
-    },
-  ];
+  }, [data, formatCurrency, minBalance, currentPage, totalCount, pageSize, totalLoanAmount, totalOutstanding]);
 
   return (
     <ConfigProvider
       theme={{
         token: {
-          colorPrimary: '#be123c',
-          borderRadius: 16,
+          colorPrimary: '#dc2626',
+          borderRadius: 8,
+          fontSize: 13,
         },
       }}
     >
-      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-rose-100 overflow-hidden">
-
-        {/* ALERT Header */}
-        <div className="bg-white border-b border-rose-100 px-10 py-6 flex items-center justify-between z-10 shadow-sm shrink-0">
-          <div className="flex items-center gap-6">
-            <div className="bg-rose-600 p-4 rounded-2xl text-white shadow-xl shadow-rose-100 ring-4 ring-rose-50 animate-pulse">
-              <ShieldAlert size={26} />
+      <div className="h-screen flex flex-col bg-gradient-to-br from-slate-50 via-red-50/40 to-rose-50/30 font-sans selection:bg-red-200/60 overflow-hidden">
+        {/* Enhanced Header with Better Typography */}
+        <div className="bg-white/90 backdrop-blur-md border-b border-red-200/60 px-5 py-3 flex items-center justify-between z-10 shadow-lg shadow-red-100/20 shrink-0">
+          <div className="flex items-center gap-4">
+            <div className="bg-gradient-to-br from-red-600 via-red-700 to-rose-700 p-2.5 rounded-xl text-white shadow-lg shadow-red-600/30">
+              <ShieldAlert size={20} className="drop-shadow-sm" />
             </div>
             <div>
-              <h1 className="text-2xl font-black text-slate-800 tracking-tight leading-none uppercase">Risk Compliance Audit</h1>
-              <div className="flex items-center gap-4 mt-2.5 text-[10px] font-bold text-slate-400 uppercase tracking-[0.3em] leading-none">
-                <AlertTriangle size={14} className="text-rose-500" /> Recovery Monitoring Protocol
+              <h1 className="text-lg font-black text-slate-900 tracking-tight leading-none">Defaulter List</h1>
+              <div className="flex items-center gap-2 mt-1 text-[10px] font-black text-red-700 uppercase tracking-wider leading-none">
+                <AlertTriangle size={11} className="text-red-600" /> 
+                <span>Risk Management System</span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="hidden xl:flex items-center gap-8 mr-8">
-              <div className="flex flex-col items-end">
-                <span className="text-[9px] font-black text-slate-300 uppercase tracking-widest text-right">Cluster Integrity</span>
-                <span className="text-[11px] font-black text-rose-600 uppercase tracking-tighter italic">ACTIVE_THREAT_SCAN</span>
-              </div>
-              <div className="w-px h-10 bg-slate-100" />
-            </div>
+          <div className="flex items-center gap-3">
             <Button
-              icon={<Printer size={18} />}
-              className="h-14 px-10 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] bg-white border-slate-200 text-rose-600 hover:text-rose-700 hover:border-rose-300 hover:shadow-2xl transition-all flex items-center gap-4 active:scale-95"
+              icon={<Printer size={14} />}
+              size="middle"
+              className="h-9 px-4 rounded-xl text-[11px] font-black uppercase tracking-wide border-red-200 hover:border-red-500 hover:text-red-700 hover:bg-red-50 transition-all duration-200"
               onClick={handlePrint}
               disabled={data.length === 0}
             >
-              Dispatch Manifest
+              Print
+            </Button>
+            <Button
+              type="primary"
+              icon={<FileDown size={14} />}
+              size="middle"
+              className="h-9 px-5 bg-gradient-to-r from-red-600 via-red-700 to-rose-700 hover:from-red-700 hover:via-red-800 hover:to-rose-800 rounded-xl text-[11px] font-black uppercase tracking-wide shadow-lg shadow-red-600/30 transition-all duration-200"
+              onClick={handleExportCSV}
+              disabled={data.length === 0}
+            >
+              Export CSV
             </Button>
           </div>
         </div>
 
-        {/* Workspace */}
-        <div className="flex-1 overflow-auto p-10 flex flex-col items-center custom-scrollbar">
-          <div className="max-w-[1500px] w-full space-y-10 pb-10">
+        {/* Enhanced Main Content with Better Layout */}
+        <div className="flex-1 overflow-hidden p-4 flex gap-4">
 
-            {/* Risk Cluster Statistics */}
-            <Row gutter={[24, 24]}>
-              <Col xs={24} md={8}>
-                <Card className="rounded-[2.5rem] border-none shadow-xl shadow-rose-100/30 overflow-hidden group">
-                  <div className="p-8 flex items-center gap-6 bg-white">
-                    <div className="bg-rose-50 p-5 rounded-[1.75rem] text-rose-600 group-hover:scale-110 transition-transform">
-                      <Users size={32} />
-                    </div>
-                    <div className="flex-1">
-                      <div className="text-[10px] font-black text-slate-300 uppercase tracking-[0.3em] mb-2 leading-none">Identified Nodes</div>
-                      <div className="text-4xl font-black text-slate-800 tracking-tighter leading-none">{data.length}</div>
-                      <Tag className="mt-4 bg-rose-50 border-rose-100 text-rose-600 font-black text-[9px] uppercase tracking-widest rounded-full px-3">High Risk Cluster</Tag>
-                    </div>
-                  </div>
-                </Card>
-              </Col>
+          {/* Enhanced Left Panel: Controls & Stats */}
+          <div className="w-[300px] flex flex-col gap-4 shrink-0">
 
-              <Col xs={24} md={8}>
-                <Card className="rounded-[2.5rem] border-none shadow-xl shadow-slate-100/30 overflow-hidden group">
-                  <div className="p-8 flex items-center gap-6 bg-white">
-                    <div className="bg-slate-50 p-5 rounded-[1.75rem] text-slate-600 group-hover:scale-110 transition-transform">
-                      <DollarSign size={32} />
-                    </div>
-                    <div className="flex-1">
-                      <div className="text-[10px] font-black text-slate-300 uppercase tracking-[0.3em] mb-2 leading-none">Gross Principal Exposure</div>
-                      <div className="text-3xl font-black text-slate-800 tracking-tighter leading-none font-mono truncate">₹ {totalLoanAmount.toLocaleString('en-IN', { minimumFractionDigits: 0 })}</div>
-                      <Tag className="mt-4 bg-slate-50 border-slate-200 text-slate-400 font-black text-[9px] uppercase tracking-widest rounded-full px-3">Aggregated Asset Capital</Tag>
-                    </div>
-                  </div>
-                </Card>
-              </Col>
+            {/* Enhanced Parameters Card */}
+            <div className="bg-white/95 backdrop-blur-md border border-red-200/60 rounded-2xl overflow-hidden shadow-lg shadow-red-100/20">
+              <div className="bg-gradient-to-r from-red-50 via-rose-50/50 to-red-50 border-b border-red-100 px-4 py-3 flex items-center justify-between">
+                <h3 className="text-[11px] font-black text-red-800 tracking-wider uppercase flex items-center gap-2">
+                  <Settings size={13} className="text-red-700" />
+                  Filter Parameters
+                </h3>
+                <Tooltip title="Refresh Data">
+                  <Button 
+                    type="text" 
+                    size="small" 
+                    icon={<RefreshCw size={12} />} 
+                    onClick={fetchDefaulterList} 
+                    className="h-7 w-7 hover:bg-red-100 rounded-lg transition-colors" 
+                  />
+                </Tooltip>
+              </div>
 
-              <Col xs={24} md={8}>
-                <Card className="rounded-[2.5rem] border-none shadow-2xl shadow-rose-200/40 overflow-hidden group relative">
-                  <div className="absolute top-0 right-0 p-4">
-                    <div className="w-3 h-3 bg-white rounded-full animate-ping opacity-60" />
+              <div className="p-4 space-y-4">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider">Minimum Balance</label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-red-600 font-black text-xs">₹</span>
+                    <input
+                      type="number"
+                      value={minBalance}
+                      onChange={(e) => handleMinBalanceChange(Number(e.target.value) || 0)}
+                      className="w-full h-9 pl-8 pr-3 text-xs font-semibold border border-red-200 rounded-lg focus:border-red-500 focus:ring-2 focus:ring-red-200 transition-all"
+                      placeholder="Enter minimum balance"
+                    />
                   </div>
-                  <div className="p-8 flex items-center gap-6 bg-rose-600 text-white">
-                    <div className="bg-rose-500 p-5 rounded-[1.75rem] text-rose-100 group-hover:rotate-12 transition-transform shadow-inner">
-                      <TrendingDown size={32} />
-                    </div>
-                    <div className="flex-1">
-                      <div className="text-[10px] font-black text-rose-300 uppercase tracking-[0.3em] mb-2 leading-none italic">Total Recoverable Magnitude</div>
-                      <div className="text-3xl font-black tracking-tighter leading-none font-mono truncate">₹ {totalOutstanding.toLocaleString('en-IN', { minimumFractionDigits: 0 })}</div>
-                      <Tag className="mt-4 bg-rose-700/50 border-rose-500 text-rose-100 font-black text-[9px] uppercase tracking-widest rounded-full px-3">Critical Delta Magnitude</Tag>
-                    </div>
+                  <div className="text-[9px] text-slate-500 font-medium">
+                    Higher values load faster
                   </div>
-                </Card>
-              </Col>
-            </Row>
+                </div>
 
-            {/* Filter & Action Panel */}
-            <Card className="border-slate-200/60 shadow-sm rounded-[2.5rem] overflow-hidden border-dashed relative bg-white">
-              <div className="p-6 flex flex-col md:flex-row items-center justify-between gap-8">
-                <div className="flex flex-col md:flex-row items-center gap-10 flex-1 w-full">
-                  <div className="flex items-center gap-5">
-                    <div className="bg-rose-50 p-3 rounded-2xl text-rose-500">
-                      <Filter size={20} />
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-black text-slate-800 uppercase tracking-[0.2em] mb-2">Exposure Threshold</div>
-                      <InputNumber
-                        value={minBalance}
-                        onChange={(val) => setMinBalance(val || 0)}
-                        min={0}
-                        className="h-14 w-[240px] premium-inputnumber"
-                        placeholder="Minimum Outstanding"
-                        formatter={value => `₹ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                        parser={value => Number(value!.replace(/\₹\s?|(,*)/g, ''))}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="hidden lg:block w-px h-16 bg-slate-100" />
-
-                  <div className="flex-1 opacity-50 space-y-1 hidden xl:block">
-                    <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest italic">Compliance Rules Engine</div>
-                    <p className="text-[10px] font-bold text-slate-500 leading-relaxed uppercase tracking-tighter">Filtering nodes with exposure magnitude exceeding the specified archival threshold. Precision: High Integrity Scan.</p>
-                  </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider">Output Format</label>
+                  <Radio.Group
+                    size="middle"
+                    value={outputType}
+                    onChange={e => setOutputType(e.target.value)}
+                    className="w-full enhanced-radio"
+                  >
+                    <Radio.Button value="screen" className="w-1/2 text-center font-semibold">Screen</Radio.Button>
+                    <Radio.Button value="printer" className="w-1/2 text-center font-semibold">Print</Radio.Button>
+                  </Radio.Group>
                 </div>
 
                 <Button
                   type="primary"
-                  icon={<RefreshCw size={20} />}
+                  block
+                  size="large"
+                  icon={<Search size={14} />}
+                  onClick={() => fetchDefaulterList()}
                   loading={loading}
-                  className="h-16 px-16 rounded-2xl text-[12px] font-black uppercase tracking-[0.4em] shadow-xl shadow-rose-100 transition-all flex items-center gap-4 active:scale-95 border-none bg-rose-600 hover:bg-rose-700"
-                  onClick={fetchDefaulterList}
+                  className="h-11 bg-gradient-to-r from-red-600 via-red-700 to-rose-700 hover:from-red-700 hover:via-red-800 hover:to-rose-800 font-black uppercase tracking-wider text-[11px] mt-2 shadow-lg shadow-red-600/30 rounded-xl"
                 >
-                  Rescan Exposure Clusters
+                  Generate Report
                 </Button>
               </div>
-            </Card>
+            </div>
 
-            {/* Exposure Grid */}
-            <Card className="border-slate-200/60 shadow-2xl rounded-[3.5rem] overflow-hidden bg-white">
-              <div className="px-14 py-11 border-b border-slate-50 flex items-center justify-between bg-white shrink-0">
-                <div className="flex items-center gap-8">
-                  <div className="bg-rose-600 p-5 rounded-[1.75rem] text-white shadow-xl shadow-rose-100 relative group cursor-help">
-                    <LayoutDashboard size={28} />
-                    <div className="absolute -top-2 -right-2 w-5 h-5 bg-white rounded-full flex items-center justify-center border-2 border-rose-500">
-                      <div className="w-1.5 h-1.5 bg-rose-500 rounded-full animate-ping" />
-                    </div>
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-black text-slate-800 uppercase tracking-[0.1em] leading-none">Exposure Traversal Matrix</h3>
-                    <div className="flex items-center gap-4 mt-4">
-                      <Badge status="error" count="LIVE" className="scale-75" />
-                      <p className="text-[11px] font-bold text-slate-400 uppercase tracking-[0.2em] italic">Real-time recovery monitoring and collateral exposure analysis engine.</p>
-                    </div>
-                  </div>
+            {/* Performance Stats */}
+            <div className="bg-white/95 backdrop-blur-md border border-red-200/60 rounded-2xl overflow-hidden shadow-lg shadow-red-100/20">
+              <div className="bg-gradient-to-r from-red-50 via-rose-50/50 to-red-50 border-b border-red-100 px-4 py-3">
+                <h3 className="text-[11px] font-black text-red-800 tracking-wider uppercase flex items-center gap-2">
+                  <Database size={13} className="text-red-700" />
+                  Data Overview
+                </h3>
+              </div>
+              <div className="p-4 space-y-3">
+                <div className="flex justify-between items-center">
+                  <span className="text-[10px] font-black text-slate-600 uppercase">Total Records:</span>
+                  <span className="text-[11px] font-black text-red-700">{totalCount.toLocaleString()}</span>
                 </div>
-
-                <div className="hidden md:flex items-center gap-8">
-                  <div className="bg-rose-50 px-8 py-5 rounded-[2rem] border border-rose-100 text-right">
-                    <span className="text-[10px] font-black text-rose-400 uppercase tracking-[0.4em] block mb-2 italic">Aggregated Recovery Value</span>
-                    <span className="text-2xl font-black text-rose-600 font-mono leading-none tracking-tighter">₹ {totalOutstanding.toLocaleString('en-IN', { minimumFractionDigits: 0 })}</span>
-                  </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[10px] font-black text-slate-600 uppercase">Current Page:</span>
+                  <span className="text-[11px] font-black text-slate-700">{currentPage} of {Math.ceil(totalCount / pageSize)}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[10px] font-black text-slate-600 uppercase">Page Size:</span>
+                  <span className="text-[11px] font-black text-slate-700">{pageSize} records</span>
                 </div>
               </div>
+            </div>
 
-              <div className="p-4 overflow-x-auto min-h-[500px]">
-                <Table
-                  columns={columns}
-                  dataSource={data}
-                  pagination={{
-                    pageSize: 15,
-                    showSizeChanger: true,
-                    className: "premium-pagination p-8",
-                    position: ['bottomCenter']
-                  }}
-                  bordered={false}
-                  size="middle"
-                  loading={loading}
-                  className="premium-audit-table deficit-grid"
-                  summary={() => (
-                    data.length > 0 && (
-                      <Table.Summary fixed>
-                        <Table.Summary.Row className="bg-slate-900 border-none">
-                          <Table.Summary.Cell index={0} colSpan={4} align="right">
-                            <div className="flex items-center justify-end gap-5 text-[11px] font-black text-rose-400 tracking-[0.6em] uppercase italic pr-10">
-                              <ShieldAlert size={20} className="text-rose-500" />
-                              GLOBAL EXPOSURE SUMMARY
-                            </div>
-                          </Table.Summary.Cell>
-                          <Table.Summary.Cell index={4} align="right">
-                            <span className="text-[16px] text-slate-400 font-extrabold font-mono tracking-tighter">
-                              ₹{totalLoanAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                            </span>
-                          </Table.Summary.Cell>
-                          <Table.Summary.Cell index={5} align="right">
-                            <div className="flex flex-col items-end px-4">
-                              <span className="text-[24px] text-rose-500 font-black font-mono tracking-tighter leading-none">
-                                ₹{totalOutstanding.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                              </span>
-                              <span className="text-[9px] font-black text-rose-700 uppercase tracking-[0.4em] mt-3 bg-rose-950 px-4 py-1.5 rounded-full border border-rose-700/30 shadow-inner">AGGREGATE DEFICIT</span>
-                            </div>
-                          </Table.Summary.Cell>
-                          <Table.Summary.Cell index={6} />
-                        </Table.Summary.Row>
-                      </Table.Summary>
-                    )
-                  )}
-                  locale={{
-                    emptyText: (
-                      <div className="py-48 text-center grayscale opacity-[0.15] select-none scale-110">
-                        <div className="relative inline-block mb-12">
-                          <Search size={180} className="text-slate-300" strokeWidth={1} />
-                          <motion.div
-                            animate={{
-                              scale: [1, 1.3, 1],
-                              scaleY: [1, 1.1, 1],
-                              rotate: [0, 5, -5, 0]
-                            }}
-                            transition={{ duration: 4, repeat: Infinity }}
-                            className="absolute -top-10 -right-10 bg-rose-600 p-8 rounded-[2.5rem] text-white shadow-[0_0_50px_rgba(225,29,72,0.4)]"
-                          >
-                            <ShieldAlert size={50} />
-                          </motion.div>
-                        </div>
-                        <h3 className="text-lg font-black text-slate-500 uppercase tracking-[1.2em] ml-[1.2em]">Zero Exposure</h3>
-                        <p className="text-[13px] font-bold text-slate-400 uppercase mt-10 max-w-[550px] mx-auto tracking-[0.4em] leading-[2.4] italic opacity-80 underline underline-offset-8 decoration-rose-200">The risk compliance engine has scanned the entire archival dataset. No nodes meet the identified threat threshold signature.</p>
+            {/* Enhanced Stats Grid with Better Visual Hierarchy */}
+            {data.length > 0 && (
+              <div className="grid grid-cols-1 gap-3">
+                <div className="bg-white/95 backdrop-blur-md border border-red-200/60 rounded-xl p-4 shadow-lg shadow-red-100/20 hover:shadow-xl hover:shadow-red-200/30 transition-all duration-300 group">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="text-[10px] font-black uppercase tracking-wider text-red-700">Total Defaulters</div>
+                    <Users size={14} className="text-red-400 group-hover:text-red-600 transition-colors" />
+                  </div>
+                  <div className="text-2xl font-black text-slate-900 font-mono tracking-tight">{data.length}</div>
+                  <div className="text-[9px] font-black text-red-600 uppercase mt-1 tracking-wider">MEMBERS</div>
+                </div>
+
+                <div className="bg-gradient-to-br from-slate-500 via-slate-600 to-gray-600 rounded-xl p-4 text-white shadow-lg shadow-slate-500/30 hover:shadow-xl hover:shadow-slate-500/40 transition-all duration-300 relative overflow-hidden group">
+                  <TrendingUp size={60} className="absolute -right-3 -bottom-3 opacity-10 group-hover:scale-110 transition-transform duration-300" />
+                  <div className="text-[10px] font-black uppercase tracking-wider opacity-90 mb-1">Total Loan Amount</div>
+                  <div className="text-xl font-black font-mono relative z-10 tracking-tight">₹{formatCurrency(totalLoanAmount)}</div>
+                </div>
+
+                <div className="bg-gradient-to-br from-red-500 via-red-600 to-rose-600 rounded-xl p-4 text-white shadow-lg shadow-red-500/30 hover:shadow-xl hover:shadow-red-500/40 transition-all duration-300 relative overflow-hidden group">
+                  <TrendingDown size={60} className="absolute -right-3 -bottom-3 opacity-10 group-hover:scale-110 transition-transform duration-300" />
+                  <div className="text-[10px] font-black uppercase tracking-wider opacity-90 mb-1">Outstanding Amount</div>
+                  <div className="text-xl font-black font-mono relative z-10 tracking-tight">₹{formatCurrency(totalOutstanding)}</div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Enhanced Report Panel with Better Layout */}
+          <div className="flex-1 bg-white/95 backdrop-blur-md border border-red-200/60 rounded-2xl shadow-lg shadow-red-100/20 flex flex-col overflow-hidden">
+            <div className="bg-gradient-to-r from-red-50 via-rose-50/50 to-red-50 border-b border-red-100 px-5 py-3 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="bg-white p-2 rounded-xl shadow-sm border border-red-100">
+                  <Database size={16} className="text-red-700" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-red-800 uppercase tracking-wider leading-none">Defaulter Report</h3>
+                  <p className="text-[10px] font-black text-red-600 uppercase mt-1 tracking-wider">
+                    Min Balance: ₹{formatCurrency(minBalance)} | Page {currentPage} of {Math.ceil(totalCount / pageSize)}
+                  </p>
+                </div>
+              </div>
+              {data.length === 0 && !loading && (
+                <div className="flex items-center gap-2 text-red-600">
+                  <AlertTriangle size={14} />
+                  <span className="text-[10px] font-black uppercase tracking-wider">No Data</span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex-1 overflow-auto p-4 enhanced-scrollbar bg-white">
+              <Spin spinning={loading} tip="Loading defaulter data..." size="large">
+                {data.length > 0 ? (
+                  <div className="legacy-report-enhanced text-[12px]">
+                    {/* Enhanced Company Header */}
+                    <div className="text-center mb-6 pb-4 border-b-2 border-red-200">
+                      <div className="text-base font-black text-blue-800 mb-1">Espat Karmchari Co-Operative Credit Society Limited.</div>
+                      <div className="text-[12px] text-slate-700 font-medium">Avenue A, Sahakari Sadan, Sector-6, AT Post: Bhilai Nagar, Dist: DURG-490006</div>
+                      <div className="text-[11px] text-slate-600 font-medium mt-1">Reg No: A.R/DRG/1796, Tel No: 0788-2298736</div>
+                    </div>
+
+                    {/* Enhanced Report Title */}
+                    <div className="text-center mb-5">
+                      <div className="text-[13px] font-black text-red-800 mb-2">
+                        DEFAULTER LIST REPORT
                       </div>
-                    )
-                  }}
-                />
-              </div>
-            </Card>
+                      <div className="text-[12px] text-slate-700 font-semibold">
+                        Minimum Balance: ₹{formatCurrency(minBalance)} | Page {currentPage} of {Math.ceil(totalCount / pageSize)}
+                      </div>
+                      <div className="text-[11px] text-slate-600 font-medium mt-1">
+                        Showing {((currentPage - 1) * pageSize) + 1} to {Math.min(currentPage * pageSize, totalCount)} of {totalCount} records
+                      </div>
+                    </div>
 
-            {/* Recovery Audit Status Bar */}
-            <div className="px-14 py-11 bg-white border border-slate-200 rounded-[3.5rem] flex items-center justify-between shadow-sm hover:shadow-2xl transition-all duration-700 group relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-[400px] h-full bg-rose-50 -skew-x-[30deg] translate-x-[200px] opacity-30 pointer-events-none" />
-              <div className="flex items-center gap-14 relative z-10">
-                <div className="flex items-center gap-6">
-                  <div className="flex gap-1.5">
-                    <div className="w-2.5 h-10 bg-rose-100 rounded-full" />
-                    <div className="w-2.5 h-10 bg-rose-300 rounded-full animate-pulse" />
-                    <div className="w-2.5 h-10 bg-rose-600 rounded-full" />
+                    {/* Enhanced Legacy Table */}
+                    <table className="w-full text-[12px] border-collapse shadow-sm" style={{ border: '2px solid #dc2626' }}>
+                      <thead>
+                        <tr style={{ backgroundColor: '#fef2f2' }}>
+                          <th className="text-left py-3 px-4 font-black text-red-900" style={{ border: '1px solid #dc2626', width: '80px' }}>SR NO</th>
+                          <th className="text-left py-3 px-4 font-black text-red-900" style={{ border: '1px solid #dc2626', width: '100px' }}>MEMBER NO</th>
+                          <th className="text-left py-3 px-4 font-black text-red-900" style={{ border: '1px solid #dc2626' }}>MEMBER NAME</th>
+                          <th className="text-left py-3 px-4 font-black text-red-900" style={{ border: '1px solid #dc2626', width: '100px' }}>LOAN TYPE</th>
+                          <th className="text-left py-3 px-4 font-black text-red-900" style={{ border: '1px solid #dc2626', width: '100px' }}>CASE NO</th>
+                          <th className="text-right py-3 px-4 font-black text-red-900" style={{ border: '1px solid #dc2626', width: '130px' }}>LOAN AMOUNT</th>
+                          <th className="text-right py-3 px-4 font-black text-red-900" style={{ border: '1px solid #dc2626', width: '130px' }}>OUTSTANDING</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.map((item, idx) => (
+                          <tr key={`${item.memberNo}-${item.loanCaseNo}`} style={{ backgroundColor: idx % 2 === 0 ? '#fff' : '#fefbfb' }} className="hover:bg-red-50/50 transition-colors">
+                            <td className="py-2.5 px-4 text-slate-800 font-bold text-center" style={{ border: '1px solid #e5e7eb' }}>
+                              {((currentPage - 1) * pageSize) + idx + 1}
+                            </td>
+                            <td className="py-2.5 px-4 text-blue-700 font-bold" style={{ border: '1px solid #e5e7eb' }}>
+                              {item.memberNo}
+                            </td>
+                            <td className="py-2.5 px-4 text-slate-700 font-medium" style={{ border: '1px solid #e5e7eb' }}>
+                              {item.memberName}
+                            </td>
+                            <td className="py-2.5 px-4 text-slate-700 font-bold" style={{ border: '1px solid #e5e7eb' }}>
+                              {item.loanType}
+                            </td>
+                            <td className="py-2.5 px-4 text-slate-700 font-bold" style={{ border: '1px solid #e5e7eb' }}>
+                              {item.loanCaseNo}
+                            </td>
+                            <td className="text-right py-2.5 px-4 font-bold text-slate-700" style={{ border: '1px solid #e5e7eb' }}>
+                              {formatCurrency(item.loanAmount)}
+                            </td>
+                            <td className="text-right py-2.5 px-4 font-bold text-red-700" style={{ border: '1px solid #e5e7eb' }}>
+                              {formatCurrency(item.balance)}
+                            </td>
+                          </tr>
+                        ))}
+                        <tr style={{ backgroundColor: '#fef2f2' }}>
+                          <td colSpan={5} className="py-3 px-4 text-right font-black text-red-900 text-[14px]" style={{ border: '2px solid #dc2626' }}>
+                            PAGE TOTAL:
+                          </td>
+                          <td className="text-right py-3 px-4 font-black text-slate-800 text-[14px]" style={{ border: '2px solid #dc2626' }}>
+                            {formatCurrency(totalLoanAmount)}
+                          </td>
+                          <td className="text-right py-3 px-4 font-black text-red-800 text-[14px]" style={{ border: '2px solid #dc2626' }}>
+                            {formatCurrency(totalOutstanding)}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+                    {/* Enhanced Summary */}
+                    <div className="mt-6">
+                      <table className="text-[12px] ml-auto bg-red-50/50 rounded-lg overflow-hidden" style={{ width: 'auto' }}>
+                        <tbody>
+                          <tr>
+                            <td className="text-right py-2 px-5 font-black text-red-800">Page Records:</td>
+                            <td className="text-right py-2 px-5 font-black text-slate-900" style={{ minWidth: '160px' }}>
+                              {data.length} of {totalCount} Total
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="text-right py-2 px-5 font-black text-red-800">Page Loan Amount:</td>
+                            <td className="text-right py-2 px-5 font-black text-slate-800">
+                              ₹{formatCurrency(totalLoanAmount)}
+                            </td>
+                          </tr>
+                          <tr style={{ borderTop: '2px solid #dc2626' }}>
+                            <td className="text-right py-2 px-5 font-black text-red-800">Page Outstanding:</td>
+                            <td className="text-right py-2 px-5 font-black text-red-800">
+                              ₹{formatCurrency(totalOutstanding)}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Pagination */}
+                    <div className="mt-6 flex justify-center">
+                      <Pagination
+                        current={currentPage}
+                        total={totalCount}
+                        pageSize={pageSize}
+                        showSizeChanger
+                        showQuickJumper
+                        showTotal={(total, range) => 
+                          `${range[0]}-${range[1]} of ${total} defaulters`
+                        }
+                        onChange={handlePageChange}
+                        onShowSizeChange={handlePageChange}
+                        pageSizeOptions={['25', '50', '100', '200']}
+                        className="enhanced-pagination"
+                      />
+                    </div>
                   </div>
-                  <span className="text-[12px] font-black text-slate-400 uppercase tracking-[0.6em] font-mono">RECOVERY_SCAN_v6.4.2</span>
-                </div>
-                <Divider type="vertical" className="h-12 bg-slate-100" />
-                <div className="flex items-center gap-6">
-                  <AlertTriangle size={24} className="text-rose-500 animate-bounce" />
-                  <span className="text-[12px] font-black text-slate-700 uppercase tracking-[0.3em] font-sans italic decoration-rose-200 underline underline-offset-4">Critical Recovery Manifest Hydrated</span>
-                </div>
-              </div>
+                ) : (
+                  <div className="h-full flex flex-col items-center justify-center opacity-50">
+                    <FileText size={80} className="text-red-300 mb-6" />
+                    <h3 className="text-sm font-black text-red-600 uppercase tracking-wider mb-2">No Defaulters Found</h3>
+                    <p className="text-[11px] font-semibold text-red-500 uppercase text-center max-w-[220px] leading-relaxed">
+                      Adjust minimum balance filter to view defaulter data
+                    </p>
+                  </div>
+                )}
+              </Spin>
+            </div>
+          </div>
+        </div>
 
-              <div className="flex items-center gap-16 relative z-10">
-                <div className="flex flex-col items-end">
-                  <span className="text-[10px] font-black text-slate-300 uppercase tracking-[0.5em] text-right mb-1">Threat ID Hash</span>
-                  <span className="text-[14px] font-black text-rose-600 uppercase tracking-tighter">RISK-XID-${Math.random().toString(36).substring(7).toUpperCase()}</span>
-                </div>
-                <div className="bg-slate-900 px-10 py-5 rounded-[2rem] italic font-black text-[12px] text-rose-500 uppercase tracking-[0.4em] shadow-2xl transform group-hover:-translate-x-4 transition-transform border border-rose-900/30">
-                  INITIATE_RECOVERY
-                </div>
-              </div>
+        {/* Enhanced Footer */}
+        <div className="bg-white/90 backdrop-blur-md border-t border-red-200/60 px-5 py-3 flex items-center justify-between shrink-0 shadow-lg shadow-red-100/20">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
+              <span className="text-[9px] font-black text-red-700 uppercase tracking-wider">Risk Management System v2.0</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            <span className="text-[9px] font-black text-red-600 uppercase tracking-wider">Filter: ₹{formatCurrency(minBalance)}</span>
+            <div className="w-px h-3 bg-red-200" />
+            <div className="bg-gradient-to-r from-red-100 to-rose-100 px-3 py-1 rounded-lg text-[9px] font-black text-red-800 uppercase tabular-nums tracking-wider">
+              v5.2.1
             </div>
           </div>
         </div>
       </div>
 
       <style>{`
-        .custom-scrollbar::-webkit-scrollbar { width: 10px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #fee2e2; border-radius: 20px; border: 4px solid #f8fafc; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #fecaca; }
-
-        .premium-inputnumber {
-           border-radius: 20px !important;
-           border-color: #f1f5f9 !important;
-           background-color: #f8fafc !important;
-           padding: 8px 16px !important;
-           box-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.05) !important;
-           border: 2px solid #f1f5f9 !important;
-           transition: all 0.3s ease !important;
+        .enhanced-scrollbar::-webkit-scrollbar { width: 8px; }
+        .enhanced-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .enhanced-scrollbar::-webkit-scrollbar-thumb { 
+          background: linear-gradient(to bottom, #dc2626, #b91c1c); 
+          border-radius: 12px; 
+          border: 1px solid #f87171;
         }
-        .premium-inputnumber:focus-within {
-           border-color: #be123c !important;
-           background-color: white !important;
+        .enhanced-scrollbar::-webkit-scrollbar-thumb:hover { 
+          background: linear-gradient(to bottom, #b91c1c, #991b1b); 
         }
-        .premium-inputnumber input {
-           font-weight: 800 !important;
-           font-size: 15px !important;
-           color: #1e293b !important;
-           text-transform: uppercase !important;
+        
+        .legacy-report-enhanced {
+          max-width: 100%;
+          margin: 0 auto;
+          background: white;
         }
-
-        .premium-audit-table .ant-table { background: transparent !important; }
-        .premium-audit-table .ant-table-thead > tr > th { 
-          background: #f8fafc !important; 
-          font-size: 11px !important; 
-          font-weight: 950 !important; 
-          text-transform: uppercase !important; 
-          letter-spacing: 4px !important;
-          color: #94a3b8 !important;
-          border-bottom: 4px solid #f1f5f9 !important;
-          padding: 35px 40px !important;
-          white-space: nowrap !important;
-        }
-        .premium-audit-table .ant-table-tbody > tr > td {
-          padding: 30px 40px !important;
-          border-bottom: 1px solid #f1f5f9 !important;
-        }
-        .deficit-grid .ant-table-tbody > tr:hover > td {
-           background-color: #fff1f2 !important;
-        }
-        .deficit-grid .ant-table-tbody > tr {
-           transition: all 0.5s cubic-bezier(0.165, 0.84, 0.44, 1);
+        
+        .enhanced-radio .ant-radio-button-wrapper {
+          font-size: 11px !important;
+          font-weight: 700 !important;
+          padding: 0 12px !important;
+          height: 36px !important;
+          line-height: 34px !important;
+          border-color: #dc2626 !important;
         }
 
-        .premium-pagination .ant-pagination-item-active {
-            border-color: #be123c !important;
-            background: #be123c !important;
+        .enhanced-radio .ant-radio-button-wrapper-checked {
+          background: linear-gradient(to right, #dc2626, #b91c1c) !important;
+          border-color: #b91c1c !important;
+          color: white !important;
         }
-        .premium-pagination .ant-pagination-item-active a {
-            color: white !important;
+
+        .enhanced-pagination .ant-pagination-item-active {
+          border-color: #dc2626 !important;
+          background: #dc2626 !important;
         }
-        .premium-pagination .ant-pagination-item {
-            border-radius: 12px !important;
-            font-weight: 800 !important;
+        
+        .enhanced-pagination .ant-pagination-item-active a {
+          color: white !important;
+        }
+        
+        .enhanced-pagination .ant-pagination-item {
+          border-radius: 8px !important;
+          font-weight: 700 !important;
+          font-size: 11px !important;
+        }
+        
+        .enhanced-pagination .ant-pagination-jump-prev .ant-pagination-item-container .ant-pagination-item-link-icon,
+        .enhanced-pagination .ant-pagination-jump-next .ant-pagination-item-container .ant-pagination-item-link-icon {
+          color: #dc2626 !important;
+        }
+        
+        .enhanced-pagination .ant-pagination-prev .ant-pagination-item-link,
+        .enhanced-pagination .ant-pagination-next .ant-pagination-item-link {
+          border-color: #dc2626 !important;
+          color: #dc2626 !important;
+        }
+
+        @media print {
+           * { 
+             margin: 0;
+             padding: 0;
+             box-sizing: border-box;
+           }
+           
+           body {
+             margin: 0;
+             padding: 0;
+           }
+           
+           body * { 
+             visibility: hidden; 
+           }
+           
+           .legacy-report-enhanced, .legacy-report-enhanced * { 
+             visibility: visible; 
+           }
+           
+           .legacy-report-enhanced { 
+             position: absolute;
+             left: 50% !important;
+             top: 0 !important;
+             transform: translateX(-50%) !important;
+             width: 8in !important;
+             max-width: 8in !important; 
+             margin: 0 auto !important;
+             padding: 0.5in !important;
+             font-size: 11pt !important;
+             background: white !important;
+           }
+           
+           .h-screen { 
+             height: auto !important; 
+             overflow: visible !important; 
+           }
+           
+           button, .ant-btn, .ant-spin { 
+             display: none !important; 
+           }
+           
+           @page {
+             margin: 0.5in;
+             size: A4 portrait;
+           }
+           
+           table { 
+             page-break-inside: auto;
+             width: 100%;
+           }
+           
+           tr { 
+             page-break-inside: avoid; 
+             page-break-after: auto; 
+           }
         }
       `}</style>
     </ConfigProvider>

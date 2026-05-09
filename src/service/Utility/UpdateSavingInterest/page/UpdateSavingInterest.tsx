@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Calculator,
   TrendingUp,
@@ -90,7 +90,7 @@ const UpdateSavingInterest: React.FC = () => {
     initializeComponent();
   }, []);
 
-  const initializeComponent = async () => {
+  const initializeComponent = useCallback(async () => {
     setIsLoading(true);
     try {
       await Promise.all([
@@ -99,49 +99,48 @@ const UpdateSavingInterest: React.FC = () => {
       ]);
       setDefaultDates();
     } catch (err) {
-      console.error('Initialization error:', err);
       message.error('Failed to initialize component');
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
-  const setDefaultDates = () => {
+  const setDefaultDates = useCallback(() => {
     const now = dayjs();
     const currentQuarter = Math.floor(now.month() / 3);
     const quarterStart = dayjs().year(now.year()).month(currentQuarter * 3).date(1);
-    const quarterEnd = quarterStart.add(3, 'month').date(0); // date(0) of next-next month gets last day of quarter
+    const quarterEnd = quarterStart.add(3, 'month').date(0);
 
     setFormData(prev => ({
       ...prev,
       fromDate: quarterStart.format('YYYY-MM-DD'),
       toDate: quarterEnd.format('YYYY-MM-DD'),
     }));
-  };
+  }, []);
 
-  const loadCurrentRate = async () => {
+  const loadCurrentRate = useCallback(async () => {
     const response = await apiService.getCurrentInterestRate();
     if (response.success && response.data) {
       const rate = typeof response.data === 'number' ? response.data : 4.0;
       setCurrentRate(rate);
       setFormData(prev => ({ ...prev, interestRate: rate }));
     }
-  };
+  }, []);
 
-  const loadHistory = async () => {
+  const loadHistory = useCallback(async () => {
     const response = await apiService.getInterestHistory();
     if (response.success && response.data) {
       setInterestHistory(Array.isArray(response.data) ? response.data : []);
     }
-  };
+  }, []);
 
-  const handleInputChange = (field: string, value: any) => {
+  const handleInputChange = useCallback((field: string, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
     setValidationResult(null);
     setPreviewResult(null);
-  };
+  }, []);
 
-  const validateParameters = async () => {
+  const validateParameters = useCallback(async () => {
     if (!formData.fromDate || !formData.toDate || !formData.interestRate) {
       message.warning('Please fill in all required fields');
       return;
@@ -163,9 +162,9 @@ const UpdateSavingInterest: React.FC = () => {
     } finally {
       setIsValidating(false);
     }
-  };
+  }, [formData]);
 
-  const previewCalculation = async () => {
+  const previewCalculation = useCallback(async () => {
     setIsPreviewing(true);
     try {
       const response = await apiService.previewInterestCalculation(formData);
@@ -178,9 +177,9 @@ const UpdateSavingInterest: React.FC = () => {
     } finally {
       setIsPreviewing(false);
     }
-  };
+  }, [formData]);
 
-  const processInterest = async () => {
+  const processInterest = useCallback(async () => {
     Modal.confirm({
       title: 'Confirm Interest Posting',
       icon: <AlertCircle className="text-red-500" />,
@@ -216,18 +215,18 @@ const UpdateSavingInterest: React.FC = () => {
         }
       }
     });
-  };
+  }, [formData, loadHistory]);
 
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = useCallback((amount: number) => {
     return new Intl.NumberFormat('en-IN', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(amount);
-  };
+  }, []);
 
-  const formatDate = (dateString: string) => {
+  const formatDate = useCallback((dateString: string) => {
     return dayjs(dateString).format('DD MMM YYYY');
-  };
+  }, []);
 
   return (
     <ConfigProvider
@@ -238,144 +237,143 @@ const UpdateSavingInterest: React.FC = () => {
         },
       }}
     >
-      <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-purple-100 overflow-hidden">
+      <div className="h-screen flex flex-col bg-gradient-to-br from-slate-50 via-emerald-50/20 to-slate-50 font-sans selection:bg-emerald-100 overflow-hidden">
         <Spin spinning={isLoading} tip="Syncing with ledger..." size="large">
 
           {/* Header */}
-          <div className="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between z-10 shadow-sm shrink-0">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl text-white shadow-lg shadow-purple-100 ring-2 ring-purple-50" style={{ backgroundColor: 'var(--accent-color)' }}>
-                <Calculator size={18} />
+          <div className="bg-gradient-to-r from-white via-emerald-50/20 to-white border-b border-emerald-100/50 px-3 py-2 flex items-center justify-between z-10 shadow-sm shadow-emerald-100/20 shrink-0 backdrop-blur-sm">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 rounded-lg bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-300/50 ring-2 ring-emerald-100">
+                <Calculator size={16} />
               </div>
               <div>
-                <h1 className="text-sm font-black text-slate-800 tracking-tight leading-none uppercase">Saving Interest Ledger</h1>
-                <div className="flex items-center gap-1.5 mt-1 text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">
-                  <Building2 size={10} style={{ color: 'var(--accent-color)' }} /> Financial Yield Configuration
+                <h1 className="text-sm font-black text-transparent bg-clip-text bg-gradient-to-r from-slate-800 via-emerald-900 to-slate-800 tracking-tight leading-none uppercase">Saving Interest Ledger</h1>
+                <div className="flex items-center gap-1 mt-0.5 text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-none">
+                  <Building2 size={9} className="text-emerald-500" /> Financial Yield Configuration
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full border border-purple-100" style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent-soft)' }}>
-                <TrendingUp size={12} style={{ color: 'var(--accent-color)' }} />
-                <span className="text-[10px] font-black uppercase tracking-tighter" style={{ color: 'var(--accent-color)' }}>Current Rate: {currentRate}%</span>
+            <div className="flex items-center gap-2">
+              <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-lg bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-100 shadow-sm shadow-emerald-100/50">
+                <TrendingUp size={11} className="text-emerald-600" />
+                <span className="text-[9px] font-black uppercase tracking-tighter text-emerald-700">Current Rate: {currentRate}%</span>
               </div>
               <button
                 onClick={processInterest}
                 disabled={isProcessing || !validationResult?.valid}
-                className="h-9 px-4 disabled:bg-slate-300 text-white rounded-xl text-[10px] font-black shadow-md transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest"
-                style={{ backgroundColor: 'var(--accent-color)' }}
+                className="h-7 px-3 disabled:bg-slate-300 text-white rounded-lg text-[9px] font-black shadow-lg shadow-emerald-200/50 transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest bg-gradient-to-r from-emerald-600 via-emerald-600 to-teal-600 hover:from-emerald-700 hover:via-emerald-700 hover:to-teal-700 border-0"
               >
-                {isProcessing ? <RefreshCw className="animate-spin" size={14} /> : <Play size={14} />}
+                {isProcessing ? <RefreshCw className="animate-spin" size={12} /> : <Play size={12} />}
                 Execute Interest Posting
               </button>
             </div>
           </div>
 
           {/* Main Content Area */}
-          <div className="flex-1 overflow-hidden p-4 flex gap-4">
+          <div className="flex-1 overflow-hidden p-2 flex gap-2">
 
             {/* Left Panel: Configuration */}
-            <div className="w-[380px] flex flex-col gap-4 overflow-y-auto pr-1 custom-scrollbar">
+            <div className="w-[280px] flex flex-col gap-1.5 overflow-y-auto pr-1 custom-scrollbar">
 
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm flex flex-col"
+                className="bg-gradient-to-br from-white to-emerald-50/20 border border-emerald-100/50 rounded-xl overflow-hidden shadow-sm hover:shadow-md hover:shadow-emerald-100/30 transition-all flex flex-col"
               >
-                <div className="bg-slate-50 border-b border-slate-100 px-4 py-3 flex items-center justify-between">
-                  <h3 className="text-[11px] font-black text-slate-700 tracking-widest uppercase flex items-center gap-2">
-                    <Settings size={14} className="text-purple-500" />
+                <div className="bg-gradient-to-r from-emerald-50 via-teal-50/50 to-emerald-50 border-b border-emerald-100 px-2.5 py-1.5 flex items-center justify-between">
+                  <h3 className="text-[9px] font-black text-emerald-700 tracking-widest uppercase flex items-center gap-1">
+                    <Settings size={11} className="text-emerald-500" />
                     Parameters
                   </h3>
                 </div>
 
-                <div className="p-4 space-y-4">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-tight ml-1">From Date</label>
+                <div className="p-2 space-y-1.5">
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <div className="space-y-0.5">
+                      <label className="text-[7px] font-black text-slate-400 uppercase tracking-tight ml-0.5">From Date</label>
                       <div className="relative">
                         <DatePicker
                           value={formData.fromDate ? dayjs(formData.fromDate) : null}
                           onChange={(date) => handleInputChange('fromDate', date ? date.format('YYYY-MM-DD') : '')}
                           format="DD-MMM-YYYY"
-                          className="w-full h-9 text-xs font-bold border-slate-100 bg-slate-50 rounded-lg hover:bg-white focus:bg-white transition-all shadow-inner"
+                          className="w-full h-6 text-[10px] font-bold border-emerald-200 bg-gradient-to-br from-slate-50 to-emerald-50/30 rounded-lg hover:bg-white focus:bg-white transition-all shadow-inner focus:ring-1 focus:ring-emerald-200"
                           allowClear={false}
-                          suffixIcon={<Calendar size={12} className="text-slate-300" />}
+                          suffixIcon={<Calendar size={10} className="text-emerald-400" />}
                         />
                       </div>
                     </div>
-                    <div className="space-y-1.5">
-                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-tight ml-1">To Date</label>
+                    <div className="space-y-0.5">
+                      <label className="text-[7px] font-black text-slate-400 uppercase tracking-tight ml-0.5">To Date</label>
                       <div className="relative">
                         <DatePicker
                           value={formData.toDate ? dayjs(formData.toDate) : null}
                           onChange={(date) => handleInputChange('toDate', date ? date.format('YYYY-MM-DD') : '')}
                           format="DD-MMM-YYYY"
-                          className="w-full h-9 text-xs font-bold border-slate-100 bg-slate-50 rounded-lg hover:bg-white focus:bg-white transition-all shadow-inner"
+                          className="w-full h-6 text-[10px] font-bold border-emerald-200 bg-gradient-to-br from-slate-50 to-emerald-50/30 rounded-lg hover:bg-white focus:bg-white transition-all shadow-inner focus:ring-1 focus:ring-emerald-200"
                           allowClear={false}
-                          suffixIcon={<Calendar size={12} className="text-slate-300" />}
+                          suffixIcon={<Calendar size={10} className="text-emerald-400" />}
                         />
                       </div>
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-tight ml-1">Yield Rate (% P.A.)</label>
+                  <div className="space-y-0.5">
+                    <label className="text-[7px] font-black text-slate-400 uppercase tracking-tight ml-0.5">Yield Rate (% P.A.)</label>
                     <div className="relative">
-                      <TrendingUp size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" />
+                      <TrendingUp size={10} className="absolute left-2 top-1/2 -translate-y-1/2 text-emerald-400" />
                       <Input
                         type="number"
                         step="0.01"
                         value={formData.interestRate}
                         onChange={e => handleInputChange('interestRate', parseFloat(e.target.value) || 0)}
-                        className="h-9 pl-8 text-xs font-bold border-slate-100 bg-slate-50 rounded-lg shadow-inner"
+                        className="h-6 pl-7 text-[10px] font-bold border-emerald-200 bg-gradient-to-br from-slate-50 to-emerald-50/30 rounded-lg shadow-inner focus:ring-1 focus:ring-emerald-200"
                       />
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-tight ml-1">Ledger Head Code</label>
+                  <div className="space-y-0.5">
+                    <label className="text-[7px] font-black text-slate-400 uppercase tracking-tight ml-0.5">Ledger Head Code</label>
                     <div className="relative">
-                      <Database size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" />
+                      <Database size={10} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
                       <Input
                         value={formData.accountHead}
                         onChange={e => handleInputChange('accountHead', e.target.value)}
-                        className="h-9 pl-8 text-xs font-bold border-slate-100 bg-slate-50 rounded-lg shadow-inner uppercase"
+                        className="h-6 pl-7 text-[10px] font-bold border-slate-200 bg-gradient-to-br from-slate-50 to-slate-100/30 rounded-lg shadow-inner uppercase focus:ring-1 focus:ring-slate-200"
                       />
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-tight ml-1">Manual Voucher No (Optional)</label>
+                  <div className="space-y-0.5">
+                    <label className="text-[7px] font-black text-slate-400 uppercase tracking-tight ml-0.5">Manual Voucher (Optional)</label>
                     <div className="relative">
-                      <FileText size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" />
+                      <FileText size={10} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
                       <Input
-                        placeholder="Auto-generator active"
+                        placeholder="Auto-generated"
                         value={formData.voucherNumber}
                         onChange={e => handleInputChange('voucherNumber', e.target.value)}
-                        className="h-9 pl-8 text-xs font-bold border-slate-100 bg-slate-50 rounded-lg shadow-inner"
+                        className="h-6 pl-7 text-[10px] font-bold border-slate-200 bg-gradient-to-br from-slate-50 to-slate-100/30 rounded-lg shadow-inner focus:ring-1 focus:ring-slate-200"
                       />
                     </div>
                   </div>
 
-                  <div className="h-px bg-slate-100 my-2" />
+                  <div className="h-px bg-emerald-100 my-0.5" />
 
-                  <div className="flex gap-2">
+                  <div className="flex gap-1">
                     <button
                       onClick={validateParameters}
                       disabled={isValidating}
-                      className="flex-1 h-9 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-800 transition-all flex items-center justify-center gap-2"
+                      className="flex-1 h-6 bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-lg text-[8px] font-black uppercase tracking-widest hover:from-slate-800 hover:to-slate-700 transition-all flex items-center justify-center gap-1 shadow-md"
                     >
-                      {isValidating ? <RefreshCw className="animate-spin" size={12} /> : <ShieldCheck size={12} />}
+                      {isValidating ? <RefreshCw className="animate-spin" size={10} /> : <ShieldCheck size={10} />}
                       Validate
                     </button>
                     <button
                       onClick={previewCalculation}
                       disabled={isPreviewing || !validationResult?.valid}
-                      className="flex-1 h-9 bg-purple-50 text-purple-600 border border-purple-100 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-purple-100 transition-all flex items-center justify-center gap-2"
+                      className="flex-1 h-6 bg-gradient-to-br from-emerald-50 to-teal-50 text-emerald-700 border border-emerald-200 rounded-lg text-[8px] font-black uppercase tracking-widest hover:from-emerald-100 hover:to-teal-100 transition-all flex items-center justify-center gap-1 shadow-sm"
                     >
-                      {isPreviewing ? <RefreshCw className="animate-spin" size={12} /> : <Eye size={12} />}
+                      {isPreviewing ? <RefreshCw className="animate-spin" size={10} /> : <Eye size={10} />}
                       Snapshot
                     </button>
                   </div>
@@ -389,26 +387,26 @@ const UpdateSavingInterest: React.FC = () => {
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.95 }}
-                    className={`rounded-2xl border p-4 shadow-sm ${validationResult.valid ? 'bg-emerald-50 border-emerald-100' : 'bg-rose-50 border-rose-100'}`}
+                    className={`rounded-lg border p-2 shadow-md ${validationResult.valid ? 'bg-gradient-to-br from-emerald-50 to-teal-50 border-emerald-200 shadow-emerald-100/50' : 'bg-gradient-to-br from-rose-50 to-red-50 border-rose-200 shadow-rose-100/50'}`}
                   >
-                    <div className="flex items-center gap-2 mb-2">
-                      {validationResult.valid ? <CheckCircle className="text-emerald-500" size={16} /> : <AlertCircle className="text-rose-500" size={16} />}
-                      <span className={`text-[11px] font-black uppercase tracking-widest ${validationResult.valid ? 'text-emerald-700' : 'text-rose-700'}`}>
+                    <div className="flex items-center gap-1 mb-1">
+                      {validationResult.valid ? <CheckCircle className="text-emerald-600 drop-shadow-sm" size={12} /> : <AlertCircle className="text-rose-600 drop-shadow-sm" size={12} />}
+                      <span className={`text-[9px] font-black uppercase tracking-widest ${validationResult.valid ? 'text-emerald-700' : 'text-rose-700'}`}>
                         {validationResult.valid ? 'Ready to Commit' : 'Validation Error'}
                       </span>
                     </div>
-                    <p className={`text-[10px] font-semibold leading-relaxed ${validationResult.valid ? 'text-emerald-800' : 'text-rose-800'}`}>
+                    <p className={`text-[8px] font-semibold leading-relaxed ${validationResult.valid ? 'text-emerald-800' : 'text-rose-800'}`}>
                       {validationResult.message}
                     </p>
                     {validationResult.valid && (
-                      <div className="mt-3 grid grid-cols-2 gap-2">
-                        <div className="bg-white/50 rounded-lg p-2 border border-emerald-100/50">
-                          <div className="text-[8px] font-black text-emerald-500 uppercase tracking-tighter">Eligible Members</div>
-                          <div className="text-sm font-black text-emerald-900">{validationResult.eligibleMembers}</div>
+                      <div className="mt-1.5 grid grid-cols-2 gap-1">
+                        <div className="bg-white/70 rounded-md p-1 border border-emerald-100/50 shadow-sm">
+                          <div className="text-[6px] font-black text-emerald-600 uppercase tracking-tighter">Eligible Members</div>
+                          <div className="text-xs font-black text-emerald-900">{validationResult.eligibleMembers}</div>
                         </div>
-                        <div className="bg-white/50 rounded-lg p-2 border border-emerald-100/50">
-                          <div className="text-[8px] font-black text-emerald-500 uppercase tracking-tighter">Cycle Days</div>
-                          <div className="text-sm font-black text-emerald-900">365 (Annual)</div>
+                        <div className="bg-white/70 rounded-md p-1 border border-emerald-100/50 shadow-sm">
+                          <div className="text-[6px] font-black text-emerald-600 uppercase tracking-tighter">Cycle Days</div>
+                          <div className="text-xs font-black text-emerald-900">365 (Annual)</div>
                         </div>
                       </div>
                     )}
@@ -417,58 +415,58 @@ const UpdateSavingInterest: React.FC = () => {
               </AnimatePresence>
 
               {/* History List */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm h-full overflow-hidden flex flex-col">
-                <h3 className="text-[11px] font-black text-slate-700 tracking-widest uppercase flex items-center gap-2 mb-4">
-                  <Clock size={14} className="text-slate-400" />
+              <div className="bg-gradient-to-br from-white to-slate-50 border border-slate-200 rounded-xl p-2 shadow-sm flex-1 overflow-hidden flex flex-col min-h-0">
+                <h3 className="text-[9px] font-black text-slate-700 tracking-widest uppercase flex items-center gap-1 mb-1.5">
+                  <Clock size={11} className="text-slate-400" />
                   Recent Batches
                 </h3>
-                <div className="space-y-3 overflow-y-auto custom-scrollbar flex-1 pr-1">
+                <div className="space-y-1.5 overflow-y-auto custom-scrollbar flex-1 pr-0.5">
                   {interestHistory.length > 0 ? interestHistory.map(item => (
-                    <div key={item.id} className="p-3 bg-slate-50 border border-slate-100 rounded-xl hover:border-purple-200 transition-all cursor-default overflow-hidden">
-                      <div className="flex justify-between items-center mb-1.5">
-                        <Tag color="purple" className="text-[9px] font-black uppercase m-0 px-2 rounded-md">Batch #{item.id}</Tag>
-                        <span className="text-[10px] font-black text-slate-700">₹{formatCurrency(item.totalAmount)}</span>
+                    <div key={item.id} className="p-1.5 bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-200 rounded-lg hover:border-emerald-200 hover:shadow-sm transition-all cursor-default overflow-hidden">
+                      <div className="flex justify-between items-center mb-0.5">
+                        <Tag color="green" className="text-[7px] font-black uppercase m-0 px-1 rounded-md leading-none py-0">Batch #{item.id}</Tag>
+                        <span className="text-[8px] font-black text-slate-700">₹{formatCurrency(item.totalAmount)}</span>
                       </div>
-                      <div className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter flex items-center gap-1">
-                        <Calendar size={10} /> {formatDate(item.fromDate)} - {formatDate(item.toDate)}
+                      <div className="text-[7px] font-bold text-slate-400 uppercase tracking-tighter flex items-center gap-0.5">
+                        <Calendar size={8} /> {formatDate(item.fromDate)} - {formatDate(item.toDate)}
                       </div>
-                      <div className="text-[9px] font-black text-purple-500 uppercase tracking-widest mt-1.5">
+                      <div className="text-[7px] font-black text-emerald-600 uppercase tracking-widest mt-0.5">
                         {item.memberCount} Members • {item.rate}%
                       </div>
                     </div>
-                  )) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<span className="text-[10px] uppercase font-black text-slate-300">No batch history</span>} />}
+                  )) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<span className="text-[8px] uppercase font-black text-slate-300">No batch history</span>} />}
                 </div>
               </div>
             </div>
 
             {/* Right Panel: Preview Area */}
-            <div className="flex-1 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
-              <div className="bg-slate-50 border-b border-slate-100 px-6 py-4 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="bg-white p-2 rounded-lg shadow-sm">
-                    <Eye size={16} className="text-purple-600" />
+            <div className="flex-1 bg-gradient-to-br from-white to-slate-50 border border-slate-200 rounded-xl shadow-md shadow-slate-100/50 overflow-hidden flex flex-col">
+              <div className="bg-gradient-to-r from-slate-50 via-emerald-50/30 to-slate-50 border-b border-emerald-100/50 px-4 py-2.5 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="bg-white p-1.5 rounded-lg shadow-sm border border-emerald-100">
+                    <Eye size={14} className="text-emerald-600" />
                   </div>
                   <div>
-                    <h3 className="text-xs font-black text-slate-700 uppercase tracking-widest">Calculation Sandbox</h3>
-                    <p className="text-[9px] font-bold text-slate-400 uppercase mt-0.5 tracking-tighter">Real-time ledger projection before posting</p>
+                    <h3 className="text-[11px] font-black text-slate-700 uppercase tracking-widest">Calculation Sandbox</h3>
+                    <p className="text-[8px] font-bold text-slate-400 uppercase mt-0.5 tracking-tighter">Real-time ledger projection before posting</p>
                   </div>
                 </div>
                 {previewResult && (
-                  <div className="flex gap-4 pr-2">
+                  <div className="flex gap-3 pr-1">
                     <div className="text-right">
-                      <div className="text-[8px] font-black text-slate-400 uppercase">Projected Total</div>
-                      <div className="text-sm font-black text-purple-600 leading-none mt-1">₹{formatCurrency(previewResult.totalInterestAmount)}</div>
+                      <div className="text-[7px] font-black text-slate-400 uppercase">Projected Total</div>
+                      <div className="text-sm font-black text-emerald-600 leading-none mt-0.5">₹{formatCurrency(previewResult.totalInterestAmount)}</div>
                     </div>
-                    <div className="w-px h-8 bg-slate-200" />
+                    <div className="w-px h-7 bg-slate-200" />
                     <div className="text-right">
-                      <div className="text-[8px] font-black text-slate-400 uppercase">Sample Size</div>
-                      <div className="text-sm font-black text-slate-700 leading-none mt-1">{previewResult.totalMembers}</div>
+                      <div className="text-[7px] font-black text-slate-400 uppercase">Sample Size</div>
+                      <div className="text-sm font-black text-slate-700 leading-none mt-0.5">{previewResult.totalMembers}</div>
                     </div>
                   </div>
                 )}
               </div>
 
-              <div className="flex-1 overflow-auto bg-white relative p-4">
+              <div className="flex-1 overflow-auto bg-white relative p-2.5">
                 <AnimatePresence mode="wait">
                   {previewResult ? (
                     <motion.div
@@ -489,8 +487,8 @@ const UpdateSavingInterest: React.FC = () => {
                             dataIndex: 'memberName',
                             render: (_, rec) => (
                               <div className="flex flex-col">
-                                <span className="text-[11px] font-black text-slate-700 leading-none uppercase">{rec.memberName}</span>
-                                <span className="text-[9px] font-bold text-slate-400 mt-1 uppercase">A/C: {rec.accountNumber}</span>
+                                <span className="text-[10px] font-black text-slate-700 leading-none uppercase">{rec.memberName}</span>
+                                <span className="text-[8px] font-bold text-slate-400 mt-0.5 uppercase">A/C: {rec.accountNumber}</span>
                               </div>
                             )
                           },
@@ -498,7 +496,7 @@ const UpdateSavingInterest: React.FC = () => {
                             title: 'Op. Balance',
                             dataIndex: 'openingBalance',
                             align: 'right',
-                            render: val => <span className="text-[11px] font-bold text-slate-600">₹{formatCurrency(val)}</span>
+                            render: val => <span className="text-[10px] font-bold text-slate-600">₹{formatCurrency(val)}</span>
                           },
                           {
                             title: 'Avg. Yield Bal',
@@ -506,7 +504,7 @@ const UpdateSavingInterest: React.FC = () => {
                             align: 'right',
                             render: val => (
                               <Tooltip title="Daily Average Balance">
-                                <span className="text-[11px] font-black text-slate-900 bg-slate-50 px-2 py-1 rounded-md">₹{formatCurrency(val)}</span>
+                                <span className="text-[10px] font-black text-slate-900 bg-emerald-50 px-1.5 py-0.5 rounded-md border border-emerald-100">₹{formatCurrency(val)}</span>
                               </Tooltip>
                             )
                           },
@@ -514,26 +512,26 @@ const UpdateSavingInterest: React.FC = () => {
                             title: 'Days',
                             dataIndex: 'days',
                             align: 'center',
-                            render: val => <span className="text-[10px] font-black text-slate-400">{val}d</span>
+                            render: val => <span className="text-[9px] font-black text-slate-400">{val}d</span>
                           },
                           {
                             title: 'Accrued Interest',
                             dataIndex: 'interestAmount',
                             align: 'right',
-                            render: val => <span className="text-[11px] font-black text-emerald-600">₹{formatCurrency(val)}</span>
+                            render: val => <span className="text-[10px] font-black text-emerald-600">₹{formatCurrency(val)}</span>
                           },
                           {
                             title: 'Projected Cr',
                             dataIndex: 'closingBalance',
                             align: 'right',
-                            render: val => <ArrowRight size={10} className="inline mr-2 text-slate-300" /> && <span className="text-[11px] font-black text-indigo-500">₹{formatCurrency(val)}</span>
+                            render: val => <><ArrowRight size={9} className="inline mr-1.5 text-slate-300" /><span className="text-[10px] font-black text-indigo-600">₹{formatCurrency(val)}</span></>
                           }
                         ]}
                       />
-                      <div className="mt-4 p-4 bg-purple-50 rounded-2xl border border-purple-100 border-dashed flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <Info size={16} className="text-purple-500" />
-                          <p className="text-[10px] font-semibold text-purple-800 leading-relaxed uppercase">
+                      <div className="mt-2.5 p-2.5 bg-gradient-to-br from-emerald-50 to-teal-50 rounded-xl border border-emerald-200 border-dashed flex items-center justify-between shadow-sm">
+                        <div className="flex items-center gap-2">
+                          <Info size={14} className="text-emerald-600" />
+                          <p className="text-[9px] font-semibold text-emerald-800 leading-relaxed uppercase">
                             Preview only shows the top 10 eligible samples. Posting will process the entire ruleset.
                           </p>
                         </div>
@@ -544,11 +542,11 @@ const UpdateSavingInterest: React.FC = () => {
                       key="empty"
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
-                      className="h-full flex flex-col items-center justify-center py-20 opacity-40 select-none grayscale"
+                      className="h-full flex flex-col items-center justify-center py-16 opacity-40 select-none grayscale"
                     >
-                      <Database size={64} className="text-slate-200 mb-6" />
-                      <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest">No Projected Data</h3>
-                      <p className="text-[10px] font-bold text-slate-300 uppercase mt-2">Validate and request a snapshot to view projections</p>
+                      <Database size={56} className="text-slate-200 mb-5" />
+                      <h3 className="text-[11px] font-black text-slate-400 uppercase tracking-widest">No Projected Data</h3>
+                      <p className="text-[9px] font-bold text-slate-300 uppercase mt-1.5">Validate and request a snapshot to view projections</p>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -557,49 +555,49 @@ const UpdateSavingInterest: React.FC = () => {
           </div>
 
           {/* Guidelines Footer */}
-          <div className="px-6 py-2.5 bg-white border-t border-slate-200 flex items-center justify-between gap-6 shrink-0 z-10">
-            <div className="flex items-center gap-6">
-              <div className="flex items-center gap-2">
-                <div className="w-1.5 h-1.5 bg-purple-500 rounded-full animate-pulse" />
-                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Yield Methodology: Daily Balance Basis</span>
+          <div className="px-4 py-1.5 bg-gradient-to-r from-white via-emerald-50/20 to-white border-t border-emerald-100/50 flex items-center justify-between gap-4 shrink-0 z-10 backdrop-blur-sm shadow-[0_-2px_10px_rgba(16,185,129,0.05)]">
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-1.5">
+                <div className="w-1 h-1 bg-emerald-500 rounded-full animate-pulse shadow-sm shadow-emerald-300" />
+                <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none">Yield Methodology: Daily Balance Basis</span>
               </div>
-              <div className="flex items-center gap-2">
-                <Clock size={12} className="text-slate-300" />
-                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Auto-Sync Enabled</span>
+              <div className="flex items-center gap-1.5">
+                <Clock size={11} className="text-emerald-400" />
+                <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none">Auto-Sync Enabled</span>
               </div>
             </div>
-            <div className="flex items-center gap-4 text-slate-400">
-              <span className="text-[9px] font-bold uppercase tracking-tighter">System ID: 0xFF-INTEREST-POST</span>
-              <div className="w-px h-3 bg-slate-200" />
-              <span className="text-[9px] font-black text-slate-300 uppercase letter-widest">Ver 2.4.1</span>
+            <div className="flex items-center gap-3 text-slate-400">
+              <span className="text-[8px] font-bold uppercase tracking-tighter">System ID: 0xFF-INTEREST-POST</span>
+              <div className="w-px h-2.5 bg-slate-200" />
+              <span className="text-[8px] font-black text-slate-300 uppercase letter-widest">Ver 2.4.1</span>
             </div>
           </div>
         </Spin>
       </div>
 
       <style>{`
-        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar { width: 3px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #cbd5e1; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #d1fae5; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #a7f3d0; }
         
         .custom-table .ant-table { background: transparent; }
         .custom-table .ant-table-thead > tr > th { 
-          background: #f8fafc !important; 
-          font-size: 9px !important; 
+          background: linear-gradient(to right, #f8fafc, #f0fdf4, #f8fafc) !important; 
+          font-size: 8px !important; 
           font-weight: 900 !important; 
           text-transform: uppercase !important; 
           letter-spacing: 1px !important;
           color: #94a3b8 !important;
-          border-bottom: 2px solid #f1f5f9 !important;
-          padding: 12px 16px !important;
+          border-bottom: 2px solid #d1fae5 !important;
+          padding: 10px 12px !important;
         }
         .custom-table .ant-table-tbody > tr > td {
-          padding: 12px 16px !important;
+          padding: 10px 12px !important;
           border-bottom: 1px solid #f8fafc !important;
         }
         .custom-table .ant-table-tbody > tr:hover > td {
-          background: #faf5ff !important;
+          background: linear-gradient(to right, #f0fdf4, #ecfdf5, #f0fdf4) !important;
         }
       `}</style>
     </ConfigProvider>

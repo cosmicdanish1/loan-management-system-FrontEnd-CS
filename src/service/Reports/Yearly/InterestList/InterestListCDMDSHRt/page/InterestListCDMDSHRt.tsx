@@ -1,12 +1,18 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Select, Button, Table, message, ConfigProvider, Input } from 'antd';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Select, message, Button, ConfigProvider, Input, Pagination } from 'antd';
 import {
-  PiggyBank, ArrowDownUp, Printer, RefreshCcw,
-  Coins, Filter, PieChart, ShieldCheck, Search
+  Printer,
+  FileDown,
+  PiggyBank,
+  Building2,
+  Users,
+  DollarSign,
+  Search,
+  User
 } from 'lucide-react';
-import { apiService } from '../../../../../../services/api';
 import dayjs from 'dayjs';
+import { apiService } from '../../../../../../services/api';
+import MemberLookupInput, { MemberLookupData } from '../../../../../../components/shared/MemberLookup/MemberLookupInput';
 
 const { Option } = Select;
 
@@ -21,258 +27,523 @@ interface InterestData {
   toDate: string;
 }
 
-interface SummaryMetrics {
-  totalInterest: number;
-  avgInterest: number;
-  count: number;
-}
-
 const InterestListCDMDSHRt: React.FC = () => {
   const currentYear = new Date().getFullYear();
-  const [financialYear, setFinancialYear] = useState<string>(`${currentYear}-${currentYear + 1}`);
+  const [selectedMemberNo, setSelectedMemberNo] = useState<string>('');
+  const [selectedMemberName, setSelectedMemberName] = useState<string>('');
   const [selectedWing, setSelectedWing] = useState<string>('');
-  const [accountType, setAccountType] = useState<string>('ALL'); // CD, MD, SHARE
+  const [financialYear, setFinancialYear] = useState<string>('2024-2025');
+  const [accountType, setAccountType] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
   const [data, setData] = useState<InterestData[]>([]);
-  const [wings, setWings] = useState<string[]>(["NAGPUR", "AMRAVATI", "PUNE", "MUMBAI"]); // Demo wings
+  const [wings, setWings] = useState<string[]>([]);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(100);
+  const [totalRecords, setTotalRecords] = useState<number>(0);
+  const [searchText, setSearchText] = useState<string>('');
+  const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout | null>(null);
 
   const years = useMemo(() => Array.from({ length: 5 }, (_, i) => {
     const start = currentYear - 2 + i;
     return `${start}-${start + 1}`;
-  }).reverse(), []);
+  }).reverse(), [currentYear]);
 
-  const handleSearch = async () => {
+  useEffect(() => {
+    fetchData(1);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const fetchData = async (page: number = 1) => {
     setLoading(true);
     try {
+      const offset = (page - 1) * pageSize;
+      
+      console.log('Fetching interest list with params:', {
+        wing: selectedWing,
+        financialYear,
+        accountType,
+        limit: pageSize,
+        offset
+      });
+
       const response = await apiService.getInterestList(
         selectedWing,
         financialYear,
-        accountType !== 'ALL' ? accountType : undefined
+        accountType || undefined,
+        undefined
       );
 
-      if (response.success && response.data?.data) {
-        setData(response.data.data);
-        message.success({
-          content: `Interest Ledger Loaded: ${response.data.data.length} Records`,
-          icon: <Coins className="text-amber-500" size={16} />,
-          className: "font-bold text-[11px] uppercase"
-        });
+      console.log('API Response:', response);
+
+      if (response && response.success) {
+        let responseData = [];
+        
+        if (Array.isArray(response.data)) {
+          responseData = response.data;
+        } else if (response.data && Array.isArray(response.data.data)) {
+          responseData = response.data.data;
+        }
+        
+        // Apply client-side filters
+        if (selectedMemberNo) {
+          responseData = responseData.filter((item: InterestData) =>
+            item.memberNo === selectedMemberNo
+          );
+        }
+        
+        if (searchText) {
+          responseData = responseData.filter((item: InterestData) =>
+            item.memberNo.toLowerCase().includes(searchText.toLowerCase()) ||
+            item.memberName.toLowerCase().includes(searchText.toLowerCase())
+          );
+        }
+        
+        setData(responseData);
+        setCurrentPage(page);
+        setTotalRecords(responseData.length);
+        
+        // Extract unique wings
+        if (page === 1 && responseData.length > 0) {
+          const uniqueWings = [...new Set(responseData.map((m: any) => m.officeName).filter(Boolean))];
+          setWings(uniqueWings.sort());
+        }
+        
+        if (responseData.length > 0) {
+          message.success(`Loaded ${responseData.length} interest records`);
+        } else {
+          message.info('No interest records found for the selected criteria');
+        }
       } else {
         setData([]);
-        message.info('No interest records found.');
+        setTotalRecords(0);
+        message.warning('No data found');
       }
-    } catch (error) {
-      console.error(error);
-      message.error('Failed to load interest data.');
+    } catch (error: any) {
+      console.error('Error fetching data:', error);
+      message.error(`Failed to load data: ${error.message || 'Unknown error'}`);
+      setData([]);
+      setTotalRecords(0);
     } finally {
       setLoading(false);
     }
   };
 
-  const metrics = useMemo<SummaryMetrics>(() => ({
-    count: data.length,
-    totalInterest: data.reduce((acc, curr) => acc + (curr.interestAmount || 0), 0),
-    avgInterest: data.length > 0 ? data.reduce((acc, curr) => acc + (curr.interestAmount || 0), 0) / data.length : 0
-  }), [data]);
-
-  const handlePrint = () => {
-    if (data.length === 0) return;
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) return;
-
-    const html = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <title>Interest Distribution Report ${financialYear}</title>
-          <style>
-            @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@500&display=swap');
-            body { font-family: 'Outfit', sans-serif; padding: 40px; color: #1e293b; }
-            .header { text-align: center; border-bottom: 3px double #0f172a; padding-bottom: 20px; margin-bottom: 30px; }
-            .title { font-size: 22px; font-weight: 800; text-transform: uppercase; }
-            .subtitle { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 2px; color: #64748b; margin-top: 5px; }
-            
-            .metrics { display: flex; justify-content: space-between; margin-bottom: 20px; background: #f8fafc; padding: 15px; border: 1px solid #e2e8f0; }
-            .metric { text-align: center; }
-            .label { font-size: 9px; font-weight: 700; text-transform: uppercase; color: #94a3b8; letter-spacing: 1px; }
-            .value { font-size: 16px; font-weight: 800; color: #0f172a; margin-top: 2px; }
-
-            table { width: 100%; border-collapse: collapse; font-size: 10px; }
-            th { text-align: left; background: #0f172a; color: white; padding: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: 1px; }
-            td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; font-weight: 500; }
-            tr:nth-child(even) { background: #f8fafc; }
-            .mono { font-family: 'JetBrains Mono', monospace; }
-            .right { text-align: right; }
-            .type-tag { font-size: 8px; font-weight: 800; padding: 2px 4px; background: #e2e8f0; border-radius: 4px; text-transform: uppercase; }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-             <div class="title">Interest Distribution Register</div>
-             <div class="subtitle">Financial Year: ${financialYear} | Type: ${accountType}</div>
-          </div>
-
-          <div class="metrics">
-             <div class="metric">
-                <div class="label">Total Records</div>
-                <div class="value">${metrics.count}</div>
-             </div>
-             <div class="metric">
-                <div class="label">Total Interest Distributed</div>
-                <div class="value">₹${metrics.totalInterest.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
-             </div>
-             <div class="metric">
-                <div class="label">Average Payout</div>
-                <div class="value">₹${metrics.avgInterest.toFixed(2)}</div>
-             </div>
-          </div>
-
-          <table>
-            <thead>
-              <tr>
-                <th width="5%">Sn</th>
-                <th width="10%">Type</th>
-                <th width="10%">M.ID</th>
-                <th width="25%">Beneficiary Name</th>
-                <th width="15%">Office</th>
-                <th width="12%" class="right">Principal</th>
-                <th width="10%">Period</th>
-                <th width="13%" class="right">Interest</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${data.map((row, i) => `
-                <tr>
-                   <td class="mono">${i + 1}</td>
-                   <td><span class="type-tag">${row.depositType || 'GEN'}</span></td>
-                   <td class="mono">#${row.memberNo}</td>
-                   <td style="font-weight: 700;">${row.memberName}</td>
-                   <td>${row.officeName || '-'}</td>
-                   <td class="right mono">₹${(row.principalAmount || 0).toLocaleString('en-IN')}</td>
-                   <td class="mono">${dayjs(row.fromDate).format('MM/YY')}</td>
-                   <td class="right mono" style="font-weight: 700;">₹${(row.interestAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-                </tr>
-              `).join('')}
-              <tr style="background: #e2e8f0; font-weight: 800;">
-                 <td colspan="7" class="right" style="padding: 12px;">TOTAL INTEREST</td>
-                 <td class="right mono">₹${metrics.totalInterest.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-              </tr>
-            </tbody>
-          </table>
-          <script>window.onload = () => { window.print(); window.close(); }</script>
-        </body>
-        </html>
-      `;
-    printWindow.document.write(html);
-    printWindow.document.close();
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setSearchText(value);
+    
+    if (searchTimeout) {
+      clearTimeout(searchTimeout);
+    }
+    
+    const timeout = setTimeout(() => {
+      setCurrentPage(1);
+      fetchData(1);
+    }, 500);
+    
+    setSearchTimeout(timeout);
   };
 
-  const columns = [
-    { title: 'Type', dataIndex: 'depositType', width: 80, render: (t: string) => <span className="text-[9px] font-black bg-slate-100 px-2 py-0.5 rounded text-slate-500 uppercase">{t || 'MISC'}</span> },
-    {
-      title: 'Member', dataIndex: 'memberName', render: (t: string, r: InterestData) => (
-        <div>
-          <div className="font-bold text-slate-700 text-xs">{t}</div>
-          <div className="text-[10px] text-indigo-500 font-mono font-bold">#{r.memberNo}</div>
-        </div>
-      )
-    },
-    { title: 'Office', dataIndex: 'officeName', width: 150, render: (t: string) => <span className="text-[10px] font-bold text-slate-500 uppercase">{t}</span> },
-    { title: 'Principal', dataIndex: 'principalAmount', align: 'right' as const, render: (v: number) => <span className="font-mono text-xs text-slate-500">₹{v?.toLocaleString()}</span> },
-    {
-      title: 'Interest', dataIndex: 'interestAmount', align: 'right' as const, width: 140, render: (v: number) => (
-        <span className="font-mono font-black text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-100">
-          ₹{v?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-        </span>
-      )
+  const handleMemberLookup = (memberNo: string, memberData?: MemberLookupData) => {
+    setSelectedMemberNo(memberNo);
+    setSelectedMemberName(memberData?.memberName || '');
+    setCurrentPage(1);
+    fetchData(1);
+  };
+
+  const handleClearMember = () => {
+    setSelectedMemberNo('');
+    setSelectedMemberName('');
+    setCurrentPage(1);
+    fetchData(1);
+  };
+
+  const formatCurrency = useCallback((amount: number) => {
+    return new Intl.NumberFormat('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(Math.abs(amount));
+  }, []);
+
+  const handlePrint = () => {
+    if (data.length === 0) {
+      message.warning('No data available for printing');
+      return;
     }
-  ];
+    window.print();
+  };
+
+  const handleExportCSV = () => {
+    if (data.length === 0) {
+      message.warning('No data available for export');
+      return;
+    }
+
+    const headers = ['SR', 'MEMBER NO', 'MEMBER NAME', 'OFFICE', 'TYPE', 'PRINCIPAL', 'INTEREST', 'DATE'];
+    const csvData = data.map((item, index) => [
+      index + 1,
+      item.memberNo,
+      item.memberName,
+      item.officeName || '-',
+      item.depositType || 'DEPOSIT',
+      formatCurrency(item.principalAmount),
+      formatCurrency(item.interestAmount),
+      dayjs(item.fromDate).format('DD/MM/YYYY')
+    ]);
+
+    const csvContent = [headers, ...csvData]
+      .map(row => row.map(cell => `"${cell}"`).join(','))
+      .join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `interest_list_${financialYear}_${dayjs().format('YYYY-MM-DD')}.csv`;
+    link.click();
+  };
+
+  const totals = useMemo(() => ({
+    total: data.length,
+    totalPrincipal: data.reduce((acc, curr) => acc + (curr.principalAmount || 0), 0),
+    totalInterest: data.reduce((acc, curr) => acc + (curr.interestAmount || 0), 0)
+  }), [data]);
+
+  // Paginated data
+  const paginatedData = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    const end = start + pageSize;
+    return data.slice(start, end);
+  }, [data, currentPage, pageSize]);
 
   return (
-    <ConfigProvider theme={{ token: { colorPrimary: '#f59e0b', borderRadius: 8 } }}>
-      <div className="min-h-screen bg-[#f8fbff] p-6 font-sans">
-        <div className="max-w-7xl mx-auto space-y-6">
-
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#f59e0b',
+          borderRadius: 8,
+        },
+      }}
+    >
+      <div className="h-screen flex bg-slate-50 font-sans overflow-hidden">
+        
+        {/* Compact Sidebar */}
+        <div className="w-80 bg-white border-r border-slate-200 flex flex-col shrink-0">
           {/* Header */}
-          <div className="flex items-center justify-between pb-6 border-b border-slate-200/60">
-            <div className="flex items-center gap-4">
-              <div className="p-3 bg-amber-500 rounded-2xl shadow-lg shadow-amber-200 text-white">
-                <PiggyBank size={24} strokeWidth={2.5} />
+          <div className="p-4 border-b border-slate-200">
+            <div className="flex items-center gap-3">
+              <div className="bg-amber-600 p-2 rounded-lg text-white shadow-lg">
+                <PiggyBank size={18} />
               </div>
               <div>
-                <h1 className="text-xl font-black text-slate-800 uppercase italic tracking-tight">Interest Distribution</h1>
-                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1">
-                  <ShieldCheck size={10} /> Member Benefits • 5.3.3
+                <h1 className="text-lg font-black text-slate-800 tracking-tight">5.3.3 Interest List</h1>
+                <div className="flex items-center gap-2 mt-0.5 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                  <Building2 size={10} className="text-amber-500" />
+                  CD/MD/SHR
                 </div>
               </div>
             </div>
-            <Button onClick={handlePrint} icon={<Printer size={16} />} disabled={data.length === 0}>Print Report</Button>
           </div>
 
-          {/* Metrics */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 flex items-center justify-between">
+          {/* Filters */}
+          <div className="flex-1 p-4 space-y-4 overflow-y-auto">
+            <div className="relative">
+              <label className="block text-xs font-bold text-slate-700 mb-2 flex items-center gap-2">
+                <User size={12} className="text-amber-600" />
+                Member Lookup
+              </label>
+              <MemberLookupInput
+                value={selectedMemberNo}
+                onChange={handleMemberLookup}
+                placeholder="Enter or search member..."
+                showLookupButton={true}
+                autoSearch={true}
+              />
+              {selectedMemberName && (
+                <div className="mt-2 p-2 bg-amber-50 rounded border border-amber-200">
+                  <div className="text-xs font-bold text-amber-800">{selectedMemberName}</div>
+                  <div className="text-xs text-amber-600">Member: {selectedMemberNo}</div>
+                  <Button
+                    size="small"
+                    onClick={handleClearMember}
+                    className="mt-1 text-xs"
+                  >
+                    Clear Selection
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-2">Search by Name/Number</label>
+              <Input
+                placeholder="Quick search..."
+                value={searchText}
+                onChange={handleSearchChange}
+                prefix={<Search size={14} className="text-slate-400" />}
+                className="h-9"
+                allowClear
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-2">Financial Year</label>
+              <Select
+                value={financialYear}
+                onChange={setFinancialYear}
+                className="w-full h-9"
+              >
+                {years.map(y => (
+                  <Option key={y} value={y}>{y}</Option>
+                ))}
+              </Select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-2">Account Type</label>
+              <Select
+                value={accountType}
+                onChange={setAccountType}
+                className="w-full h-9"
+                placeholder="All Types"
+                allowClear
+              >
+                <Option value="CD">Cumulative Deposit</Option>
+                <Option value="MD">Monthly Deposit</Option>
+                <Option value="SHARE">Share Capital</Option>
+              </Select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-2">Wing</label>
+              <Select
+                value={selectedWing}
+                onChange={setSelectedWing}
+                className="w-full h-9"
+                placeholder="All Wings"
+                allowClear
+              >
+                {wings.map(w => (
+                  <Option key={w} value={w}>{w}</Option>
+                ))}
+              </Select>
+            </div>
+
+            <Button
+              type="primary"
+              onClick={() => {
+                console.log('Search button clicked');
+                setCurrentPage(1);
+                fetchData(1);
+              }}
+              loading={loading}
+              className="w-full h-10 bg-amber-600 hover:bg-amber-700 font-bold text-sm"
+              icon={<Search size={16} />}
+            >
+              {loading ? 'Loading...' : 'Load Interest Data'}
+            </Button>
+          </div>
+
+          {/* Summary Cards */}
+          <div className="p-4 border-t border-slate-200 space-y-3">
+            <div className="bg-amber-50 p-3 rounded-lg border border-amber-200">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-lg font-black text-amber-800">{totals.total}</div>
+                  <div className="text-xs font-bold text-amber-600 uppercase">Records</div>
+                </div>
+                <Users size={20} className="text-amber-600" />
+              </div>
+            </div>
+
+            <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
+              <div className="text-center">
+                <div className="text-xl font-black text-slate-800">₹{formatCurrency(totals.totalInterest)}</div>
+                <div className="text-xs font-bold text-slate-600 uppercase">Total Interest</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Content */}
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {/* Header */}
+          <div className="bg-white border-b border-slate-200 px-4 py-3 shrink-0">
+            <div className="flex items-center justify-between">
               <div>
-                <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">Total Payout</div>
-                <div className="text-2xl font-black italic tracking-tight text-amber-500">
-                  ₹{(metrics.totalInterest / 100000).toFixed(2)} L
-                </div>
+                <h2 className="text-lg font-black text-slate-800">Interest Distribution Register</h2>
+                <p className="text-sm text-slate-600 mt-0.5">
+                  FY {financialYear} • {data.length} records
+                </p>
               </div>
-              <div className="p-3 bg-amber-50 rounded-2xl"><Coins className="text-amber-500" /></div>
+              
+              <div className="flex items-center gap-2">
+                <Button
+                  icon={<FileDown size={16} />}
+                  onClick={handleExportCSV}
+                  disabled={data.length === 0}
+                  className="h-9 px-4 text-sm font-bold"
+                >
+                  CSV
+                </Button>
+                <Button
+                  icon={<Printer size={16} />}
+                  onClick={handlePrint}
+                  disabled={data.length === 0}
+                  className="h-9 px-4 text-sm font-bold"
+                >
+                  Print
+                </Button>
+              </div>
             </div>
-            {/* Add more cards as needed */}
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-            {/* Filters */}
-            <div className="lg:col-span-1 space-y-5">
-              <div className="bg-white p-6 rounded-[2rem] shadow-xl border border-white">
-                <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-800 mb-6">
-                  <Filter size={14} className="text-amber-500" /> Configurations
-                </h3>
-                <div className="space-y-4">
-                  <div>
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Financial Year</label>
-                    <Select className="w-full" value={financialYear} onChange={setFinancialYear}>
-                      {years.map(y => <Option key={y} value={y}>{y}</Option>)}
-                    </Select>
-                  </div>
-                  <div>
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Deposit Type</label>
-                    <Select className="w-full" value={accountType} onChange={setAccountType}>
-                      <Option value="ALL">All Sources</Option>
-                      <Option value="CD">Cumulative Deposit</Option>
-                      <Option value="MD">Monthly Deposit</Option>
-                      <Option value="SHARE">Share Capital</Option>
-                    </Select>
-                  </div>
-                  <div>
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Wing</label>
-                    <Select className="w-full" value={selectedWing} onChange={setSelectedWing} allowClear placeholder="All Wings">
-                      {wings.map(w => <Option key={w} value={w}>{w}</Option>)}
-                    </Select>
-                  </div>
-                  <button onClick={handleSearch} disabled={loading} className="w-full py-3 bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-slate-800 transition-all flex items-center justify-center gap-2">
-                    {loading ? <RefreshCcw size={14} className="animate-spin" /> : <Search size={14} />} Load Data
-                  </button>
+          {/* Legacy Report Table */}
+          <div className="flex-1 p-4 overflow-auto">
+            <div className="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
+              
+              {loading ? (
+                <div className="flex items-center justify-center py-12">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-amber-600 mr-3"></div>
+                  <span className="text-slate-500 font-bold">Loading interest data...</span>
                 </div>
-              </div>
-            </div>
+              ) : paginatedData.length > 0 ? (
+                <div className="legacy-report-compact font-mono text-xs">
+                  {/* Company Header */}
+                  <div className="text-center mb-4 border-b border-dashed border-slate-300 pb-3 bg-slate-50 p-4">
+                    <div className="text-sm font-bold text-slate-800">Espat Karmchan Co-Operative Credit Society Limited.</div>
+                    <div className="text-xs text-slate-600 mt-1">Sector 27A, Nigdi, Pradhikaran, Pune - 411044</div>
+                    <div className="text-sm font-bold text-slate-700 mt-2">INTEREST DISTRIBUTION REGISTER</div>
+                    <div className="text-xs text-slate-600">Financial Year: {financialYear} • Generated on {dayjs().format('DD MMMM YYYY')}</div>
+                  </div>
 
-            {/* Table */}
-            <div className="lg:col-span-3">
-              <div className="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden min-h-[400px]">
-                <Table
-                  dataSource={data}
-                  columns={columns}
-                  pagination={{ pageSize: 8 }}
-                  locale={{ emptyText: <div className="py-20 text-center opacity-40 text-xs font-bold uppercase tracking-widest">No interest data found</div> }}
-                />
-              </div>
+                  {/* Legacy Table */}
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse border border-slate-400">
+                      <thead>
+                        <tr className="bg-slate-100">
+                          <th className="border border-slate-400 px-2 py-2 text-left text-xs font-bold text-slate-800 uppercase">SR</th>
+                          <th className="border border-slate-400 px-2 py-2 text-left text-xs font-bold text-slate-800 uppercase">Member No</th>
+                          <th className="border border-slate-400 px-2 py-2 text-left text-xs font-bold text-slate-800 uppercase">Member Name</th>
+                          <th className="border border-slate-400 px-2 py-2 text-left text-xs font-bold text-slate-800 uppercase">Office</th>
+                          <th className="border border-slate-400 px-2 py-2 text-left text-xs font-bold text-slate-800 uppercase">Type</th>
+                          <th className="border border-slate-400 px-2 py-2 text-right text-xs font-bold text-slate-800 uppercase">Principal</th>
+                          <th className="border border-slate-400 px-2 py-2 text-right text-xs font-bold text-slate-800 uppercase">Interest</th>
+                          <th className="border border-slate-400 px-2 py-2 text-left text-xs font-bold text-slate-800 uppercase">Date</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {paginatedData.map((item, index) => (
+                          <tr key={`${item.memberNo}-${item.fromDate}-${index}`} className="hover:bg-slate-50">
+                            <td className="border border-slate-300 px-2 py-1 text-xs text-slate-700">{((currentPage - 1) * pageSize) + index + 1}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-xs font-bold text-slate-800">{item.memberNo}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-xs font-bold text-slate-800">{item.memberName}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-xs text-slate-700">{item.officeName || '-'}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-xs font-bold text-blue-700 uppercase">{item.depositType || 'DEPOSIT'}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-xs text-right font-bold text-slate-800">
+                              ₹{formatCurrency(item.principalAmount)}
+                            </td>
+                            <td className="border border-slate-300 px-2 py-1 text-xs text-right font-bold text-amber-700">
+                              ₹{formatCurrency(item.interestAmount)}
+                            </td>
+                            <td className="border border-slate-300 px-2 py-1 text-xs text-slate-700">{dayjs(item.fromDate).format('DD/MM/YYYY')}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      
+                      {/* Summary Row */}
+                      <tfoot>
+                        <tr className="bg-slate-100 font-bold">
+                          <td colSpan={5} className="border border-slate-400 px-2 py-2 text-xs font-black text-slate-800 uppercase">
+                            PAGE: {paginatedData.length} RECORDS | TOTAL: {totals.total} ENTRIES
+                          </td>
+                          <td className="border border-slate-400 px-2 py-2 text-xs text-right font-black text-slate-800">
+                            ₹{formatCurrency(totals.totalPrincipal)}
+                          </td>
+                          <td className="border border-slate-400 px-2 py-2 text-xs text-right font-black text-amber-700">
+                            ₹{formatCurrency(totals.totalInterest)}
+                          </td>
+                          <td className="border border-slate-400 px-2 py-2"></td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+
+                  {/* Pagination Controls */}
+                  {totalRecords > 0 && (
+                    <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 bg-slate-50">
+                      <div className="text-xs text-slate-600 font-bold">
+                        Showing {((currentPage - 1) * pageSize) + 1} to {Math.min(currentPage * pageSize, totalRecords)} of {totalRecords} records
+                      </div>
+                      
+                      <Pagination
+                        current={currentPage}
+                        pageSize={pageSize}
+                        total={totalRecords}
+                        onChange={(page, newPageSize) => {
+                          if (newPageSize && newPageSize !== pageSize) {
+                            setPageSize(newPageSize);
+                            setCurrentPage(1);
+                          } else {
+                            setCurrentPage(page);
+                          }
+                        }}
+                        showSizeChanger
+                        showQuickJumper
+                        pageSizeOptions={['50', '100', '200', '500']}
+                        showTotal={(total, range) => `${range[0]}-${range[1]} of ${total} records`}
+                        size="small"
+                        className="ant-pagination-compact"
+                      />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <PiggyBank size={48} className="text-slate-300 mx-auto mb-3" />
+                  <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wide">No Interest Data</h3>
+                  <p className="text-xs text-slate-400 mt-1">Select filters and click Load Interest Data</p>
+                </div>
+              )}
             </div>
           </div>
         </div>
       </div>
+
+      {/* Print Styles */}
+      <style>{`
+        @media print {
+          .ant-btn, .ant-select, .ant-input, .ant-pagination { display: none !important; }
+          body { margin: 0; padding: 20px; }
+          table { page-break-inside: auto; }
+          tr { page-break-inside: avoid; page-break-after: auto; }
+          thead { display: table-header-group; }
+          tfoot { display: table-footer-group; }
+        }
+        
+        .legacy-report-compact table {
+          border-collapse: collapse;
+        }
+        
+        .ant-select-selector {
+          border-radius: 8px !important;
+          border: 1px solid #e2e8f0 !important;
+          font-weight: 600 !important;
+        }
+        
+        .ant-pagination-compact .ant-pagination-item {
+          border-radius: 6px !important;
+          font-weight: 600 !important;
+          font-size: 12px !important;
+        }
+        
+        .ant-pagination-compact .ant-pagination-item-active {
+          background: #f59e0b !important;
+          border-color: #f59e0b !important;
+        }
+        
+        .ant-pagination-compact .ant-pagination-item-active a {
+          color: white !important;
+        }
+      `}</style>
     </ConfigProvider>
   );
 };

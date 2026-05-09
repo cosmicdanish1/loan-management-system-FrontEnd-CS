@@ -1,205 +1,448 @@
-import React, { useState, useMemo } from 'react';
-import { DatePicker, Checkbox, Button, message, Table, ConfigProvider, Row, Col } from 'antd';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { DatePicker, message, Button, ConfigProvider, Checkbox, Input, Tabs } from 'antd';
 import {
-  Calculator, TrendingUp, DollarSign, Printer, RefreshCcw,
-  Filter, Info, BarChart3, Scale, Building2,
-  Settings2, ListChecks, ArrowUpRight, ArrowDownRight
+  Printer,
+  FileDown,
+  Scale,
+  Calendar,
+  FileCheck,
+  Activity,
+  Search,
+  Building2,
+  Settings
 } from 'lucide-react';
 import dayjs, { Dayjs } from 'dayjs';
 import { apiService } from '../../../../../services/api';
 
-interface FinancialData {
-  key: string;
+const { TabPane } = Tabs;
+
+interface BalanceSheetItem {
   headCode: string;
   headName: string;
-  headType: string;
   openingBalance: number;
-  periodDebit: number;
-  periodCredit: number;
+  debit: number;
+  credit: number;
   closingBalance: number;
 }
 
-const formatAmount = (num: number) => {
-  const abs = Math.abs(num);
-  if (abs >= 10000000) return `₹${(abs / 10000000).toFixed(2)}Cr`;
-  if (abs >= 100000) return `₹${(abs / 100000).toFixed(2)}L`;
-  return `₹${abs.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
-};
+interface BalanceSheetData {
+  liabilities: BalanceSheetItem[];
+  assets: BalanceSheetItem[];
+  totals: {
+    totalLiabilities: number;
+    totalAssets: number;
+    difference: number;
+  };
+}
 
-const MetricCard = ({ title, value, icon: Icon, color }: any) => (
-  <motion.div whileHover={{ y: -2 }} className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
-    <div>
-      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{title}</p>
-      <h3 className={`text-lg font-bold mt-0.5 ${color}`}>{formatAmount(value)}</h3>
-    </div>
-    <div className={`p-2.5 rounded-xl ${color.replace('text', 'bg')}/10 ${color}`}>
-      <Icon size={18} />
-    </div>
-  </motion.div>
-);
+interface FinancialOptions {
+  includeFinancialYrOpBal: boolean;
+  zeroClosingBalance: boolean;
+  zeroTransactionAc: boolean;
+  profitLossTransferAccount: string;
+}
 
 const PLBalanceSheet: React.FC = () => {
-  const [activeTab, setActiveTab] = useState('setup');
-  const [loading, setLoading] = useState(false);
-  const [data, setData] = useState<FinancialData[]>([]);
-  const [dates, setDates] = useState<[Dayjs, Dayjs]>([dayjs('2015-04-01'), dayjs('2016-03-31')]);
-  const [options, setOptions] = useState({ includeOpBal: true, hideZeroClosing: false, hideZeroTrans: false });
+  const [activeTab, setActiveTab] = useState<string>('1');
+  const [data, setData] = useState<BalanceSheetData | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs('2019-11-01'));
+  const [toDate, setToDate] = useState<Dayjs | null>(dayjs('2020-03-31'));
+  const [options, setOptions] = useState<FinancialOptions>({
+    includeFinancialYrOpBal: true,
+    zeroClosingBalance: false,
+    zeroTransactionAc: true,
+    profitLossTransferAccount: ''
+  });
 
-  const handleFetch = async () => {
+  const fetchBalanceSheet = async () => {
     setLoading(true);
     try {
-      const resp = await apiService.getFinancialSummary(
-        dates[0].format('YYYY-MM-DD'), dates[1].format('YYYY-MM-DD'),
-        options.includeOpBal, options.hideZeroClosing, options.hideZeroTrans
-      );
-      if (resp.success && Array.isArray(resp.data)) {
-        setData(resp.data);
-        message.success(`Retrieved ${resp.data.length} accounts`);
-        setActiveTab('trial');
+      const response = await apiService.getBalanceSheet(toDate?.format('YYYY-MM-DD'));
+      console.log('Balance Sheet Response:', response);
+
+      if (response.success && response.data) {
+        setData(response.data);
       } else {
-        setData([]);
-        throw new Error(resp.error || 'Invalid data received from server');
+        setData(null);
+        message.warning('No balance sheet data found');
       }
-    } catch (e: any) { message.error(e.message || 'Fetch failed'); }
-    finally { setLoading(false); }
+    } catch (error) {
+      console.error('Error fetching balance sheet data:', error);
+      message.error('Failed to load balance sheet data');
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const totals = useMemo(() => {
-    const list = Array.isArray(data) ? data : [];
-    return {
-      debit: list.reduce((s, i) => s + i.periodDebit, 0),
-      credit: list.reduce((s, i) => s + i.periodCredit, 0),
-      income: list.filter(i => i.headType === 'INC').reduce((s, i) => s + Math.abs(i.closingBalance), 0),
-      expense: list.filter(i => i.headType === 'EXP').reduce((s, i) => s + Math.abs(i.closingBalance), 0),
-      assets: list.filter(i => i.headType === 'AST').reduce((s, i) => s + Math.abs(i.closingBalance), 0),
-      liabilities: list.filter(i => i.headType === 'LIA').reduce((s, i) => s + Math.abs(i.closingBalance), 0)
-    };
-  }, [data]);
+  const formatCurrency = useCallback((amount: number) => {
+    return new Intl.NumberFormat('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(Math.abs(amount));
+  }, []);
+
+  const handleShow = () => {
+    fetchBalanceSheet();
+    setActiveTab('4'); // Switch to Balance Sheet tab
+  };
+
+  const handlePrint = () => {
+    if (!data) {
+      message.warning('No data available for printing');
+      return;
+    }
+    window.print();
+  };
 
   return (
-    <ConfigProvider theme={{ token: { colorPrimary: '#4f46e5', borderRadius: 12 } }}>
-      <div className="h-screen flex flex-col bg-slate-50 overflow-hidden font-sans">
-        <div className="bg-slate-900 px-6 py-4 flex items-center justify-between shrink-0 shadow-2xl">
-          <div className="flex items-center gap-4">
-            <div className="bg-indigo-500 p-2.5 rounded-2xl text-white shadow-lg shadow-indigo-500/20"><Calculator size={22} /></div>
-            <div>
-              <h1 className="text-white text-base font-black uppercase tracking-tight">Financial Audit Intelligence</h1>
-              <p className="text-indigo-300 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2">
-                <Building2 size={10} /> Society Final Accounts Hub
-              </p>
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#7c3aed',
+          borderRadius: 8,
+        },
+      }}
+    >
+      <div className="h-screen flex bg-slate-50 font-sans overflow-hidden">
+        
+        {/* Main Content - Full Width Legacy Style */}
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {/* Header */}
+          <div className="bg-white border-b border-slate-200 px-4 py-2 shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="bg-purple-600 p-2 rounded-lg text-white shadow-lg">
+                <Scale size={18} />
+              </div>
+              <div>
+                <h1 className="text-lg font-black text-slate-800 tracking-tight">Espat Karmchan Co-Operative Credit Society Limited.</h1>
+                <div className="flex items-center gap-2 mt-0.5 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                  <FileCheck size={10} className="text-purple-500" />
+                  Financial Statements
+                </div>
+              </div>
             </div>
           </div>
-          <div className="flex gap-2">
-            <Button type="primary" className="bg-indigo-500 border-none h-10 px-6 font-black uppercase text-[10px] tracking-widest" icon={<Printer size={14} />}>Export Audit</Button>
-          </div>
-        </div>
 
-        <div className="bg-white border-b border-slate-200 px-6 flex gap-8 shrink-0">
-          {[
-            { id: 'setup', icon: Settings2, label: 'Audit Setup' },
-            { id: 'trial', icon: ListChecks, label: 'Trial Balance' },
-            { id: 'pl', icon: TrendingUp, label: 'Profit & Loss' },
-            { id: 'bs', icon: Scale, label: 'Balance Sheet' }
-          ].map(t => (
-            <button key={t.id} onClick={() => setActiveTab(t.id)} className={`py-4 text-[10px] font-black uppercase tracking-widest transition-all relative flex items-center gap-2 ${activeTab === t.id ? 'text-indigo-600' : 'text-slate-400 hover:text-slate-600'}`}>
-              <t.icon size={14} /> {t.label}
-              {activeTab === t.id && <motion.div layoutId="tab" className="absolute bottom-0 left-0 w-full h-0.5 bg-indigo-600" />}
-            </button>
-          ))}
-        </div>
+          {/* Legacy Tab Interface */}
+          <div className="flex-1 p-2 overflow-auto">
+            <div className="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
+              
+              {/* Custom Tab Headers - Legacy Style */}
+              <div className="border-b border-slate-200 bg-slate-50">
+                <div className="flex">
+                  {[
+                    { key: '1', label: 'Step 1.' },
+                    { key: '2', label: '2. Trial Balance' },
+                    { key: '3', label: '3. Profit and Loss' },
+                    { key: '4', label: '4. Balance Sheet' }
+                  ].map((tab) => (
+                    <button
+                      key={tab.key}
+                      onClick={() => setActiveTab(tab.key)}
+                      className={`px-3 py-1.5 text-xs font-bold border-r border-slate-200 transition-colors ${
+                        activeTab === tab.key
+                          ? 'bg-white text-purple-700 border-b-2 border-purple-600'
+                          : 'text-slate-600 hover:text-slate-800 hover:bg-slate-100'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-        <div className="flex-1 overflow-auto p-6">
-          <AnimatePresence mode="wait">
-            {activeTab === 'setup' && (
-              <motion.div key="setup" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="max-w-4xl mx-auto space-y-6">
-                <div className="bg-white p-8 rounded-[2.5rem] border border-slate-200 shadow-xl relative overflow-hidden">
-                  <div className="absolute top-0 left-0 w-full h-1.5 bg-indigo-500" />
-                  <div className="flex items-center gap-3 mb-8">
-                    <Filter className="text-indigo-500" size={20} />
-                    <h2 className="text-lg font-black text-slate-800 uppercase tracking-tight">Audit Parameters</h2>
-                  </div>
-                  <Row gutter={40}>
-                    <Col span={12} className="space-y-6">
-                      <div className="space-y-2">
-                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Review Period</label>
-                        <div className="flex gap-2">
-                          <DatePicker value={dates[0]} onChange={d => d && setDates([d, dates[1]])} className="h-12 flex-1 rounded-xl" format="DD-MMM-YYYY" />
-                          <DatePicker value={dates[1]} onChange={d => d && setDates([dates[0], d])} className="h-12 flex-1 rounded-xl" format="DD-MMM-YYYY" />
+              {/* Tab Content */}
+              <div className="p-3">
+                
+                {/* Step 1 - Date Selection */}
+                {activeTab === '1' && (
+                  <div className="space-y-3">
+                    
+                    {/* Section 1 - DATE */}
+                    <div className="border-2 border-blue-300 rounded-lg p-3 bg-blue-50/30">
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="bg-blue-600 text-white w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold">1</span>
+                        <h3 className="text-xs font-black text-slate-800 uppercase">DATE</h3>
+                      </div>
+                      
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1">From</label>
+                          <DatePicker
+                            value={fromDate}
+                            onChange={setFromDate}
+                            className="w-full h-8"
+                            format="DD-MMM-YYYY"
+                            placeholder="01-Nov-2019"
+                          />
+                        </div>
+                        
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1">To</label>
+                          <DatePicker
+                            value={toDate}
+                            onChange={setToDate}
+                            className="w-full h-8"
+                            format="DD-MMM-YYYY"
+                            placeholder="31-Mar-2020"
+                          />
+                          <p className="text-xs text-slate-500 mt-0.5 italic">(Date depends on Fin'Yr)</p>
                         </div>
                       </div>
-                      <Checkbox checked={options.includeOpBal} onChange={e => setOptions({ ...options, includeOpBal: e.target.checked })}>
-                        <span className="text-xs font-bold text-slate-600">Sync Global Opening Balances</span>
-                      </Checkbox>
-                    </Col>
-                    <Col span={12} className="space-y-4 pt-6">
-                      <div className="bg-slate-50 p-6 rounded-3xl border border-slate-100 italic text-[11px] text-slate-500 leading-relaxed">
-                        Precision audit ensures all ledger heads are calculated based on the selected temporal window. Suppression filters allow targeted viewing of active accounts.
+                    </div>
+
+                    {/* Section 2 - Include Financial Yr OpBal */}
+                    <div className="border-2 border-blue-300 rounded-lg p-3 bg-blue-50/30">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="bg-blue-600 text-white w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold">2</span>
                       </div>
-                    </Col>
-                  </Row>
-                  <div className="mt-10 flex justify-end gap-3 pt-6 border-t border-slate-100">
-                    <Button onClick={() => setData([])} className="h-12 px-8 rounded-xl font-bold">Clear Ledger</Button>
-                    <Button type="primary" onClick={handleFetch} loading={loading} className="h-12 px-10 rounded-xl font-black uppercase text-[11px] tracking-widest shadow-lg shadow-indigo-500/30">Generate Final Reports</Button>
+                      
+                      <Checkbox
+                        checked={options.includeFinancialYrOpBal}
+                        onChange={(e) => setOptions(prev => ({ ...prev, includeFinancialYrOpBal: e.target.checked }))}
+                        className="text-xs font-bold"
+                      >
+                        Include Financial Yr OpBal
+                      </Checkbox>
+                    </div>
+
+                    {/* Section 3 - Suppress A/c with */}
+                    <div className="border-2 border-blue-300 rounded-lg p-3 bg-blue-50/30">
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="bg-blue-600 text-white w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold">3</span>
+                        <h3 className="text-xs font-black text-slate-800 uppercase">Suppress A/c with</h3>
+                      </div>
+                      
+                      <div className="space-y-1">
+                        <Checkbox
+                          checked={options.zeroClosingBalance}
+                          onChange={(e) => setOptions(prev => ({ ...prev, zeroClosingBalance: e.target.checked }))}
+                          className="text-xs font-bold"
+                        >
+                          Zero Closing Balance
+                        </Checkbox>
+                        
+                        <Checkbox
+                          checked={options.zeroTransactionAc}
+                          onChange={(e) => setOptions(prev => ({ ...prev, zeroTransactionAc: e.target.checked }))}
+                          className="text-xs font-bold"
+                        >
+                          Zero Transaction A/c
+                        </Checkbox>
+                      </div>
+                    </div>
+
+                    {/* Section 4 - Profit/Loss Transfer */}
+                    <div className="border-2 border-blue-300 rounded-lg p-3 bg-blue-50/30">
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="bg-blue-600 text-white w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold">4</span>
+                      </div>
+                      
+                      <div className="space-y-1">
+                        <p className="text-xs font-bold text-slate-700">
+                          Profit/Loss will be transferred to<br />
+                          Balance Sheet in Ledger Account
+                        </p>
+                        
+                        <div className="border-b border-slate-300 pb-1">
+                          <Input
+                            value={options.profitLossTransferAccount}
+                            onChange={(e) => setOptions(prev => ({ ...prev, profitLossTransferAccount: e.target.value }))}
+                            className="border-none shadow-none p-0 text-xs"
+                            placeholder="Enter account name..."
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Show Button */}
+                    <div className="flex justify-end pt-2">
+                      <Button
+                        type="primary"
+                        className="bg-purple-600 hover:bg-purple-700 px-6 h-8 text-xs font-bold uppercase tracking-wider"
+                        onClick={handleShow}
+                        loading={loading}
+                      >
+                        Show
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              </motion.div>
-            )}
+                )}
 
-            {activeTab !== 'setup' && (
-              <motion.div key="reports" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-7xl mx-auto space-y-6">
-                <div className="grid grid-cols-4 gap-4">
-                  {activeTab === 'trial' ? (
-                    <>
-                      <MetricCard title="Total Debit Activity" value={totals.debit} icon={ArrowDownRight} color="text-rose-500" />
-                      <MetricCard title="Total Credit Activity" value={totals.credit} icon={ArrowUpRight} color="text-emerald-500" />
-                      <MetricCard title="Closing Balance Net" value={Math.abs(totals.credit - totals.debit)} icon={Scale} color="text-indigo-500" />
-                      <MetricCard title="Audit Verified" value={data.length} icon={Building2} color="text-slate-500" />
-                    </>
-                  ) : activeTab === 'pl' ? (
-                    <>
-                      <MetricCard title="Total Accrued Income" value={totals.income} icon={TrendingUp} color="text-emerald-500" />
-                      <MetricCard title="Total Operational Expenses" value={totals.expense} icon={BarChart3} color="text-rose-500" />
-                      <MetricCard title={totals.income >= totals.expense ? "Net Surplus (Profit)" : "Net Deficit (Loss)"} value={Math.abs(totals.income - totals.expense)} icon={DollarSign} color={totals.income >= totals.expense ? "text-emerald-600" : "text-rose-600"} />
-                      <MetricCard title="Tax Liability Est." value={totals.income * 0.1} icon={Info} color="text-amber-500" />
-                    </>
-                  ) : (
-                    <>
-                      <MetricCard title="Total Fixed & Cur Assets" value={totals.assets} icon={Building2} color="text-indigo-500" />
-                      <MetricCard title="Total Lib & Capital" value={totals.liabilities} icon={Scale} color="text-rose-500" />
-                      <MetricCard title="Equity/Reserve Delta" value={totals.assets - totals.liabilities} icon={RefreshCcw} color="text-emerald-500" />
-                      <MetricCard title="Asset Liquidity" value={totals.assets * 0.4} icon={TrendingUp} color="text-amber-500" />
-                    </>
-                  )}
-                </div>
+                {/* Trial Balance Tab */}
+                {activeTab === '2' && (
+                  <div className="text-center py-12">
+                    <Settings size={48} className="text-slate-300 mx-auto mb-3" />
+                    <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wide">Trial Balance</h3>
+                    <p className="text-xs text-slate-400 mt-1">Configure settings in Step 1 and click Show</p>
+                  </div>
+                )}
 
-                <div className="bg-white rounded-[2rem] border border-slate-200 overflow-hidden shadow-sm">
-                  <Table
-                    dataSource={activeTab === 'trial' ? data : activeTab === 'pl' ? data.filter(i => ['INC', 'EXP'].includes(i.headType)) : data.filter(i => ['AST', 'LIA'].includes(i.headType))}
-                    pagination={false} size="middle" loading={loading}
-                    columns={[
-                      { title: 'Code', dataIndex: 'headCode', key: 'headCode', width: 100, render: (c: string) => <span className="font-mono text-slate-400 font-bold">{c}</span> },
-                      { title: 'Account Head', dataIndex: 'headName', key: 'headName', render: (n: string) => <span className="font-bold text-slate-700">{n}</span> },
-                      ...(activeTab === 'trial' ? [
-                        { title: 'Op. Balance', dataIndex: 'openingBalance', align: 'right' as const, render: (v: number) => formatAmount(v) },
-                        { title: 'Period Debit', dataIndex: 'periodDebit', align: 'right' as const, render: (v: number) => <span className="text-rose-500 font-bold">{formatAmount(v)}</span> },
-                        { title: 'Period Credit', dataIndex: 'periodCredit', align: 'right' as const, render: (v: number) => <span className="text-emerald-600 font-bold">{formatAmount(v)}</span> }
-                      ] : []),
-                      {
-                        title: 'Closing Balance', dataIndex: 'closingBalance', align: 'right' as const, render: (v: number) => (
-                          <div className={`font-black ${v < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
-                            {formatAmount(v)} {v < 0 ? 'DR' : 'CR'}
+                {/* Profit and Loss Tab */}
+                {activeTab === '3' && (
+                  <div className="text-center py-12">
+                    <Settings size={48} className="text-slate-300 mx-auto mb-3" />
+                    <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wide">Profit and Loss</h3>
+                    <p className="text-xs text-slate-400 mt-1">Configure settings in Step 1 and click Show</p>
+                  </div>
+                )}
+
+                {/* Balance Sheet Tab */}
+                {activeTab === '4' && (
+                  <div>
+                    {loading ? (
+                      <div className="text-center py-12">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600 mx-auto mb-3"></div>
+                        <span className="text-slate-500 font-bold text-sm">Loading balance sheet...</span>
+                      </div>
+                    ) : data ? (
+                      <div className="legacy-report-compact font-mono text-xs">
+                        {/* Company Header */}
+                        <div className="text-center mb-3 border-b border-dashed border-slate-300 pb-2">
+                          <div className="text-sm font-bold text-slate-800">Espat Karmchan Co-Operative Credit Society Limited.</div>
+                          <div className="text-xs text-slate-600 mt-0.5">Sector 27A, Nigdi, Pradhikaran, Pune - 411044</div>
+                          <div className="text-sm font-bold text-slate-700 mt-1">BALANCE SHEET</div>
+                          <div className="text-xs text-slate-600">As on {toDate?.format('DD MMMM YYYY')}</div>
+                        </div>
+
+                        {/* Balance Sheet Layout - Two Columns */}
+                        <div className="grid grid-cols-2 gap-3">
+                          
+                          {/* Liabilities Column */}
+                          <div>
+                            <div className="border border-slate-400">
+                              <div className="bg-slate-100 border-b border-slate-400 py-1 px-2">
+                                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">LIABILITIES</h4>
+                              </div>
+                              
+                              <table className="w-full text-xs">
+                                <tbody>
+                                  {data.liabilities && Array.isArray(data.liabilities) && data.liabilities.length > 0 ? data.liabilities.map((item, index) => (
+                                    <tr key={item.headCode} className="border-b border-slate-200">
+                                      <td className="py-1 px-2 text-slate-700 font-medium">
+                                        <div className="flex flex-col">
+                                          <span className="font-bold text-xs">{item.headName}</span>
+                                          <span className="text-xs text-slate-500">{item.headCode}</span>
+                                        </div>
+                                      </td>
+                                      <td className="py-1 px-2 text-right text-slate-800 font-bold text-xs">
+                                        {formatCurrency(item.closingBalance)}
+                                      </td>
+                                    </tr>
+                                  )) : (
+                                    <tr>
+                                      <td colSpan={2} className="py-4 px-3 text-center text-slate-400 text-xs">
+                                        No liability data available
+                                      </td>
+                                    </tr>
+                                  )}
+                                  
+                                  {/* Total Liabilities */}
+                                  <tr className="border-t-2 border-slate-400 bg-slate-50 font-bold">
+                                    <td className="py-1 px-2 text-slate-800 uppercase tracking-wider font-black text-xs">
+                                      TOTAL
+                                    </td>
+                                    <td className="py-1 px-2 text-right text-slate-800 font-black text-xs">
+                                      {data.totals && formatCurrency(data.totals.totalLiabilities || 0)}
+                                    </td>
+                                  </tr>
+                                </tbody>
+                              </table>
+                            </div>
                           </div>
-                        )
-                      }
-                    ]}
-                  />
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+
+                          {/* Assets Column */}
+                          <div>
+                            <div className="border border-slate-400">
+                              <div className="bg-slate-100 border-b border-slate-400 py-1 px-2">
+                                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">ASSETS</h4>
+                              </div>
+                              
+                              <table className="w-full text-xs">
+                                <tbody>
+                                  {data.assets && Array.isArray(data.assets) && data.assets.length > 0 ? data.assets.map((item, index) => (
+                                    <tr key={item.headCode} className="border-b border-slate-200">
+                                      <td className="py-1 px-2 text-slate-700 font-medium">
+                                        <div className="flex flex-col">
+                                          <span className="font-bold text-xs">{item.headName}</span>
+                                          <span className="text-xs text-slate-500">{item.headCode}</span>
+                                        </div>
+                                      </td>
+                                      <td className="py-1 px-2 text-right text-slate-800 font-bold text-xs">
+                                        {formatCurrency(item.closingBalance)}
+                                      </td>
+                                    </tr>
+                                  )) : (
+                                    <tr>
+                                      <td colSpan={2} className="py-4 px-3 text-center text-slate-400 text-xs">
+                                        No asset data available
+                                      </td>
+                                    </tr>
+                                  )}
+                                  
+                                  {/* Total Assets */}
+                                  <tr className="border-t-2 border-slate-400 bg-slate-50 font-bold">
+                                    <td className="py-1 px-2 text-slate-800 uppercase tracking-wider font-black text-xs">
+                                      TOTAL
+                                    </td>
+                                    <td className="py-1 px-2 text-right text-slate-800 font-black text-xs">
+                                      {data.totals && formatCurrency(data.totals.totalAssets || 0)}
+                                    </td>
+                                  </tr>
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Print Button */}
+                        <div className="flex justify-end mt-3 pt-2 border-t border-slate-200">
+                          <Button
+                            icon={<Printer size={14} />}
+                            className="h-7 px-3 text-xs font-bold"
+                            onClick={handlePrint}
+                          >
+                            Print
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center py-12">
+                        <Search size={48} className="text-slate-300 mx-auto mb-3" />
+                        <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wide">No Balance Sheet Data</h3>
+                        <p className="text-xs text-slate-400 mt-1">Configure settings in Step 1 and click Show</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* Print Styles */}
+      <style>{`
+        @media print {
+          .ant-btn, .ant-picker, .ant-checkbox, .ant-input { display: none !important; }
+          body { margin: 0; padding: 20px; }
+          table { page-break-inside: auto; }
+          tr { page-break-inside: avoid; page-break-after: auto; }
+          thead { display: table-header-group; }
+          tfoot { display: table-footer-group; }
+        }
+        
+        .legacy-report-compact table {
+          border-collapse: collapse;
+        }
+        
+        .grid-cols-2 {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      `}</style>
     </ConfigProvider>
   );
 };

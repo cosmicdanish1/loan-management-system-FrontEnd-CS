@@ -26,16 +26,22 @@ const FinancialYearClosingContent = () => {
         const response = await apiService.getCurrentFinancialYear();
         if (response.success && response.data) {
           const fy = response.data;
-          setStartDate(new Date(fy.startDate).toLocaleDateString('en-GB', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric'
-          }).replace(/ /g, '-'));
-          setEndDate(new Date(fy.endDate).toLocaleDateString('en-GB', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric'
-          }).replace(/ /g, '-'));
+          const rawStart = fy.startDate || fy.start_date;
+          const rawEnd = fy.endDate || fy.end_date;
+
+          const formatDate = (raw: string | null | undefined) => {
+            if (!raw) return 'Not Set';
+            const d = new Date(raw);
+            if (isNaN(d.getTime())) return 'Not Set';
+            return d.toLocaleDateString('en-GB', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric'
+            }).replace(/ /g, '-');
+          };
+
+          setStartDate(formatDate(rawStart));
+          setEndDate(formatDate(rawEnd));
         } else {
           message.error('Fiscal Error: Unable to determine currently active financial year.');
         }

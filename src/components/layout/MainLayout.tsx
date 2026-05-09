@@ -17,7 +17,7 @@ const defaultSettings: AppSettings = {
     backgroundColor1: '#ffffff',
     backgroundColor2: '#000000',
     backgroundImage: null,
-    welcomeText: 'Welcome to the Loan Management System',
+    welcomeText: 'Welcome to Paper White Technology LMS',
     textColor: '#1f2937'
 };
 
@@ -140,7 +140,7 @@ const MainLayout: React.FC = () => {
             {/* Watermark */}
             <div className="absolute bottom-4 right-4 text-sm font-medium pointer-events-none"
                 style={{ color: settings.textColor, opacity: 0.7 }}>
-                Bican Pvt Ltd
+                Paper White Technology
             </div>
         </div>
     )

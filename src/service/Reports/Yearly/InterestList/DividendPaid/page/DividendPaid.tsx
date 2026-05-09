@@ -1,13 +1,18 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Select, DatePicker, message, Button, Table, ConfigProvider } from 'antd';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { DatePicker, message, Button, ConfigProvider, Select, Input, Pagination } from 'antd';
 import {
-  CreditCard, Search, Calendar, RefreshCcw,
-  Filter, CheckCircle2, TrendingUp, Building2,
-  Printer, Coins
+  Printer,
+  FileDown,
+  CreditCard,
+  Building2,
+  Users,
+  DollarSign,
+  Search,
+  User
 } from 'lucide-react';
-import { apiService } from '../../../../../../services/api';
 import dayjs, { Dayjs } from 'dayjs';
+import { apiService } from '../../../../../../services/api';
+import MemberLookupInput, { MemberLookupData } from '../../../../../../components/shared/MemberLookup/MemberLookupInput';
 
 const { Option } = Select;
 const { RangePicker } = DatePicker;
@@ -16,282 +21,532 @@ interface DividendPaidData {
   memberNo: string;
   memberName: string;
   officeName: string;
-  dividendAmount: number; // Changed from amount for consistency
+  dividendAmount: number;
   paymentDate: string;
   paymentMode: string;
   chequeNo: string;
   voucherNo: string;
 }
 
-interface SummaryMetrics {
-  totalPaidCount: number;
-  totalPaidAmount: number;
-  avgPayment: number;
-}
-
 const DividendPaid: React.FC = () => {
-  const currentYear = dayjs().year();
+  const currentYear = new Date().getFullYear();
+  const [selectedMemberNo, setSelectedMemberNo] = useState<string>('');
+  const [selectedMemberName, setSelectedMemberName] = useState<string>('');
   const [selectedWing, setSelectedWing] = useState<string>('');
   const [dateRange, setDateRange] = useState<[Dayjs | null, Dayjs | null]>([
-    dayjs(`${currentYear}-04-01`),
-    dayjs()
+    dayjs('2024-01-01'),
+    dayjs('2024-12-31')
   ]);
   const [loading, setLoading] = useState<boolean>(false);
   const [data, setData] = useState<DividendPaidData[]>([]);
-  const [wings, setWings] = useState<string[]>([]); // Derived from data or fetched if available
+  const [wings, setWings] = useState<string[]>([]);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(100);
+  const [totalRecords, setTotalRecords] = useState<number>(0);
+  const [searchText, setSearchText] = useState<string>('');
+  const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout | null>(null);
 
-  // Fetch unique wings on load or from separate API if updated
   useEffect(() => {
-    // In a real scenario, fetch wings distinct list. 
-    // Using a placeholder or fetching basic data to populate dropdown if needed.
-    // For now, let's assume wings can be extracted or preset. 
-    // If backend endpoint for wings exists, call it. 
-    // apiService.getWings().then(...)
-    const demoWings = ["NAGPUR", "AMRAVATI", "PUNE", "MUMBAI"];
-    setWings(demoWings);
-  }, []);
+    fetchData(1);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleSearch = async () => {
+  const fetchData = async (page: number = 1) => {
     if (!dateRange || !dateRange[0] || !dateRange[1]) {
-      message.warning('Please select a valid date range.');
+      message.warning('Please select a valid date range');
       return;
     }
 
     setLoading(true);
     try {
+      const offset = (page - 1) * pageSize;
+      
+      console.log('Fetching dividend paid with params:', {
+        wing: selectedWing,
+        fromDate: dateRange[0].format('YYYY-MM-DD'),
+        toDate: dateRange[1].format('YYYY-MM-DD'),
+        limit: pageSize,
+        offset
+      });
+
       const response = await apiService.getDividendPaid(
         selectedWing,
         dateRange[0].format('YYYY-MM-DD'),
         dateRange[1].format('YYYY-MM-DD')
       );
 
-      if (response.success && response.data?.data) {
-        setData(response.data.data);
-        message.success({
-          content: `Payment Ledger Synced: ${response.data.data.length} Transactions`,
-          icon: <CheckCircle2 className="text-emerald-500" size={16} />,
-          className: "font-bold text-[11px] uppercase"
-        });
+      console.log('API Response:', response);
+
+      if (response && response.success) {
+        let responseData = [];
+        
+        if (Array.isArray(response.data)) {
+          responseData = response.data;
+        } else if (response.data && Array.isArray(response.data.data)) {
+          responseData = response.data.data;
+        }
+        
+        // Apply client-side filters
+        if (selectedMemberNo) {
+          responseData = responseData.filter((item: DividendPaidData) =>
+            item.memberNo === selectedMemberNo
+          );
+        }
+        
+        if (searchText) {
+          responseData = responseData.filter((item: DividendPaidData) =>
+            item.memberNo.toLowerCase().includes(searchText.toLowerCase()) ||
+            item.memberName.toLowerCase().includes(searchText.toLowerCase())
+          );
+        }
+        
+        setData(responseData);
+        setCurrentPage(page);
+        setTotalRecords(responseData.length);
+        
+        // Extract unique wings
+        if (page === 1 && responseData.length > 0) {
+          const uniqueWings = [...new Set(responseData.map((m: any) => m.officeName).filter(Boolean))];
+          setWings(uniqueWings.sort());
+        }
+        
+        if (responseData.length > 0) {
+          message.success(`Loaded ${responseData.length} payment records`);
+        } else {
+          message.info('No payment records found for the selected criteria');
+        }
       } else {
         setData([]);
-        message.info('No payment records found for this period.');
+        setTotalRecords(0);
+        message.warning('No data found');
       }
-    } catch (error) {
-      console.error('Error loading dividend paid:', error);
-      message.error('Failed to sync payment ledger.');
+    } catch (error: any) {
+      console.error('Error fetching data:', error);
+      message.error(`Failed to load data: ${error.message || 'Unknown error'}`);
+      setData([]);
+      setTotalRecords(0);
     } finally {
       setLoading(false);
     }
   };
 
-  const metrics = useMemo<SummaryMetrics>(() => ({
-    totalPaidCount: data.length,
-    totalPaidAmount: data.reduce((acc, curr) => acc + (curr.dividendAmount || 0), 0), // Updated to correct field
-    avgPayment: data.length > 0 ? data.reduce((acc, curr) => acc + (curr.dividendAmount || 0), 0) / data.length : 0
-  }), [data]);
-
-  const handlePrint = () => {
-    if (data.length === 0) return;
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) return;
-
-    const html = `
-       <!DOCTYPE html>
-       <html>
-       <head>
-         <title>Dividend Payment Ledger</title>
-         <style>
-            @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@500&display=swap');
-            body { font-family: 'Outfit', sans-serif; padding: 40px; color: #1e293b; }
-            .header { border-bottom: 2px solid #0f172a; padding-bottom: 20px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: flex-end; }
-            .title { font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: -0.5px; }
-            .subtitle { font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 1px; }
-            table { width: 100%; border-collapse: collapse; font-size: 10px; }
-            th { text-align: left; background: #f8fafc; padding: 8px; font-weight: 800; text-transform: uppercase; border-bottom: 2px solid #e2e8f0; }
-            td { padding: 8px; border-bottom: 1px solid #f1f5f9; font-weight: 500; }
-            .mono { font-family: 'JetBrains Mono', monospace; }
-            .right { text-align: right; }
-            .total-row { background: #f8fafc; font-weight: 800; }
-         </style>
-       </head>
-       <body>
-         <div class="header">
-            <div>
-               <div class="title">Dividend Payment Register</div>
-               <div class="subtitle">Espat Employees Co-Op Society</div>
-            </div>
-            <div style="text-align: right;">
-               <div class="subtitle">Period: ${dateRange[0]?.format('DD MMM YYYY')} - ${dateRange[1]?.format('DD MMM YYYY')}</div>
-            </div>
-         </div>
-         <table>
-            <thead>
-               <tr>
-                  <th width="5%">Sn</th>
-                  <th width="10%">Trans Data</th>
-                  <th width="10%">M.ID</th>
-                  <th width="25%">Member Name</th>
-                  <th width="15%">Office</th>
-                  <th width="15%">Payment Mode</th>
-                  <th width="10%">Ref No</th>
-                  <th width="10%" class="right">Amount</th>
-               </tr>
-            </thead>
-            <tbody>
-               ${data.map((row, i) => `
-                  <tr>
-                     <td class="mono">${i + 1}</td>
-                     <td class="mono">${dayjs(row.paymentDate).format('DD/MM/YY')}</td>
-                     <td class="mono">#${row.memberNo}</td>
-                     <td>${row.memberName}</td>
-                     <td>${row.officeName || '-'}</td>
-                     <td style="text-transform: uppercase; font-size: 9px; font-weight: 700;">${row.paymentMode || 'CASH'}</td>
-                     <td class="mono">${row.chequeNo || row.voucherNo || '-'}</td>
-                     <td class="right mono">₹${row.dividendAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-                  </tr>
-               `).join('')}
-               <tr class="total-row">
-                  <td colspan="7" class="right">TOTAL DISBURSED</td>
-                  <td class="right mono">₹${metrics.totalPaidAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-               </tr>
-            </tbody>
-         </table>
-         <script>window.onload = () => { window.print(); window.close(); }</script>
-       </body>
-       </html>
-     `;
-    printWindow.document.write(html);
-    printWindow.document.close();
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setSearchText(value);
+    
+    if (searchTimeout) {
+      clearTimeout(searchTimeout);
+    }
+    
+    const timeout = setTimeout(() => {
+      setCurrentPage(1);
+      fetchData(1);
+    }, 500);
+    
+    setSearchTimeout(timeout);
   };
 
-  const columns = [
-    { title: 'Date', dataIndex: 'paymentDate', width: 100, render: (d: string) => <span className="font-mono text-xs text-slate-500 font-bold">{dayjs(d).format('DD MMM YY')}</span> },
-    {
-      title: 'Member', dataIndex: 'memberName', render: (t: string, r: DividendPaidData) => (
-        <div>
-          <div className="font-bold text-slate-700 text-xs">{t}</div>
-          <div className="text-[10px] text-indigo-500 font-mono font-bold">#{r.memberNo}</div>
-        </div>
-      )
-    },
-    { title: 'Office', dataIndex: 'officeName', width: 150, render: (t: string) => <span className="text-[10px] font-bold text-slate-500 uppercase">{t}</span> },
-    {
-      title: 'Payment Ref', key: 'ref', width: 140, render: (_: any, r: DividendPaidData) => (
-        <div className="flex flex-col">
-          <span className="text-[10px] font-black uppercase text-slate-600">{r.paymentMode}</span>
-          <span className="text-[9px] font-mono text-slate-400">{r.chequeNo || r.voucherNo || '-'}</span>
-        </div>
-      )
-    },
-    { title: 'Amount', dataIndex: 'dividendAmount', align: 'right' as const, width: 120, render: (v: number) => <span className="font-mono font-black text-emerald-600">₹{v?.toLocaleString()}</span> }
-  ];
+  const handleMemberLookup = (memberNo: string, memberData?: MemberLookupData) => {
+    setSelectedMemberNo(memberNo);
+    setSelectedMemberName(memberData?.memberName || '');
+    setCurrentPage(1);
+    fetchData(1);
+  };
 
-  const MetricCard = ({ title, value, icon: Icon, color }: any) => (
-    <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm flex items-center justify-between group hover:shadow-md transition-all">
-      <div>
-        <div className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">{title}</div>
-        <div className={`text-2xl font-black italic tracking-tight ${color}`}>{value}</div>
-      </div>
-      <div className={`p-3 rounded-2xl ${color.replace('text-', 'bg-')}/10`}>
-        <Icon size={20} className={color} />
-      </div>
-    </div>
-  );
+  const handleClearMember = () => {
+    setSelectedMemberNo('');
+    setSelectedMemberName('');
+    setCurrentPage(1);
+    fetchData(1);
+  };
+
+  const formatCurrency = useCallback((amount: number) => {
+    return new Intl.NumberFormat('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(Math.abs(amount));
+  }, []);
+
+  const handlePrint = () => {
+    if (data.length === 0) {
+      message.warning('No data available for printing');
+      return;
+    }
+    window.print();
+  };
+
+  const handleExportCSV = () => {
+    if (data.length === 0) {
+      message.warning('No data available for export');
+      return;
+    }
+
+    const headers = ['SR', 'PAYMENT DATE', 'MEMBER NO', 'MEMBER NAME', 'OFFICE', 'PAYMENT MODE', 'REFERENCE', 'AMOUNT'];
+    const csvData = data.map((item, index) => [
+      index + 1,
+      dayjs(item.paymentDate).format('DD/MM/YYYY'),
+      item.memberNo,
+      item.memberName,
+      item.officeName || '-',
+      item.paymentMode || 'CASH',
+      item.chequeNo || item.voucherNo || '-',
+      formatCurrency(item.dividendAmount)
+    ]);
+
+    const csvContent = [headers, ...csvData]
+      .map(row => row.map(cell => `"${cell}"`).join(','))
+      .join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `dividend_paid_${dateRange[0]?.format('YYYY-MM-DD')}_to_${dateRange[1]?.format('YYYY-MM-DD')}.csv`;
+    link.click();
+  };
+
+  const totals = useMemo(() => ({
+    total: data.length,
+    totalAmount: data.reduce((acc, curr) => acc + (curr.dividendAmount || 0), 0)
+  }), [data]);
+
+  // Paginated data
+  const paginatedData = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    const end = start + pageSize;
+    return data.slice(start, end);
+  }, [data, currentPage, pageSize]);
 
   return (
-    <ConfigProvider theme={{ token: { colorPrimary: '#059669', borderRadius: 8 } }}>
-      <div className="min-h-screen bg-[#f8fbff] p-6 font-sans">
-        <div className="max-w-7xl mx-auto space-y-6">
-
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#10b981',
+          borderRadius: 8,
+        },
+      }}
+    >
+      <div className="h-screen flex bg-slate-50 font-sans overflow-hidden">
+        
+        {/* Compact Sidebar */}
+        <div className="w-80 bg-white border-r border-slate-200 flex flex-col shrink-0">
           {/* Header */}
-          <div className="flex items-center justify-between pb-6 border-b border-slate-200/60">
-            <div className="flex items-center gap-4">
-              <div className="p-3 bg-emerald-500 rounded-2xl shadow-lg shadow-emerald-200 text-white">
-                <CreditCard size={24} strokeWidth={2.5} />
+          <div className="p-4 border-b border-slate-200">
+            <div className="flex items-center gap-3">
+              <div className="bg-emerald-600 p-2 rounded-lg text-white shadow-lg">
+                <CreditCard size={18} />
               </div>
               <div>
-                <h1 className="text-xl font-black text-slate-800 uppercase italic tracking-tight">Dividend Paid Ledger</h1>
-                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1">
-                  <Building2 size={10} /> Treasury Dept • 5.3.2
+                <h1 className="text-lg font-black text-slate-800 tracking-tight">5.3.2 Dividend Paid</h1>
+                <div className="flex items-center gap-2 mt-0.5 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                  <Building2 size={10} className="text-emerald-500" />
+                  Payment Register
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Filters */}
+          <div className="flex-1 p-4 space-y-4 overflow-y-auto">
+            <div className="relative">
+              <label className="block text-xs font-bold text-slate-700 mb-2 flex items-center gap-2">
+                <User size={12} className="text-emerald-600" />
+                Member Lookup
+              </label>
+              <MemberLookupInput
+                value={selectedMemberNo}
+                onChange={handleMemberLookup}
+                placeholder="Enter or search member..."
+                showLookupButton={true}
+                autoSearch={true}
+              />
+              {selectedMemberName && (
+                <div className="mt-2 p-2 bg-emerald-50 rounded border border-emerald-200">
+                  <div className="text-xs font-bold text-emerald-800">{selectedMemberName}</div>
+                  <div className="text-xs text-emerald-600">Member: {selectedMemberNo}</div>
+                  <Button
+                    size="small"
+                    onClick={handleClearMember}
+                    className="mt-1 text-xs"
+                  >
+                    Clear Selection
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-2">Search by Name/Number</label>
+              <Input
+                placeholder="Quick search..."
+                value={searchText}
+                onChange={handleSearchChange}
+                prefix={<Search size={14} className="text-slate-400" />}
+                className="h-9"
+                allowClear
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-2">Payment Period</label>
+              <RangePicker
+                value={dateRange}
+                onChange={(dates) => setDateRange(dates as [Dayjs | null, Dayjs | null])}
+                className="w-full h-9"
+                format="DD MMM YYYY"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-2">Wing</label>
+              <Select
+                value={selectedWing}
+                onChange={setSelectedWing}
+                className="w-full h-9"
+                placeholder="All Wings"
+                allowClear
+              >
+                {wings.map(w => (
+                  <Option key={w} value={w}>{w}</Option>
+                ))}
+              </Select>
+            </div>
+
             <Button
-              icon={<Printer size={16} />}
-              disabled={data.length === 0}
-              onClick={handlePrint}
-              className="border-slate-200 font-bold uppercase text-[10px] tracking-widest shadow-sm hover:border-emerald-400 hover:text-emerald-600"
+              type="primary"
+              onClick={() => {
+                console.log('Search button clicked');
+                setCurrentPage(1);
+                fetchData(1);
+              }}
+              loading={loading}
+              className="w-full h-10 bg-emerald-600 hover:bg-emerald-700 font-bold text-sm"
+              icon={<Search size={16} />}
             >
-              Export Ledger
+              {loading ? 'Loading...' : 'Search Payments'}
             </Button>
           </div>
 
-          {/* Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <MetricCard title="Total Transactions" value={metrics.totalPaidCount} icon={RefreshCcw} color="text-indigo-600" />
-            <MetricCard title="Total Disbursed" value={`₹${(metrics.totalPaidAmount / 100000).toFixed(2)} L`} icon={Coins} color="text-emerald-600" />
-            <MetricCard title="Avg. Payout" value={`₹${metrics.avgPayment.toFixed(0)}`} icon={TrendingUp} color="text-amber-600" />
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-            {/* Filters */}
-            <div className="lg:col-span-1 space-y-5">
-              <div className="bg-white p-6 rounded-[2rem] shadow-xl shadow-slate-100 border border-white relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-teal-500" />
-                <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-800 mb-6">
-                  <Filter size={14} className="text-emerald-500" /> Ledger Filters
-                </h3>
-
-                <div className="space-y-4">
-                  <div>
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider pl-1">Date Period</label>
-                    <RangePicker
-                      value={dateRange}
-                      onChange={setDateRange}
-                      className="w-full rounded-xl border-slate-200 py-2"
-                      format="DD MMM YYYY"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider pl-1">Wing Filter</label>
-                    <Select
-                      className="w-full"
-                      placeholder="All Wings"
-                      allowClear
-                      value={selectedWing}
-                      onChange={setSelectedWing}
-                    >
-                      {wings.map(w => <Option key={w} value={w}>{w}</Option>)}
-                    </Select>
-                  </div>
-                  <button
-                    onClick={handleSearch}
-                    disabled={loading}
-                    className="w-full py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95"
-                  >
-                    {loading ? <RefreshCcw size={14} className="animate-spin" /> : <Search size={14} />}
-                    Sync Ledger
-                  </button>
+          {/* Summary Cards */}
+          <div className="p-4 border-t border-slate-200 space-y-3">
+            <div className="bg-emerald-50 p-3 rounded-lg border border-emerald-200">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-lg font-black text-emerald-800">{totals.total}</div>
+                  <div className="text-xs font-bold text-emerald-600 uppercase">Payments</div>
                 </div>
+                <Users size={20} className="text-emerald-600" />
               </div>
             </div>
 
-            {/* Table */}
-            <div className="lg:col-span-3">
-              <div className="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden min-h-[400px]">
-                <Table
-                  dataSource={data}
-                  columns={columns}
-                  rowKey={(r) => r.memberNo + r.paymentDate}
-                  pagination={{ pageSize: 8 }}
-                  size="middle"
-                  locale={{ emptyText: <div className="py-20 text-center opacity-40 text-xs font-bold uppercase tracking-widest">No transactions found</div> }}
-                />
+            <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
+              <div className="text-center">
+                <div className="text-xl font-black text-slate-800">₹{formatCurrency(totals.totalAmount)}</div>
+                <div className="text-xs font-bold text-slate-600 uppercase">Total Paid</div>
               </div>
             </div>
           </div>
         </div>
+
+        {/* Main Content */}
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {/* Header */}
+          <div className="bg-white border-b border-slate-200 px-4 py-3 shrink-0">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-black text-slate-800">Dividend Payment Register</h2>
+                <p className="text-sm text-slate-600 mt-0.5">
+                  {dateRange[0]?.format('DD MMM YYYY')} to {dateRange[1]?.format('DD MMM YYYY')} • {data.length} records
+                </p>
+              </div>
+              
+              <div className="flex items-center gap-2">
+                <Button
+                  icon={<FileDown size={16} />}
+                  onClick={handleExportCSV}
+                  disabled={data.length === 0}
+                  className="h-9 px-4 text-sm font-bold"
+                >
+                  CSV
+                </Button>
+                <Button
+                  icon={<Printer size={16} />}
+                  onClick={handlePrint}
+                  disabled={data.length === 0}
+                  className="h-9 px-4 text-sm font-bold"
+                >
+                  Print
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Legacy Report Table */}
+          <div className="flex-1 p-4 overflow-auto">
+            <div className="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
+              
+              {loading ? (
+                <div className="flex items-center justify-center py-12">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600 mr-3"></div>
+                  <span className="text-slate-500 font-bold">Loading payment data...</span>
+                </div>
+              ) : paginatedData.length > 0 ? (
+                <div className="legacy-report-compact font-mono text-xs">
+                  {/* Company Header */}
+                  <div className="text-center mb-4 border-b border-dashed border-slate-300 pb-3 bg-slate-50 p-4">
+                    <div className="text-sm font-bold text-slate-800">Espat Karmchan Co-Operative Credit Society Limited.</div>
+                    <div className="text-xs text-slate-600 mt-1">Sector 27A, Nigdi, Pradhikaran, Pune - 411044</div>
+                    <div className="text-sm font-bold text-slate-700 mt-2">DIVIDEND PAYMENT REGISTER</div>
+                    <div className="text-xs text-slate-600">Period: {dateRange[0]?.format('DD MMM YYYY')} to {dateRange[1]?.format('DD MMM YYYY')} • Generated on {dayjs().format('DD MMMM YYYY')}</div>
+                  </div>
+
+                  {/* Legacy Table */}
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse border border-slate-400">
+                      <thead>
+                        <tr className="bg-slate-100">
+                          <th className="border border-slate-400 px-2 py-2 text-left text-xs font-bold text-slate-800 uppercase">SR</th>
+                          <th className="border border-slate-400 px-2 py-2 text-left text-xs font-bold text-slate-800 uppercase">Payment Date</th>
+                          <th className="border border-slate-400 px-2 py-2 text-left text-xs font-bold text-slate-800 uppercase">Member No</th>
+                          <th className="border border-slate-400 px-2 py-2 text-left text-xs font-bold text-slate-800 uppercase">Member Name</th>
+                          <th className="border border-slate-400 px-2 py-2 text-left text-xs font-bold text-slate-800 uppercase">Office</th>
+                          <th className="border border-slate-400 px-2 py-2 text-left text-xs font-bold text-slate-800 uppercase">Payment Mode</th>
+                          <th className="border border-slate-400 px-2 py-2 text-left text-xs font-bold text-slate-800 uppercase">Reference</th>
+                          <th className="border border-slate-400 px-2 py-2 text-right text-xs font-bold text-slate-800 uppercase">Amount</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {paginatedData.map((item, index) => (
+                          <tr key={`${item.memberNo}-${item.paymentDate}-${index}`} className="hover:bg-slate-50">
+                            <td className="border border-slate-300 px-2 py-1 text-xs text-slate-700">{((currentPage - 1) * pageSize) + index + 1}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-xs font-bold text-slate-800">{dayjs(item.paymentDate).format('DD/MM/YYYY')}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-xs font-bold text-slate-800">{item.memberNo}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-xs font-bold text-slate-800">{item.memberName}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-xs text-slate-700">{item.officeName || '-'}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-xs font-bold text-blue-700 uppercase">{item.paymentMode || 'CASH'}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-xs text-slate-700">{item.chequeNo || item.voucherNo || '-'}</td>
+                            <td className="border border-slate-300 px-2 py-1 text-xs text-right font-bold text-emerald-700">
+                              ₹{formatCurrency(item.dividendAmount)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      
+                      {/* Summary Row */}
+                      <tfoot>
+                        <tr className="bg-slate-100 font-bold">
+                          <td colSpan={7} className="border border-slate-400 px-2 py-2 text-xs font-black text-slate-800 uppercase">
+                            PAGE: {paginatedData.length} RECORDS | TOTAL: {totals.total} PAYMENTS
+                          </td>
+                          <td className="border border-slate-400 px-2 py-2 text-xs text-right font-black text-emerald-700">
+                            ₹{formatCurrency(totals.totalAmount)}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+
+                  {/* Pagination Controls */}
+                  {totalRecords > 0 && (
+                    <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 bg-slate-50">
+                      <div className="text-xs text-slate-600 font-bold">
+                        Showing {((currentPage - 1) * pageSize) + 1} to {Math.min(currentPage * pageSize, totalRecords)} of {totalRecords} records
+                      </div>
+                      
+                      <Pagination
+                        current={currentPage}
+                        pageSize={pageSize}
+                        total={totalRecords}
+                        onChange={(page, newPageSize) => {
+                          if (newPageSize && newPageSize !== pageSize) {
+                            setPageSize(newPageSize);
+                            setCurrentPage(1);
+                          } else {
+                            setCurrentPage(page);
+                          }
+                        }}
+                        showSizeChanger
+                        showQuickJumper
+                        pageSizeOptions={['50', '100', '200', '500']}
+                        showTotal={(total, range) => `${range[0]}-${range[1]} of ${total} records`}
+                        size="small"
+                        className="ant-pagination-compact"
+                      />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <CreditCard size={48} className="text-slate-300 mx-auto mb-3" />
+                  <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wide">No Payment Data</h3>
+                  <p className="text-xs text-slate-400 mt-1">Select date range and click Search Payments</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
+
+      {/* Print Styles */}
+      <style>{`
+        @media print {
+          .ant-btn, .ant-select, .ant-input, .ant-picker, .ant-pagination { display: none !important; }
+          body { margin: 0; padding: 20px; }
+          table { page-break-inside: auto; }
+          tr { page-break-inside: avoid; page-break-after: auto; }
+          thead { display: table-header-group; }
+          tfoot { display: table-footer-group; }
+        }
+        
+        .legacy-report-compact table {
+          border-collapse: collapse;
+        }
+        
+        .ant-select-selector {
+          border-radius: 8px !important;
+          border: 1px solid #e2e8f0 !important;
+          font-weight: 600 !important;
+        }
+        
+        .ant-pagination-compact .ant-pagination-item {
+          border-radius: 6px !important;
+          font-weight: 600 !important;
+          font-size: 12px !important;
+        }
+        
+        .ant-pagination-compact .ant-pagination-item-active {
+          background: #10b981 !important;
+          border-color: #10b981 !important;
+        }
+        
+        .ant-pagination-compact .ant-pagination-item-active a {
+          color: white !important;
+        }
+
+        /* Member Lookup Dropdown Styles */
+        .member-lookup-dropdown {
+          position: absolute;
+          z-index: 9999 !important;
+          background: white;
+          border: 1px solid #e2e8f0;
+          border-radius: 8px;
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+          max-height: 300px;
+          overflow-y: auto;
+        }
+
+        .member-lookup-item {
+          padding: 8px 12px;
+          cursor: pointer;
+          border-bottom: 1px solid #f1f5f9;
+        }
+
+        .member-lookup-item:hover {
+          background: #f8fafc;
+        }
+
+        .member-lookup-item:last-child {
+          border-bottom: none;
+        }
+      `}</style>
     </ConfigProvider>
   );
 };

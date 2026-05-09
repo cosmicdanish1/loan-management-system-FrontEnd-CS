@@ -1,6 +1,6 @@
 // page/ChangePassword.tsx
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Save,
   RotateCcw,
@@ -13,6 +13,8 @@ import {
   Key,
   LockKeyhole,
   CheckCircle2,
+  ChevronDown,
+  Search,
   Building2,
   Database
 } from 'lucide-react';
@@ -55,6 +57,41 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({
     new: false,
     confirm: false
   });
+
+  // User dropdown state
+  const [users, setUsers] = useState<{ userid: number; susername: string }[]>([]);
+  const [userSearch, setUserSearch] = useState('');
+  const [showDropdown, setShowDropdown] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Load users on mount
+  useEffect(() => {
+    const loadUsers = async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/auth/users-list`);
+        if (res.ok) {
+          const data = await res.json();
+          setUsers(data.data || data || []);
+        }
+      } catch { /* silent */ }
+    };
+    loadUsers();
+  }, []);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setShowDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const filteredUsers = users.filter(u =>
+    u.susername.toLowerCase().includes(userSearch.toLowerCase())
+  );
 
   const updateField = (field: keyof FormData, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -203,21 +240,57 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({
               </div>
 
               <div className="p-1 space-y-2">
-                {/* User Name */}
-                <div className="space-y-1">
+                {/* User Name - Searchable Dropdown */}
+                <div className="space-y-1" ref={dropdownRef}>
                   <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5 ml-1">
                     <User size={10} className="text-indigo-500" /> Username
                   </label>
-                  <div className="relative group">
-                    <Key size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
-                    <input
-                      type="text"
-                      value={formData.userName}
-                      onChange={(e) => updateField('userName', e.target.value)}
-                      className={`w-full h-10 bg-slate-50 border rounded-xl pl-10 pr-4 text-xs font-bold text-slate-700 outline-none focus:ring-1 focus:ring-indigo-500 focus:bg-white transition-all ${errors.userName ? 'border-rose-300' : 'border-slate-100'
-                        }`}
-                      placeholder="Md Bolt"
-                    />
+                  <div className="relative">
+                    {/* Trigger button */}
+                    <button
+                      type="button"
+                      onClick={() => setShowDropdown(!showDropdown)}
+                      className={`w-full h-10 bg-slate-50 border rounded-xl pl-10 pr-8 text-xs font-bold text-left outline-none focus:ring-1 focus:ring-indigo-500 focus:bg-white transition-all flex items-center ${errors.userName ? 'border-rose-300' : 'border-slate-100'} ${formData.userName ? 'text-slate-800' : 'text-slate-400'}`}
+                    >
+                      <Key size={14} className="absolute left-3 text-slate-300" />
+                      <span className="flex-1 truncate">{formData.userName || 'Select user...'}</span>
+                      {formData.userName
+                        ? <span className="text-[10px] text-rose-400 font-bold px-1" onClick={(e) => { e.stopPropagation(); updateField('userName', ''); setUserSearch(''); }}>✕</span>
+                        : <ChevronDown size={14} className="text-slate-400" />}
+                    </button>
+
+                    {/* Dropdown panel */}
+                    {showDropdown && (
+                      <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl z-50 overflow-hidden">
+                        {/* Search inside dropdown */}
+                        <div className="p-2 border-b border-slate-100 bg-slate-50">
+                          <div className="relative">
+                            <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                            <input
+                              type="text"
+                              value={userSearch}
+                              onChange={(e) => setUserSearch(e.target.value)}
+                              className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-indigo-400 bg-white"
+                              placeholder="Type to search..."
+                              autoFocus
+                            />
+                          </div>
+                        </div>
+                        {/* User list */}
+                        <div className="overflow-y-auto max-h-40">
+                          {filteredUsers.length === 0 ? (
+                            <p className="text-[10px] text-slate-400 text-center py-4">No users found</p>
+                          ) : filteredUsers.map(u => (
+                            <button key={u.userid} type="button"
+                              onClick={() => { updateField('userName', u.susername); setUserSearch(''); setShowDropdown(false); }}
+                              className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition-colors flex items-center gap-2 border-b border-slate-50 last:border-0">
+                              <User size={10} className="text-slate-400 shrink-0" />
+                              {u.susername}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                   {errors.userName && <p className="text-[8px] font-bold text-rose-500 ml-1 uppercase">{errors.userName}</p>}
                 </div>

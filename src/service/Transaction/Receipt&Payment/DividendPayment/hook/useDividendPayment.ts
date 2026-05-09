@@ -42,16 +42,16 @@ export const useDividendPayment = (): DividendPaymentHookReturn => {
         setIsLoading(true);
         try {
             const response = await apiService.getPendingDividends(memberNo);
-            if (response.success && response.data) {
-                // Determine subdivision if available in response, or fetch member profile
-                // For now, allow user to enter or leave generic
-
-                const entries: DividendEntry[] = response.data.map((item: any, idx: number) => ({
-                    key: item.id || idx.toString(),
-                    wrNo: item.wrNo,
-                    balance: item.balance,
-                    rate: item.rate,
-                    dividend: item.dividend
+            if (response.success && Array.isArray(response.data)) {
+                const entries: DividendEntry[] = response.data.map((item: any) => ({
+                    key: item.id?.toString() || '',
+                    id: item.id,
+                    wrNo: item.voucherNo || `DIV-${item.year}`,
+                    year: item.year,
+                    shareAmount: parseFloat(item.shareAmount || 0),
+                    balance: parseFloat(item.shareAmount || 0),
+                    rate: parseFloat(item.dividendRate || 0),
+                    dividend: parseFloat(item.dividendAmount || 0),
                 }));
 
                 setData(entries);
@@ -60,6 +60,8 @@ export const useDividendPayment = (): DividendPaymentHookReturn => {
 
                 if (entries.length > 0) {
                     message.success(`Found ${entries.length} pending dividend(s)`);
+                } else {
+                    message.info('No pending dividends for this member');
                 }
             } else {
                 setData([]);
@@ -98,13 +100,13 @@ export const useDividendPayment = (): DividendPaymentHookReturn => {
         try {
             const payload = {
                 memberNo: formData.memberNo,
+                dividendIds: data.map(d => parseInt(d.key)).filter(id => !isNaN(id)),
+                totalAmount: actualAmount,
                 paymentMode: formData.paymentMode,
                 chequeNo: formData.paymentMode === 'bank' ? formData.chequeNo : null,
                 chequeDate: formData.paymentMode === 'bank' ? (formData.chequeDate ? dayjs(formData.chequeDate).format('YYYY-MM-DD') : null) : null,
                 bankName: formData.paymentMode === 'bank' ? formData.bankName : null,
-                narration: formData.narration,
-                vouchers: data.map(d => d.wrNo),
-                totalAmount: actualAmount
+                narration: formData.narration || 'Dividend Payment',
             };
 
             const response = await apiService.processDividendPayment(payload);
@@ -138,10 +140,8 @@ export const useDividendPayment = (): DividendPaymentHookReturn => {
     }, []);
 
     const handleExit = useCallback(() => {
-        if (window.electronAPI?.closeWindow) {
-            window.electronAPI.closeWindow();
-        } else {
-            console.warn('Exit only supported in desktop environment');
+        if ((window as any).electron?.ipcRenderer) {
+            (window as any).electron.ipcRenderer.send('close-window');
         }
     }, []);
 

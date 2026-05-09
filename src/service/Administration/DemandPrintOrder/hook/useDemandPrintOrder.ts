@@ -1,57 +1,50 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { DemandPrintOrderRow } from "../interface/DemandPrintOrder";
+import apiService from "../../../../services/api";
 
 export const useDemandPrintOrder = () => {
-  const [rows, setRows] = useState<DemandPrintOrderRow[]>([
-    {
-      headCode: "A1002",
-      headType: "RLN",
-      inttType: "N",
-      description: "Regular Loan Account",
-      mapColName: "RLN_installment_amo",
-      printOrder: 1,
-    },
-    {
-      headCode: "I1002",
-      headType: "OTH",
-      inttType: "N",
-      description: "INTT FROM MEMBER",
-      mapColName: "RLN_interest",
-      printOrder: 2,
-    },
-    {
-      headCode: "A1047",
-      headType: "ALN",
-      inttType: "N",
-      description: "EMERGENCY LOAN",
-      mapColName: "ALN_installment_amo",
-      printOrder: 3,
-    },
-    {
-      headCode: "L1004",
-      headType: "CD",
-      inttType: "N",
-      description: "FIXED DEPOSIT",
-      mapColName: "CD_Amount",
-      printOrder: 4,
-    },
-    {
-      headCode: "L1002",
-      headType: "MD",
-      inttType: "N",
-      description: "FAMILY RELIEF SEHCEM",
-      mapColName: "MD_Amount",
-      printOrder: 5,
-    },
-    {
-      headCode: "L1045",
-      headType: "MD1",
-      inttType: "N",
-      description: "FAMILY RELIEF SCHEME",
-      mapColName: "MD1_AMOUNT",
-      printOrder: 6,
-    },
-  ]);
+  const [rows, setRows] = useState<DemandPrintOrderRow[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  return { rows, setRows };
+  const fetchRows = async () => {
+    try {
+      setLoading(true);
+      const response = await apiService.getDemandPrintOrder();
+      if (response.success) {
+        // Handle potential double-wrapping from TransformInterceptor
+        let data = response.data;
+        if (data && !Array.isArray(data) && Array.isArray((data as any).data)) {
+          data = (data as any).data;
+        }
+        if (Array.isArray(data)) {
+          setRows(data);
+        } else {
+          setRows([]);
+        }
+      } else {
+        setRows([]);
+      }
+    } catch (error) {
+      console.error('Error fetching demand print order:', error);
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const saveRows = async (updatedRows: DemandPrintOrderRow[]) => {
+    try {
+      const response = await apiService.saveDemandPrintOrder(updatedRows);
+      return response.success;
+    } catch (error) {
+      console.error('Error saving demand print order:', error);
+      return false;
+    }
+  };
+
+  useEffect(() => {
+    fetchRows();
+  }, []);
+
+  return { rows, setRows, loading, saveRows, refresh: fetchRows };
 };

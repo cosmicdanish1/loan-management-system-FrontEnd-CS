@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Calculator as CalcIcon,
   DollarSign,
@@ -82,8 +82,20 @@ const Calculator: React.FC = () => {
     loadLoanTypes();
   }, []);
 
+  // Format currency
+  const formatCurrency = useMemo(() => {
+    return (amount: number): string => {
+      return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+      }).format(amount);
+    };
+  }, []);
+
   // Load loan types from database
-  const loadLoanTypes = async () => {
+  const loadLoanTypes = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -101,9 +113,7 @@ const Calculator: React.FC = () => {
         }));
 
         setLoanTypes(loanTypesData);
-        console.log('Loaded loan types from database:', loanTypesData);
       } else {
-        console.error('Failed to load loan types:', response.error);
         setError('Failed to load loan types from database');
 
         // Fallback to default loan types
@@ -128,7 +138,6 @@ const Calculator: React.FC = () => {
         setLoanTypes(fallbackLoanTypes);
       }
     } catch (error) {
-      console.error('Error loading loan types:', error);
       setError('Failed to connect to database');
 
       // Fallback to default loan types
@@ -146,10 +155,10 @@ const Calculator: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   // Handle loan type selection
-  const handleLoanTypeChange = (loanTypeCode: string) => {
+  const handleLoanTypeChange = useCallback((loanTypeCode: string) => {
     setSelectedLoanType(loanTypeCode);
     if (loanTypeCode !== 'custom') {
       const loanType = loanTypes.find(lt => lt.code === loanTypeCode);
@@ -165,29 +174,10 @@ const Calculator: React.FC = () => {
         }
       }
     }
-  };
-
-  // Handle member selection
-  const handleMemberSelect = async (member: any) => {
-    const memberData: MemberData = {
-      memberNo: member.memberNo,
-      name: member.memberName || member.name,
-      basicPay: parseFloat(member.basicPay || '0'),
-      activeLoans: 0,
-      totalOutstanding: 0,
-      eligibleAmount: 0
-    };
-
-    setSelectedMember(memberData);
-    setMemberNo(member.memberNo);
-    setShowMemberLookup(false);
-
-    // In real implementation, fetch member loan eligibility
-    await fetchMemberEligibility(member.memberNo);
-  };
+  }, [loanTypes, principal, tenure]);
 
   // Fetch member eligibility (real implementation)
-  const fetchMemberEligibility = async (memberNumber: string) => {
+  const fetchMemberEligibility = useCallback(async (memberNumber: string) => {
     try {
       setLoading(true);
       setError(null);
@@ -206,19 +196,34 @@ const Calculator: React.FC = () => {
             eligibleAmount: parseFloat(eligibilityData.availableEligibility || 0)
           });
         }
-
-        console.log('Member eligibility loaded:', eligibilityData);
       } else {
-        console.error('Failed to load member eligibility:', response.error);
         setError('Failed to load member eligibility data');
       }
     } catch (error) {
-      console.error('Error fetching member eligibility:', error);
       setError('Failed to connect to database for eligibility check');
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedMember]);
+
+  // Handle member selection
+  const handleMemberSelect = useCallback(async (member: any) => {
+    const memberData: MemberData = {
+      memberNo: member.memberNo,
+      name: member.memberName || member.name,
+      basicPay: parseFloat(member.basicPay || '0'),
+      activeLoans: 0,
+      totalOutstanding: 0,
+      eligibleAmount: 0
+    };
+
+    setSelectedMember(memberData);
+    setMemberNo(member.memberNo);
+    setShowMemberLookup(false);
+
+    // In real implementation, fetch member loan eligibility
+    await fetchMemberEligibility(member.memberNo);
+  }, [fetchMemberEligibility]);
 
   // Loan calculation functions
   const calculateEMI = (p: number, r: number, n: number): number => {
@@ -258,7 +263,7 @@ const Calculator: React.FC = () => {
     return schedule;
   };
 
-  const calculateLoan = () => {
+  const calculateLoan = useCallback(() => {
     const p = parseFloat(principal);
     const r = parseFloat(annualRate);
     const n = parseInt(tenure);
@@ -279,10 +284,10 @@ const Calculator: React.FC = () => {
       totalInterest,
       monthlyBreakdown
     });
-  };
+  }, [principal, annualRate, tenure]);
 
   // Generate loan comparison
-  const generateComparison = () => {
+  const generateComparison = useCallback(() => {
     const p = parseFloat(principal);
     const n = parseInt(tenure);
 
@@ -311,25 +316,16 @@ const Calculator: React.FC = () => {
     });
 
     setComparisonLoans(comparisons as any);
-  };
+  }, [principal, tenure, loanTypes]);
 
   useEffect(() => {
     calculateLoan();
     if (activeTab === 'comparison') {
       generateComparison();
     }
-  }, [principal, annualRate, tenure, activeTab]);
+  }, [principal, annualRate, tenure, activeTab, calculateLoan, generateComparison]);
 
-  const formatCurrency = (amount: number): string => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0
-    }).format(amount);
-  };
-
-  const resetForm = () => {
+  const resetForm = useCallback(() => {
     setPrincipal('100000');
     setAnnualRate('12');
     setTenure('24');
@@ -337,7 +333,7 @@ const Calculator: React.FC = () => {
     setSelectedMember(null);
     setMemberNo('');
     setError(null);
-  };
+  }, []);
 
   return (
     <ConfigProvider
@@ -352,15 +348,15 @@ const Calculator: React.FC = () => {
         <Spin spinning={loading} tip="Calculating..." size="large">
 
           {/* Header */}
-          <div className="bg-white border-b border-slate-200 px-4 py-2.5 flex items-center justify-between z-10 shadow-sm shrink-0">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl text-white shadow-lg shadow-indigo-100 ring-2 ring-indigo-50" style={{ backgroundColor: 'var(--accent-color)', borderRadius: 'var(--corner-radius)' }}>
-                <CalcIcon size={18} />
+          <div className="bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between z-10 shadow-sm shrink-0">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 rounded-lg text-white shadow-sm" style={{ backgroundColor: 'var(--accent-color)', borderRadius: 'var(--corner-radius)' }}>
+                <CalcIcon size={14} />
               </div>
               <div>
-                <h1 className="text-sm font-black text-slate-800 tracking-tight leading-none uppercase">Advanced Loan Calculator</h1>
-                <div className="flex items-center gap-1.5 mt-1 text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">
-                  <Building2 size={10} style={{ color: 'var(--accent-color)' }} /> Professional Financial Analyzer
+                <h1 className="text-xs font-bold text-slate-800 tracking-tight leading-none">Loan Calculator</h1>
+                <div className="flex items-center gap-1 mt-0.5 text-[8px] font-medium text-slate-400 uppercase tracking-wide leading-none">
+                  <Building2 size={8} style={{ color: 'var(--accent-color)' }} /> Financial Analyzer
                 </div>
               </div>
             </div>
@@ -368,38 +364,37 @@ const Calculator: React.FC = () => {
             <div className="flex items-center gap-2">
               <button
                 onClick={resetForm}
-                className="h-9 px-4 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-[10px] font-black transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest"
+                className="h-7 px-3 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[9px] font-bold transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-wide"
               >
-                <RefreshCw size={14} />
-                Reset Parameters
+                <RefreshCw size={11} />
+                <span className="hidden sm:inline">Reset</span>
               </button>
             </div>
           </div>
 
           {/* Tab Control */}
-          <div className="bg-white border-b border-slate-200 px-4 flex gap-1 shrink-0 overflow-x-auto scrollbar-hide">
+          <div className="bg-white border-b border-slate-200 px-2 flex gap-0.5 shrink-0 overflow-x-auto scrollbar-hide">
             {[
-              { id: 'calculator', label: '1. Analysis Results', icon: CalcIcon },
-              { id: 'schedule', label: '2. Repayment Schedule', icon: BarChart3 },
-              { id: 'comparison', label: '3. Comparative Analysis', icon: PieChart }
+              { id: 'calculator', label: 'Results', icon: CalcIcon },
+              { id: 'schedule', label: 'Schedule', icon: BarChart3 },
+              { id: 'comparison', label: 'Compare', icon: PieChart }
             ].map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`px-4 py-3 text-[10px] font-black uppercase tracking-widest transition-all relative whitespace-nowrap ${activeTab === tab.id
+                className={`px-3 py-2 text-[9px] font-bold uppercase tracking-wide transition-all relative whitespace-nowrap ${activeTab === tab.id
                   ? 'text-indigo-600'
                   : 'text-slate-400 hover:text-slate-600'
                   }`}
                 style={activeTab === tab.id ? { color: 'var(--accent-color)' } : {}}
               >
-                <div className="flex items-center gap-2">
-                  <tab.icon size={14} />
+                <div className="flex items-center gap-1.5">
+                  <tab.icon size={11} />
                   {tab.label}
                 </div>
                 {activeTab === tab.id && (
-                  <motion.div
-                    layoutId="activeTabIndicator"
-                    className="absolute bottom-0 left-0 w-full h-0.5"
+                  <div
+                    className="absolute bottom-0 left-0 w-full h-0.5 transition-all duration-200"
                     style={{ backgroundColor: 'var(--accent-color)' }}
                   />
                 )}
@@ -408,60 +403,58 @@ const Calculator: React.FC = () => {
           </div>
 
           {/* Main Content Area */}
-          <div className="flex-1 overflow-hidden relative p-4 lg:p-6">
-            <div className="max-w-7xl mx-auto h-full grid grid-cols-12 gap-6">
+          <div className="flex-1 overflow-hidden relative p-2 sm:p-3">
+            <div className="max-w-7xl mx-auto h-full grid grid-cols-12 gap-3">
 
               {/* Sidebar - Parameter Controls */}
-              <div className="col-span-12 lg:col-span-4 xl:col-span-3 space-y-4 overflow-y-auto scrollbar-hide pr-2">
+              <div className="col-span-12 lg:col-span-4 xl:col-span-3 space-y-2 overflow-y-auto scrollbar-hide pr-1">
 
                 {/* Member Intelligence Card */}
                 <div className="bg-white border border-slate-200 overflow-hidden hover:border-indigo-300 transition-all shadow-sm" style={{ borderRadius: 'var(--corner-radius)' }}>
-                  <div className="bg-slate-50 border-b border-slate-100 px-3 py-2 flex items-center gap-2">
-                    <User size={12} style={{ color: 'var(--accent-color)' }} />
-                    <h3 className="text-[10px] font-black text-slate-700 tracking-widest uppercase">Member Context</h3>
+                  <div className="bg-slate-50 border-b border-slate-100 px-2 py-1.5 flex items-center gap-1.5">
+                    <User size={10} style={{ color: 'var(--accent-color)' }} />
+                    <h3 className="text-[9px] font-bold text-slate-700 tracking-wide uppercase">Member</h3>
                   </div>
-                  <div className="p-3 space-y-3">
+                  <div className="p-2 space-y-2">
                     <div className="relative">
                       <input
                         type="text"
                         value={memberNo}
                         onChange={(e) => setMemberNo(e.target.value.replace(/[^0-9]/g, ''))}
-                        placeholder="MEMBER UNIT ID"
-                        className="w-full h-9 pl-3 pr-10 bg-slate-50 border border-slate-100 rounded-xl text-xs font-bold text-slate-700 outline-none focus:bg-white transition-all shadow-inner uppercase tracking-wider"
+                        placeholder="Member ID"
+                        className="w-full h-7 pl-2 pr-8 bg-slate-50 border border-slate-100 rounded-lg text-[10px] font-medium text-slate-700 outline-none focus:bg-white transition-all shadow-inner"
                         style={{ borderRadius: 'var(--corner-radius)' }}
                       />
                       <button
                         onClick={() => setShowMemberLookup(true)}
-                        className="absolute right-1 top-1 w-7 h-7 text-white flex items-center justify-center hover:opacity-90 transition-colors shadow-sm"
+                        className="absolute right-0.5 top-0.5 w-6 h-6 text-white flex items-center justify-center hover:opacity-90 transition-colors shadow-sm"
                         style={{ backgroundColor: 'var(--accent-color)', borderRadius: 'calc(var(--corner-radius) / 1.5)' }}
                       >
-                        <Search size={12} />
+                        <Search size={10} />
                       </button>
                     </div>
 
                     {selectedMember ? (
-                      <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="border rounded-xl p-3 space-y-2"
+                      <div
+                        className="border rounded-lg p-2 space-y-1.5"
                         style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent-color)22' }}
                       >
-                        <p className="text-[10px] font-black uppercase tracking-tight truncate" style={{ color: 'var(--accent-color)' }}>{selectedMember.name}</p>
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="bg-white/50 p-1.5 rounded-lg border" style={{ borderColor: 'var(--accent-color)11' }}>
-                            <label className="text-[8px] font-black uppercase block leading-none mb-1" style={{ color: 'var(--accent-color)', opacity: 0.6 }}>Salary</label>
-                            <span className="text-[10px] font-bold" style={{ color: 'var(--accent-color)' }}>{formatCurrency(selectedMember.basicPay)}</span>
+                        <p className="text-[9px] font-bold uppercase tracking-tight truncate" style={{ color: 'var(--accent-color)' }}>{selectedMember.name}</p>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <div className="bg-white/50 p-1 rounded border" style={{ borderColor: 'var(--accent-color)11' }}>
+                            <label className="text-[7px] font-bold uppercase block leading-none mb-0.5" style={{ color: 'var(--accent-color)', opacity: 0.6 }}>Salary</label>
+                            <span className="text-[9px] font-bold" style={{ color: 'var(--accent-color)' }}>{formatCurrency(selectedMember.basicPay)}</span>
                           </div>
-                          <div className="bg-white/50 p-1.5 rounded-lg border border-emerald-100/50">
-                            <label className="text-[8px] font-black text-emerald-400 uppercase block leading-none mb-1">Eligibility</label>
-                            <span className="text-[10px] font-bold text-emerald-600">{formatCurrency(selectedMember.eligibleAmount)}</span>
+                          <div className="bg-white/50 p-1 rounded border border-emerald-100/50">
+                            <label className="text-[7px] font-bold text-emerald-400 uppercase block leading-none mb-0.5">Eligible</label>
+                            <span className="text-[9px] font-bold text-emerald-600">{formatCurrency(selectedMember.eligibleAmount)}</span>
                           </div>
                         </div>
-                      </motion.div>
+                      </div>
                     ) : (
-                      <div className="py-2 px-3 border border-dashed border-slate-200 rounded-xl flex items-center gap-2 text-slate-400">
-                        <Info size={12} />
-                        <span className="text-[9px] font-bold uppercase tracking-widest">No member context</span>
+                      <div className="py-1.5 px-2 border border-dashed border-slate-200 rounded-lg flex items-center gap-1.5 text-slate-400">
+                        <Info size={10} />
+                        <span className="text-[8px] font-medium uppercase tracking-wide">No member</span>
                       </div>
                     )}
                   </div>
@@ -469,93 +462,91 @@ const Calculator: React.FC = () => {
 
                 {/* Policy Framework Card */}
                 <div className="bg-white border border-slate-200 overflow-hidden hover:border-indigo-300 transition-all shadow-sm" style={{ borderRadius: 'var(--corner-radius)' }}>
-                  <div className="bg-slate-50 border-b border-slate-100 px-3 py-2 flex items-center gap-2">
-                    <ShieldCheck size={12} style={{ color: 'var(--accent-color)' }} />
-                    <h3 className="text-[10px] font-black text-slate-700 tracking-widest uppercase">Policy Framework</h3>
+                  <div className="bg-slate-50 border-b border-slate-100 px-2 py-1.5 flex items-center gap-1.5">
+                    <ShieldCheck size={10} style={{ color: 'var(--accent-color)' }} />
+                    <h3 className="text-[9px] font-bold text-slate-700 tracking-wide uppercase">Loan Type</h3>
                   </div>
-                  <div className="p-3 space-y-3">
-                    <div className="space-y-1.5">
-                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-tight ml-1">Loan Instrument Type</label>
+                  <div className="p-2 space-y-2">
+                    <div className="space-y-1">
+                      <label className="text-[8px] font-medium text-slate-400 uppercase tracking-tight ml-0.5">Type</label>
                       <select
                         value={selectedLoanType}
                         onChange={(e) => handleLoanTypeChange(e.target.value)}
-                        className="w-full h-9 px-3 bg-slate-50 border border-slate-100 rounded-xl text-xs font-bold text-slate-700 outline-none focus:bg-white transition-all shadow-inner appearance-none cursor-pointer"
+                        className="w-full h-7 px-2 bg-slate-50 border border-slate-100 rounded-lg text-[10px] font-medium text-slate-700 outline-none focus:bg-white transition-all shadow-inner appearance-none cursor-pointer"
                         style={{ borderRadius: 'var(--corner-radius)' }}
                       >
-                        <option value="custom">CUSTOM CONFIGURATION</option>
+                        <option value="custom">Custom</option>
                         {loanTypes.map((loanType) => (
                           <option key={loanType.code} value={loanType.code}>
-                            {loanType.name.toUpperCase()}
+                            {loanType.name}
                           </option>
                         ))}
                       </select>
                     </div>
 
                     {selectedLoanType !== 'custom' && (
-                      <motion.div
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        className="bg-slate-50 border border-slate-100 p-3"
+                      <div
+                        className="bg-slate-50 border border-slate-100 p-1.5"
                         style={{ borderRadius: 'var(--corner-radius)' }}
                       >
-                        <p className="text-[9px] font-bold text-slate-500 uppercase leading-relaxed mb-2 italic">
-                          "{loanTypes.find(lt => lt.code === selectedLoanType)?.description}"
+                        <p className="text-[8px] font-medium text-slate-500 leading-snug mb-1 italic">
+                          {loanTypes.find(lt => lt.code === selectedLoanType)?.description}
                         </p>
-                        <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-tighter" style={{ color: 'var(--accent-color)' }}>
+                        <div className="flex items-center justify-between text-[8px] font-bold uppercase tracking-tight" style={{ color: 'var(--accent-color)' }}>
                           <span>Max: {formatCurrency(loanTypes.find(lt => lt.code === selectedLoanType)?.maxAmount || 0)}</span>
-                          <div className="w-1 h-1 bg-slate-300 rounded-full" />
-                          <span>Term: {loanTypes.find(lt => lt.code === selectedLoanType)?.maxTenure}M</span>
+                          <div className="w-0.5 h-0.5 bg-slate-300 rounded-full" />
+                          <span>{loanTypes.find(lt => lt.code === selectedLoanType)?.maxTenure}M</span>
                         </div>
-                      </motion.div>
+                      </div>
                     )}
                   </div>
                 </div>
 
                 {/* Calculation Parameters Card */}
-                <div className="border overflow-hidden shadow-xl ring-4 ring-indigo-50" style={{ backgroundColor: 'var(--accent-color)', borderColor: 'var(--accent-color)', borderRadius: 'var(--corner-radius)' }}>
-                  <div className="bg-white/10 px-3 py-2 flex items-center gap-2 border-b border-white/5">
-                    <Settings size={12} className="text-indigo-100" style={{ opacity: 0.7 }} />
-                    <h3 className="text-[10px] font-black text-indigo-100 tracking-widest uppercase">Parameters</h3>
+                <div className="border overflow-hidden shadow-lg ring-2 ring-indigo-50" style={{ backgroundColor: 'var(--accent-color)', borderColor: 'var(--accent-color)', borderRadius: 'var(--corner-radius)' }}>
+                  <div className="bg-white/10 px-2 py-1.5 flex items-center gap-1.5 border-b border-white/5">
+                    <Settings size={10} className="text-indigo-100" style={{ opacity: 0.7 }} />
+                    <h3 className="text-[9px] font-bold text-indigo-100 tracking-wide uppercase">Parameters</h3>
                   </div>
-                  <div className="p-4 space-y-4">
-                    <div className="space-y-1.5">
-                      <label className="text-[9px] font-black text-indigo-100/70 uppercase tracking-tight ml-1">Principal (₹)</label>
+                  <div className="p-2 space-y-2">
+                    <div className="space-y-1">
+                      <label className="text-[8px] font-medium text-indigo-100/70 uppercase tracking-tight ml-0.5">Principal (₹)</label>
                       <div className="relative">
-                        <DollarSign size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
+                        <DollarSign size={10} className="absolute left-2 top-1/2 -translate-y-1/2 text-white/50" />
                         <input
                           type="number"
                           value={principal}
                           onChange={(e) => setPrincipal(e.target.value)}
-                          className="w-full h-10 pl-8 pr-3 bg-white/10 border border-white/20 rounded-xl text-sm font-black text-white outline-none focus:bg-white/20 transition-all shadow-inner"
+                          className="w-full h-7 pl-7 pr-2 bg-white/10 border border-white/20 rounded-lg text-xs font-bold text-white outline-none focus:bg-white/20 transition-all shadow-inner"
                           style={{ borderRadius: 'calc(var(--corner-radius) / 1.5)' }}
                         />
                       </div>
                     </div>
 
-                    <div className="space-y-1.5">
-                      <label className="text-[9px] font-black text-indigo-100/70 uppercase tracking-tight ml-1">Interest Rate (%)</label>
+                    <div className="space-y-1">
+                      <label className="text-[8px] font-medium text-indigo-100/70 uppercase tracking-tight ml-0.5">Rate (%)</label>
                       <div className="relative">
-                        <Percent size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
+                        <Percent size={10} className="absolute left-2 top-1/2 -translate-y-1/2 text-white/50" />
                         <input
                           type="number"
                           value={annualRate}
                           onChange={(e) => setAnnualRate(e.target.value)}
                           disabled={selectedLoanType !== 'custom'}
-                          className="w-full h-10 pl-8 pr-3 bg-white/10 border border-white/20 rounded-xl text-sm font-black text-white outline-none focus:bg-white/20 transition-all shadow-inner disabled:opacity-50"
+                          className="w-full h-7 pl-7 pr-2 bg-white/10 border border-white/20 rounded-lg text-xs font-bold text-white outline-none focus:bg-white/20 transition-all shadow-inner disabled:opacity-50"
                           style={{ borderRadius: 'calc(var(--corner-radius) / 1.5)' }}
                         />
                       </div>
                     </div>
 
-                    <div className="space-y-1.5">
-                      <label className="text-[9px] font-black text-indigo-100/70 uppercase tracking-tight ml-1">Tenure (Months)</label>
+                    <div className="space-y-1">
+                      <label className="text-[8px] font-medium text-indigo-100/70 uppercase tracking-tight ml-0.5">Months</label>
                       <div className="relative">
-                        <Calendar size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
+                        <Calendar size={10} className="absolute left-2 top-1/2 -translate-y-1/2 text-white/50" />
                         <input
                           type="number"
                           value={tenure}
                           onChange={(e) => setTenure(e.target.value)}
-                          className="w-full h-10 pl-8 pr-3 bg-white/10 border border-white/20 rounded-xl text-sm font-black text-white outline-none focus:bg-white/20 transition-all shadow-inner"
+                          className="w-full h-7 pl-7 pr-2 bg-white/10 border border-white/20 rounded-lg text-xs font-bold text-white outline-none focus:bg-white/20 transition-all shadow-inner"
                           style={{ borderRadius: 'calc(var(--corner-radius) / 1.5)' }}
                         />
                       </div>
@@ -566,37 +557,32 @@ const Calculator: React.FC = () => {
               </div>
 
               {/* Main Workspace - Dynamic Content */}
-              <div className="col-span-12 lg:col-span-8 xl:col-span-9 bg-white rounded-[2rem] border border-slate-200 shadow-xl overflow-hidden flex flex-col relative">
+              <div className="col-span-12 lg:col-span-8 xl:col-span-9 bg-white rounded-xl border border-slate-200 shadow-lg overflow-hidden flex flex-col relative">
 
                 <AnimatePresence mode="wait">
                   {calculation ? (
-                    <motion.div
+                    <div
                       key={activeTab}
-                      initial={{ opacity: 0, alpha: 0, y: 10 }}
-                      animate={{ opacity: 1, alpha: 1, y: 0 }}
-                      exit={{ opacity: 0, alpha: 0, y: -10 }}
-                      transition={{ duration: 0.3 }}
-                      className="flex-1 overflow-auto p-6 scrollbar-hide"
+                      className="flex-1 overflow-auto p-3 sm:p-4 scrollbar-hide"
                     >
                       {activeTab === 'calculator' && (
-                        <div className="space-y-8 max-w-4xl mx-auto">
+                        <div className="space-y-4 max-w-4xl mx-auto">
 
                           {/* Top Metric Cards */}
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                             {[
-                              { label: 'Monthly Repayment', value: formatCurrency(calculation.emi), icon: TrendingUp, color: 'var(--accent-color)' },
-                              { label: 'Total Obligations', value: formatCurrency(calculation.totalAmount), icon: ShieldCheck, color: 'emerald' },
-                              { label: 'Interest Payload', value: formatCurrency(calculation.totalInterest), icon: Percent, color: 'amber' }
+                              { label: 'Monthly EMI', value: formatCurrency(calculation.emi), icon: TrendingUp, color: 'var(--accent-color)' },
+                              { label: 'Total Amount', value: formatCurrency(calculation.totalAmount), icon: ShieldCheck, color: 'emerald' },
+                              { label: 'Interest', value: formatCurrency(calculation.totalInterest), icon: Percent, color: 'amber' }
                             ].map((metric) => (
-                              <div key={metric.label} className="bg-slate-50 border border-slate-200 p-5 group transition-all shadow-sm" style={{ borderRadius: 'var(--corner-radius)' }}>
-                                <div className="flex items-center justify-between mb-4">
-                                  <div className="p-2 rounded-xl text-white shadow-lg" style={{ backgroundColor: metric.color === 'emerald' ? '#10b981' : metric.color === 'amber' ? '#f59e0b' : 'var(--accent-color)', borderRadius: 'calc(var(--corner-radius) / 1.5)' }}>
-                                    <metric.icon size={18} />
+                              <div key={metric.label} className="bg-slate-50 border border-slate-200 p-3 group transition-all shadow-sm" style={{ borderRadius: 'var(--corner-radius)' }}>
+                                <div className="flex items-center justify-between mb-2">
+                                  <div className="p-1.5 rounded-lg text-white shadow-sm" style={{ backgroundColor: metric.color === 'emerald' ? '#10b981' : metric.color === 'amber' ? '#f59e0b' : 'var(--accent-color)', borderRadius: 'calc(var(--corner-radius) / 1.5)' }}>
+                                    <metric.icon size={14} />
                                   </div>
-                                  <div className="text-[10px] font-black text-slate-300 uppercase tracking-widest">METRIC_01</div>
                                 </div>
-                                <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{metric.label}</h4>
-                                <div className="text-xl font-black text-slate-800 tracking-tight leading-none transition-colors" style={{ color: metric.color === 'var(--accent-color)' ? 'var(--accent-color)' : '' }}>
+                                <h4 className="text-[8px] font-medium text-slate-400 uppercase tracking-wide mb-0.5">{metric.label}</h4>
+                                <div className="text-base font-bold text-slate-800 tracking-tight leading-none transition-colors" style={{ color: metric.color === 'var(--accent-color)' ? 'var(--accent-color)' : '' }}>
                                   {metric.value}
                                 </div>
                               </div>
@@ -604,61 +590,62 @@ const Calculator: React.FC = () => {
                           </div>
 
                           {/* Loan Composition Chart */}
-                          <div className="bg-white border border-slate-100 p-6 shadow-sm" style={{ borderRadius: 'var(--corner-radius)' }}>
-                            <div className="flex items-center justify-between mb-6">
-                              <h3 className="text-[11px] font-black text-slate-800 tracking-widest uppercase flex items-center gap-2">
-                                <PieChart size={16} style={{ color: 'var(--accent-color)' }} />
-                                Repayment Composition
+                          <div className="bg-white border border-slate-100 p-3 shadow-sm" style={{ borderRadius: 'var(--corner-radius)' }}>
+                            <div className="flex items-center justify-between mb-3">
+                              <h3 className="text-[10px] font-bold text-slate-800 tracking-wide uppercase flex items-center gap-1.5">
+                                <PieChart size={12} style={{ color: 'var(--accent-color)' }} />
+                                Breakdown
                               </h3>
-                              <div className="flex items-center gap-4 text-[9px] font-black uppercase tracking-widest">
-                                <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--accent-color)' }} /> Principal</div>
-                                <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--accent-soft)' }} /> Interest</div>
+                              <div className="flex items-center gap-2 text-[8px] font-medium uppercase tracking-wide">
+                                <div className="flex items-center gap-1"><div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'var(--accent-color)' }} /> Principal</div>
+                                <div className="flex items-center gap-1"><div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'var(--accent-soft)' }} /> Interest</div>
                               </div>
                             </div>
 
-                            <div className="relative h-4 bg-slate-100 rounded-full overflow-hidden flex shadow-inner">
-                              <motion.div
-                                initial={{ width: 0 }}
-                                animate={{ width: `${(parseFloat(principal) / calculation.totalAmount) * 100}%` }}
-                                className="h-full"
-                                style={{ backgroundColor: 'var(--accent-color)' }}
+                            <div className="relative h-3 bg-slate-100 rounded-full overflow-hidden flex shadow-inner">
+                              <div
+                                className="h-full transition-all duration-500"
+                                style={{ 
+                                  backgroundColor: 'var(--accent-color)',
+                                  width: `${(parseFloat(principal) / calculation.totalAmount) * 100}%`
+                                }}
                               />
                               <div className="flex-1 h-full" style={{ backgroundColor: 'var(--accent-soft)' }} />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-8 mt-6">
-                              <div className="space-y-4">
-                                <div className="flex items-center justify-between pb-3 border-b border-slate-50">
-                                  <span className="text-[10px] font-bold text-slate-500 uppercase">Original Principal</span>
-                                  <span className="text-sm font-black text-slate-700">{formatCurrency(parseFloat(principal))}</span>
+                            <div className="grid grid-cols-2 gap-4 mt-3">
+                              <div className="space-y-2">
+                                <div className="flex items-center justify-between pb-2 border-b border-slate-50">
+                                  <span className="text-[9px] font-medium text-slate-500 uppercase">Principal</span>
+                                  <span className="text-xs font-bold text-slate-700">{formatCurrency(parseFloat(principal))}</span>
                                 </div>
-                                <div className="flex items-center justify-between pb-3 border-b border-slate-50">
-                                  <span className="text-[10px] font-bold text-slate-500 uppercase">Interest Quotient</span>
-                                  <span className="text-sm font-black text-slate-700">{formatCurrency(calculation.totalInterest)}</span>
+                                <div className="flex items-center justify-between pb-2 border-b border-slate-50">
+                                  <span className="text-[9px] font-medium text-slate-500 uppercase">Interest</span>
+                                  <span className="text-xs font-bold text-slate-700">{formatCurrency(calculation.totalInterest)}</span>
                                 </div>
                               </div>
-                              <div className="space-y-4">
-                                <div className="flex items-center justify-between pb-3 border-b border-slate-50">
-                                  <span className="text-[10px] font-bold text-slate-500 uppercase">Effective Rate</span>
-                                  <span className="text-sm font-black" style={{ color: 'var(--accent-color)' }}>{annualRate}% P.A.</span>
+                              <div className="space-y-2">
+                                <div className="flex items-center justify-between pb-2 border-b border-slate-50">
+                                  <span className="text-[9px] font-medium text-slate-500 uppercase">Rate</span>
+                                  <span className="text-xs font-bold" style={{ color: 'var(--accent-color)' }}>{annualRate}%</span>
                                 </div>
-                                <div className="flex items-center justify-between pb-3 border-b border-slate-50">
-                                  <span className="text-[10px] font-bold text-slate-500 uppercase">Repayment Multiplier</span>
-                                  <span className="text-sm font-black text-slate-700">{(calculation.totalAmount / parseFloat(principal)).toFixed(2)}x</span>
+                                <div className="flex items-center justify-between pb-2 border-b border-slate-50">
+                                  <span className="text-[9px] font-medium text-slate-500 uppercase">Multiplier</span>
+                                  <span className="text-xs font-bold text-slate-700">{(calculation.totalAmount / parseFloat(principal)).toFixed(2)}x</span>
                                 </div>
                               </div>
                             </div>
                           </div>
 
                           {/* Advisory Capsule */}
-                          <div className="rounded-[2rem] p-5 flex items-start gap-4 shadow-sm border-l-8" style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent-color)22', borderLeftColor: 'var(--accent-color)', borderRadius: 'var(--corner-radius)' }}>
-                            <div className="bg-white p-2.5 rounded-2xl shadow-sm shrink-0" style={{ color: 'var(--accent-color)' }}>
-                              <ShieldCheck size={24} />
+                          <div className="rounded-lg p-3 flex items-start gap-2 shadow-sm border-l-4" style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent-color)22', borderLeftColor: 'var(--accent-color)', borderRadius: 'var(--corner-radius)' }}>
+                            <div className="bg-white p-1.5 rounded-lg shadow-sm shrink-0" style={{ color: 'var(--accent-color)' }}>
+                              <ShieldCheck size={16} />
                             </div>
                             <div>
-                              <p className="text-[11px] font-bold leading-relaxed" style={{ color: 'var(--accent-color)' }}>
-                                <strong className="uppercase tracking-widest font-black mr-2 underline decoration-2 underline-offset-4" style={{ color: 'var(--accent-color)' }}>Calculation Audit:</strong>
-                                This forecast is derived from a standard reducing balance methodology. For a principal sum of <span className="font-extrabold">{formatCurrency(parseFloat(principal))}</span> over <span className="font-extrabold">{tenure} months</span> at <span className="font-extrabold">{annualRate}%</span>, your optimized monthly commitment is <span className="font-extrabold">{formatCurrency(calculation.emi)}</span>.
+                              <p className="text-[9px] font-medium leading-relaxed" style={{ color: 'var(--accent-color)' }}>
+                                <strong className="uppercase tracking-wide font-bold mr-1" style={{ color: 'var(--accent-color)' }}>Note:</strong>
+                                For ₹{formatCurrency(parseFloat(principal))} over {tenure} months at {annualRate}%, your monthly EMI is {formatCurrency(calculation.emi)}.
                               </p>
                             </div>
                           </div>
@@ -711,61 +698,58 @@ const Calculator: React.FC = () => {
                       )}
 
                       {activeTab === 'comparison' && (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-2">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                           {comparisonLoans.length > 0 ? comparisonLoans.map((loan: any, index) => (
-                            <div key={index} className="bg-white border border-slate-200 overflow-hidden transition-all shadow-sm flex flex-col group active:scale-[0.98]" style={{ borderRadius: 'var(--corner-radius)' }} onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--accent-color)')} onMouseLeave={(e) => (e.currentTarget.style.borderColor = '')}>
-                              <div className="bg-slate-50 px-5 py-4 flex items-center justify-between border-b border-slate-100">
-                                <h4 className="text-[11px] font-black text-slate-800 tracking-widest uppercase">{loan.loanType}</h4>
-                                <div className="px-3 py-1 rounded-full text-[9px] font-black text-white tracking-widest uppercase shadow-md shadow-indigo-100" style={{ backgroundColor: 'var(--accent-color)' }}>
-                                  {loan.rate}% Rate
+                            <div key={index} className="bg-white border border-slate-200 overflow-hidden transition-all shadow-sm flex flex-col hover:border-indigo-300" style={{ borderRadius: 'var(--corner-radius)' }}>
+                              <div className="bg-slate-50 px-3 py-2 flex items-center justify-between border-b border-slate-100">
+                                <h4 className="text-[10px] font-bold text-slate-800 tracking-wide uppercase">{loan.loanType}</h4>
+                                <div className="px-2 py-0.5 rounded-full text-[8px] font-bold text-white tracking-wide uppercase" style={{ backgroundColor: 'var(--accent-color)' }}>
+                                  {loan.rate}%
                                 </div>
                               </div>
-                              <div className="p-6 space-y-4 flex-1">
-                                <div className="grid grid-cols-2 gap-4">
-                                  <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100">
-                                    <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Capped Principal</label>
-                                    <span className="text-[12px] font-black text-slate-800">{formatCurrency(loan.adjustedAmount)}</span>
+                              <div className="p-3 space-y-2 flex-1">
+                                <div className="grid grid-cols-2 gap-2">
+                                  <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
+                                    <label className="text-[7px] font-medium text-slate-400 uppercase block mb-0.5">Principal</label>
+                                    <span className="text-[10px] font-bold text-slate-800">{formatCurrency(loan.adjustedAmount)}</span>
                                   </div>
-                                  <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100">
-                                    <label className="text-[8px] font-black text-slate-400 uppercase block mb-1">Capped Tenure</label>
-                                    <span className="text-[12px] font-black text-slate-800">{loan.adjustedTenure} Months</span>
+                                  <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
+                                    <label className="text-[7px] font-medium text-slate-400 uppercase block mb-0.5">Tenure</label>
+                                    <span className="text-[10px] font-bold text-slate-800">{loan.adjustedTenure}M</span>
                                   </div>
                                 </div>
-                                <div className="h-px bg-slate-50" />
-                                <div className="space-y-3">
+                                <div className="h-px bg-slate-100" />
+                                <div className="space-y-1.5">
                                   <div className="flex items-center justify-between">
-                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Monthly Commitment</span>
-                                    <span className="text-sm font-black font-mono tracking-tighter" style={{ color: 'var(--accent-color)' }}>{formatCurrency(loan.emi)}</span>
+                                    <span className="text-[8px] font-medium text-slate-500 uppercase tracking-wide">Monthly EMI</span>
+                                    <span className="text-xs font-bold" style={{ color: 'var(--accent-color)' }}>{formatCurrency(loan.emi)}</span>
                                   </div>
                                   <div className="flex items-center justify-between">
-                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Aggregate Interest</span>
-                                    <span className="text-sm font-black text-slate-400">{formatCurrency(loan.totalInterest)}</span>
+                                    <span className="text-[8px] font-medium text-slate-500 uppercase tracking-wide">Interest</span>
+                                    <span className="text-xs font-bold text-slate-400">{formatCurrency(loan.totalInterest)}</span>
                                   </div>
                                 </div>
                               </div>
-                              <div className="px-6 py-4 bg-slate-900 flex items-center justify-between">
-                                <span className="text-[9px] font-black uppercase tracking-widest" style={{ color: 'var(--accent-soft)' }}>Final Obligation</span>
-                                <span className="text-sm font-black text-white">{formatCurrency(loan.totalAmount)}</span>
+                              <div className="px-3 py-2 bg-slate-900 flex items-center justify-between">
+                                <span className="text-[8px] font-bold uppercase tracking-wide" style={{ color: 'var(--accent-soft)' }}>Total</span>
+                                <span className="text-sm font-bold text-white">{formatCurrency(loan.totalAmount)}</span>
                               </div>
                             </div>
                           )) : (
-                            <div className="col-span-full py-12 flex flex-col items-center justify-center text-slate-300">
-                              <PieChart size={64} className="mb-4 opacity-20" />
-                              <p className="text-[10px] font-black uppercase tracking-widest">No benchmark data available</p>
+                            <div className="col-span-full py-8 flex flex-col items-center justify-center text-slate-300">
+                              <PieChart size={48} className="mb-3 opacity-20" />
+                              <p className="text-[9px] font-medium uppercase tracking-wide">No data available</p>
                             </div>
                           )}
                         </div>
                       )}
-                    </motion.div>
+                    </div>
                   ) : (
                     <div className="flex-1 flex flex-col items-center justify-center text-slate-300">
-                      <motion.div
-                        animate={{ scale: [1, 1.05, 1], rotate: [0, 5, -5, 0] }}
-                        transition={{ repeat: Infinity, duration: 4 }}
-                      >
-                        <CalcIcon size={80} className="mb-4 opacity-10" />
-                      </motion.div>
-                      <p className="text-[10px] font-black uppercase tracking-[0.2em]">Input parameters to begin ledger simulation</p>
+                      <div>
+                        <CalcIcon size={64} className="mb-3 opacity-10" />
+                      </div>
+                      <p className="text-[9px] font-medium uppercase tracking-wide">Enter parameters to calculate</p>
                     </div>
                   )}
                 </AnimatePresence>
@@ -789,21 +773,12 @@ const Calculator: React.FC = () => {
         </Spin>
 
         {/* Member Lookup Modal */}
-        <AnimatePresence>
-          {showMemberLookup && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4 lg:p-12"
+        {showMemberLookup && (
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4 lg:p-12">
+            <div
+              className="bg-white shadow-2xl w-full max-w-5xl h-[80vh] flex flex-col overflow-hidden border border-white/20"
+              style={{ borderRadius: 'var(--corner-radius)' }}
             >
-              <motion.div
-                initial={{ scale: 0.9, y: 20 }}
-                animate={{ scale: 1, y: 0 }}
-                exit={{ scale: 0.9, y: 20 }}
-                className="bg-white shadow-2xl w-full max-w-5xl h-[80vh] flex flex-col overflow-hidden border border-white/20"
-                style={{ borderRadius: 'var(--corner-radius)' }}
-              >
                 <div className="flex items-center justify-between p-6 bg-slate-900 text-white shadow-xl">
                   <div className="flex items-center gap-3">
                     <User className="w-6 h-6" style={{ color: 'var(--accent-color)' }} />
@@ -826,10 +801,9 @@ const Calculator: React.FC = () => {
                     onClose={() => setShowMemberLookup(false)}
                   />
                 </div>
-              </motion.div>
-            </motion.div>
+              </div>
+            </div>
           )}
-        </AnimatePresence>
 
         <style>{`
           @keyframes fadeIn {

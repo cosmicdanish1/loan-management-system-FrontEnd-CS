@@ -39,7 +39,18 @@ export const useDefaultRights = (): UseDefaultRightsReturn => {
             menuRights: (menusRes.data as any[]).map((m: any) => ({
               id: `right_${m.menuid}`,
               code: m.menuid.toString(),
-              description: m.menudesc ? `${m.menuname} [${m.menudesc}]` : m.menuname,
+              description: (() => {
+                // Use menudesc if it has meaningful text (not just numbers/dots)
+                if (m.menudesc && /[a-zA-Z]/.test(m.menudesc)) {
+                  return m.menudesc;
+                }
+                // Fall back to menuname — strip 'mnu' prefix and convert camelCase
+                const name = (m.menuname || '').replace(/^mnu/i, '');
+                // If it already has spaces (e.g. "Loan Payment"), use as-is
+                if (name.includes(' ')) return name;
+                // Otherwise convert camelCase to words
+                return name.replace(/([A-Z])/g, ' $1').trim() || m.menuname;
+              })(),
               isSelected: false,
               isEnabled: true
             }))

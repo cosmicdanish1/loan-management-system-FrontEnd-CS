@@ -37,6 +37,14 @@ const MemberLookupInput: React.FC<MemberLookupInputProps> = ({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Sync searchTerm when value changes externally (e.g. navigation buttons)
+  // Only sync if value is non-empty and different from current searchTerm
+  useEffect(() => {
+    if (value && value !== searchTerm) {
+      setSearchTerm(value);
+    }
+  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {

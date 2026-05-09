@@ -1,560 +1,515 @@
+// components/PaymentVoucherForm.tsx
+
+import React, { useState, useEffect } from 'react';
+import { ConfigProvider, Input, Table, Radio, Modal, Select } from 'antd';
 import {
-    ConfigProvider,
-    Input,
-    Select,
-    Table,
-    Radio,
-    Spin,
-    Tooltip,
-    Modal
-} from 'antd';
-import {
-    Receipt,
-    RotateCcw,
-    Save,
-    X,
-    ShieldCheck,
-    Building2,
-    Calendar,
-    CreditCard,
-    User,
-    Hash,
-    FileText,
-    Plus,
-    Trash2,
-    Search,
-    Info,
-    ArrowRight
+    Receipt, Save, RotateCcw, X, ShieldCheck, Building2,
+    Hash, Users, Search, Plus, Trash2, FileText, Calendar,
 } from 'lucide-react';
-import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import dayjs from 'dayjs';
+import { useSelector } from 'react-redux';
+import { RootState } from '../../../../../store';
 import { PaymentVoucherHookReturn, RowData } from '../interface/PaymentVoucherInterfaces';
 import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
+import { apiService } from '../../../../../services/api';
 
 const { TextArea } = Input;
-const { Option } = Select;
+
+interface HeadCode {
+    code: string;
+    name: string;
+}
 
 const PaymentVoucherForm: React.FC<PaymentVoucherHookReturn> = ({
-    formData,
-    rows,
-    totalAmount,
-    updateFormData,
-    addRow,
-    updateRow,
-    removeRow,
-    handleSave,
-    handleClear,
-    handleExit,
-    loading,
-    pendingVouchers
+    formData, rows, totalAmount,
+    updateField, handleMemberSelect,
+    addRow, updateRow, removeRow,
+    handleSave, handleClear, handleExit,
+    isLoading,
+    lastSaved,
 }) => {
+    const themeState = useSelector((state: RootState) => state.theme);
     const [showLookup, setShowLookup] = useState(false);
+    const [headCodes, setHeadCodes] = useState<HeadCode[]>([]);
+    const [loadingHeads, setLoadingHeads] = useState(false);
 
-    const handleMemberLookup = () => {
-        setShowLookup(true);
-    };
+    // Fetch head codes on mount
+    useEffect(() => {
+        const fetchHeadCodes = async () => {
+            setLoadingHeads(true);
+            try {
+                const response = await apiService.getHeadList();
+                if (response.success && response.data) {
+                    setHeadCodes(response.data);
+                }
+            } catch (error) {
+                console.error('Failed to fetch head codes:', error);
+            } finally {
+                setLoadingHeads(false);
+            }
+        };
+        fetchHeadCodes();
+    }, []);
 
-    const handleMemberSelect = (member: any) => {
-        updateFormData('memberNo', member.memberNo);
-        updateFormData('memberName', member.memberName || member.name);
-        // Optionally pre-fill office No if available
-        if (member.officeNo) {
-            updateFormData('officeNo', member.officeNo.toString());
-        }
+    const onMemberSelected = (member: any) => {
+        const memberNo = String(member.memberNo || member.mbno || '');
+        const memberName = member.memberName || member.fullname || '';
+        const officeNo = member.officeNo?.toString() || '';
+        handleMemberSelect(memberNo, { memberNo, memberName, officeNo });
         setShowLookup(false);
     };
 
     const columns = [
         {
-            title: 'Allocation Code',
-            dataIndex: 'code',
-            key: 'code',
-            width: '15%',
+            title: <span className="text-[8px] font-black text-slate-500 uppercase tracking-wider">Code</span>,
+            dataIndex: 'code', key: 'code', width: '18%',
             render: (text: string, record: RowData) => (
-                <Input
-                    value={text}
-                    onChange={(e) => updateRow(record.id, 'code', e.target.value.toUpperCase())}
-                    placeholder="CODE"
-                    className="h-7 bg-slate-50 border-slate-100 rounded text-[10px] font-mono font-bold text-slate-600 inset-shadow-input"
+                <Select
+                    value={text || undefined}
+                    onChange={value => {
+                        updateRow(record.id, 'code', value);
+                        // Auto-populate name when code is selected
+                        const selectedHead = headCodes.find(h => h.code === value);
+                        if (selectedHead) {
+                            updateRow(record.id, 'name', selectedHead.name);
+                        }
+                    }}
+                    placeholder="Select code..."
+                    showSearch
+                    optionFilterProp="children"
+                    filterOption={(input, option) =>
+                        (option?.label ?? '').toLowerCase().includes(input.toLowerCase()) ||
+                        (option?.value ?? '').toLowerCase().includes(input.toLowerCase())
+                    }
+                    loading={loadingHeads}
+                    className="w-full code-select"
+                    size="small"
+                    options={headCodes.map(head => ({
+                        value: head.code,
+                        label: `${head.code} - ${head.name}`,
+                    }))}
+                    dropdownStyle={{ fontSize: '10px' }}
                 />
             ),
         },
         {
-            title: 'Description / Ledger Head',
-            dataIndex: 'name',
-            key: 'name',
-            width: '35%',
+            title: <span className="text-[8px] font-black text-slate-500 uppercase tracking-wider">Name</span>,
+            dataIndex: 'name', key: 'name', width: '37%',
             render: (text: string, record: RowData) => (
-                <Input
-                    value={text}
-                    onChange={(e) => updateRow(record.id, 'name', e.target.value)}
-                    placeholder="Ledger description..."
-                    className="h-7 bg-slate-50 border-slate-100 rounded text-[10px] font-bold text-slate-700 inset-shadow-input"
-                />
+                <Input value={text}
+                    onChange={e => updateRow(record.id, 'name', e.target.value)}
+                    placeholder="Description..."
+                    className="h-6 bg-slate-50 border-slate-200 rounded text-[9px] font-semibold text-slate-700 focus:bg-white focus:border-indigo-300" />
             ),
         },
         {
-            title: 'Debit Amount',
-            dataIndex: 'amount',
-            key: 'amount',
-            width: '20%',
+            title: <span className="text-[8px] font-black text-slate-500 uppercase tracking-wider">Amount</span>,
+            dataIndex: 'amount', key: 'amount', width: '22%',
             render: (text: string, record: RowData) => (
-                <Input
-                    type="number"
-                    value={text}
-                    onChange={(e) => updateRow(record.id, 'amount', e.target.value)}
+                <Input type="number" value={text}
+                    onChange={e => updateRow(record.id, 'amount', e.target.value)}
                     placeholder="0.00"
-                    className="h-7 bg-indigo-50/20 border-indigo-100 rounded text-[10px] font-black text-indigo-600 text-right pr-2 inset-shadow-input"
-                />
+                    className="h-6 bg-indigo-50/30 border-indigo-200 rounded text-[9px] font-black text-indigo-700 text-right pr-2 focus:bg-white focus:border-indigo-400" />
             ),
         },
         {
-            title: 'RD Sr.No',
-            dataIndex: 'rdSrNo',
-            key: 'rdSrNo',
-            width: '20%',
+            title: <span className="text-[8px] font-black text-slate-500 uppercase tracking-wider">RD Sr.No</span>,
+            dataIndex: 'rdSrNo', key: 'rdSrNo', width: '18%',
             render: (text: string, record: RowData) => (
-                <Input
-                    value={text}
-                    onChange={(e) => updateRow(record.id, 'rdSrNo', e.target.value)}
-                    placeholder="RD Ref..."
-                    className="h-7 bg-slate-50 border-slate-100 rounded text-[10px] font-mono font-bold text-slate-500 inset-shadow-input"
-                />
+                <Input value={text}
+                    onChange={e => updateRow(record.id, 'rdSrNo', e.target.value)}
+                    placeholder="RD ref..."
+                    className="h-6 bg-slate-50 border-slate-200 rounded text-[9px] font-mono text-slate-600 focus:bg-white focus:border-indigo-300" />
             ),
         },
         {
-            title: 'Action',
-            key: 'action',
-            width: '10%',
-            align: 'center' as const,
-            render: (_, record: RowData) => (
-                <button
-                    onClick={() => removeRow(record.id)}
-                    className="p-1 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors"
-                >
-                    <Trash2 size={13} />
+            title: '', key: 'action', width: '5%', align: 'center' as const,
+            render: (_: any, record: RowData) => (
+                <button onClick={() => removeRow(record.id)}
+                    className="p-0.5 text-rose-400 hover:text-white hover:bg-rose-500 rounded transition-all">
+                    <Trash2 size={11} />
                 </button>
             ),
         },
     ];
 
     return (
-        <ConfigProvider
-            theme={{
-                token: {
-                    colorPrimary: '#6366f1',
-                    borderRadius: 8,
-                },
-            }}
-        >
-            <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden text-slate-900">
+        <ConfigProvider theme={{ token: { colorPrimary: themeState.accentColor, borderRadius: 6, fontSize: 11 } }}>
+            <div className="h-screen flex flex-col bg-gradient-to-br from-slate-50 via-indigo-50/20 to-slate-50 font-sans selection:bg-indigo-100 overflow-hidden">
 
-                {/* Compact Premium Header */}
-                <div className="bg-slate-900 px-4 py-2.5 flex items-center justify-between z-10 shrink-0 shadow-xl border-b border-white/5">
-                    <div className="flex items-center gap-3">
-                        <div className="bg-indigo-600 p-2 rounded-xl text-white shadow-lg shadow-indigo-600/30 ring-2 ring-indigo-500/20">
-                            <Receipt size={18} />
+                {/* Compact Header */}
+                <div className="bg-white/90 backdrop-blur-sm border-b border-slate-200/60 px-3 py-2 flex items-center justify-between z-10 shrink-0 shadow-sm">
+                    <div className="flex items-center gap-2">
+                        <div className="p-1.5 rounded-lg text-white shadow-md" style={{ background: `linear-gradient(135deg, ${themeState.accentColor} 0%, ${themeState.accentColor}dd 100%)` }}>
+                            <Receipt size={14} />
                         </div>
                         <div>
-                            <h1 className="text-[12px] font-black text-white tracking-widest leading-none uppercase">Payment Voucher Protocol</h1>
-                            <div className="flex items-center gap-1.5 mt-1 text-[8px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
-                                <ShieldCheck size={10} className="text-indigo-400" /> Operational Integrity Module
+                            <h1 className="text-[10px] font-black text-slate-800 tracking-tight leading-none uppercase">Payment Voucher</h1>
+                            <div className="flex items-center gap-1 mt-0.5 text-[7px] font-bold text-slate-400 uppercase tracking-wide leading-none">
+                                <ShieldCheck size={7} className="text-indigo-500" /> Ledger Entry (P)
                             </div>
                         </div>
                     </div>
-
-                    <div className="flex items-center gap-2">
-                        <button
-                            onClick={handleClear}
-                            disabled={loading}
-                            className="h-8 px-4 bg-white/5 hover:bg-white/10 text-white rounded-xl text-[10px] font-black transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest disabled:opacity-50"
-                        >
-                            <RotateCcw size={14} /> Reset
+                    <div className="flex items-center gap-1.5">
+                        <button onClick={handleClear} className="h-7 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[8px] font-black transition-all flex items-center gap-1 active:scale-95 uppercase tracking-wide">
+                            <RotateCcw size={10} /> Clear
                         </button>
                         <button
                             onClick={handleSave}
-                            disabled={loading}
-                            className="h-8 px-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-[10px] font-black transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest shadow-lg shadow-indigo-600/30"
+                            disabled={isLoading}
+                            className={`h-7 px-3 text-white rounded-lg text-[8px] font-black transition-all flex items-center gap-1 active:scale-95 uppercase tracking-wide shadow-md ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            style={{ background: `linear-gradient(135deg, ${themeState.accentColor} 0%, ${themeState.accentColor}dd 100%)` }}
                         >
-                            {loading ? <Spin size="small" className="brightness-0 invert" /> : <Save size={14} />}
-                            Commit Transaction
+                            {isLoading ? <RotateCcw size={10} className="animate-spin" /> : <Save size={10} />}
+                            {isLoading ? 'Saving' : 'Save'}
                         </button>
-                        <div className="h-5 w-px bg-slate-700 mx-2" />
-                        <button
-                            onClick={handleExit}
-                            className="h-8 px-4 bg-rose-600/10 hover:bg-rose-600 text-rose-500 hover:text-white rounded-xl text-[10px] font-black transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest"
-                        >
-                            <X size={14} /> Exit
+                        <button onClick={handleExit} className="h-7 px-2.5 bg-rose-50 hover:bg-rose-500 text-rose-600 hover:text-white rounded-lg text-[8px] font-black transition-all flex items-center gap-1 active:scale-95 uppercase tracking-wide">
+                            <X size={10} /> Exit
                         </button>
                     </div>
                 </div>
 
-                {/* Workspace */}
-                <div className="flex-1 overflow-auto p-4 bg-slate-50/50">
-                    <div className="max-w-6xl mx-auto space-y-4 pb-10">
+                {/* Compact Workspace */}
+                <div className="flex-1 overflow-auto p-2 custom-scrollbar">
+                    <div className="max-w-6xl mx-auto space-y-2">
 
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-
-                            {/* Left Core Matrix */}
-                            <div className="lg:col-span-8 space-y-4">
-
+                        {/* Success banner — compact */}
+                        <AnimatePresence>
+                            {lastSaved && (
                                 <motion.div
-                                    initial={{ opacity: 0, y: 10 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden"
+                                    initial={{ opacity: 0, height: 0 }}
+                                    animate={{ opacity: 1, height: 'auto' }}
+                                    exit={{ opacity: 0, height: 0 }}
+                                    className="bg-gradient-to-r from-emerald-50 to-emerald-100/50 border border-emerald-300 rounded-lg p-2.5 flex items-center justify-between overflow-hidden"
                                 >
-                                    <div className="bg-slate-50/80 px-4 py-2 border-b border-slate-100 flex items-center justify-between">
-                                        <div className="flex items-center gap-2">
-                                            <Building2 size={13} className="text-indigo-600" />
-                                            <span className="text-[10px] font-black text-slate-700 uppercase tracking-widest">Protocol Attributes</span>
-                                        </div>
-                                        <div className="flex items-center gap-2 bg-indigo-100/50 px-2 py-1 rounded-lg">
-                                            <Calendar size={12} className="text-indigo-600" />
-                                            <span className="text-[10px] font-black text-indigo-700 uppercase tracking-tight">{formData.transDate}</span>
-                                        </div>
-                                    </div>
-                                    <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-5">
-                                        <div className="space-y-1.5">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Voucher No</label>
-                                            <Select
-                                                value={formData.voucherNo}
-                                                onChange={(val) => updateFormData('voucherNo', val)}
-                                                placeholder="Select Voucher"
-                                                className="w-full h-9 custom-select-premium"
-                                                suffixIcon={<Hash size={14} className="text-slate-400" />}
-                                                showSearch
-                                                optionFilterProp="children"
-                                                allowClear
-                                            >
-                                                {pendingVouchers && pendingVouchers.map(v => (
-                                                    <Option key={v.voucherNo} value={v.voucherNo}>
-                                                        {v.voucherNo} - {v.memberName} (₹{v.amount})
-                                                    </Option>
-                                                ))}
-                                            </Select>
-                                        </div>
-                                        <div className="space-y-1.5">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Payment Mode</label>
-                                            <div className="h-9 bg-slate-50 border border-slate-100 rounded-xl p-1 flex items-center">
-                                                <Radio.Group
-                                                    value={formData.paymentType}
-                                                    onChange={(e) => updateFormData('paymentType', e.target.value)}
-                                                    className="flex w-full"
-                                                >
-                                                    <Radio value="payment" className="flex-1 text-[10px] font-black text-slate-600 text-center">
-                                                        PAYMENT
-                                                    </Radio>
-                                                    <Radio value="general" className="flex-1 text-[10px] font-black text-slate-600 text-center">
-                                                        GENERAL PAYMENT
-                                                    </Radio>
-                                                </Radio.Group>
-                                            </div>
-                                        </div>
-                                        <div className="space-y-1.5">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Office Designation *</label>
-                                            <div className="relative group">
-                                                <Building2 size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
-                                                <Input
-                                                    value={formData.officeNo}
-                                                    onChange={(e) => updateFormData('officeNo', e.target.value)}
-                                                    placeholder="Office ID..."
-                                                    className="h-9 pl-10 bg-slate-50 border-slate-100 rounded-xl text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </motion.div>
-
-                                <motion.div
-                                    initial={{ opacity: 0, y: 10 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{ delay: 0.1 }}
-                                    className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col min-h-[350px]"
-                                >
-                                    <div className="bg-slate-50/80 px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-                                        <div className="flex items-center gap-2">
-                                            <FileText size={13} className="text-indigo-600" />
-                                            <span className="text-[10px] font-black text-slate-700 uppercase tracking-widest">Transaction Ledger</span>
+                                    <div className="flex items-center gap-2">
+                                        <div className="bg-emerald-500 p-1.5 rounded-lg text-white shrink-0">
+                                            <Save size={12} />
                                         </div>
                                         <div className="flex items-center gap-4">
-                                            <div className="flex items-center gap-2 bg-indigo-50 px-3 py-1 rounded-lg border border-indigo-100">
-                                                <span className="text-[9px] font-black text-indigo-400 uppercase tracking-widest">Total Amount</span>
-                                                <span className="text-[12px] font-black text-indigo-700 tracking-tight">{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                                            <div>
+                                                <div className="text-[7px] font-bold text-emerald-600 uppercase tracking-wide">Voucher</div>
+                                                <div className="text-[11px] font-black text-emerald-800">{lastSaved.voucherNo}</div>
                                             </div>
-                                            <button
-                                                onClick={addRow}
-                                                className="h-7 px-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg shadow-emerald-600/20"
-                                            >
-                                                <Plus size={14} /> Add Breakup
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div className="p-0 flex-1 relative">
-                                        <Table
-                                            columns={columns}
-                                            dataSource={rows}
-                                            pagination={false}
-                                            className="premium-ledger-table"
-                                            size="middle"
-                                            rowKey="id"
-                                            scroll={{ y: 250 }}
-                                            locale={{
-                                                emptyText: (
-                                                    <div className="py-20 flex flex-col items-center gap-3 opacity-30">
-                                                        <div className="bg-slate-100 p-4 rounded-full">
-                                                            <FileText size={40} className="text-slate-400" />
-                                                        </div>
-                                                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Matrix Awaiting Input</span>
-                                                    </div>
-                                                )
-                                            }}
-                                        />
-                                    </div>
-                                </motion.div>
-                            </div>
-
-                            {/* Right Entity Matrix */}
-                            <div className="lg:col-span-4 space-y-4">
-
-                                <motion.div
-                                    initial={{ opacity: 0, x: 10 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    className="bg-indigo-900 border border-indigo-800 rounded-2xl shadow-xl p-6 text-white relative overflow-hidden group"
-                                >
-                                    <div className="absolute -right-4 -top-4 text-white/5 group-hover:text-white/10 transition-colors pointer-events-none">
-                                        <ShieldCheck size={120} />
-                                    </div>
-                                    <div className="relative z-10">
-                                        <div className="flex items-center gap-2 mb-4">
-                                            <div className="bg-white/10 p-1.5 rounded-lg border border-white/20">
-                                                <User size={14} className="text-indigo-200" />
+                                            <div>
+                                                <div className="text-[7px] font-bold text-emerald-600 uppercase tracking-wide">Member</div>
+                                                <div className="text-[10px] font-bold text-emerald-800">{lastSaved.memberNo}</div>
                                             </div>
-                                            <span className="text-[10px] font-black uppercase tracking-widest text-indigo-300">Entity Profiling</span>
-                                        </div>
-
-                                        <div className="space-y-4">
-                                            <div className="space-y-1.5">
-                                                <label className="text-[9px] font-black text-indigo-400 uppercase tracking-widest ml-1">Member No</label>
-                                                <div className="flex gap-2">
-                                                    <div className="relative flex-1 group/input">
-                                                        <CreditCard size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-400 group-focus-within/input:text-white transition-colors" />
-                                                        <Input
-                                                            value={formData.memberNo}
-                                                            onChange={(e) => updateFormData('memberNo', e.target.value)}
-                                                            placeholder="Member ID"
-                                                            onKeyDown={(e) => {
-                                                                if (e.key === 'PageUp') handleMemberLookup();
-                                                            }}
-                                                            className="h-10 pl-10 bg-white/5 border-white/10 rounded-xl text-[12px] font-black text-white placeholder:text-indigo-400/50 focus:bg-white/10 focus:border-indigo-400 transition-all"
-                                                        />
-                                                    </div>
-                                                    <Tooltip title="Member Lookup (PgUp)">
-                                                        <button
-                                                            onClick={handleMemberLookup}
-                                                            className="w-10 h-10 bg-indigo-500 hover:bg-white text-white hover:text-indigo-900 rounded-xl flex items-center justify-center transition-all transform active:scale-95 shadow-lg border border-indigo-400/30"
-                                                        >
-                                                            <Search size={18} />
-                                                        </button>
-                                                    </Tooltip>
+                                            {lastSaved.memberName && (
+                                                <div>
+                                                    <div className="text-[7px] font-bold text-emerald-600 uppercase tracking-wide">Name</div>
+                                                    <div className="text-[10px] font-bold text-emerald-800 max-w-[150px] truncate">{lastSaved.memberName}</div>
                                                 </div>
-                                            </div>
-
-                                            <AnimatePresence>
-                                                {formData.memberName ? (
-                                                    <motion.div
-                                                        initial={{ opacity: 0, height: 0 }}
-                                                        animate={{ opacity: 1, height: 'auto' }}
-                                                        exit={{ opacity: 0, height: 0 }}
-                                                        className="pt-2"
-                                                    >
-                                                        <div className="bg-white/5 border border-white/10 rounded-xl p-3 flex items-center gap-3">
-                                                            <div className="bg-emerald-500/20 p-2 rounded-lg border border-emerald-500/30">
-                                                                <User size={16} className="text-emerald-400" />
-                                                            </div>
-                                                            <div>
-                                                                <div className="text-[8px] font-black text-indigo-400 uppercase tracking-widest mb-0.5">Identified Entity</div>
-                                                                <div className="text-[11px] font-black text-white uppercase truncate max-w-[180px]">
-                                                                    {formData.memberName}
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </motion.div>
-                                                ) : (
-                                                    <div className="text-[8px] font-bold text-indigo-400/40 uppercase tracking-widest text-center pt-2">
-                                                        Input Identification Primary Row
-                                                    </div>
-                                                )}
-                                            </AnimatePresence>
-
-                                            <div className="pt-4 border-t border-white/5">
-                                                <div className="text-[9px] font-black text-indigo-400 uppercase tracking-widest mb-3">Commitment Summary</div>
-                                                <div className="bg-indigo-950/50 rounded-2xl p-4 border border-indigo-400/10">
-                                                    <div className="flex justify-between items-end">
-                                                        <div>
-                                                            <div className="text-[8px] font-black text-indigo-400 uppercase tracking-widest mb-1">AGGREGATE DEBIT</div>
-                                                            <div className="flex items-baseline gap-1">
-                                                                <span className="text-2xl font-black text-white tracking-tighter">{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                                                                <span className="text-[10px] font-bold text-indigo-400">INR</span>
-                                                            </div>
-                                                        </div>
-                                                        <div className="bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-500/20 text-emerald-400 text-[8px] font-black uppercase tracking-widest animate-pulse">
-                                                            Balanced
-                                                        </div>
-                                                    </div>
+                                            )}
+                                            <div>
+                                                <div className="text-[7px] font-bold text-emerald-600 uppercase tracking-wide">Amount</div>
+                                                <div className="text-[11px] font-black text-emerald-800">
+                                                    ₹{lastSaved.total.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
+                                    <button
+                                        onClick={handleClear}
+                                        className="text-[8px] font-black text-emerald-600 hover:text-emerald-800 uppercase tracking-wide flex items-center gap-1 shrink-0 px-2 py-1 hover:bg-emerald-200/50 rounded transition-all"
+                                    >
+                                        <RotateCcw size={9} /> New
+                                    </button>
                                 </motion.div>
+                            )}
+                        </AnimatePresence>
 
-                                <motion.div
-                                    initial={{ opacity: 0, y: 10 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{ delay: 0.2 }}
-                                    className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden"
-                                >
-                                    <div className="bg-slate-50/80 px-4 py-2 border-b border-slate-100 flex items-center gap-2">
-                                        <Info size={13} className="text-indigo-600" />
-                                        <span className="text-[10px] font-black text-slate-700 uppercase tracking-widest">Protocol Narration</span>
+                        {/* Compact Form Grid */}
+                        <motion.div initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }}
+                            className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg shadow-sm p-2.5">
+                            <div className="grid grid-cols-12 gap-2 items-end">
+                                {/* Voucher No */}
+                                <div className="col-span-3 space-y-0.5">
+                                    <label className="text-[7px] font-black text-slate-500 uppercase tracking-wide ml-0.5 flex items-center gap-1">
+                                        <Hash size={8} className="text-slate-400" />
+                                        Voucher No
+                                    </label>
+                                    <Input value={formData.voucherNo}
+                                        onChange={e => updateField('voucherNo', e.target.value)}
+                                        placeholder="Auto..."
+                                        className="h-7 bg-slate-50 border-slate-200 rounded text-[10px] font-mono font-bold focus:bg-white focus:border-indigo-300" />
+                                </div>
+
+                                {/* Trans Date */}
+                                <div className="col-span-3 space-y-0.5">
+                                    <label className="text-[7px] font-black text-slate-500 uppercase tracking-wide ml-0.5 flex items-center gap-1">
+                                        <Calendar size={8} className="text-slate-400" />
+                                        Trans Date
+                                    </label>
+                                    <div className="h-7 flex items-center px-2 bg-indigo-50/30 border border-indigo-200 rounded text-[10px] font-black text-indigo-700">
+                                        {formData.transDate ? dayjs(formData.transDate).format('DD-MMM-YY') : dayjs().format('DD-MMM-YY')}
                                     </div>
-                                    <div className="p-1">
-                                        <TextArea
-                                            value={formData.narration}
-                                            onChange={(e) => updateFormData('narration', e.target.value)}
-                                            placeholder="Enter systematic remarks, authorization details or reference tags..."
-                                            rows={4}
-                                            className="bg-white border-none text-[12px] font-semibold p-4 resize-none focus:shadow-none placeholder:text-slate-300 text-slate-700 leading-relaxed"
+                                </div>
+
+                                {/* Payment Type */}
+                                <div className="col-span-6 space-y-0.5">
+                                    <label className="text-[7px] font-black text-slate-500 uppercase tracking-wide ml-0.5">Payment Type</label>
+                                    <div className="h-7 flex items-center">
+                                        <Radio.Group
+                                            value={formData.paymentType}
+                                            onChange={e => updateField('paymentType', e.target.value)}
+                                            className="flex gap-3"
+                                        >
+                                            <Radio value="payment" className="text-[10px] font-bold text-slate-700">Payment</Radio>
+                                            <Radio value="general" className="text-[10px] font-bold text-slate-700">General Payment</Radio>
+                                        </Radio.Group>
+                                    </div>
+                                </div>
+                            </div>
+                        </motion.div>
+
+                        {/* Member Info - Compact */}
+                        <motion.div initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.03 }}
+                            className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg shadow-sm p-2.5">
+                            <div className="grid grid-cols-12 gap-2">
+                                {/* Member No */}
+                                <div className="col-span-7 space-y-0.5">
+                                    <label className="text-[7px] font-black text-slate-500 uppercase tracking-wide ml-0.5 flex items-center gap-1">
+                                        <Users size={8} className="text-indigo-500" />
+                                        Member No <span className="text-rose-500">*</span>
+                                        <span className="ml-1 normal-case font-normal text-slate-400 text-[7px]">(PgUp for list)</span>
+                                    </label>
+                                    <div className="flex gap-1">
+                                        <Input
+                                            value={formData.memberNo}
+                                            onChange={e => updateField('memberNo', e.target.value)}
+                                            onKeyDown={e => { if (e.key === 'PageUp') { e.preventDefault(); setShowLookup(true); } }}
+                                            placeholder="Enter member no..."
+                                            className="h-7 bg-slate-50 border-slate-200 rounded text-[10px] font-mono font-bold text-indigo-600 focus:bg-white focus:border-indigo-300"
                                         />
+                                        <button onClick={() => setShowLookup(true)}
+                                            className="h-7 w-7 bg-indigo-100 hover:bg-indigo-600 hover:text-white rounded flex items-center justify-center text-indigo-600 transition-all active:scale-90 shrink-0"
+                                            title="Search (PgUp)">
+                                            <Search size={12} />
+                                        </button>
                                     </div>
-                                </motion.div>
+                                    {formData.memberName && (
+                                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-1 mt-0.5 bg-indigo-50/50 px-1.5 py-0.5 rounded">
+                                            <Users size={8} className="text-indigo-500" />
+                                            <span className="text-[9px] font-bold text-indigo-700">{formData.memberName}</span>
+                                        </motion.div>
+                                    )}
+                                </div>
 
+                                {/* Office No */}
+                                <div className="col-span-5 space-y-0.5">
+                                    <label className="text-[7px] font-black text-slate-500 uppercase tracking-wide ml-0.5 flex items-center gap-1">
+                                        <Building2 size={8} className="text-slate-400" />
+                                        Office No <span className="text-rose-500">*</span>
+                                    </label>
+                                    <Input value={formData.officeNo}
+                                        onChange={e => updateField('officeNo', e.target.value)}
+                                        placeholder="Office..."
+                                        className="h-7 bg-slate-50 border-slate-200 rounded text-[10px] font-bold focus:bg-white focus:border-indigo-300" />
+                                </div>
                             </div>
-                        </div>
+                        </motion.div>
+
+                        {/* Transaction Table - Compact */}
+                        <motion.div initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 }}
+                            className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg shadow-sm overflow-hidden">
+                            <div className="bg-gradient-to-r from-slate-50 to-indigo-50/30 px-2.5 py-1.5 border-b border-slate-200 flex items-center justify-between">
+                                <div className="flex items-center gap-1.5">
+                                    <FileText size={11} className="text-indigo-600" />
+                                    <span className="text-[8px] font-black text-slate-700 uppercase tracking-wide">Transaction Breakdown</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    {totalAmount > 0 && (
+                                        <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} className="flex items-center gap-1.5 bg-indigo-100 px-2 py-0.5 rounded border border-indigo-200">
+                                            <span className="text-[7px] font-black text-indigo-500 uppercase tracking-wide">Total</span>
+                                            <span className="text-[11px] font-black text-indigo-700">
+                                                ₹{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                                            </span>
+                                        </motion.div>
+                                    )}
+                                    <button onClick={addRow}
+                                        className="h-6 px-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-[8px] font-black flex items-center gap-1 active:scale-95 uppercase tracking-wide shadow-sm">
+                                        <Plus size={10} /> Add
+                                    </button>
+                                </div>
+                            </div>
+                            <div className="p-1">
+                                <Table
+                                    columns={columns}
+                                    dataSource={rows}
+                                    pagination={false}
+                                    size="small"
+                                    className="pvc-compact-table"
+                                    rowKey="id"
+                                    scroll={{ y: 180 }}
+                                    locale={{ emptyText: <span className="text-[9px] text-slate-400 py-3 block">Add rows above</span> }}
+                                    rowClassName={(record) => record.code ? 'row-with-code' : ''}
+                                />
+                            </div>
+                        </motion.div>
+
+                        {/* Narration - Compact */}
+                        <motion.div initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.09 }}
+                            className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg shadow-sm overflow-hidden">
+                            <div className="bg-gradient-to-r from-slate-50 to-indigo-50/30 px-2.5 py-1 border-b border-slate-200">
+                                <span className="text-[8px] font-black text-slate-700 uppercase tracking-wide">Narration</span>
+                            </div>
+                            <div className="p-1.5">
+                                <TextArea value={formData.narration}
+                                    onChange={e => updateField('narration', e.target.value)}
+                                    placeholder="Enter narration..."
+                                    rows={2}
+                                    className="bg-white border-slate-200 text-[10px] font-semibold resize-none focus:border-indigo-300" />
+                            </div>
+                        </motion.div>
 
                     </div>
                 </div>
 
-                {/* Global Footer Metadata */}
-                <div className="px-5 py-3 bg-white border-t border-slate-200 flex items-center justify-between shrink-0 shadow-2xl">
-                    <div className="flex items-center gap-4">
-                        <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-full border border-slate-100">
-                            <div className="w-2 h-2 bg-emerald-500 rounded-full shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
-                            <span className="text-[10px] font-black text-slate-600 uppercase tracking-tight">Active Terminal</span>
+                {/* Compact Footer */}
+                <div className="px-3 py-1.5 bg-white/80 backdrop-blur-sm border-t border-slate-200/60 flex items-center justify-between shrink-0">
+                    <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1">
+                            <div className="w-1.5 h-1.5 bg-indigo-500 rounded-full animate-pulse" />
+                            <span className="text-[8px] font-black text-slate-600 uppercase tracking-wide">Payment Voucher</span>
                         </div>
-                        <div className="flex items-center gap-4 text-slate-400">
-                            <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-wider">
-                                <Search size={12} className="text-slate-300" /> Key: PgUp Lookup
-                            </div>
-                            <div className="w-px h-3 bg-slate-200" />
-                            <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-wider">
-                                <ArrowRight size={12} className="text-slate-300" /> Transaction Type: {formData.paymentType.toUpperCase()}
-                            </div>
-                        </div>
+                        {formData.memberName && (
+                            <>
+                                <div className="w-px h-2.5 bg-slate-200" />
+                                <span className="text-[8px] font-semibold text-slate-400 max-w-[200px] truncate">{formData.memberName}</span>
+                            </>
+                        )}
                     </div>
-                    <div className="flex items-center gap-2.5 text-indigo-600 text-[10px] font-black uppercase tracking-[0.2em] bg-indigo-50 px-4 py-1.5 rounded-full border border-indigo-100">
-                        <ShieldCheck size={14} /> End-to-End Encrypted Node
+                    <div className="flex items-center gap-1.5">
+                        <div className="bg-indigo-50 px-2 py-0.5 rounded flex items-center gap-1">
+                            <ShieldCheck size={9} className="text-indigo-600" />
+                            <span className="text-[7px] font-black text-indigo-600 uppercase tracking-wide">Ledger P</span>
+                        </div>
                     </div>
                 </div>
 
-                {/* Member Lookup Modal consistent with MemberMaster */}
-                <Modal
-                    open={showLookup}
-                    onCancel={() => setShowLookup(false)}
-                    footer={null}
-                    width={800}
-                    bodyStyle={{ padding: 0 }}
-                    closable={false}
-                    destroyOnClose
-                    centered
-                >
-                    <MemberLookup
-                        isModal={true}
-                        onSelect={handleMemberSelect}
-                        onClose={() => setShowLookup(false)}
-                    />
-                </Modal>
             </div>
 
+            {/* Member Lookup Modal */}
+            <Modal open={showLookup} onCancel={() => setShowLookup(false)} footer={null}
+                width={1000} centered styles={{ body: { padding: 0 } }} destroyOnClose
+                title={<div className="flex items-center gap-2 py-1"><div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center shadow-md"><Users size={16} className="text-white" /></div><div><div className="text-sm font-black text-slate-800">Member Lookup</div><div className="text-[9px] text-slate-400 font-bold uppercase tracking-wide">Select Member</div></div></div>}>
+                <div className="p-2">
+                    <MemberLookup isModal={true} onSelect={onMemberSelected} onClose={() => setShowLookup(false)} />
+                </div>
+            </Modal>
+
             <style>{`
-                .inset-shadow-input {
-                    box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.03) !important;
-                }
-                
-                .ant-input:focus, .ant-select-focused .ant-select-selector {
-                    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.1) !important;
-                    border-color: #6366f1 !important;
-                    background-color: #fff !important;
-                }
-
-                .custom-select-premium .ant-select-selector {
-                    background-color: #f8fafc !important;
-                    border: 1px solid #f1f5f9 !important;
-                    height: 36px !important;
-                    padding: 0 16px !important;
-                    display: flex !important;
-                    align-items: center !important;
-                    border-radius: 12px !important;
-                    font-weight: 700 !important;
-                    font-size: 11px !important;
-                    color: #334155 !important;
-                    box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.03) !important;
-                }
-
-                .premium-ledger-table .ant-table-thead > tr > th {
-                    background: #f8fafc !important;
-                    color: #64748b !important;
-                    font-size: 9px !important;
-                    font-weight: 900 !important;
-                    text-transform: uppercase !important;
-                    letter-spacing: 0.15em !important;
-                    border-bottom: 2px solid #f1f5f9 !important;
-                    padding: 12px 16px !important;
-                }
-
-                .premium-ledger-table .ant-table-tbody > tr > td {
-                    padding: 6px 16px !important;
-                    border-bottom: 1px solid #f1f5f9 !important;
-                    background: transparent !important;
-                }
-
-                .premium-ledger-table .ant-table-tbody > tr:hover > td {
-                    background: #f9fafb !important;
-                }
-
-                .ant-radio-wrapper {
-                    margin-right: 0 !important;
-                    display: flex !important;
-                    align-items: center !important;
-                    justify-content: center !important;
-                    padding: 0 4px !important;
-                }
-                
-                .ant-radio {
-                    display: none !important;
-                }
-
-                .ant-radio-wrapper-checked {
-                    background-color: white !important;
-                    border-radius: 8px !important;
-                    box-shadow: 0 1px 3px rgba(0,0,0,0.1) !important;
-                    color: #6366f1 !important;
-                }
-
-                /* Custom Scrollbar for Workspace */
-                ::-webkit-scrollbar {
-                    width: 6px;
-                }
-                ::-webkit-scrollbar-track {
-                    background: transparent;
-                }
-                ::-webkit-scrollbar-thumb {
-                    background: #e2e8f0;
-                    border-radius: 10px;
-                }
-                ::-webkit-scrollbar-thumb:hover {
-                    background: #cbd5e1;
-                }
-            `}</style>
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: linear-gradient(to bottom, #e0e7ff, #c7d2fe); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: linear-gradient(to bottom, #c7d2fe, #a5b4fc); }
+        
+        .pvc-compact-table .ant-table-thead > tr > th { 
+          background: #f8fafc !important; 
+          padding: 6px 8px !important; 
+          border-bottom: 2px solid #e2e8f0 !important;
+          font-weight: 800 !important;
+        }
+        .pvc-compact-table .ant-table-tbody > tr > td { 
+          padding: 3px 6px !important; 
+          border-bottom: 1px solid #f1f5f9 !important; 
+        }
+        .pvc-compact-table .ant-table-tbody > tr:hover > td {
+          background: #f0f9ff !important;
+        }
+        
+        /* Yellowish/light green background for rows with code selected (legacy style) */
+        .pvc-compact-table .ant-table-tbody > tr.row-with-code > td {
+          background: #fefce8 !important; /* Light yellow */
+        }
+        
+        .pvc-compact-table .ant-table-tbody > tr.row-with-code:hover > td {
+          background: #fef9c3 !important; /* Slightly darker yellow on hover */
+        }
+        
+        .ant-input:focus, .ant-picker-focused, .ant-input-number-focused { 
+          box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.1) !important; 
+        }
+        
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+        
+        .ant-radio-wrapper { font-size: 10px !important; }
+        .ant-radio-inner { width: 14px !important; height: 14px !important; }
+        .ant-radio-inner::after { width: 14px !important; height: 14px !important; top: 2px !important; left: 2px !important; }
+        
+        /* Code Select Dropdown Styles */
+        .code-select .ant-select-selector {
+          height: 24px !important;
+          min-height: 24px !important;
+          padding: 0 6px !important;
+          background: #f8fafc !important;
+          border-color: #e2e8f0 !important;
+          border-radius: 4px !important;
+          font-size: 9px !important;
+          font-family: 'Courier New', monospace !important;
+          font-weight: 700 !important;
+          color: #334155 !important;
+        }
+        
+        .code-select .ant-select-selection-search-input {
+          height: 22px !important;
+          font-size: 9px !important;
+        }
+        
+        .code-select .ant-select-selection-item {
+          line-height: 22px !important;
+          font-size: 9px !important;
+          font-weight: 700 !important;
+        }
+        
+        .code-select .ant-select-selection-placeholder {
+          line-height: 22px !important;
+          font-size: 9px !important;
+          color: #94a3b8 !important;
+        }
+        
+        .code-select:hover .ant-select-selector,
+        .code-select.ant-select-focused .ant-select-selector {
+          background: white !important;
+          border-color: #818cf8 !important;
+          box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.1) !important;
+        }
+        
+        .code-select .ant-select-arrow {
+          color: #94a3b8 !important;
+          font-size: 10px !important;
+        }
+        
+        /* Dropdown menu styles */
+        .ant-select-dropdown {
+          padding: 4px !important;
+        }
+        
+        .ant-select-item {
+          font-size: 10px !important;
+          padding: 4px 8px !important;
+          min-height: 28px !important;
+          font-family: 'Courier New', monospace !important;
+        }
+        
+        .ant-select-item-option-content {
+          font-weight: 600 !important;
+          color: #475569 !important;
+        }
+        
+        .ant-select-item-option-selected {
+          background: #eef2ff !important;
+          font-weight: 800 !important;
+        }
+        
+        .ant-select-item-option-active {
+          background: #f0f9ff !important;
+        }
+      `}</style>
         </ConfigProvider>
     );
 };

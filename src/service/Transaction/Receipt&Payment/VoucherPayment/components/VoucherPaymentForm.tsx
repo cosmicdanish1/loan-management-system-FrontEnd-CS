@@ -1,403 +1,403 @@
 // components/VoucherPaymentForm.tsx
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { ConfigProvider, Input, Table, Radio, Modal, Select, DatePicker } from 'antd';
 import {
-    ConfigProvider,
-    Input,
-    Select,
-    Table,
-    Radio,
-    DatePicker,
-    Modal
-} from 'antd';
-import {
-    Receipt,
-    RotateCcw,
-    Save,
-    X,
-    ShieldCheck,
-    Building2,
-    CreditCard,
-    User,
-    Hash,
-    Wallet,
-    Landmark,
-    CheckCircle,
-    RefreshCw,
-    AlertTriangle
+    CreditCard, Save, RotateCcw, X, ShieldCheck, Building2,
+    Hash, Users, Search, Plus, Trash2, FileText, Calendar, Banknote,
 } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { VoucherPaymentHookReturn, PendingVoucher } from '../interface/VoucherPaymentInterfaces';
+import { motion, AnimatePresence } from 'framer-motion';
 import dayjs from 'dayjs';
+import { useSelector } from 'react-redux';
+import { RootState } from '../../../../../store';
+import { VoucherPaymentHookReturn, ReceiptRow } from '../interface/VoucherPaymentInterfaces';
+import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
+import { apiService } from '../../../../../services/api';
 
-const { Option } = Select;
+const { TextArea } = Input;
+
+interface HeadCode {
+    code: string;
+    name: string;
+}
+
+// Head codes for the grid
+const HEAD_CODES: Record<string, string> = {
+  'L1004': 'CD',
+  'L1002': 'MD',
+  'L1045': 'MD1',
+  'A1002': 'RLN',
+  'A1047': 'ALN',
+  'I1002': 'OTH',
+  'L1001': 'SHR',
+};
 
 const VoucherPaymentForm: React.FC<VoucherPaymentHookReturn> = ({
-    formData,
-    actualAmount,
-    bankBalance,
-    pendingVouchers,
-    isLoadingVouchers,
-    isPassModalOpen,
-    selectedVoucher,
-    updateField,
-    fetchPendingVouchers,
-    handlePassTransaction,
-    confirmPassTransaction,
-    closePassModal,
-    handleClear,
-    handleSave,
-    handleExit,
-    data
+    formData, totalAmount, lastSaved,
+    updateField, handleMemberSelect,
+    addRow, updateRow, removeRow,
+    handleSave, handleClear, handleExit,
+    isLoading,
 }) => {
+    const themeState = useSelector((state: RootState) => state.theme);
+    const [showLookup, setShowLookup] = useState(false);
+    const [headCodes, setHeadCodes] = useState<HeadCode[]>([]);
+    const [loadingHeads, setLoadingHeads] = useState(false);
 
-    const voucherColumns = [
+    // Fetch head codes on mount
+    useEffect(() => {
+        const fetchHeadCodes = async () => {
+            setLoadingHeads(true);
+            try {
+                const response = await apiService.getHeadList();
+                if (response.success && response.data) {
+                    setHeadCodes(response.data);
+                }
+            } catch (error) {
+                console.error('Failed to fetch head codes:', error);
+            } finally {
+                setLoadingHeads(false);
+            }
+        };
+        fetchHeadCodes();
+    }, []);
+
+    const onMemberSelected = (member: any) => {
+        const memberNo = String(member.memberNo || member.mbno || '');
+        const memberName = member.memberName || member.fullname || '';
+        const officeNo = member.officeNo?.toString() || '';
+        handleMemberSelect(memberNo, { memberNo, memberName, officeNo });
+        setShowLookup(false);
+    };
+
+    const columns = [
         {
-            title: 'Voucher No',
-            dataIndex: 'voucherNo',
-            key: 'voucherNo',
-            width: '12%',
-            render: (text: string) => <span className="text-[10px] font-mono font-bold text-slate-700">{text}</span>
+            title: <span className="text-[8px] font-black text-slate-500 uppercase tracking-wider">Code</span>,
+            dataIndex: 'code', key: 'code', width: '20%',
+            render: (text: string, record: ReceiptRow) => (
+                <Select
+                    value={text || undefined}
+                    onChange={value => {
+                        updateRow(record.id, 'code', value);
+                        // Auto-populate name when code is selected
+                        const selectedHead = headCodes.find(h => h.code === value);
+                        if (selectedHead) {
+                            updateRow(record.id, 'description', selectedHead.name);
+                        }
+                        // Set account type if in HEAD_CODES
+                        if (HEAD_CODES[value]) {
+                            updateRow(record.id, 'accType', HEAD_CODES[value]);
+                        }
+                    }}
+                    placeholder="Select code..."
+                    showSearch
+                    optionFilterProp="children"
+                    filterOption={(input, option) =>
+                        (option?.label ?? '').toLowerCase().includes(input.toLowerCase()) ||
+                        (option?.value ?? '').toLowerCase().includes(input.toLowerCase())
+                    }
+                    loading={loadingHeads}
+                    className="w-full code-select-vp"
+                    size="small"
+                    options={headCodes.map(head => ({
+                        value: head.code,
+                        label: `${head.code} - ${head.name}`,
+                    }))}
+                />
+            ),
         },
         {
-            title: 'Loan Case',
-            dataIndex: 'loanCaseNo',
-            key: 'loanCaseNo',
-            width: '12%',
-            render: (text: string) => <span className="text-[10px] font-mono font-bold text-indigo-600">{text}</span>
+            title: <span className="text-[8px] font-black text-slate-500 uppercase tracking-wider">Name</span>,
+            dataIndex: 'description', key: 'description', width: '55%',
+            render: (text: string, record: ReceiptRow) => (
+                <Input value={text}
+                    onChange={e => updateRow(record.id, 'description', e.target.value)}
+                    placeholder="Description..."
+                    className="h-6 bg-slate-50 border-slate-200 rounded text-[9px] font-semibold focus:bg-white focus:border-indigo-300" />
+            ),
         },
         {
-            title: 'Member',
-            dataIndex: 'memberName',
-            key: 'memberName',
-            width: '20%',
-            render: (text: string) => <span className="text-[10px] font-bold text-slate-600">{text}</span>
+            title: <span className="text-[8px] font-black text-slate-500 uppercase tracking-wider">Amount</span>,
+            dataIndex: 'amount', key: 'amount', width: '20%',
+            render: (text: string, record: ReceiptRow) => (
+                <Input type="number" value={text}
+                    onChange={e => updateRow(record.id, 'amount', e.target.value)}
+                    placeholder="0.00"
+                    className="h-6 bg-indigo-50/30 border-indigo-200 rounded text-[9px] font-black text-indigo-700 text-right pr-2 focus:bg-white focus:border-indigo-400" />
+            ),
         },
         {
-            title: 'Loan Type',
-            dataIndex: 'loanType',
-            key: 'loanType',
-            width: '10%',
-            render: (text: string) => <span className="text-[10px] font-bold text-slate-500">{text}</span>
-        },
-        {
-            title: 'Amount',
-            dataIndex: 'amount',
-            key: 'amount',
-            width: '12%',
-            render: (amount: number) => <span className="text-[10px] font-black text-emerald-600">₹{amount.toLocaleString('en-IN')}</span>
-        },
-        {
-            title: 'Mode',
-            dataIndex: 'paymentMode',
-            key: 'paymentMode',
-            width: '10%',
-            render: (text: string) => <span className="text-[10px] font-mono font-bold text-slate-500 uppercase">{text}</span>
-        },
-        {
-            title: 'Action',
-            key: 'action',
-            width: '12%',
-            align: 'center' as const,
-            render: (_: any, record: PendingVoucher) => (
-                <button
-                    onClick={() => handlePassTransaction(record)}
-                    className="px-2 py-1 bg-emerald-500 hover:bg-emerald-600 text-white rounded text-[9px] font-bold shadow-sm transition-colors flex items-center gap-1 mx-auto"
-                >
-                    <CheckCircle size={10} /> Pass
+            title: '', key: 'action', width: '5%', align: 'center' as const,
+            render: (_: any, record: ReceiptRow) => (
+                <button onClick={() => removeRow(record.id)}
+                    className="p-0.5 text-rose-400 hover:text-white hover:bg-rose-500 rounded transition-all">
+                    <Trash2 size={11} />
                 </button>
             ),
         },
     ];
 
-    const paymentEntryColumns = [
-        {
-            title: 'Allocation Code',
-            dataIndex: 'code',
-            key: 'code',
-            width: '20%',
-        },
-        {
-            title: 'Description',
-            dataIndex: 'name',
-            key: 'name',
-            width: '60%',
-        },
-        {
-            title: 'Credit Amount',
-            dataIndex: 'amount',
-            key: 'amount',
-            width: '20%',
-            align: 'right' as const,
-            render: (amount: number) => <span className="font-mono text-emerald-600">₹{amount.toFixed(2)}</span>
-        }
-    ];
-
     return (
-        <ConfigProvider
-            theme={{
-                token: {
-                    colorPrimary: '#6366f1',
-                    borderRadius: 8,
-                },
-            }}
-        >
-            <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden text-slate-900">
+        <ConfigProvider theme={{ token: { colorPrimary: themeState.accentColor, borderRadius: 6, fontSize: 11 } }}>
+            <div className="h-screen flex flex-col bg-gradient-to-br from-slate-50 via-blue-50/20 to-slate-50 font-sans selection:bg-blue-100 overflow-hidden">
 
-                {/* Compact Admin Header */}
-                <div className="bg-slate-900 px-4 py-2 flex items-center justify-between z-10 shrink-0 shadow-lg border-b border-white/5">
-                    <div className="flex items-center gap-2.5">
-                        <div className="bg-emerald-600 p-1.5 rounded-lg text-white shadow-lg shadow-emerald-600/20">
-                            <Receipt size={16} />
+                {/* Compact Header */}
+                <div className="bg-white/90 backdrop-blur-sm border-b border-slate-200/60 px-3 py-2 flex items-center justify-between z-10 shrink-0 shadow-sm">
+                    <div className="flex items-center gap-2">
+                        <div className="p-1.5 rounded-lg text-white shadow-md" style={{ background: `linear-gradient(135deg, ${themeState.accentColor} 0%, ${themeState.accentColor}dd 100%)` }}>
+                            <CreditCard size={14} />
                         </div>
                         <div>
-                            <h1 className="text-[11px] font-black text-white tracking-tight leading-none uppercase">Voucher Settlement</h1>
-                            <div className="flex items-center gap-1.5 mt-0.5 text-[7px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
-                                <ShieldCheck size={8} className="text-emerald-400" /> Transaction Fulfillment
+                            <h1 className="text-[10px] font-black text-slate-800 tracking-tight leading-none uppercase">Voucher Payment</h1>
+                            <div className="flex items-center gap-1 mt-0.5 text-[7px] font-bold text-slate-400 uppercase tracking-wide leading-none">
+                                <ShieldCheck size={7} className="text-blue-500" /> Ledger Entry (D)
                             </div>
                         </div>
                     </div>
-
-                    <div className="flex items-center gap-2">
-                        <button onClick={handleClear} className="h-7 px-3 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
-                            <RotateCcw size={12} /> Reset
+                    <div className="flex items-center gap-1.5">
+                        <button onClick={handleClear} className="h-7 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[8px] font-black transition-all flex items-center gap-1 active:scale-95 uppercase tracking-wide">
+                            <RotateCcw size={10} /> Clear
                         </button>
-                        <button onClick={handleSave} className="h-7 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg shadow-indigo-600/20">
-                            <Save size={12} /> Commit Payment
+                        <button
+                            onClick={handleSave}
+                            disabled={isLoading}
+                            className={`h-7 px-3 text-white rounded-lg text-[8px] font-black transition-all flex items-center gap-1 active:scale-95 uppercase tracking-wide shadow-md ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            style={{ background: `linear-gradient(135deg, ${themeState.accentColor} 0%, ${themeState.accentColor}dd 100%)` }}
+                        >
+                            {isLoading ? <RotateCcw size={10} className="animate-spin" /> : <Save size={10} />}
+                            {isLoading ? 'Saving' : 'Save'}
                         </button>
-                        <div className="h-4 w-px bg-slate-700 mx-1" />
-                        <button onClick={handleExit} className="h-7 px-3 bg-rose-600/10 hover:bg-rose-600 text-rose-500 hover:text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
-                            <X size={12} /> Exit
+                        <button onClick={handleExit} className="h-7 px-2.5 bg-rose-50 hover:bg-rose-500 text-rose-600 hover:text-white rounded-lg text-[8px] font-black transition-all flex items-center gap-1 active:scale-95 uppercase tracking-wide">
+                            <X size={10} /> Exit
                         </button>
                     </div>
                 </div>
 
-                {/* Workspace */}
-                <div className="flex-1 overflow-auto p-3 bg-slate-50/50">
-                    <div className="max-w-6xl mx-auto space-y-3 pb-4">
+                {/* Compact Workspace */}
+                <div className="flex-1 overflow-auto p-2 custom-scrollbar-vp">
+                    <div className="max-w-6xl mx-auto space-y-2">
 
-                        {/* Active Transaction Monitor (Pending Vouchers) */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 5 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden"
-                        >
-                            <div className="bg-gradient-to-r from-emerald-50 to-indigo-50 px-4 py-2 border-b border-emerald-100 flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                    <CheckCircle size={12} className="text-emerald-600" />
-                                    <span className="text-[9px] font-black text-emerald-800 uppercase tracking-widest">Active Transaction Monitor</span>
-                                </div>
-                                <button
-                                    onClick={fetchPendingVouchers}
-                                    className="flex items-center gap-1.5 bg-white border border-emerald-200 px-2.5 py-1 rounded-md text-[9px] font-bold text-emerald-700 hover:bg-emerald-50 transition-colors shadow-sm"
+                        {/* Success banner — compact */}
+                        <AnimatePresence>
+                            {lastSaved && (
+                                <motion.div
+                                    initial={{ opacity: 0, height: 0 }}
+                                    animate={{ opacity: 1, height: 'auto' }}
+                                    exit={{ opacity: 0, height: 0 }}
+                                    className="bg-gradient-to-r from-emerald-50 to-emerald-100/50 border border-emerald-300 rounded-lg p-2.5 flex items-center justify-between overflow-hidden"
                                 >
-                                    <RefreshCw size={10} className={`${isLoadingVouchers ? 'animate-spin' : ''}`} /> Refresh Feed
-                                </button>
-                            </div>
-
-                            <div className="p-0">
-                                <Table
-                                    columns={voucherColumns}
-                                    dataSource={pendingVouchers}
-                                    loading={isLoadingVouchers}
-                                    pagination={false}
-                                    className="premium-monitor-table"
-                                    size="small"
-                                    scroll={{ y: 200 }}
-                                    rowKey="id"
-                                    locale={{
-                                        emptyText: (
-                                            <div className="py-8 flex flex-col items-center gap-2 opacity-50">
-                                                <CheckCircle size={24} className="text-emerald-400" />
-                                                <span className="text-[10px] font-black text-emerald-600 uppercase tracking-widest">All Transactions Cleared</span>
+                                    <div className="flex items-center gap-2">
+                                        <div className="bg-emerald-500 p-1.5 rounded-lg text-white shrink-0">
+                                            <Save size={12} />
+                                        </div>
+                                        <div className="flex items-center gap-4">
+                                            <div>
+                                                <div className="text-[7px] font-bold text-emerald-600 uppercase tracking-wide">Voucher</div>
+                                                <div className="text-[11px] font-black text-emerald-800">{lastSaved.voucherNo}</div>
                                             </div>
-                                        )
-                                    }}
-                                />
-                            </div>
-                        </motion.div>
+                                            <div>
+                                                <div className="text-[7px] font-bold text-emerald-600 uppercase tracking-wide">Member</div>
+                                                <div className="text-[10px] font-bold text-emerald-800">{lastSaved.memberNo}</div>
+                                            </div>
+                                            {lastSaved.memberName && (
+                                                <div>
+                                                    <div className="text-[7px] font-bold text-emerald-600 uppercase tracking-wide">Name</div>
+                                                    <div className="text-[10px] font-bold text-emerald-800 max-w-[150px] truncate">{lastSaved.memberName}</div>
+                                                </div>
+                                            )}
+                                            <div>
+                                                <div className="text-[7px] font-bold text-emerald-600 uppercase tracking-wide">Amount</div>
+                                                <div className="text-[11px] font-black text-emerald-800">
+                                                    ₹{lastSaved.total.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button
+                                        onClick={handleClear}
+                                        className="text-[8px] font-black text-emerald-600 hover:text-emerald-800 uppercase tracking-wide flex items-center gap-1 shrink-0 px-2 py-1 hover:bg-emerald-200/50 rounded transition-all"
+                                    >
+                                        <RotateCcw size={9} /> New
+                                    </button>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
 
-                        {/* Manual Entry Matrix */}
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-
-                            {/* Identity & Core Details */}
-                            <motion.div
-                                initial={{ opacity: 0, y: 5 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.1 }}
-                                className="lg:col-span-8 bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden"
-                            >
-                                <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
-                                    <User size={12} className="text-indigo-600" />
-                                    <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Transaction Identity</span>
+                        {/* Compact Form Grid */}
+                        <motion.div initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }}
+                            className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg shadow-sm p-2.5">
+                            <div className="grid grid-cols-12 gap-2 items-end">
+                                {/* Voucher No */}
+                                <div className="col-span-3 space-y-0.5">
+                                    <label className="text-[7px] font-black text-slate-500 uppercase tracking-wide ml-0.5 flex items-center gap-1">
+                                        <Hash size={8} className="text-slate-400" />
+                                        Voucher No
+                                    </label>
+                                    <Input value={formData.voucherNo}
+                                        onChange={e => updateField('voucherNo', e.target.value)}
+                                        placeholder="Auto..."
+                                        className="h-7 bg-slate-50 border-slate-200 rounded text-[10px] font-mono font-bold focus:bg-white focus:border-blue-300" />
                                 </div>
-                                <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Voucher No</label>
-                                        <Select
-                                            value={formData.voucherNo}
-                                            onChange={(val) => updateField('voucherNo', val)}
-                                            placeholder="Select Voucher"
-                                            className="w-full h-8 custom-select-premium"
-                                            showSearch
-                                            optionFilterProp="children"
-                                            allowClear
-                                        >
-                                            {pendingVouchers.map(v => (
-                                                <Option key={v.voucherNo} value={v.voucherNo}>
-                                                    {v.voucherNo} - {v.memberName}
-                                                </Option>
-                                            ))}
-                                        </Select>
-                                    </div>
-                                    <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Member No</label>
-                                        <div className="relative group">
-                                            <CreditCard size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-emerald-500 transition-colors" />
-                                            <Input
-                                                value={formData.memberNo}
-                                                readOnly
-                                                placeholder="Membership No..."
-                                                className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Organizational Unit</label>
-                                        <div className="relative group">
-                                            <Building2 size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
-                                            <Input
-                                                value={formData.subDivision}
-                                                readOnly
-                                                placeholder="Unit / Sub-Division..."
-                                                className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="space-y-1 md:col-span-3 pt-2">
-                                        <div className="px-4 py-2.5 bg-slate-50 rounded-lg border border-slate-100 flex items-center justify-between">
-                                            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Transaction Modality</span>
-                                            <Radio.Group
-                                                value={formData.paymentType}
-                                                onChange={(e) => updateField('paymentType', e.target.value)}
-                                                className="flex gap-4"
-                                            >
-                                                <Radio value="payment" className="text-[10px] font-bold text-slate-600">Direct Payment</Radio>
-                                                <Radio value="general" className="text-[10px] font-bold text-slate-600">General Ledger</Radio>
-                                            </Radio.Group>
-                                        </div>
+
+                                {/* Trans Date */}
+                                <div className="col-span-3 space-y-0.5">
+                                    <label className="text-[7px] font-black text-slate-500 uppercase tracking-wide ml-0.5 flex items-center gap-1">
+                                        <Calendar size={8} className="text-slate-400" />
+                                        Trans Date
+                                    </label>
+                                    <div className="h-7 flex items-center px-2 bg-blue-50/30 border border-blue-200 rounded text-[10px] font-black text-blue-700">
+                                        {dayjs(formData.transDate).format('DD-MMM-YY')}
                                     </div>
                                 </div>
-                            </motion.div>
 
-                            {/* Financial Status Panel */}
-                            <motion.div
-                                initial={{ opacity: 0, x: 5 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: 0.2 }}
-                                className="lg:col-span-4 bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col"
-                            >
-                                <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2 shrink-0">
-                                    <Wallet size={12} className="text-emerald-600" />
-                                    <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Financial Status</span>
-                                </div>
-                                <div className="p-4 flex-1 flex flex-col gap-3 justify-center">
-                                    <div className="bg-emerald-50/50 p-3 rounded-xl border border-emerald-100/50 flex flex-col items-center justify-center">
-                                        <span className="text-[8px] font-black text-emerald-400 uppercase tracking-widest mb-1">Bank Liquidity Balance</span>
-                                        <div className="text-2xl font-black text-emerald-700 tracking-tight">
-                                            ₹{bankBalance.toLocaleString('en-IN')}<span className="text-sm text-emerald-400">.00</span>
-                                        </div>
-                                    </div>
-                                    <div className="bg-indigo-50/50 p-3 rounded-xl border border-indigo-100/50 flex flex-col items-center justify-center">
-                                        <span className="text-[8px] font-black text-indigo-400 uppercase tracking-widest mb-1">Actual Net Payable</span>
-                                        <div className="text-2xl font-black text-indigo-700 tracking-tight">
-                                            ₹{actualAmount.toLocaleString('en-IN')}<span className="text-sm text-indigo-400">.00</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </motion.div>
-
-                        </div>
-
-                        {/* Payment Instrument Matrix */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 5 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.3 }}
-                            className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden"
-                        >
-                            <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
-                                <Landmark size={12} className="text-indigo-600" />
-                                <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Payment Details</span>
-                            </div>
-                            <div className="p-4 grid grid-cols-1 lg:grid-cols-4 gap-4 items-end">
-                                <div className="space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Payment Mode</label>
-                                    <div className="h-8 bg-slate-50 border border-slate-200 rounded-lg p-1 flex items-center">
-                                        <Radio.Group
-                                            value={formData.paymentMode}
-                                            onChange={(e) => updateField('paymentMode', e.target.value)}
-                                            className="flex w-full"
-                                        >
-                                            <Radio value="cash" className="flex-1 text-[10px] font-bold text-slate-600 hover:text-emerald-600 transition-colors justify-center">CASH</Radio>
-                                            <Radio value="bank" className="flex-1 text-[10px] font-bold text-slate-600 hover:text-emerald-600 transition-colors justify-center">BANK</Radio>
+                                {/* Payment Type */}
+                                <div className="col-span-6 space-y-0.5">
+                                    <label className="text-[7px] font-black text-slate-500 uppercase tracking-wide ml-0.5">Payment Type</label>
+                                    <div className="h-7 flex items-center">
+                                        <Radio.Group value={formData.paymentType} onChange={e => updateField('paymentType', e.target.value)} className="flex gap-3">
+                                            <Radio value="payment" className="text-[10px] font-bold text-slate-700">Payment</Radio>
+                                            <Radio value="general" className="text-[10px] font-bold text-slate-700">General Payment</Radio>
                                         </Radio.Group>
                                     </div>
                                 </div>
-
-                                {formData.paymentMode === 'bank' && (
-                                    <>
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Instrument Date</label>
-                                            <DatePicker
-                                                value={formData.chequeDate ? dayjs(formData.chequeDate) : null}
-                                                onChange={(date) => updateField('chequeDate', date)}
-                                                className="w-full h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold"
-                                                format="DD-MMM-YYYY"
-                                            />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Cheque / Ref No.</label>
-                                            <Input
-                                                value={formData.chequeNo}
-                                                onChange={(e) => updateField('chequeNo', e.target.value)}
-                                                placeholder="CHQ-000000"
-                                                className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-slate-700 inset-shadow-input"
-                                            />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Banking Institution</label>
-                                            <Input
-                                                value={formData.bankName}
-                                                onChange={(e) => updateField('bankName', e.target.value)}
-                                                className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
-                                                placeholder="Enter Bank Name..."
-                                            />
-                                        </div>
-                                    </>
-                                )}
                             </div>
                         </motion.div>
 
-                        {/* Manual Entries Table */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 5 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.4 }}
-                            className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden"
-                        >
-                            <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
-                                <Hash size={12} className="text-indigo-600" />
-                                <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Detailed Allocation Ledger</span>
+                        {/* Member Info - Compact */}
+                        <motion.div initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.03 }}
+                            className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg shadow-sm p-2.5">
+                            <div className="grid grid-cols-12 gap-2">
+                                {/* Member No */}
+                                <div className="col-span-7 space-y-0.5">
+                                    <label className="text-[7px] font-black text-slate-500 uppercase tracking-wide ml-0.5 flex items-center gap-1">
+                                        <Users size={8} className="text-blue-500" />
+                                        Member No <span className="text-rose-500">*</span>
+                                        <span className="ml-1 normal-case font-normal text-slate-400 text-[7px]">(PgUp for list)</span>
+                                    </label>
+                                    <div className="flex gap-1">
+                                        <Input
+                                            value={formData.memberNo}
+                                            onChange={e => updateField('memberNo', e.target.value)}
+                                            onKeyDown={e => { if (e.key === 'PageUp') { e.preventDefault(); setShowLookup(true); } }}
+                                            placeholder="Enter member no..."
+                                            className="h-7 bg-slate-50 border-slate-200 rounded text-[10px] font-mono font-bold text-blue-600 focus:bg-white focus:border-blue-300"
+                                        />
+                                        <button onClick={() => setShowLookup(true)}
+                                            className="h-7 w-7 bg-blue-100 hover:bg-blue-600 hover:text-white rounded flex items-center justify-center text-blue-600 transition-all active:scale-90 shrink-0"
+                                            title="Search (PgUp)">
+                                            <Search size={12} />
+                                        </button>
+                                    </div>
+                                    {formData.memberName && (
+                                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-1 mt-0.5 bg-blue-50/50 px-1.5 py-0.5 rounded">
+                                            <Users size={8} className="text-blue-500" />
+                                            <span className="text-[9px] font-bold text-blue-700">{formData.memberName}</span>
+                                        </motion.div>
+                                    )}
+                                </div>
+
+                                {/* Sub Division */}
+                                <div className="col-span-5 space-y-0.5">
+                                    <label className="text-[7px] font-black text-slate-500 uppercase tracking-wide ml-0.5 flex items-center gap-1">
+                                        <Building2 size={8} className="text-slate-400" />
+                                        Sub Division <span className="text-rose-500">*</span>
+                                    </label>
+                                    <Input value={formData.subDivision}
+                                        onChange={e => updateField('subDivision', e.target.value)}
+                                        placeholder="Office..."
+                                        className="h-7 bg-slate-50 border-slate-200 rounded text-[10px] font-bold focus:bg-white focus:border-blue-300" />
+                                </div>
                             </div>
-                            <div className="p-0 text-xs">
+                        </motion.div>
+
+                        {/* Mode of Payment - Compact */}
+                        <motion.div initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 }}
+                            className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg shadow-sm p-2.5">
+                            <div className="flex items-center gap-4 flex-wrap">
+                                <div className="space-y-0.5">
+                                    <label className="text-[7px] font-black text-slate-500 uppercase tracking-wide ml-0.5 flex items-center gap-1">
+                                        <Banknote size={8} className="text-slate-400" />
+                                        Mode Of Payment
+                                    </label>
+                                    <Radio.Group value={formData.modeOfPay} onChange={e => updateField('modeOfPay', e.target.value)} className="flex gap-3">
+                                        <Radio value="cash" className="text-[10px] font-bold text-slate-700">CASH</Radio>
+                                        <Radio value="bank" className="text-[10px] font-bold text-slate-700">BANK</Radio>
+                                    </Radio.Group>
+                                </div>
+                                <div className="flex items-center gap-3 ml-auto">
+                                    <div className="text-right bg-blue-50 px-2 py-1 rounded border border-blue-200">
+                                        <div className="text-[7px] font-black text-blue-500 uppercase tracking-wide">Actual Amount</div>
+                                        <div className="text-[12px] font-black text-blue-700">₹{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
+                                    </div>
+                                    <div className="text-right bg-slate-50 px-2 py-1 rounded border border-slate-200">
+                                        <div className="text-[7px] font-black text-slate-500 uppercase tracking-wide">Bank Bal</div>
+                                        <div className="text-[12px] font-black text-slate-600">₹0.00</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Cheque Details — shown when BANK selected */}
+                            <AnimatePresence>
+                                {formData.modeOfPay === 'bank' && (
+                                    <motion.div
+                                        initial={{ opacity: 0, height: 0 }}
+                                        animate={{ opacity: 1, height: 'auto' }}
+                                        exit={{ opacity: 0, height: 0 }}
+                                        className="border-t border-slate-200 mt-2 pt-2"
+                                    >
+                                        <div className="text-[7px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Cheque Details</div>
+                                        <div className="grid grid-cols-3 gap-2">
+                                            <div className="space-y-0.5">
+                                                <label className="text-[7px] font-black text-slate-400 uppercase tracking-wide ml-0.5">Date</label>
+                                                <Input
+                                                    value={formData.chequeDate ? dayjs(formData.chequeDate).format('DD-MMM-YY') : ''}
+                                                    readOnly
+                                                    className="h-7 bg-slate-100 border-slate-200 rounded text-[10px] font-bold" />
+                                            </div>
+                                            <div className="space-y-0.5">
+                                                <label className="text-[7px] font-black text-slate-400 uppercase tracking-wide ml-0.5">Cheque No</label>
+                                                <Input value={formData.chequeNo}
+                                                    onChange={e => updateField('chequeNo', e.target.value)}
+                                                    placeholder="Cheque No..."
+                                                    className="h-7 bg-slate-50 border-slate-200 rounded text-[10px] font-bold focus:bg-white focus:border-blue-300" />
+                                            </div>
+                                            <div className="space-y-0.5">
+                                                <label className="text-[7px] font-black text-slate-400 uppercase tracking-wide ml-0.5">Bank</label>
+                                                <Input value={formData.bankName}
+                                                    onChange={e => updateField('bankName', e.target.value)}
+                                                    placeholder="Bank name..."
+                                                    className="h-7 bg-slate-50 border-slate-200 rounded text-[10px] font-bold focus:bg-white focus:border-blue-300" />
+                                            </div>
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        </motion.div>
+
+                        {/* Transaction Table - Compact */}
+                        <motion.div initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.09 }}
+                            className="bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg shadow-sm overflow-hidden">
+                            <div className="bg-gradient-to-r from-slate-50 to-blue-50/30 px-2.5 py-1.5 border-b border-slate-200 flex items-center justify-between">
+                                <div className="flex items-center gap-1.5">
+                                    <FileText size={11} className="text-blue-600" />
+                                    <span className="text-[8px] font-black text-slate-700 uppercase tracking-wide">Transaction Breakdown</span>
+                                </div>
+                                <button onClick={addRow}
+                                    className="h-6 px-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-[8px] font-black flex items-center gap-1 active:scale-95 uppercase tracking-wide shadow-sm">
+                                    <Plus size={10} /> Add
+                                </button>
+                            </div>
+                            <div className="p-1">
                                 <Table
-                                    columns={paymentEntryColumns}
-                                    dataSource={data}
+                                    columns={columns}
+                                    dataSource={formData.rows}
                                     pagination={false}
-                                    className="premium-monitor-table"
                                     size="small"
-                                    rowKey="key"
+                                    className="vp-compact-table"
+                                    rowKey="id"
+                                    scroll={{ y: 180 }}
+                                    locale={{ emptyText: <span className="text-[9px] text-slate-400 py-3 block">Add rows above</span> }}
+                                    rowClassName={(record) => record.code ? 'row-with-code' : ''}
                                 />
                             </div>
                         </motion.div>
@@ -405,156 +405,121 @@ const VoucherPaymentForm: React.FC<VoucherPaymentHookReturn> = ({
                     </div>
                 </div>
 
-                {/* Global Footer Metadata */}
-                <div className="px-5 py-2 bg-white border-t border-slate-100 flex items-center justify-between opacity-60 shrink-0">
-                    <div className="flex items-center gap-3">
-                        <Building2 size={11} className="text-slate-400" />
-                        <div className="flex items-center gap-3">
-                            <span className="text-[10px] font-black text-slate-800 uppercase tracking-tight leading-none">Financial Settlement Unit</span>
-                            <div className="w-px h-3 bg-slate-200" />
-                            <span className="text-[8px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
-                                Mode: {formData.paymentMode.toUpperCase()} Transfer
-                            </span>
+                {/* Compact Footer */}
+                <div className="px-3 py-1.5 bg-white/80 backdrop-blur-sm border-t border-slate-200/60 flex items-center justify-between shrink-0">
+                    <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1">
+                            <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse" />
+                            <span className="text-[8px] font-black text-slate-600 uppercase tracking-wide">Voucher Payment</span>
                         </div>
+                        {formData.memberName && (
+                            <>
+                                <div className="w-px h-2.5 bg-slate-200" />
+                                <span className="text-[8px] font-semibold text-slate-400 max-w-[200px] truncate">{formData.memberName}</span>
+                            </>
+                        )}
                     </div>
-                    <div className="flex items-center gap-1.5 text-indigo-500 text-[8px] font-black uppercase tracking-widest">
-                        <ShieldCheck size={12} /> Secure Gateway
+                    <div className="flex items-center gap-1.5">
+                        <div className="bg-blue-50 px-2 py-0.5 rounded flex items-center gap-1">
+                            <ShieldCheck size={9} className="text-blue-600" />
+                            <span className="text-[7px] font-black text-blue-600 uppercase tracking-wide">Ledger D</span>
+                        </div>
                     </div>
                 </div>
+
             </div>
 
-            {/* Security Confirmation Modal */}
-            <Modal
-                title={
-                    <div className="flex items-center gap-3 pb-2 border-b border-red-100">
-                        <div className="p-1.5 bg-red-100 rounded-lg">
-                            <AlertTriangle size={18} className="text-red-600" />
-                        </div>
-                        <div>
-                            <div className="text-sm font-black text-red-900 uppercase tracking-wide">Irreversible Post Action</div>
-                            <div className="text-[10px] font-bold text-red-400 uppercase tracking-widest">Critical Security Protocol</div>
-                        </div>
-                    </div>
-                }
-                open={isPassModalOpen}
-                onCancel={closePassModal}
-                footer={null}
-                width={550}
-                centered
-                maskClosable={false}
-                className="premium-modal"
-            >
-                {selectedVoucher && (
-                    <div className="pt-4 space-y-5">
-                        <div className="bg-red-50/50 border border-red-100 rounded-xl p-4">
-                            <p className="text-[10px] font-black text-red-800 uppercase tracking-widest mb-2 flex items-center gap-2">
-                                <AlertTriangle size={10} /> Protocol Warning
-                            </p>
-                            <ul className="grid grid-cols-1 gap-2">
-                                {['Migration to Permanent Ledger Registry', 'Cash Book Re-allocation & Balancing', 'Loan Account Activation & Locking'].map((item, idx) => (
-                                    <li key={idx} className="flex items-center gap-2 text-[10px] font-bold text-red-700">
-                                        <div className="w-1 h-1 rounded-full bg-red-400" /> {item}
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-
-                        <div className="bg-slate-50 border border-slate-100 rounded-xl overflow-hidden">
-                            <div className="bg-slate-100 px-4 py-1.5 border-b border-slate-200">
-                                <span className="text-[9px] font-black text-slate-600 uppercase tracking-widest">Transaction Snapshot</span>
-                            </div>
-                            <div className="p-4 grid grid-cols-2 gap-y-3 gap-x-4">
-                                {[
-                                    { l: 'Voucher Ref', v: selectedVoucher.voucherNo },
-                                    { l: 'Loan Case', v: selectedVoucher.loanCaseNo },
-                                    { l: 'Member', v: selectedVoucher.memberName, full: true },
-                                    { l: 'Settlement Amt', v: `₹${selectedVoucher.amount.toLocaleString('en-IN')}`, highlight: true },
-                                    { l: 'Payment Mode', v: selectedVoucher.paymentMode.toUpperCase() },
-                                ].map((item: any, idx) => (
-                                    <div key={idx} className={`${item.full ? 'col-span-2' : ''}`}>
-                                        <div className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">{item.l}</div>
-                                        <div className={`text-xs font-bold ${item.highlight ? 'text-emerald-600 font-mono text-base' : 'text-slate-700'}`}>{item.v}</div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div className="flex items-center justify-end gap-3 pt-2">
-                            <button
-                                onClick={closePassModal}
-                                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[10px] font-black uppercase tracking-widest transition-colors"
-                            >
-                                Abort Protocol
-                            </button>
-                            <button
-                                onClick={confirmPassTransaction}
-                                className="px-6 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg text-[10px] font-black uppercase tracking-widest shadow-lg shadow-red-600/20 flex items-center gap-2 transition-all transform active:scale-95"
-                            >
-                                <ShieldCheck size={12} /> Confirm & Post
-                            </button>
-                        </div>
-                    </div>
-                )}
+            {/* Member Lookup Modal */}
+            <Modal open={showLookup} onCancel={() => setShowLookup(false)} footer={null}
+                width={1000} centered styles={{ body: { padding: 0 } }} destroyOnClose
+                title={<div className="flex items-center gap-2 py-1"><div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shadow-md"><Users size={16} className="text-white" /></div><div><div className="text-sm font-black text-slate-800">Member Lookup</div><div className="text-[9px] text-slate-400 font-bold uppercase tracking-wide">Select Member</div></div></div>}>
+                <div className="p-2">
+                    <MemberLookup isModal={true} onSelect={onMemberSelected} onClose={() => setShowLookup(false)} />
+                </div>
             </Modal>
 
             <style>{`
-        .inset-shadow-input {
-          box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.04) !important;
+        .custom-scrollbar-vp::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar-vp::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar-vp::-webkit-scrollbar-thumb { background: linear-gradient(to bottom, #dbeafe, #bfdbfe); border-radius: 10px; }
+        .custom-scrollbar-vp::-webkit-scrollbar-thumb:hover { background: linear-gradient(to bottom, #bfdbfe, #93c5fd); }
+        
+        .vp-compact-table .ant-table-thead > tr > th { 
+          background: #f8fafc !important; 
+          padding: 6px 8px !important; 
+          border-bottom: 2px solid #e2e8f0 !important;
+          font-weight: 800 !important;
+        }
+        .vp-compact-table .ant-table-tbody > tr > td { 
+          padding: 3px 6px !important; 
+          border-bottom: 1px solid #f1f5f9 !important; 
+        }
+        .vp-compact-table .ant-table-tbody > tr:hover > td {
+          background: #eff6ff !important;
         }
         
-        .ant-input:focus, .ant-picker-focused, .ant-select-focused .ant-select-selector {
-          box-shadow: none !important;
-          border-color: #6366f1 !important;
+        /* Yellowish/light green background for rows with code selected (legacy style) */
+        .vp-compact-table .ant-table-tbody > tr.row-with-code > td {
+          background: #fefce8 !important; /* Light yellow */
         }
-
-        .custom-select-premium .ant-select-selector {
-           background-color: #f8fafc !important;
-           border: 1px solid #f1f5f9 !important;
-           height: 32px !important;
-           padding: 0 12px !important;
-           display: flex !important;
-           align-items: center !important;
-           border-radius: 8px !important;
-           font-weight: 700 !important;
-           font-size: 11px !important;
-           color: #334155 !important;
-           box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.04) !important;
+        
+        .vp-compact-table .ant-table-tbody > tr.row-with-code:hover > td {
+          background: #fef9c3 !important; /* Slightly darker yellow on hover */
         }
-
-        .premium-monitor-table .ant-table-thead > tr > th {
+        
+        .ant-input:focus, .ant-picker-focused, .ant-input-number-focused { 
+          box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1) !important; 
+        }
+        
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+        
+        .ant-radio-wrapper { font-size: 10px !important; }
+        .ant-radio-inner { width: 14px !important; height: 14px !important; }
+        .ant-radio-inner::after { width: 14px !important; height: 14px !important; top: 2px !important; left: 2px !important; }
+        
+        /* Code Select Dropdown Styles */
+        .code-select-vp .ant-select-selector {
+          height: 24px !important;
+          min-height: 24px !important;
+          padding: 0 6px !important;
           background: #f8fafc !important;
-          color: #64748b !important;
-          font-size: 8px !important;
-          font-weight: 900 !important;
-          text-transform: uppercase !important;
-          letter-spacing: 0.1em !important;
-          border-bottom: 1px solid #f1f5f9 !important;
-          padding: 8px 12px !important;
+          border-color: #e2e8f0 !important;
+          border-radius: 4px !important;
+          font-size: 9px !important;
+          font-family: 'Courier New', monospace !important;
+          font-weight: 700 !important;
+          color: #334155 !important;
         }
-
-        .premium-monitor-table .ant-table-tbody > tr > td {
-          padding: 4px 12px !important;
-          border-bottom: 1px solid #f8fafc !important;
+        
+        .code-select-vp .ant-select-selection-search-input {
+          height: 22px !important;
+          font-size: 9px !important;
         }
-
-        .ant-modal-content {
-           border-radius: 16px !important;
-           padding: 0 !important;
-           overflow: hidden !important;
+        
+        .code-select-vp .ant-select-selection-item {
+          line-height: 22px !important;
+          font-size: 9px !important;
+          font-weight: 700 !important;
         }
-        .premium-modal .ant-modal-header {
-           background: transparent !important;
-           padding: 16px 20px !important;
-           margin: 0 !important;
+        
+        .code-select-vp .ant-select-selection-placeholder {
+          line-height: 22px !important;
+          font-size: 9px !important;
+          color: #94a3b8 !important;
         }
-        .premium-modal .ant-modal-body {
-           padding: 0 20px 20px !important;
+        
+        .code-select-vp:hover .ant-select-selector,
+        .code-select-vp.ant-select-focused .ant-select-selector {
+          background: white !important;
+          border-color: #3b82f6 !important;
+          box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1) !important;
         }
-        .ant-radio-wrapper {
-           margin-right: 0 !important;
-           display: flex !important;
-           align-items: center !important;
-           justify-content: center !important;
+        
+        .code-select-vp .ant-select-arrow {
+          color: #94a3b8 !important;
+          font-size: 10px !important;
         }
       `}</style>
         </ConfigProvider>

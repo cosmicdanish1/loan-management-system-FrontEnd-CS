@@ -102,6 +102,44 @@ export const useDayend = (): UseDayendReturn => {
     }
   }, [fetchDayendData]);
 
+  // Poll for day-end process completion (non-blocking)
+  const pollForCompletion = useCallback((processId: number): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const maxAttempts = 60;
+      let attempts = 0;
+
+      const interval = setInterval(async () => {
+        attempts++;
+        try {
+          const response = await fetch(`${API_BASE_URL}/admin/day-end/processes/${processId}`, {
+            headers: { 'Content-Type': 'application/json' },
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            const status = data.status || data.data?.status;
+            console.log(`📊 Poll attempt ${attempts}: status = ${status}`);
+
+            if (status === 'COMPLETED') {
+              clearInterval(interval);
+              resolve('COMPLETED');
+            } else if (status === 'FAILED') {
+              clearInterval(interval);
+              reject(new Error(data.errorMessage || 'Day-end process failed'));
+            }
+          }
+        } catch (pollErr) {
+          console.warn('Poll error (retrying):', pollErr);
+        }
+
+        if (attempts >= maxAttempts) {
+          clearInterval(interval);
+          reject(new Error('Day-end process timed out after 3 minutes'));
+        }
+      }, 3000);
+    });
+  }, []);
+
   // Process dayend
   const processDayend = useCallback(async (): Promise<void> => {
     try {
@@ -110,26 +148,15 @@ export const useDayend = (): UseDayendReturn => {
 
       console.log('📤 FRONTEND: Initiating day-end process...');
 
-      // Call the backend API to initiate day-end processing
       const response = await fetch(`${API_BASE_URL}/admin/day-end/initiate`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include', // include cookies for session auth
-        body: JSON.stringify({
-          processDate: dayendData.date, // backend expects processDate
-          // optional fields: processTypes, forceReprocess can be added here if needed
-        }),
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ processDate: dayendData.date }),
       });
-
-      console.log('📥 FRONTEND: Day-end process response status:', response.status);
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('❌ FRONTEND: Day-end process failed:', errorText);
-
-        // Try to parse error message
         let userMessage = 'Failed to process day-end';
         try {
           const errorData = JSON.parse(errorText);
@@ -137,32 +164,48 @@ export const useDayend = (): UseDayendReturn => {
         } catch {
           userMessage = errorText;
         }
-
         throw new Error(userMessage);
       }
 
       const result = await response.json();
-      console.log('✅ FRONTEND: Day-end process completed:', result);
+      const processId = result.id || result.data?.id;
+      console.log(`✅ Day-end initiated. Process ID: ${processId}, Status: ${result.status}`);
 
-      // Show success message if in Electron
+      // If already completed (sync), skip polling
+      if (result.status === 'COMPLETED') {
+        await refreshData();
+        if (window.electronAPI?.showMessageBox) {
+          await window.electronAPI.showMessageBox({
+            type: 'info',
+            title: 'Day-End Processing',
+            message: '✅ Day-End Closed Successfully!',
+            detail: `Date: ${dayendData.date}\nStatus: COMPLETED\n\nSystem date advanced to next business day.`,
+            buttons: ['OK']
+          });
+        }
+        return;
+      }
+
+      // Poll for completion (async process)
+      console.log('⏳ Polling for day-end completion...');
+      await pollForCompletion(processId);
+
+      // Success
+      await refreshData();
       if (window.electronAPI?.showMessageBox) {
         await window.electronAPI.showMessageBox({
           type: 'info',
           title: 'Day-End Processing',
-          message: 'Day-End Closed Successfully!',
-          detail: `Date: ${dayendData.date}\nStatus: ${result.status || 'COMPLETED'}\n\nThe system date will advance to the next business day.`,
+          message: '✅ Day-End Closed Successfully!',
+          detail: `Date: ${dayendData.date}\nStatus: COMPLETED\n\nSystem date advanced to next business day.`,
           buttons: ['OK']
         });
       }
-
-      // Refresh data after processing
-      await refreshData();
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to process dayend';
       setError(errorMessage);
       console.error('❌ FRONTEND: Error processing dayend:', err);
 
-      // Show error message if in Electron
       if (window.electronAPI?.showMessageBox) {
         await window.electronAPI.showMessageBox({
           type: 'error',

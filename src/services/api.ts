@@ -40,25 +40,6 @@ export interface DepositLoanSlabData {
   updatedAt?: string;
 }
 
-// Backend DTO interface for mapping
-interface BackendDepositSlabDto {
-  id?: number;
-  name: string;
-  description?: string;
-  type: 'fixed_deposit' | 'recurring_deposit';
-  minAmount: number;
-  maxAmount: number;
-  minTenure: number;
-  maxTenure: number;
-  interestRate: number;
-  penaltyRate?: number;
-  isActive?: boolean;
-  effectiveFrom: string;
-  effectiveTo?: string;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
 class ApiService {
   private baseURL: string;
   private token: string | null = null;
@@ -66,91 +47,6 @@ class ApiService {
   constructor(baseURL: string = API_BASE_URL) {
     this.baseURL = baseURL;
     this.token = localStorage.getItem('accessToken');
-  }
-
-  // Mapping functions for deposit/loan slab data
-  private mapFrontendToBackend(frontendData: DepositLoanSlabData): Omit<BackendDepositSlabDto, 'id' | 'createdAt' | 'updatedAt'> {
-    // Convert period and unit to tenure in days
-    let tenureInDays = frontendData.period;
-    if (frontendData.unit === 'months') {
-      tenureInDays = frontendData.period * 30; // Approximate
-    } else if (frontendData.unit === 'years') {
-      tenureInDays = frontendData.period * 365; // Approximate
-    }
-    // Default to days if unit is empty string
-
-    const result: Omit<BackendDepositSlabDto, 'id' | 'createdAt' | 'updatedAt'> = {
-      name: `Slab ${frontendData.srNo}`,
-      description: `Deposit/Loan slab for amount ${frontendData.amount} with ${frontendData.period} ${frontendData.unit} tenure`,
-      type: 'fixed_deposit', // Default type
-      minAmount: frontendData.amount,
-      maxAmount: frontendData.amount, // For simplicity, using same amount as min/max
-      minTenure: tenureInDays,
-      maxTenure: tenureInDays,
-      interestRate: frontendData.rate,
-      isActive: true,
-      effectiveFrom: frontendData.applicableFrom,
-    };
-
-    if (frontendData.prematureRate !== undefined) {
-      result.penaltyRate = frontendData.prematureRate;
-    }
-
-    if (frontendData.applicableUpTo !== undefined) {
-      result.effectiveTo = frontendData.applicableUpTo;
-    }
-
-    return result;
-  }
-
-  private mapBackendToFrontend(backendData: BackendDepositSlabDto): DepositLoanSlabData {
-    // Convert tenure back to period and unit
-    let period = backendData.minTenure;
-    let unit: 'days' | 'months' | 'years' | '' = 'days';
-
-    // Try to determine the most appropriate unit
-    if (backendData.minTenure >= 365 && backendData.minTenure % 365 === 0) {
-      period = backendData.minTenure / 365;
-      unit = 'years';
-    } else if (backendData.minTenure >= 30 && backendData.minTenure % 30 === 0) {
-      period = backendData.minTenure / 30;
-      unit = 'months';
-    }
-
-    // Extract serial number from name if possible, otherwise use ID
-    const srNoMatch = backendData.name.match(/Slab (\d+)/);
-    const srNo = srNoMatch && srNoMatch[1] ? parseInt(srNoMatch[1]) : (backendData.id || 1);
-
-    const result: DepositLoanSlabData = {
-      srNo,
-      amount: backendData.minAmount,
-      period,
-      unit,
-      rate: backendData.interestRate,
-      applicableFrom: backendData.effectiveFrom,
-    };
-
-    if (backendData.id !== undefined) {
-      result.id = backendData.id;
-    }
-
-    if (backendData.penaltyRate !== undefined) {
-      result.prematureRate = backendData.penaltyRate;
-    }
-
-    if (backendData.effectiveTo !== undefined) {
-      result.applicableUpTo = backendData.effectiveTo;
-    }
-
-    if (backendData.createdAt !== undefined) {
-      result.createdAt = backendData.createdAt;
-    }
-
-    if (backendData.updatedAt !== undefined) {
-      result.updatedAt = backendData.updatedAt;
-    }
-
-    return result;
   }
 
   public async request<T>(
@@ -202,10 +98,31 @@ class ApiService {
 
       const data = await response.json();
       console.log(`[API] Response from ${endpoint}:`, data);
+      console.log(`[API] data.data:`, data.data);
+      console.log(`[API] typeof data:`, typeof data);
+      console.log(`[API] 'data' in data:`, 'data' in data);
 
-      // Check if the response is wrapped in a standard format { statusCode, message, data }
-      // If so, unwrap it to return the actual data payload
-      const actualData = (data && data.data !== undefined) ? data.data : data;
+      // NestJS standard response format: { success, statusCode, message, data, timestamp }
+      // Unwrap to get the actual data payload
+      let actualData;
+      if (data && typeof data === 'object') {
+        // If response has 'data' field, use it (NestJS format)
+        if ('data' in data && data.data !== undefined) {
+          actualData = data.data;
+          console.log(`[API] Unwrapped data.data:`, actualData);
+        } 
+        // Otherwise use the whole response
+        else {
+          actualData = data;
+          console.log(`[API] Using whole response as data:`, actualData);
+        }
+      } else {
+        actualData = data;
+        console.log(`[API] Data is not an object, using as-is:`, actualData);
+      }
+
+      console.log(`[API] Final actualData:`, actualData);
+      console.log(`[API] actualData.entries:`, actualData?.entries);
 
       return {
         success: true,
@@ -336,6 +253,17 @@ class ApiService {
     if (response.success && response.data) {
       this.token = response.data.accessToken;
       localStorage.setItem('accessToken', response.data.accessToken);
+    } else {
+      // Refresh token is expired or invalid — force a clean logout
+      this.token = null;
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
+      localStorage.removeItem('isAuthenticated');
+      localStorage.removeItem('user');
+      localStorage.removeItem('sessionStartTime');
+      localStorage.removeItem('lastActivity');
+      // Dispatch a custom event so AuthContext can react
+      window.dispatchEvent(new CustomEvent('auth:session-expired'));
     }
 
     return response;
@@ -646,72 +574,37 @@ class ApiService {
     return this.request(`/report/offices${query}`);
   }
 
-  // Deposit/Loan Slab methods
-  async getDepositLoanSlabs(params?: Record<string, any>): Promise<ApiResponse<DepositLoanSlabData[]>> {
-    const queryString = params ? '?' + new URLSearchParams(params).toString() : '';
-    const response = await this.request<BackendDepositSlabDto[]>(`/admin/config/deposit-slabs${queryString}`);
-
-    if (response.success && response.data) {
-      const mappedData = response.data.map(item => this.mapBackendToFrontend(item));
-      return { ...response, data: mappedData };
-    }
-
-    return { success: false, error: response.error || 'Failed to fetch deposit/loan slabs' };
+  // Deposit/Loan Slab methods — reads from fdrd_slab_details via /utilities/deposit-loan-slabs
+  async getDepositLoanSlabs(type?: string): Promise<ApiResponse<any[]>> {
+    const queryString = type ? `?type=${encodeURIComponent(type)}` : '';
+    return this.request<any[]>(`/utilities/deposit-loan-slabs${queryString}`);
   }
 
-  async getDepositLoanSlab(id: number): Promise<ApiResponse<DepositLoanSlabData>> {
-    const response = await this.request<BackendDepositSlabDto>(`/admin/config/deposit-slabs/${id}`);
-
-    if (response.success && response.data) {
-      const mappedData = this.mapBackendToFrontend(response.data);
-      return { ...response, data: mappedData };
-    }
-
-    return { success: false, error: response.error || 'Failed to fetch deposit/loan slab' };
-  }
-
-  async createDepositLoanSlab(slabData: Omit<DepositLoanSlabData, 'id' | 'createdAt' | 'updatedAt'>): Promise<ApiResponse<DepositLoanSlabData>> {
-    const backendData = this.mapFrontendToBackend(slabData as DepositLoanSlabData);
-    const response = await this.request<BackendDepositSlabDto>('/admin/config/deposit-slabs', {
+  async saveDepositLoanSlabs(rows: any[], type: string): Promise<ApiResponse> {
+    return this.request('/utilities/deposit-loan-slabs', {
       method: 'POST',
-      body: JSON.stringify(backendData),
+      body: JSON.stringify({ rows, type }),
     });
-
-    if (response.success && response.data) {
-      const mappedData = this.mapBackendToFrontend(response.data);
-      return { ...response, data: mappedData };
-    }
-
-    return { success: false, error: response.error || 'Failed to create deposit/loan slab' };
   }
 
-  async updateDepositLoanSlab(id: number, slabData: Partial<Omit<DepositLoanSlabData, 'id' | 'createdAt' | 'updatedAt'>>): Promise<ApiResponse<DepositLoanSlabData>> {
-    // For partial updates, we need to get the current data first to create a complete mapping
-    const currentResponse = await this.getDepositLoanSlab(id);
-    if (!currentResponse.success || !currentResponse.data) {
-      return { success: false, error: 'Failed to get current slab data for update' };
-    }
-
-    const updatedData = { ...currentResponse.data, ...slabData };
-    const backendData = this.mapFrontendToBackend(updatedData);
-
-    const response = await this.request<BackendDepositSlabDto>(`/admin/config/deposit-slabs/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(backendData),
-    });
-
-    if (response.success && response.data) {
-      const mappedData = this.mapBackendToFrontend(response.data);
-      return { ...response, data: mappedData };
-    }
-
-    return { success: false, error: response.error || 'Failed to update deposit/loan slab' };
+  /** @deprecated Use getDepositLoanSlabs(type) instead */
+  async getDepositLoanSlab(_id: number): Promise<ApiResponse<DepositLoanSlabData>> {
+    return { success: false, error: 'Use getDepositLoanSlabs(type) instead' };
   }
 
-  async deleteDepositLoanSlab(id: number): Promise<ApiResponse<void>> {
-    return this.request<void>(`/admin/config/deposit-slabs/${id}`, {
-      method: 'DELETE',
-    });
+  /** @deprecated Use saveDepositLoanSlabs instead */
+  async createDepositLoanSlab(_slabData: Omit<DepositLoanSlabData, 'id' | 'createdAt' | 'updatedAt'>): Promise<ApiResponse<DepositLoanSlabData>> {
+    return { success: false, error: 'Use saveDepositLoanSlabs instead' };
+  }
+
+  /** @deprecated Use saveDepositLoanSlabs instead */
+  async updateDepositLoanSlab(_id: number, _slabData: Partial<Omit<DepositLoanSlabData, 'id' | 'createdAt' | 'updatedAt'>>): Promise<ApiResponse<DepositLoanSlabData>> {
+    return { success: false, error: 'Use saveDepositLoanSlabs instead' };
+  }
+
+  /** @deprecated Use saveDepositLoanSlabs instead */
+  async deleteDepositLoanSlab(_id: number): Promise<ApiResponse<void>> {
+    return { success: false, error: 'Use saveDepositLoanSlabs instead' };
   }
 
   // Health check
@@ -726,11 +619,17 @@ class ApiService {
 
   // Cash Book methods
   async getCashBookReport(date: string, outputType?: string): Promise<ApiResponse> {
-    const params = new URLSearchParams({ date });
-    if (outputType) {
-      params.append('outputType', outputType);
-    }
-    return this.request(`/cashbook/report?${params.toString()}`);
+    return this.request('/reports/cashbook/daily', {
+      method: 'POST',
+      body: JSON.stringify({ date }),
+    });
+  }
+
+  async getCashBook2Report(date: string): Promise<ApiResponse> {
+    return this.request('/reports/cashbook2/daily', {
+      method: 'POST',
+      body: JSON.stringify({ date }),
+    });
   }
 
   async createCashBookTransaction(transactionData: {
@@ -940,8 +839,64 @@ class ApiService {
 
   // ==================== FD Account ====================
 
+  async getAllFdAccounts(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/admin/fd-accounts');
+  }
+
+  async getFdAccountsByMember(memberNo: string): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>(`/admin/fd-accounts?memberNo=${memberNo}`);
+  }
+
   async getFdAccount(accountNumber: string): Promise<ApiResponse<any>> {
     return this.request<any>(`/admin/fd-accounts/${accountNumber}`);
+  }
+
+  // ==================== FD/RD/SB Data Entry ====================
+
+  async getFdRdSbAccounts(memberNo: string, type: 'FD' | 'RD' | 'SB'): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>(`/utilities/fd-rd-sb/accounts?memberNo=${memberNo}&type=${type}`);
+  }
+
+  async saveFdRdSbEntry(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>('/utilities/fd-rd-sb/entry', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async saveLoanEntry(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>('/utilities/loan/entry', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async savePaymentVoucher(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>('/utilities/payment-voucher', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async saveReceiptVoucher(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>('/utilities/receipt-voucher', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async saveReceipt(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>('/utilities/receipt', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async saveSavingTransaction(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>('/utilities/saving/transaction', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
   }
 
   async updateFdAccount(accountNumber: string, data: any): Promise<ApiResponse<any>> {
@@ -1160,6 +1115,24 @@ class ApiService {
     return response;
   }
 
+  // RD Premature Information methods
+  async searchRDAccounts(memberNo: string): Promise<ApiResponse> {
+    const params = new URLSearchParams({ memberNo, type: 'RD' });
+    const response = await this.request(`/utilities/search/deposits?${params.toString()}`);
+
+    // Handle nested response structure from utilities controller
+    const responseData = response.data as any;
+    if (response.success && responseData && responseData.data) {
+      return {
+        success: true,
+        data: responseData.data,
+        message: responseData.message || 'RD accounts retrieved successfully'
+      };
+    }
+
+    return response;
+  }
+
   async getHeadMasters(): Promise<ApiResponse> {
     return this.request('/member-ledger/head-masters');
   }
@@ -1207,11 +1180,11 @@ class ApiService {
   }
 
   async getWingList(): Promise<ApiResponse> {
-    return this.request('/report/wing-list');
+    return this.request('/reports/wings');
   }
 
   async getOfficeList(): Promise<ApiResponse> {
-    return this.request('/report/office-list');
+    return this.request('/reports/offices');
   }
 
   async getMemberBalanceRangeReport(data: {
@@ -1281,7 +1254,7 @@ class ApiService {
       fromDate: data.fromDate,
       toDate: data.toDate
     });
-    return this.request(`/report/member-statement?${params.toString()}`);
+    return this.request(`/reports/member-statement?${params.toString()}`);
   }
 
   async getMemberProfile(memberNo: string): Promise<ApiResponse> {
@@ -1516,7 +1489,7 @@ class ApiService {
     if (data.printCopies) params.append('printCopies', data.printCopies);
     if (data.outputType) params.append('outputType', data.outputType);
 
-    const endpoint = `/report/passbook-printing?${params.toString()}`;
+    const endpoint = `/reports/passbook-printing?${params.toString()}`;
     console.log(`[API] Calling PassBook printing with params:`, data);
 
     const response = await this.request(endpoint);
@@ -1566,49 +1539,62 @@ class ApiService {
   }
 
   async getCashBookMonthly(month: string, year: number): Promise<ApiResponse> {
-    return this.request(`/report/cash-book-monthly?month=${month}&year=${year}`);
+    return this.post('/reports/cashbook/monthly', { month, year });
   }
 
 
   async getHeadList(): Promise<ApiResponse> {
-    return this.request('/report/head-list');
+    return this.request('/reports/heads');
   }
 
   async getDetailLedger(headCode: string, fromDate: string, toDate: string): Promise<ApiResponse> {
-    return this.request(`/report/detail-ledger?head_code=${headCode}&from_date=${fromDate}&to_date=${toDate}`);
+    return this.post('/reports/ledger/detail', { head_code: headCode, from_date: fromDate, to_date: toDate });
   }
 
   async getBankList(): Promise<ApiResponse> {
-    return this.request('/report/bank-list');
+    return this.request('/reports/banks');
   }
 
   async getBankDetailLedger(bankHeadCode: string, fromDate: string, toDate: string): Promise<ApiResponse> {
-    return this.request(`/report/bank-detail-ledger?bank_head_code=${bankHeadCode}&from_date=${fromDate}&to_date=${toDate}`);
+    return this.post('/reports/bank/ledger', { bank_head_code: bankHeadCode, from_date: fromDate, to_date: toDate });
   }
 
-  async getDefaulterList(minBalance?: number): Promise<ApiResponse> {
-    const params = minBalance ? `?minBalance=${minBalance}` : '';
-    return this.request(`/report/defaulter-list${params}`);
+  async getDefaulterList(minBalance?: number, limit?: number, offset?: number): Promise<ApiResponse> {
+    return this.post('/reports/defaulters', { 
+      minBalance: minBalance || 0,
+      limit: limit || 50,
+      offset: offset || 0
+    });
   }
 
   async getLoanTypes(): Promise<ApiResponse> {
-    return this.request('/report/loan-types');
+    return this.request('/reports/loan-types');
   }
 
-  async getNewLoanDisbursed(fromDate: string, loanType?: string): Promise<ApiResponse> {
-    const params = loanType ? `?fromDate=${fromDate}&loanType=${loanType}` : `?fromDate=${fromDate}`;
-    return this.request(`/report/new-loan-disbursed${params}`);
-  }
-
-  async getMemberLoanLedger(memberCode: string, asOnDate: string, loanCategory?: string, headCode?: string): Promise<ApiResponse> {
-    const params = new URLSearchParams({
-      memberCode,
-      asOnDate
+  async getNewLoanDisbursed(fromDate: string, toDate: string, loanType?: string): Promise<ApiResponse> {
+    return this.post('/reports/loans/new-disbursed', { 
+      fromDate, 
+      toDate, 
+      loanType: loanType || undefined 
     });
-    if (loanCategory) params.append('loanCategory', loanCategory);
-    if (headCode) params.append('headCode', headCode);
+  }
 
-    return this.request(`/report/member-loan-ledger?${params.toString()}`);
+  async getMemberLoanCases(memberNo: string): Promise<ApiResponse> {
+    return this.request(`/reports/member/${memberNo}/loan-cases`);
+  }
+
+  async getMemberLoanLedger(memberNo: string, loanCaseNo?: string, fromDate?: string, toDate?: string): Promise<ApiResponse> {
+    return this.post('/reports/member/loan-ledger', {
+      memberNo,
+      loanCaseNo,
+      fromDate,
+      toDate
+    });
+  }
+
+  async getBalanceSheet(asOnDate?: string): Promise<ApiResponse> {
+    const params = asOnDate ? `?asOnDate=${asOnDate}` : '';
+    return this.request(`/reports/balance-sheet${params}`);
   }
 
   async getFinancialSummary(
@@ -1623,19 +1609,19 @@ class ApiService {
 
   async getMemberLoanDetail(memberFrom: string, memberTo: string, loanType?: string): Promise<ApiResponse> {
     const params = loanType ? `?memberFrom=${memberFrom}&memberTo=${memberTo}&loanType=${loanType}` : `?memberFrom=${memberFrom}&memberTo=${memberTo}`;
-    return this.request(`/report/member-loan-detail${params}`);
+    return this.request(`/reports/member-loan-detail${params}`);
   }
 
   async getShareWarrant(memberFrom: string, memberTo: string, warrantDate?: string): Promise<ApiResponse> {
     const params = warrantDate
       ? `?memberFrom=${memberFrom}&memberTo=${memberTo}&warrantDate=${warrantDate}`
       : `?memberFrom=${memberFrom}&memberTo=${memberTo}`;
-    return this.request(`/report/share-warrant${params}`);
+    return this.request(`/reports/share-warrant${params}`);
   }
 
   async getDivisionList(wingNo?: string): Promise<ApiResponse> {
     const params = wingNo ? `?wingNo=${wingNo}` : '';
-    return this.request(`/report/division-list${params}`);
+    return this.request(`/reports/divisions${params}`);
   }
 
   async getAnnualMemberStatement(wingNo?: string, officeNo?: string, asOnDate?: string): Promise<ApiResponse> {
@@ -1644,7 +1630,7 @@ class ApiService {
     if (officeNo) params.append('officeNo', officeNo);
     if (asOnDate) params.append('asOnDate', asOnDate);
     const queryString = params.toString();
-    return this.request(`/report/annual-member-statement${queryString ? '?' + queryString : ''}`);
+    return this.request(`/reports/annual-member-statement${queryString ? '?' + queryString : ''}`);
   }
 
   async getYearlyMemberStatement(
@@ -1664,31 +1650,40 @@ class ApiService {
     if (wingNo) params.append('wingNo', wingNo);
     if (officeNo) params.append('officeNo', officeNo);
     if (sortBy) params.append('sortBy', sortBy);
-    return this.request(`/report/yearly-member-statement?${params.toString()}`);
+    return this.request(`/reports/yearly-member-statement?${params.toString()}`);
   }
 
-  async getMemberLedger(memberNo: string, fromDate: string, toDate: string): Promise<ApiResponse> {
+  async getMemberLedger(memberNo: string, fromDate: string, toDate: string, headCode?: string): Promise<ApiResponse> {
     const params = new URLSearchParams();
     params.append('memberNo', memberNo);
     params.append('fromDate', fromDate);
     params.append('toDate', toDate);
-    return this.request(`/report/member-ledger?${params.toString()}`);
+    if (headCode) {
+      params.append('headCode', headCode);
+    }
+    return this.request(`/reports/member-ledger?${params.toString()}`);
   }
 
   async getVotersList(
     division?: string,
     branch?: string,
     memberStatus?: string,
-    sortBy?: string
+    sortBy?: string,
+    limit?: number,
+    offset?: number,
+    search?: string
   ): Promise<ApiResponse> {
     const params = new URLSearchParams();
     if (division) params.append('division', division);
     if (branch) params.append('branch', branch);
     if (memberStatus) params.append('memberStatus', memberStatus);
     if (sortBy) params.append('sortBy', sortBy);
+    if (limit !== undefined) params.append('limit', limit.toString());
+    if (offset !== undefined) params.append('offset', offset.toString());
+    if (search) params.append('search', search);
 
     const queryString = params.toString();
-    return this.request(`/report/voters-list${queryString ? '?' + queryString : ''}`);
+    return this.request(`/reports/voters-list${queryString ? '?' + queryString : ''}`);
   }
 
   async getDividendReport(
@@ -1706,7 +1701,7 @@ class ApiService {
     if (sortBy) params.append('sortBy', sortBy);
 
     const queryString = params.toString();
-    return this.request(`/report/dividend-report${queryString ? '?' + queryString : ''}`);
+    return this.request(`/reports/dividend-report${queryString ? '?' + queryString : ''}`);
   }
 
   async getDividendPaid(
@@ -1720,7 +1715,7 @@ class ApiService {
     if (toDate) params.append('toDate', toDate);
 
     const queryString = params.toString();
-    return this.request(`/report/dividend-paid${queryString ? '?' + queryString : ''}`);
+    return this.request(`/reports/dividend-paid${queryString ? '?' + queryString : ''}`);
   }
 
   async getInterestList(
@@ -1736,7 +1731,7 @@ class ApiService {
     if (sortBy) params.append('sortBy', sortBy);
 
     const queryString = params.toString();
-    return this.request(`/report/interest-list${queryString ? '?' + queryString : ''}`);
+    return this.request(`/reports/interest-list${queryString ? '?' + queryString : ''}`);
   }
 
   async getDividendWarrant(
@@ -1756,7 +1751,7 @@ class ApiService {
     if (sortBy) params.append('sortBy', sortBy);
 
     const queryString = params.toString();
-    return this.request(`/report/dividend-warrant${queryString ? '?' + queryString : ''}`);
+    return this.request(`/reports/dividend-warrant${queryString ? '?' + queryString : ''}`);
   }
 
   // Report Schedule Builder APIs
@@ -1767,7 +1762,7 @@ class ApiService {
     report_type: string = 'TRIAL',
     id?: number
   ): Promise<ApiResponse> {
-    return this.request('/report/schedule', {
+    return this.request('/reports/schedule', {
       method: 'POST',
       body: JSON.stringify({ schedule_name, template_name, details, report_type, id })
     });
@@ -1779,7 +1774,7 @@ class ApiService {
     toDate: string,
     financialYearStart: string
   ): Promise<ApiResponse> {
-    return this.request('/report/schedule/execute', {
+    return this.request('/reports/schedule/execute', {
       method: 'POST',
       body: JSON.stringify({ scheduleId, fromDate, toDate, financialYearStart })
     });
@@ -1787,11 +1782,11 @@ class ApiService {
 
   async getAllReportSchedules(type?: string): Promise<ApiResponse> {
     const queryString = type ? `?type=${type}` : '';
-    return this.request(`/report/schedule${queryString}`);
+    return this.request(`/reports/schedule${queryString}`);
   }
 
   async getReportScheduleDetails(id: number): Promise<ApiResponse> {
-    return this.request(`/report/schedule/${id}`);
+    return this.request(`/reports/schedule/${id}`);
   }
   // Analytics methods
   async getAnalyticsConfig(): Promise<ApiResponse> {
@@ -1948,17 +1943,6 @@ class ApiService {
     return response;
   }
 
-  async getBusinessRules(): Promise<ApiResponse<Record<string, any>>> {
-    return this.request('/admin/config/business-rules');
-  }
-
-  async updateBusinessRules(rules: Record<string, any>): Promise<ApiResponse> {
-    return this.request('/admin/config/business-rules/bulk', {
-      method: 'POST',
-      body: JSON.stringify({ rules })
-    });
-  }
-
   // Certificate Templates
   async getCertificateTemplates(): Promise<ApiResponse> {
     return this.request('/admin/certificate-templates');
@@ -2092,29 +2076,29 @@ class ApiService {
 
   // Dividend Payment
   async getPendingDividends(memberNo: string): Promise<ApiResponse<any[]>> {
-    return this.request<any[]>(`/transactions/dividend/pending/${memberNo}`);
+    return this.request<any[]>(`/utilities/dividend/pending?memberNo=${memberNo}`);
   }
 
   async processDividendPayment(data: any): Promise<ApiResponse<any>> {
-    return this.request<any>('/transactions/dividend/pay', {
+    return this.request<any>('/utilities/dividend/pay', {
       method: 'POST',
-      body: JSON.stringify(data)
+      body: JSON.stringify(data),
     });
   }
 
   async createFixedDeposit(data: any): Promise<ApiResponse<any>> {
-    return this.request<any>('/transactions/fixed-deposit', {
+    return this.request<any>('/utilities/fd-receipt', {
       method: 'POST',
       body: JSON.stringify(data)
     });
   }
 
   async getMemberActiveFDs(memberNo: string): Promise<ApiResponse<any[]>> {
-    return this.request<any[]>(`/transactions/fixed-deposit/member/${memberNo}`);
+    return this.request<any[]>(`/utilities/fd-accounts/member?memberNo=${memberNo}`);
   }
 
   async createInterestVoucher(data: any): Promise<ApiResponse<any>> {
-    return this.request<any>('/transactions/fixed-deposit/interest-voucher', {
+    return this.request<any>('/utilities/fd-interest/post', {
       method: 'POST',
       body: JSON.stringify(data)
     });
@@ -2241,32 +2225,62 @@ class ApiService {
     });
   }
 
-  // ==================== Financial Year ====================
+  async getBusinessRules(): Promise<ApiResponse<Record<string, any>>> {
+    return this.request('/utilities/business-rules');
+  }
+
+  async updateBusinessRules(data: Record<string, any>): Promise<ApiResponse> {
+    return this.request('/utilities/business-rules', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getHeadMaster(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/utilities/head-master');
+  }
+
+  async saveHeadMaster(data: any): Promise<ApiResponse> {
+    return this.request('/utilities/head-master', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getDemandPrintOrder(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/utilities/demand-print-order');
+  }
+
+  async saveDemandPrintOrder(rows: any[]): Promise<ApiResponse> {
+    return this.request('/utilities/demand-print-order', {
+      method: 'POST',      body: JSON.stringify({ rows }),
+    });
+  }
 
   async getFinancialYears(): Promise<ApiResponse<any[]>> {
-    return this.request<any[]>('/admin/financial-year/list');
+    return this.request<any[]>('/utilities/financial-year/current');
   }
 
   async getCurrentFinancialYear(): Promise<ApiResponse<any>> {
-    return this.request<any>('/admin/financial-year/current');
+    return this.request<any>('/utilities/financial-year/current');
   }
 
   async initiateYearTransfer(yearCode: number): Promise<ApiResponse> {
-    return this.request('/admin/financial-year/transfer-entries', {
+    return this.request('/utilities/financial-year/transfer-entries', {
       method: 'POST',
       body: JSON.stringify({ yearCode }),
     });
   }
 
   async manualBalanceTransfer(transferData: any): Promise<ApiResponse> {
-    return this.request('/admin/financial-year/balance-transfer', {
+    return this.request('/utilities/balance-transfer', {
       method: 'POST',
       body: JSON.stringify(transferData),
     });
   }
 
   async initiatePLYearEndProcess(): Promise<ApiResponse> {
-    return this.request('/admin/financial-year/pl-year-end-process', {
+    return this.request('/utilities/financial-year/transfer-entries', {
       method: 'POST',
     });
   }
@@ -2282,6 +2296,60 @@ class ApiService {
     return this.request('/transactions/demand-generation/import-process', {
       method: 'POST',
       body: JSON.stringify({ month, year, data, importType }),
+    });
+  }
+
+  // --- License ---
+
+  async getLicenseStatus(): Promise<ApiResponse<{
+    status: 'active' | 'grace' | 'expired' | 'not_activated';
+    days_remaining: number;
+    grace_days_remaining: number;
+    activated_at: string | null;
+    expires_at: string | null;
+    grace_ends_at: string | null;
+    customer_name: string | null;
+    message: string;
+  }>> {
+    return this.request('/license/status', { method: 'GET' });
+  }
+
+  async activateLicense(key: string, machine_id?: string): Promise<ApiResponse> {
+    return this.request('/license/activate', {
+      method: 'POST',
+      body: JSON.stringify({ key, machine_id }),
+    });
+  }
+
+  // Communication Hub / Notifications
+  async getNotificationHistory(limit?: number): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/notifications/history', {
+      method: 'GET',
+      params: limit ? { limit } : undefined,
+    });
+  }
+
+  async getNotificationStats(): Promise<ApiResponse<{ pendingCount: number }>> {
+    return this.request<{ pendingCount: number }>('/notifications/stats', {
+      method: 'GET',
+    });
+  }
+
+  async sendManualNotification(data: {
+    memberNo: string;
+    channel: 'SMS' | 'WHATSAPP' | 'EMAIL';
+    message: string;
+    recipient: string;
+  }): Promise<ApiResponse<any>> {
+    return this.request<any>('/notifications/send-manual', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async triggerEmiCheck(): Promise<ApiResponse<any>> {
+    return this.request<any>('/notifications/trigger-emi-check', {
+      method: 'POST',
     });
   }
 

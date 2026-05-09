@@ -282,8 +282,7 @@ const BalanceTransferContent: React.FC<BalanceTransferProps> = ({
                           type="text"
                           value={transferData.fromAccount}
                           onChange={(e) => updateField('fromAccount', e.target.value)}
-                          className={`w-full h-10 bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-10 text-xs font-bold text-slate-700 outline-none transition-all focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 ${errors.fromAccount ? 'border-rose-300' : ''
-                            }`}
+                          className={`w-full h-10 bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-10 text-xs font-bold text-slate-700 outline-none transition-all focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 ${errors.fromAccount ? 'border-rose-300' : ''}`}
                           placeholder="Source account"
                         />
                         <button
@@ -308,8 +307,7 @@ const BalanceTransferContent: React.FC<BalanceTransferProps> = ({
                           type="text"
                           value={transferData.toAccount}
                           onChange={(e) => updateField('toAccount', e.target.value)}
-                          className={`w-full h-10 bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-10 text-xs font-bold text-slate-700 outline-none transition-all focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 ${errors.toAccount ? 'border-rose-300' : ''
-                            }`}
+                          className={`w-full h-10 bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-10 text-xs font-bold text-slate-700 outline-none transition-all focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 ${errors.toAccount ? 'border-rose-300' : ''}`}
                           placeholder="Destination account"
                         />
                         <button
@@ -335,8 +333,7 @@ const BalanceTransferContent: React.FC<BalanceTransferProps> = ({
                           step="0.01"
                           value={transferData.amount}
                           onChange={(e) => updateField('amount', e.target.value)}
-                          className={`w-full h-10 bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-4 text-xs font-bold text-slate-700 outline-none transition-all focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 ${errors.amount ? 'border-rose-300' : ''
-                            }`}
+                          className={`w-full h-10 bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-4 text-xs font-bold text-slate-700 outline-none transition-all focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 ${errors.amount ? 'border-rose-300' : ''}`}
                           placeholder="0.00"
                         />
                       </div>
@@ -351,7 +348,7 @@ const BalanceTransferContent: React.FC<BalanceTransferProps> = ({
                       <DatePicker
                         value={transferData.transferDate ? dayjs(transferData.transferDate) : null}
                         onChange={(date) => updateField('transferDate', date ? date.format('YYYY-MM-DD') : '')}
-                        className={`w-full h-10 bg-slate-50 border border-slate-100 rounded-xl px-4 text-xs font-bold text-slate-700 outline-none transition-all hover:border-indigo-500 focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5`}
+                        className="w-full h-10 bg-slate-50 border border-slate-100 rounded-xl px-4 text-xs font-bold text-slate-700 outline-none transition-all hover:border-indigo-500 focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5"
                         placeholder="Select date"
                         format="DD-MMM-YYYY"
                         suffixIcon={<Calendar size={14} className="text-slate-300" />}
@@ -367,8 +364,7 @@ const BalanceTransferContent: React.FC<BalanceTransferProps> = ({
                         value={transferData.description}
                         onChange={(e) => updateField('description', e.target.value)}
                         rows={2}
-                        className={`w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl text-xs font-bold text-slate-700 outline-none transition-all resize-none focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 ${errors.description ? 'border-rose-300' : ''
-                          }`}
+                        className={`w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl text-xs font-bold text-slate-700 outline-none transition-all resize-none focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 ${errors.description ? 'border-rose-300' : ''}`}
                         placeholder="Purpose of transfer..."
                       />
                       {errors.description && <p className="text-[10px] font-bold text-rose-500 uppercase ml-1">{errors.description}</p>}
@@ -393,14 +389,14 @@ const BalanceTransferContent: React.FC<BalanceTransferProps> = ({
             </div>
             <p className="text-[11px] text-slate-500 font-semibold leading-relaxed">
               <strong className="text-indigo-900 uppercase tracking-widest font-black mr-2">Note:</strong>
-              Balance transfers are processed immediately. Please ensure all account details are correct before proceeding. Identity verification and ledger locks are automatically applied during transit.
+              Balance transfers are processed immediately. Please ensure all account details are correct before proceeding.
             </p>
           </div>
 
         </div>
       </div>
 
-      {/* Unified Footer */}
+      {/* Footer */}
       <div className="px-6 py-4 bg-white border-t border-slate-100 flex items-center justify-between opacity-60">
         <div className="flex items-center gap-2">
           <Building2 size={14} className="text-slate-400" />
@@ -411,8 +407,6 @@ const BalanceTransferContent: React.FC<BalanceTransferProps> = ({
             <ShieldCheck size={14} />
             <span className="text-[10px] font-bold uppercase tracking-tighter">Verified Protocol</span>
           </div>
-          <div className="w-px h-4 bg-slate-200"></div>
-          <span className="text-[10px] font-bold text-slate-300 uppercase tracking-widest">v2.4.0</span>
         </div>
       </div>
 
@@ -424,7 +418,6 @@ const BalanceTransferContent: React.FC<BalanceTransferProps> = ({
         styles={{ body: { padding: 0 } }}
         closable={false}
         centered
-        className="premium-modal"
       >
         <MemberLookup
           isModal
@@ -439,15 +432,6 @@ const BalanceTransferContent: React.FC<BalanceTransferProps> = ({
           onClose={() => setLookupTarget(null)}
         />
       </Modal>
-
-      <style dangerouslySetInnerHTML={{
-        __html: `
-        .premium-modal .ant-modal-content {
-          border-radius: 24px;
-          overflow: hidden;
-          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-        }
-      `}} />
     </div>
   );
 };

@@ -1,15 +1,16 @@
 // page/PassRdAccount.tsx
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ConfigProvider,
   Input,
   Select,
-  DatePicker
+  DatePicker,
+  Modal,
+  message
 } from 'antd';
 import {
   User,
-  Landmark,
   Calendar,
   DollarSign,
   RotateCcw,
@@ -20,22 +21,64 @@ import {
   Database,
   Info,
   CheckCircle2,
-  Lock
+  Lock,
+  Search
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import dayjs from 'dayjs';
 import { usePassRdAccount } from '../hooks/usePassRdAccount';
+import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
+import { API_BASE_URL } from '../../../../../services/apiVersionConfig';
 
 const { Option } = Select;
 const { TextArea } = Input;
 
 const PassRdAccount: React.FC = () => {
   const { formData, updateField, fetchAccount, save, handleClear } = usePassRdAccount();
+  const [showMemberLookup, setShowMemberLookup] = useState(false);
+  const [memberAccounts, setMemberAccounts] = useState<any[]>([]);
+  const [loadingAccounts, setLoadingAccounts] = useState(false);
 
   const handleExit = () => {
     if (window.electron?.ipcRenderer) {
       window.electron.ipcRenderer.send('close-window');
     }
+  };
+
+  // When member is selected from lookup, load their RD accounts
+  const handleMemberSelect = async (member: any) => {
+    const memberNo = member.memberNo || member.mbno || member.memberNumber || '';
+    updateField('memberNo', String(memberNo));
+    updateField('accountNo', '');
+    setShowMemberLookup(false);
+
+    // Load RD accounts for this member
+    setLoadingAccounts(true);
+    try {
+      const token = localStorage.getItem('accessToken');
+      const response = await fetch(`${API_BASE_URL}/admin/rd-accounts?memberNo=${memberNo}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (response.ok) {
+        const result = await response.json();
+        const data = result.data || [];
+        const accounts = Array.isArray(data) ? data : (data.data || []);
+        setMemberAccounts(accounts);
+        if (accounts.length === 0) {
+          message.info('No RD accounts found for this member');
+        }
+      }
+    } catch {
+      setMemberAccounts([]);
+    } finally {
+      setLoadingAccounts(false);
+    }
+  };
+
+  // When account is selected from dropdown, fetch its details
+  const handleAccountSelect = (accountNo: string) => {
+    updateField('accountNo', accountNo);
+    fetchAccount(accountNo);
   };
 
   return (
@@ -68,7 +111,7 @@ const PassRdAccount: React.FC = () => {
               <RotateCcw size={12} /> Purge
             </button>
             <button onClick={save} className="h-7 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg shadow-indigo-600/20">
-              <ShieldCheck size={12} /> Authorize Pass
+              <ShieldCheck size={12} /> Save
             </button>
             <div className="h-4 w-px bg-slate-700 mx-1" />
             <button onClick={handleExit} className="h-7 px-3 bg-rose-600/10 hover:bg-rose-600 text-rose-500 hover:text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
@@ -101,29 +144,54 @@ const PassRdAccount: React.FC = () => {
               <div className="md:w-4/5 p-4 grid grid-cols-1 md:grid-cols-2 gap-4 items-end bg-white">
                 <div className="space-y-1">
                   <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Member Reference</label>
-                  <div className="relative group">
-                    <Hash size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
-                    <Input
-                      value={formData.memberNo}
-                      onChange={(e) => updateField('memberNo', e.target.value)}
-                      placeholder="M-00XX"
-                      className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-indigo-600 focus:bg-white"
-                    />
+                  <div className="flex gap-1.5">
+                    <div className="relative flex-1 group">
+                      <Hash size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                      <Input
+                        value={formData.memberNo}
+                        onChange={(e) => updateField('memberNo', e.target.value)}
+                        onPressEnter={() => {
+                          updateField('accountNo', '');
+                          setMemberAccounts([]);
+                        }}
+                        placeholder="Enter member no..."
+                        className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-indigo-600 focus:bg-white"
+                      />
+                    </div>
+                    <button
+                      onClick={() => setShowMemberLookup(true)}
+                      className="h-8 w-8 bg-slate-100 hover:bg-indigo-600 hover:text-white rounded-lg flex items-center justify-center text-slate-400 transition-all active:scale-90 flex-shrink-0"
+                    >
+                      <Search size={14} />
+                    </button>
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Account Selector (Press Enter to Fetch)</label>
-                  <div className="relative group">
-                    <Landmark size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors z-10" />
-                    {/* Changed from Select to Input for ID-based searching for simplicity, or we can use a Select with search */}
-                    <Input
-                      value={formData.accountNo}
-                      onChange={(e) => updateField('accountNo', e.target.value)}
-                      onPressEnter={() => fetchAccount(formData.accountNo)}
-                      placeholder="Enter Account ID & Press Enter"
-                      className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-indigo-600 focus:bg-white"
-                    />
-                  </div>
+                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">
+                    Account No {loadingAccounts && <span className="text-indigo-400 ml-1">Loading...</span>}
+                  </label>
+                  <Select
+                    value={formData.accountNo || undefined}
+                    onChange={handleAccountSelect}
+                    className="w-full h-8 compact-pass-select"
+                    placeholder={formData.memberNo ? (loadingAccounts ? 'Loading accounts...' : 'Select RD account...') : 'Select member first...'}
+                    disabled={!formData.memberNo || loadingAccounts}
+                    showSearch
+                    filterOption={(input, option) =>
+                      String(option?.value || '').toLowerCase().includes(input.toLowerCase())
+                    }
+                    notFoundContent={
+                      formData.memberNo
+                        ? <span className="text-[10px] text-slate-400">No RD accounts found</span>
+                        : <span className="text-[10px] text-slate-400">Select a member first</span>
+                    }
+                  >
+                    {memberAccounts.map((acc: any) => (
+                      <Option key={acc.account_number || acc.accountNumber} value={String(acc.account_number || acc.accountNumber)}>
+                        {acc.account_number || acc.accountNumber} — ₹{Number(acc.fdamount || acc.amount || 0).toLocaleString()}
+                      </Option>
+                    ))}
+                  </Select>
                 </div>
               </div>
             </motion.div>
@@ -242,8 +310,24 @@ const PassRdAccount: React.FC = () => {
         </div>
       </div>
 
-      <style>{`
-        .compact-pass-select .ant-select-selector {
+      {/* Member Lookup Modal */}
+      <Modal
+        open={showMemberLookup}
+        onCancel={() => setShowMemberLookup(false)}
+        footer={null}
+        width={900}
+        centered
+        styles={{ body: { padding: 0 } }}
+        destroyOnClose
+      >
+        <MemberLookup
+          isModal={true}
+          onSelect={handleMemberSelect}
+          onClose={() => setShowMemberLookup(false)}
+        />
+      </Modal>
+
+      <style>{`        .compact-pass-select .ant-select-selector {
           background-color: #f8fafc !important;
           border: 1px solid #f1f5f9 !important;
           height: 32px !important;

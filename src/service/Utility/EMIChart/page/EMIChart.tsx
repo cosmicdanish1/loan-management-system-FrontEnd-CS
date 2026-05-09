@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Calculator,
   Download,
@@ -58,7 +58,7 @@ const EMIChart: React.FC = () => {
   const itemsPerPage = 12;
 
   // Handle member selection from MemberLookup modal
-  const handleMemberSelect = async (member: any) => {
+  const handleMemberSelect = useCallback(async (member: any) => {
     const memberData: MemberData = {
       memberNo: member.memberNo,
       memberName: member.memberName || member.name,
@@ -76,10 +76,10 @@ const EMIChart: React.FC = () => {
     setError(null);
 
     await fetchMemberLoans(member.memberNo);
-  };
+  }, []);
 
   // Handle member number input change
-  const handleMemberNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleMemberNumberChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/[^0-9]/g, '');
     setMemberNumber(value);
 
@@ -90,15 +90,14 @@ const EMIChart: React.FC = () => {
       setEmiSchedule([]);
       setError(null);
     }
-  };
+  }, []);
 
   // Fetch member loans using the API
-  const fetchMemberLoans = async (memberNo: string) => {
+  const fetchMemberLoans = useCallback(async (memberNo: string) => {
     setLoading(true);
     setError(null);
     try {
       const response = await emiService.getMemberLoans(memberNo);
-      // Combine active and pending loans, prioritizing active loans
       const allLoans = [...response.activeLoans, ...response.pendingLoans];
       setMemberLoans(allLoans);
 
@@ -106,55 +105,54 @@ const EMIChart: React.FC = () => {
         setError(`No active or pending loans found for member ${memberNo}.`);
       }
     } catch (error) {
-      console.error('Error fetching member loans:', error);
       setError('Failed to fetch member loans. Please verify member credentials.');
       setMemberLoans([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   // Generate EMI schedule using the API
-  const generateEMISchedule = async (loan: LoanData) => {
+  const generateEMISchedule = useCallback(async (loan: LoanData) => {
     setLoading(true);
     setError(null);
     try {
       const response: EMIScheduleResponse = await emiService.getEMISchedule(loan.loanCaseNo);
       setEmiSchedule(response.schedule);
 
-      // Update selected loan with complete details from API
       setSelectedLoan({
         ...loan,
         ...response.loanDetails,
       });
     } catch (error) {
-      console.error('Error generating EMI schedule:', error);
       setError(`Consultation for ${loan.loanCaseNo} timed out. Please try again later.`);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   // Handle loan selection
-  const handleLoanSelect = async (loan: LoanData) => {
+  const handleLoanSelect = useCallback(async (loan: LoanData) => {
     setSelectedLoan(loan);
     setError(null);
     await generateEMISchedule(loan);
     setCurrentPage(1);
-  };
+  }, [generateEMISchedule]);
 
   // Format currency
-  const formatCurrency = (amount: number): string => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
+  const formatCurrency = useMemo(() => {
+    return (amount: number): string => {
+      return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+      }).format(amount);
+    };
+  }, []);
 
   // Get loan type display name
-  const getLoanTypeName = (type: string): string => {
+  const getLoanTypeName = useCallback((type: string): string => {
     const types: { [key: string]: string } = {
       'ALN': 'Advance Loan',
       'RLN': 'Regular Loan',
@@ -162,10 +160,10 @@ const EMIChart: React.FC = () => {
       'MLN': 'Medical Loan',
     };
     return types[type] || type;
-  };
+  }, []);
 
   // Calculate summary statistics
-  const getSummaryStats = () => {
+  const getSummaryStats = useMemo(() => {
     if (!selectedLoan || !emiSchedule.length) return null;
 
     const paidInstallments = emiSchedule.filter(item => item.status === 'Paid').length;
@@ -197,18 +195,22 @@ const EMIChart: React.FC = () => {
       totalEligibleAmount,
       completionPercentage,
     };
-  };
+  }, [selectedLoan, emiSchedule]);
 
   // Pagination
-  const paginatedSchedule = emiSchedule.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
+  const paginatedSchedule = useMemo(() => {
+    return emiSchedule.slice(
+      (currentPage - 1) * itemsPerPage,
+      currentPage * itemsPerPage
+    );
+  }, [emiSchedule, currentPage]);
 
-  const totalPages = Math.ceil(emiSchedule.length / itemsPerPage);
+  const totalPages = useMemo(() => {
+    return Math.ceil(emiSchedule.length / itemsPerPage);
+  }, [emiSchedule.length]);
 
   // Handle PDF export
-  const handleExportPDF = async () => {
+  const handleExportPDF = useCallback(async () => {
     if (!selectedLoan) return;
     try {
       const blob = await emiService.exportEMISchedulePDF(selectedLoan.loanCaseNo);
@@ -221,12 +223,11 @@ const EMIChart: React.FC = () => {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      console.error('Export failed:', error);
       message.error('Export service temporarily unavailable.');
     }
-  };
+  }, [selectedLoan]);
 
-  const summaryStats = getSummaryStats();
+  const summaryStats = getSummaryStats;
 
   return (
     <ConfigProvider

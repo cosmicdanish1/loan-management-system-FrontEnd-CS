@@ -422,6 +422,7 @@ const LoanApplication: React.FC = () => {
 
       console.log('✅ FRONTEND: Loan application saved successfully!');
 
+      const loanTypeLabel: Record<string, string> = { 'ALN': 'EMERGENCY LOAN', 'RLN': 'REGULAR LOAN', 'ELN': 'LOAN AGAINST RECOVERY' };
       // Show True Native OS Message Box
       if (window.electronAPI?.showMessageBox) {
         await window.electronAPI.showMessageBox({
@@ -431,7 +432,7 @@ const LoanApplication: React.FC = () => {
           detail: `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
             `APPLICATION REFERENCE : ${finalLoanCaseNo}\n` +
             `MEMBER DETAILS        : ${state.loanDetails.memberNo} - ${selectedMember?.name || 'N/A'}\n` +
-            `LOAN CATEGORY         : ${state.loanDetails.loanType?.toUpperCase()}\n` +
+            `LOAN CATEGORY         : ${loanTypeLabel[state.loanDetails.loanType?.toUpperCase()] || state.loanDetails.loanType?.toUpperCase()}\n` +
             `NET AMOUNT            : ₹${parseFloat(state.loanDetails.loanAmount).toLocaleString()}\n` +
             `PURPOSE/REMARKS       : ${state.loanDetails.reason || 'N/A'}\n` +
             (state.loanDetails.surety1 ? `GUARANTOR             : ${state.loanDetails.surety1} - ${state.loanDetails.surety1Name || 'SURETY'}\n` : '') +

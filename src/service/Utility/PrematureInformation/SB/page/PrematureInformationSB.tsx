@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Calculator,
   User,
@@ -50,8 +50,47 @@ const PrematureInformationSB: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [showMemberLookup, setShowMemberLookup] = useState(false);
 
+  // Reset all data
+  const resetData = useCallback(() => {
+    setSelectedMember(null);
+    setSbAccounts([]);
+    setSelectedAccount(null);
+    setCalculationResult(null);
+    setError(null);
+  }, []);
+
+  // Fetch SB accounts
+  const fetchSBAccounts = useCallback(async (memberNumber: string) => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await apiService.searchSBAccounts(memberNumber);
+
+      if (response.success && response.data && response.data.length > 0) {
+        // Convert string values to numbers for proper handling
+        const processedAccounts = response.data.map(account => ({
+          ...account,
+          interestRate: parseFloat(account.interestRate),
+          currentBalance: parseFloat(account.currentBalance),
+          minimumBalance: parseFloat(account.minimumBalance || '1000')
+        }));
+        setSbAccounts(processedAccounts);
+        setError(null);
+      } else {
+        setSbAccounts([]);
+        setError('No SB accounts found for this member.');
+      }
+    } catch (error) {
+      setError('Failed to fetch SB accounts. Please try again.');
+      setSbAccounts([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   // Handle member selection
-  const handleMemberSelect = async (member: any) => {
+  const handleMemberSelect = useCallback(async (member: any) => {
     const memberData: MemberData = {
       memberNo: member.memberNo,
       name: member.memberName || member.name,
@@ -64,34 +103,20 @@ const PrematureInformationSB: React.FC = () => {
     setShowMemberLookup(false);
 
     await fetchSBAccounts(member.memberNo);
-  };
+  }, [fetchSBAccounts]);
 
   // Handle member number input
-  const handleMemberNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleMemberNumberChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/[^0-9]/g, '');
     setMemberNo(value);
 
     if (!value) {
       resetData();
     }
-  };
-
-  // Handle member number validation
-  const handleMemberNumberBlur = async () => {
-    if (memberNo && !selectedMember) {
-      await validateMember(memberNo);
-    }
-  };
-
-  // Handle Enter key press
-  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && memberNo.trim()) {
-      validateMember(memberNo);
-    }
-  };
+  }, [resetData]);
 
   // Validate member
-  const validateMember = async (memberNumber: string) => {
+  const validateMember = useCallback(async (memberNumber: string) => {
     setLoading(true);
     setError(null);
 
@@ -115,60 +140,40 @@ const PrematureInformationSB: React.FC = () => {
         }
       }
     } catch (error) {
-      console.error('Error validating member:', error);
       setError('Failed to validate member. Please try again.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [fetchSBAccounts, resetData]);
 
-  // Fetch SB accounts
-  const fetchSBAccounts = async (memberNumber: string) => {
-    setLoading(true);
-    setError(null);
-    console.log('🔍 Fetching SB accounts for member:', memberNumber);
-
-    try {
-      const response = await apiService.searchSBAccounts(memberNumber);
-      console.log('📊 SB API Response:', response);
-
-      if (response.success && response.data && response.data.length > 0) {
-        console.log('✅ SB accounts found:', response.data.length);
-        // Convert string values to numbers for proper handling
-        const processedAccounts = response.data.map(account => ({
-          ...account,
-          interestRate: parseFloat(account.interestRate),
-          currentBalance: parseFloat(account.currentBalance),
-          minimumBalance: parseFloat(account.minimumBalance || '1000')
-        }));
-        setSbAccounts(processedAccounts);
-        setError(null);
-      } else {
-        console.log('❌ No SB accounts in response');
-        setSbAccounts([]);
-        setError('No SB accounts found for this member.');
-      }
-    } catch (error) {
-      console.error('❌ Error fetching SB accounts:', error);
-      setError('Failed to fetch SB accounts. Please try again.');
-      setSbAccounts([]);
-    } finally {
-      setLoading(false);
+  // Handle member number validation
+  const handleMemberNumberBlur = useCallback(async () => {
+    if (memberNo && !selectedMember) {
+      await validateMember(memberNo);
     }
-  };
+  }, [memberNo, selectedMember, validateMember]);
+
+  // Handle Enter key press
+  const handleKeyPress = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && memberNo.trim()) {
+      validateMember(memberNo);
+    }
+  }, [memberNo, validateMember]);
+
+
 
   // Handle account selection
-  const handleAccountSelect = (accountNo: string) => {
+  const handleAccountSelect = useCallback((accountNo: string) => {
     const account = sbAccounts.find(acc => acc.accountNumber === accountNo);
     if (account) {
       setSelectedAccount(account);
       setCalculationResult(null);
       setError(null);
     }
-  };
+  }, [sbAccounts]);
 
   // Calculate premature withdrawal
-  const calculatePremature = async () => {
+  const calculatePremature = useCallback(async () => {
     if (!selectedAccount) {
       setError('Please select an SB account first.');
       return;
@@ -209,27 +214,17 @@ const PrematureInformationSB: React.FC = () => {
       setCalculationResult(calculation);
 
     } catch (error) {
-      console.error('Error calculating premature withdrawal:', error);
       setError('Failed to calculate premature withdrawal. Please try again.');
     } finally {
       setLoading(false);
     }
-  };
-
-  // Reset all data
-  const resetData = () => {
-    setSelectedMember(null);
-    setSbAccounts([]);
-    setSelectedAccount(null);
-    setCalculationResult(null);
-    setError(null);
-  };
+  }, [selectedAccount]);
 
   // Reset form
-  const resetForm = () => {
+  const resetForm = useCallback(() => {
     setMemberNo('');
     resetData();
-  };
+  }, [resetData]);
 
   // Listen for member selection from lookup window
   useEffect(() => {
@@ -244,21 +239,23 @@ const PrematureInformationSB: React.FC = () => {
         window.electronAPI.ipcRenderer?.removeAllListeners('member-selected');
       };
     }
-  }, []);
+  }, [handleMemberSelect]);
 
   // Format currency
-  const formatCurrency = (amount: number): string => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      minimumFractionDigits: 2,
-    }).format(amount);
-  };
+  const formatCurrency = useMemo(() => {
+    return (amount: number): string => {
+      return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        minimumFractionDigits: 2,
+      }).format(amount);
+    };
+  }, []);
 
   return (
     <div className="h-screen bg-gray-50 flex flex-col overflow-hidden">
       {/* Compact Header */}
-      <div className="px-4 py-2 shadow-sm transition-colors duration-300" style={{ backgroundColor: 'var(--accent-color)' }}>
+      <div className="px-6 py-3 shadow-sm transition-colors duration-300" style={{ backgroundColor: 'var(--accent-color)' }}>
         <div className="flex items-center gap-2">
           <Calculator className="w-5 h-5 text-white" />
           <h1 className="text-lg font-semibold text-white">SB Premature Information</h1>
@@ -267,7 +264,7 @@ const PrematureInformationSB: React.FC = () => {
 
       {/* Error Alert */}
       {error && (
-        <div className="bg-red-50 border-l-4 border-red-400 p-2 mx-4 mt-2">
+        <div className="bg-red-50 border-l-4 border-red-400 p-3 mx-6 mt-3">
           <div className="flex items-center">
             <AlertCircle className="w-4 h-4 text-red-400 mr-2" />
             <p className="text-sm text-red-700">{error}</p>
@@ -276,19 +273,19 @@ const PrematureInformationSB: React.FC = () => {
       )}
 
       {/* Main Content - Responsive Grid Layout */}
-      <div className="flex-1 p-2 sm:p-4 overflow-y-auto">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 sm:gap-4 max-w-[1600px] mx-auto">
+      <div className="flex-1 px-6 py-6 overflow-y-auto">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 max-w-[1600px] mx-auto">
 
           {/* Member Selection - Stacking and Responsive */}
           <div className="col-span-1 md:col-span-1 lg:col-span-4 bg-white shadow-sm border flex flex-col" style={{ borderRadius: 'var(--corner-radius)' }}>
-            <div className="px-3 py-2 shrink-0" style={{ backgroundColor: 'var(--accent-color)', borderTopLeftRadius: 'var(--corner-radius)', borderTopRightRadius: 'var(--corner-radius)' }}>
+            <div className="px-6 py-3 shrink-0" style={{ backgroundColor: 'var(--accent-color)', borderTopLeftRadius: 'var(--corner-radius)', borderTopRightRadius: 'var(--corner-radius)' }}>
               <div className="flex items-center gap-2">
                 <User className="w-4 h-4 text-white" />
                 <h2 className="text-sm font-medium text-white truncate">Member Selection</h2>
               </div>
             </div>
 
-            <div className="p-3 space-y-3 flex-1">
+            <div className="p-4 space-y-4 flex-1">
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -297,11 +294,11 @@ const PrematureInformationSB: React.FC = () => {
                   onBlur={handleMemberNumberBlur}
                   onKeyDown={handleKeyPress}
                   placeholder="Member Number"
-                  className="flex-1 min-w-0 px-2 py-1.5 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-blue-500"
+                  className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
                 <button
                   onClick={() => setShowMemberLookup(true)}
-                  className="px-3 py-1.5 text-white rounded hover:opacity-90 text-sm flex-shrink-0 transition-all active:scale-95"
+                  className="px-3 py-2 text-white rounded hover:opacity-90 text-sm flex-shrink-0 transition-all active:scale-95"
                   style={{ backgroundColor: 'var(--accent-color)', borderRadius: 'var(--corner-radius)' }}
                 >
                   <Search className="w-4 h-4" />
@@ -322,20 +319,20 @@ const PrematureInformationSB: React.FC = () => {
 
           {/* Account Selection */}
           <div className="col-span-1 md:col-span-1 lg:col-span-4 bg-white shadow-sm border flex flex-col" style={{ borderRadius: 'var(--corner-radius)' }}>
-            <div className="px-3 py-2 shrink-0" style={{ backgroundColor: 'var(--accent-color)', borderTopLeftRadius: 'var(--corner-radius)', borderTopRightRadius: 'var(--corner-radius)', filter: 'brightness(0.95)' }}>
+            <div className="px-6 py-3 shrink-0" style={{ backgroundColor: 'var(--accent-color)', borderTopLeftRadius: 'var(--corner-radius)', borderTopRightRadius: 'var(--corner-radius)', filter: 'brightness(0.95)' }}>
               <div className="flex items-center gap-2">
                 <Calculator className="w-4 h-4 text-white" />
                 <h2 className="text-sm font-medium text-white truncate">SB Account Information</h2>
               </div>
             </div>
 
-            <div className="p-3 space-y-3 flex-1">
+            <div className="p-4 space-y-4 flex-1">
               {selectedMember && sbAccounts.length > 0 ? (
                 <>
                   <select
                     value={selectedAccount?.accountNumber || ''}
                     onChange={(e) => handleAccountSelect(e.target.value)}
-                    className="w-full px-2 py-1.5 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-green-500 bg-white"
+                    className="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white"
                   >
                     <option value="">Select Account</option>
                     {sbAccounts.map((account) => (
@@ -378,17 +375,17 @@ const PrematureInformationSB: React.FC = () => {
           </div>
 
           {/* Results & Actions */}
-          <div className="col-span-1 md:col-span-2 lg:col-span-4 space-y-4">
+          <div className="col-span-1 md:col-span-2 lg:col-span-4 space-y-5">
 
             {/* Actions Card */}
             <div className="bg-white shadow-sm border flex flex-col" style={{ borderRadius: 'var(--corner-radius)' }}>
-              <div className="px-3 py-2 shrink-0" style={{ backgroundColor: 'var(--accent-color)', borderTopLeftRadius: 'var(--corner-radius)', borderTopRightRadius: 'var(--corner-radius)', filter: 'brightness(0.9)' }}>
+              <div className="px-6 py-3 shrink-0" style={{ backgroundColor: 'var(--accent-color)', borderTopLeftRadius: 'var(--corner-radius)', borderTopRightRadius: 'var(--corner-radius)', filter: 'brightness(0.9)' }}>
                 <h2 className="text-sm font-medium text-white flex items-center gap-2">
                   <RefreshCw className="w-4 h-4" />
                   System Actions
                 </h2>
               </div>
-              <div className="p-3 space-y-2">
+              <div className="p-4 space-y-3">
                 <button
                   onClick={calculatePremature}
                   disabled={!selectedAccount || loading}
@@ -413,14 +410,14 @@ const PrematureInformationSB: React.FC = () => {
             {/* Results Display */}
             {calculationResult && (
               <div className="bg-white shadow-sm border animate-in zoom-in-95 duration-300" style={{ borderRadius: 'var(--corner-radius)' }}>
-                <div className="px-3 py-2 border-b flex items-center justify-between" style={{ backgroundColor: 'var(--accent-soft)', borderTopLeftRadius: 'var(--corner-radius)', borderTopRightRadius: 'var(--corner-radius)' }}>
+                <div className="px-6 py-3 border-b flex items-center justify-between" style={{ backgroundColor: 'var(--accent-soft)', borderTopLeftRadius: 'var(--corner-radius)', borderTopRightRadius: 'var(--corner-radius)' }}>
                   <div className="flex items-center gap-2">
                     <CheckCircle className="w-4 h-4" style={{ color: 'var(--accent-color)' }} />
                     <h2 className="text-sm font-bold uppercase tracking-wider" style={{ color: 'var(--accent-color)' }}>Final Summary</h2>
                   </div>
                 </div>
 
-                <div className="p-3 space-y-3">
+                <div className="p-5 space-y-4">
                   <div className="grid grid-cols-2 gap-2">
                     <div className="bg-blue-50 rounded p-2 text-center border border-blue-100">
                       <p className="text-[10px] uppercase tracking-wider text-blue-600 font-bold">Duration</p>

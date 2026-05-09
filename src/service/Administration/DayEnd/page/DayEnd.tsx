@@ -66,7 +66,23 @@ const DayEnd: React.FC = () => {
   }
 
   return (
-    <div className="h-screen flex flex-col bg-slate-50 font-sans">
+    <div className="h-screen flex flex-col bg-slate-50 font-sans relative">
+      {/* Processing overlay */}
+      {isProcessing && (
+        <div className="absolute inset-0 bg-slate-900/60 z-50 flex flex-col items-center justify-center gap-4">
+          <div className="bg-white rounded-xl shadow-2xl p-8 flex flex-col items-center gap-4 max-w-sm w-full mx-4">
+            <Loader2 className="w-12 h-12 text-indigo-600 animate-spin" />
+            <div className="text-center">
+              <p className="text-base font-bold text-slate-800">Day-End Processing</p>
+              <p className="text-sm text-slate-500 mt-1">Please wait — running interest calculation, backup & cleanup...</p>
+              <p className="text-xs text-slate-400 mt-2">This may take up to 2 minutes</p>
+            </div>
+            <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+              <div className="bg-indigo-600 h-1.5 rounded-full animate-pulse w-3/4" />
+            </div>
+          </div>
+        </div>
+      )}
       {/* Tight Header */}
       <div className="bg-white border-b border-slate-200 px-3 py-1.5 flex items-center justify-between sticky top-0 z-10">
         <div className="flex items-center gap-2">

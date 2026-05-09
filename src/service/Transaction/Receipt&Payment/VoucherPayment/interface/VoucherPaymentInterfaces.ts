@@ -1,62 +1,39 @@
 // interface/VoucherPaymentInterfaces.ts
 
-export interface PaymentEntry {
-    key: string;
-    code: string;
-    name: string;
-    amount: number;
-}
-
-export interface PendingVoucher {
-    id: number;
-    voucherNo: string;
-    loanCaseNo: string;
-    memberNo: string;
-    memberName: string;
-    loanType: string;
-    amount: number;
-    paymentMode: string;
-    chequeNo?: string;
-    bankName?: string;
-    chequeDate?: string;
-    narration: string;
-    createdDate: string;
-    createdBy: string;
-    breakdown?: Array<{
-        srNo: string;
-        code: string;
-        name: string;
-        amount: number;
-        rp: string;
-    }>;
+export interface ReceiptRow {
+  id: string;
+  code: string;
+  accType: string;
+  description: string;
+  amount: string;
 }
 
 export interface VoucherPaymentData {
-    voucherNo: string;
-    memberNo: string;
-    subDivision: string;
-    paymentType: string;
-    paymentMode: string;
-    chequeDate: any; // Using any for dayjs object to match state
-    chequeNo: string;
-    bankName: string;
+  memberNo: string;
+  memberName: string;
+  voucherNo: string;
+  transDate: string;
+  paymentType: 'payment' | 'general';
+  subDivision: string;
+  modeOfPay: 'cash' | 'bank';
+  chequeDate: string;
+  chequeNo: string;
+  bankName: string;
+  narration: string;
+  rows: ReceiptRow[];
 }
 
 export interface VoucherPaymentHookReturn {
-    formData: VoucherPaymentData;
-    actualAmount: number;
-    bankBalance: number;
-    pendingVouchers: PendingVoucher[];
-    isLoadingVouchers: boolean;
-    isPassModalOpen: boolean;
-    selectedVoucher: PendingVoucher | null;
-    updateField: (field: keyof VoucherPaymentData, value: any) => void;
-    fetchPendingVouchers: () => void;
-    handlePassTransaction: (voucher: PendingVoucher) => void;
-    confirmPassTransaction: () => void;
-    closePassModal: () => void;
-    handleClear: () => void;
-    handleSave: () => void;
-    handleExit: () => void;
-    data: PaymentEntry[];
+  formData: VoucherPaymentData;
+  totalAmount: number;
+  lastSaved: { voucherNo: string; memberNo: string; memberName: string; total: number } | null;
+  updateField: (field: keyof VoucherPaymentData, value: any) => void;
+  handleMemberSelect: (memberNo: string, memberData?: any) => void;
+  addRow: () => void;
+  updateRow: (id: string, field: keyof ReceiptRow, value: string) => void;
+  removeRow: (id: string) => void;
+  handleSave: () => void;
+  handleClear: () => void;
+  handleExit: () => void;
+  isLoading: boolean;
 }
