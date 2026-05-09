@@ -45,7 +45,7 @@ export interface FixedDepositHookReturn {
     showLookupModal: boolean;
     setShowLookupModal: (show: boolean) => void;
     updateField: (field: keyof FixedDepositData, value: any) => void;
-    handleSave: () => void;
+    handleSave: () => Promise<{ certificateNo: string; memberNo: string; amount: number } | null>;
     handlePrint: () => void;
     handleReset: () => void;
     handleExit: () => void;

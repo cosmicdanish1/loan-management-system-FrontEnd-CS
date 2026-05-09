@@ -84,13 +84,21 @@ export const useFixedDepositReceipt = (): FixedDepositHookReturn => {
             if (response.success) {
                 const result = response.data;
                 message.success(result?.message || `FD account ${result?.accountNumber} created`);
-                handleReset();
+                
+                // Return lastSaved data for success banner
+                return {
+                    certificateNo: formData.certificateNo || result?.accountNumber || 'N/A',
+                    memberNo: formData.memberNo,
+                    amount: parseFloat(formData.depositAmount) || 0
+                };
             } else {
                 message.error(response.error || 'Failed to create Fixed Deposit');
+                return null;
             }
         } catch (error) {
             console.error('Error saving FD:', error);
             message.error('An error occurred while saving');
+            return null;
         } finally {
             setIsLoading(false);
         }

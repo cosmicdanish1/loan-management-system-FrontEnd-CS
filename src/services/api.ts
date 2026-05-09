@@ -899,6 +899,12 @@ class ApiService {
     });
   }
 
+  async getSavingAccountDetails(accountNo: string): Promise<ApiResponse<any>> {
+    return this.request<any>(`/utilities/saving/account/${accountNo}`, {
+      method: 'GET',
+    });
+  }
+
   async updateFdAccount(accountNumber: string, data: any): Promise<ApiResponse<any>> {
     return this.request<any>(`/admin/fd-accounts/${accountNumber}`, {
       method: 'PATCH',

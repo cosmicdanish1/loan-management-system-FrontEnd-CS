@@ -2,28 +2,43 @@
 
 export interface SavingTransactionData {
     voucherNo: string;
-    memberNo: string;
-    memberName: string;
     accountNo: string;
-    accountType: string;
+    transDate: any;
+    currentBalance: number;
+    minimumBalance: number;
+    unpassCr: number;
+    unpassDr: number;
+    availableBalance: number;
+    withdrawableBalance: number;
     transactionType: 'deposit' | 'withdrawal';
-    transactionDate: any;
     amount: string;
-    narration: string;
-    paymentMode: 'cash' | 'transfer' | 'cheque';
-    chequeNo: string;
+    paymentMode: 'cash' | 'bank';
+    actualAmount: number;
+    bankBal: number;
     chequeDate: any;
+    chequeNo: string;
     bankName: string;
+    modeOfOperation: string;
+    operators: string;
+    narration: string;
+}
+
+export interface TransactionHistoryRow {
+    transDate: string;
+    voucherNo: string;
+    accType: string;
+    transType: string;
+    amount: number;
 }
 
 export interface SavingTransactionHookReturn {
     formData: SavingTransactionData;
-    accountBalance: number;
-    data: any[];
+    transactionHistory: TransactionHistoryRow[];
     isLoading: boolean;
-    lastSaved: { voucherNo: string; memberNo: string; memberName: string; amount: number; type: string } | null;
+    isLoadingAccount: boolean;
+    lastSaved: { voucherNo: string; accountNo: string; amount: number; type: string } | null;
     updateField: (field: keyof SavingTransactionData, value: any) => void;
-    handleMemberSelect: (memberNo: string, memberData?: any) => void;
+    handleAccountNoChange: (accountNo: string) => void;
     handleSave: () => void;
     handleReset: () => void;
     handleExit: () => void;
