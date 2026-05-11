@@ -103,119 +103,119 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
         },
       }}
     >
-      <div className={`min-h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 ${className}`}>
+      <div className={`min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-white to-slate-50 font-sans selection:bg-indigo-100 ${className}`}>
 
-        {/* Premium Security Header */}
-        <div className="bg-white border-b border-slate-200 px-4 py-2 flex flex-col md:flex-row md:items-center justify-between gap-3 sticky top-0 z-10 shadow-sm transition-all">
-          <div className="flex items-center gap-3">
-            <div className="bg-indigo-600 p-2.5 rounded-2xl text-white shadow-lg shadow-indigo-100 ring-4 ring-indigo-50">
-              <ShieldCheck size={20} />
+        {/* Ultra-Compact Security Header */}
+        <div className="bg-gradient-to-r from-slate-900 via-indigo-900 to-slate-900 border-b border-slate-700 px-2 py-1 flex flex-col md:flex-row md:items-center justify-between gap-1.5 sticky top-0 z-10 shadow-lg transition-all">
+          <div className="flex items-center gap-2">
+            <div className="bg-white/10 p-1 rounded-lg text-white backdrop-blur-sm">
+              <ShieldCheck size={14} />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-800 tracking-tight leading-none uppercase">CREATE/MODIFY USER</h1>
-              <div className="flex items-center gap-2 mt-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-widest bg-slate-50 px-2 py-0.5 rounded-full border border-slate-100 max-w-fit">
-                <Fingerprint size={10} className="text-indigo-500" /> User Access Management
+              <h1 className="text-[10px] font-black text-white tracking-tight leading-none uppercase">CREATE/MODIFY USER</h1>
+              <div className="flex items-center gap-1 mt-0.5 text-[7px] font-bold text-slate-300 uppercase tracking-wider">
+                <Fingerprint size={8} className="text-indigo-300" /> User Access Management
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-0">
+          <div className="flex items-center gap-1">
             <button
               onClick={() => setIsLookupVisible(true)}
-              className="px-4 py-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-xl text-xs font-black transition-all flex items-center gap-2 border border-indigo-100 shadow-sm"
+              className="px-2 py-0.5 h-5 bg-white/10 text-white hover:bg-white/20 rounded text-[7px] font-black transition-all flex items-center gap-1"
             >
-              <Search size={16} />
-              SEARCH IDENTITIES
+              <Search size={10} />
+              SEARCH
             </button>
             <button
               onClick={resetForm}
-              className="px-4 py-2 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-xl text-sm font-bold transition-all flex items-center gap-2 group"
+              className="px-2 py-0.5 h-5 text-slate-300 hover:text-white hover:bg-white/10 rounded text-[7px] font-bold transition-all flex items-center gap-1 group"
             >
-              <RotateCcw size={16} className="group-hover:-rotate-90 transition-transform" />
+              <RotateCcw size={10} className="group-hover:-rotate-90 transition-transform" />
               Reset
             </button>
             <button
               onClick={handleSave}
-              className="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-black shadow-lg shadow-indigo-100 transition-all flex items-center gap-2 transform active:scale-95"
+              className="px-2 py-0.5 h-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-[7px] font-black shadow-md transition-all flex items-center gap-1 transform active:scale-95"
             >
-              <Save size={18} />
-              {isUpdating ? 'UPDATE USER IDENTITY' : 'SYNC USER IDENTITY'}
+              <Save size={10} />
+              {isUpdating ? 'UPDATE' : 'SAVE'}
             </button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto p-4 lg:p-2">
-          <div className="max-w-6xl mx-auto space-y-4">
+        <div className="flex-1 overflow-auto p-2">
+          <div className="max-w-6xl mx-auto space-y-2">
 
-            {/* Split Layout: Profiles & Matrix */}
+            {/* Ultra-Compact Split Layout */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-start">
 
-              {/* Profile Configuration Ledger */}
-              <div className="lg:col-span-5 space-y-4 animate-in fade-in slide-in-from-left-4 duration-500">
-                <div className="bg-white border-2 border-slate-100 rounded-3xl p-6 shadow-xl relative overflow-hidden group">
-                  <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none group-hover:scale-110 transition-transform duration-700">
-                    <User size={120} strokeWidth={1} />
+              {/* Ultra-Compact Profile Configuration */}
+              <div className="lg:col-span-5 space-y-2 animate-in fade-in slide-in-from-left-2 duration-300">
+                <div className="bg-white border-2 border-slate-200 rounded-lg p-2 shadow-md relative overflow-hidden group">
+                  <div className="absolute top-0 right-0 p-2 opacity-5 pointer-events-none group-hover:scale-110 transition-transform duration-700">
+                    <User size={60} strokeWidth={1} />
                   </div>
 
-                  <div className="flex items-center gap-3 mb-6">
-                    <div className="bg-indigo-50 p-2 rounded-xl text-indigo-600">
-                      <UserCheck size={18} />
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <div className="bg-slate-50 p-1 rounded-md text-slate-600">
+                      <UserCheck size={12} />
                     </div>
-                    <h3 className="text-base font-black text-slate-800 tracking-tight uppercase">Identity Profile</h3>
+                    <h3 className="text-[9px] font-black text-slate-900 tracking-tight uppercase">Identity Profile</h3>
                   </div>
 
-                  <div className="space-y-4">
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2 ml-1">
-                        <Key size={12} className="text-indigo-500" /> User Name
+                  <div className="space-y-2">
+                    <div className="space-y-0.5">
+                      <label className="text-[8px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-1 ml-0.5">
+                        <Key size={10} className="text-slate-600" /> User Name
                       </label>
-                      <div className="flex gap-2 group">
+                      <div className="flex gap-1 group">
                         <div className="relative flex-1">
-                          <User size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                          <User size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-slate-600 transition-colors" />
                           <input
                             type="text"
                             value={formData.username}
                             onChange={(e) => updateFormData('username', e.target.value)}
                             onBlur={() => formData.username && fetchUser()}
-                            className="w-full h-11 bg-slate-50 border-2 border-slate-50 rounded-2xl pl-12 pr-4 text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all shadow-sm"
+                            className="w-full h-6 bg-slate-50 border-2 border-slate-200 rounded-lg pl-7 pr-2 text-[10px] font-black text-slate-900 outline-none focus:ring-2 focus:ring-slate-400 focus:bg-white transition-all"
                             placeholder="e.g. admin_pro_01"
                           />
                         </div>
                         <button
                           onClick={() => setIsLookupVisible(true)}
-                          className="h-11 px-4 bg-slate-900 border-2 border-slate-900 text-white rounded-2xl hover:bg-slate-800 transition-all flex items-center justify-center shadow-lg active:scale-95"
+                          className="h-6 px-2 bg-slate-800 border-2 border-slate-800 text-white rounded-lg hover:bg-slate-700 transition-all flex items-center justify-center active:scale-95"
                           title="Search Identities"
                         >
-                          <Search size={18} />
+                          <Search size={12} />
                         </button>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="space-y-1.5">
-                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2 ml-1">
-                          <Lock size={12} className="text-rose-400" /> Password
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div className="space-y-0.5">
+                        <label className="text-[8px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-1 ml-0.5">
+                          <Lock size={10} className="text-slate-600" /> Password
                         </label>
                         <div className="relative group">
-                          <LockKeyhole size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-rose-500 transition-colors" />
+                          <LockKeyhole size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-slate-600 transition-colors" />
                           <input
                             type="password"
                             value={formData.password}
                             onChange={(e) => updateFormData('password', e.target.value)}
-                            className="w-full h-11 bg-slate-50 border-2 border-slate-50 rounded-2xl pl-12 pr-4 text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-rose-400 focus:bg-white transition-all font-mono"
-                            placeholder={isUpdating ? '•••••••• (Leave blank to keep)' : '••••••••'}
+                            className="w-full h-6 bg-slate-50 border-2 border-slate-200 rounded-lg pl-7 pr-2 text-[10px] font-black text-slate-900 outline-none focus:ring-2 focus:ring-slate-400 focus:bg-white transition-all font-mono"
+                            placeholder={isUpdating ? '•••• (blank=keep)' : '••••••••'}
                           />
                         </div>
                       </div>
-                      <div className="space-y-1.5">
-                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2 ml-1">
-                          <Shield size={12} className="text-emerald-400" /> Confirm Password
+                      <div className="space-y-0.5">
+                        <label className="text-[8px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-1 ml-0.5">
+                          <Shield size={10} className="text-slate-600" /> Confirm Password
                         </label>
                         <input
                           type="password"
                           value={formData.confirmPassword}
                           onChange={(e) => updateFormData('confirmPassword', e.target.value)}
-                          className="w-full h-11 bg-slate-50 border-2 border-slate-50 rounded-2xl px-4 text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-white transition-all font-mono"
+                          className="w-full h-6 bg-slate-50 border-2 border-slate-200 rounded-lg px-2 text-[10px] font-black text-slate-900 outline-none focus:ring-2 focus:ring-slate-400 focus:bg-white transition-all font-mono"
                           placeholder="••••••••"
                         />
                       </div>
@@ -223,16 +223,16 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
                   </div>
                 </div>
 
-                <div className="bg-white border-2 border-slate-100 rounded-3xl p-6 shadow-xl space-y-6">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
-                    <div className="space-y-1.5">
-                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2 ml-1">
-                        <ShieldAlert size={12} className="text-amber-500" /> User Level
+                <div className="bg-white border-2 border-slate-200 rounded-lg p-2 shadow-md space-y-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+                    <div className="space-y-0.5">
+                      <label className="text-[8px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-1 ml-0.5">
+                        <ShieldAlert size={10} className="text-slate-600" /> User Level
                       </label>
                       <select
                         value={formData.userLevel}
                         onChange={(e) => updateFormData('userLevel', e.target.value)}
-                        className="w-full h-11 bg-slate-50 border-2 border-slate-50 rounded-2xl px-4 text-sm font-black text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500 transition-all cursor-pointer hover:bg-slate-100 appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2020%2020%22%3E%3Cpath%20stroke%3D%22%236b7280%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.5%22%20d%3D%22m6%208%204%204%204-4%22%2F%3E%3C%2Fsvg%3E')] bg-[length:1.25rem_1.25rem] bg-[right_0.5rem_center] bg-no-repeat"
+                        className="w-full h-6 bg-slate-50 border-2 border-slate-200 rounded-lg px-2 text-[10px] font-black text-slate-900 outline-none focus:ring-2 focus:ring-slate-400 transition-all cursor-pointer hover:bg-slate-100 appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2020%2020%22%3E%3Cpath%20stroke%3D%22%236b7280%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.5%22%20d%3D%22m6%208%204%204%204-4%22%2F%3E%3C%2Fsvg%3E')] bg-[length:1rem_1rem] bg-[right_0.25rem_center] bg-no-repeat"
                       >
                         {userLevels.map((level) => (
                           <option key={level.value} value={level.value} className="font-bold">
@@ -242,7 +242,7 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
                       </select>
                     </div>
 
-                    <div className="relative flex flex-col items-center justify-center p-4 bg-indigo-50/50 rounded-2xl border border-indigo-100 group cursor-pointer active:scale-95 transition-all">
+                    <div className="relative flex flex-col items-center justify-center p-1.5 bg-slate-50 rounded-lg border-2 border-slate-200 group cursor-pointer active:scale-95 transition-all">
                       <input
                         type="checkbox"
                         id="allowTransactions"
@@ -250,10 +250,10 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
                         onChange={(e) => updateFormData('allowPassTransactions', e.target.checked)}
                         className="peer absolute inset-0 opacity-0 cursor-pointer"
                       />
-                      <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm text-indigo-400 peer-checked:text-indigo-600 peer-checked:bg-white peer-checked:ring-4 peer-checked:ring-indigo-100 transition-all mb-2">
-                        <Fingerprint size={20} />
+                      <div className="w-6 h-6 bg-white rounded-full flex items-center justify-center shadow-sm text-slate-500 peer-checked:text-slate-700 peer-checked:bg-white peer-checked:ring-2 peer-checked:ring-slate-300 transition-all mb-0.5">
+                        <Fingerprint size={14} />
                       </div>
-                      <span className="text-[10px] font-black text-slate-600 uppercase tracking-tighter peer-checked:text-indigo-700 transition-colors">
+                      <span className="text-[7px] font-black text-slate-600 uppercase tracking-tight peer-checked:text-slate-900 transition-colors">
                         Transaction Auth
                       </span>
                     </div>
@@ -261,103 +261,103 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
                 </div>
               </div>
 
-              {/* Rights Access Matrix */}
-              <div className="lg:col-span-7 bg-white border-2 border-slate-100 rounded-[2.5rem] p-6 shadow-2xl animate-in fade-in slide-in-from-right-4 duration-700 relative overflow-hidden">
-                <div className="absolute top-0 right-0 m-8 opacity-[0.03] pointer-events-none">
-                  <ShieldCheck size={240} strokeWidth={1} />
+              {/* Ultra-Compact Rights Access Matrix */}
+              <div className="lg:col-span-7 bg-white border-2 border-slate-200 rounded-lg p-2 shadow-md animate-in fade-in slide-in-from-right-2 duration-300 relative overflow-hidden">
+                <div className="absolute top-0 right-0 m-4 opacity-[0.03] pointer-events-none">
+                  <ShieldCheck size={120} strokeWidth={1} />
                 </div>
 
-                <div className="flex items-center justify-between mb-8">
-                  <div className="flex items-center gap-3">
-                    <div className="bg-indigo-600 p-2.5 rounded-xl text-white shadow-lg shadow-indigo-100">
-                      <Settings2 size={18} />
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-1.5">
+                    <div className="bg-slate-50 p-1 rounded-md text-slate-600">
+                      <Settings2 size={12} />
                     </div>
                     <div>
-                      <h3 className="text-base font-black text-slate-800 tracking-tight uppercase">Access Privilege Matrix</h3>
-                      <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">Control hierarchical permissions</p>
+                      <h3 className="text-[9px] font-black text-slate-900 tracking-tight uppercase">Access Privilege Matrix</h3>
+                      <p className="text-[7px] text-slate-600 font-bold uppercase tracking-wider mt-0.5">Control hierarchical permissions</p>
                     </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
 
-                  {/* Available Permissions Pool */}
-                  <div className="md:col-span-5 space-y-3">
-                    <div className="flex items-center justify-between px-2">
-                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Available Rights</label>
-                      <span className="text-[9px] font-black bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">{formData.availablePermissions.length} POOL</span>
+                  {/* Ultra-Compact Available Permissions Pool */}
+                  <div className="md:col-span-5 space-y-1">
+                    <div className="flex items-center justify-between px-1">
+                      <label className="text-[8px] font-black text-slate-600 uppercase tracking-wider">Available Rights</label>
+                      <span className="text-[7px] font-black bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full">{formData.availablePermissions.length} POOL</span>
                     </div>
                     <select
                       multiple
                       value={selectedDefaultRights}
                       onChange={handleDefaultRightsSelection}
-                      className="w-full h-72 px-2 py-3 bg-slate-50 border-2 border-slate-50 rounded-2xl text-xs font-bold text-slate-600 outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all scrollbar-thin overflow-y-auto"
+                      className="w-full h-64 px-1.5 py-1.5 bg-slate-50 border-2 border-slate-200 rounded-lg text-[9px] font-bold text-slate-900 outline-none focus:ring-2 focus:ring-slate-400 focus:bg-white transition-all scrollbar-thin overflow-y-auto"
                     >
                       {formData.availablePermissions.map((right: string, index: number) => (
-                        <option key={index} value={right} className="px-4 py-2 my-1 rounded-xl cursor-pointer hover:bg-slate-200 transition-colors checked:bg-indigo-600 checked:text-white">
+                        <option key={index} value={right} className="px-2 py-1 my-0.5 rounded-md cursor-pointer hover:bg-slate-200 transition-colors checked:bg-slate-700 checked:text-white">
                           {right}
                         </option>
                       ))}
                     </select>
                   </div>
 
-                  {/* Matrix Transfer Control Terminal */}
-                  <div className="md:col-span-2 flex md:flex-col items-center justify-center gap-2 pt-6">
-                    <div className="bg-slate-50 p-2 rounded-2xl border border-slate-100 flex md:flex-col gap-2 shadow-inner">
-                      <Tooltip title="Synchronize Selected" placement="right">
+                  {/* Ultra-Compact Matrix Transfer Control */}
+                  <div className="md:col-span-2 flex md:flex-col items-center justify-center gap-1 pt-3">
+                    <div className="bg-slate-50 p-1 rounded-lg border-2 border-slate-200 flex md:flex-col gap-1 shadow-sm">
+                      <Tooltip title="Move Selected" placement="right">
                         <button
                           onClick={() => handleMoveSelected('right')}
                           disabled={selectedDefaultRights.length === 0}
-                          className="w-10 h-10 bg-white hover:bg-indigo-600 hover:text-white text-indigo-500 border border-slate-200 rounded-xl shadow-sm disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-indigo-400 transition-all flex items-center justify-center transform active:scale-90"
+                          className="w-7 h-7 bg-white hover:bg-slate-700 hover:text-white text-slate-600 border border-slate-200 rounded-md shadow-sm disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-slate-400 transition-all flex items-center justify-center transform active:scale-90"
                         >
-                          <ChevronRight size={18} />
+                          <ChevronRight size={14} />
                         </button>
                       </Tooltip>
-                      <Tooltip title="Synchronize All" placement="right">
+                      <Tooltip title="Move All" placement="right">
                         <button
                           onClick={() => handleMoveAll('right')}
                           disabled={formData.availablePermissions.length === 0}
-                          className="w-10 h-10 bg-white hover:bg-indigo-600 hover:text-white text-indigo-500 border border-slate-200 rounded-xl shadow-sm disabled:opacity-30 transition-all flex items-center justify-center transform active:scale-90"
+                          className="w-7 h-7 bg-white hover:bg-slate-700 hover:text-white text-slate-600 border border-slate-200 rounded-md shadow-sm disabled:opacity-30 transition-all flex items-center justify-center transform active:scale-90"
                         >
-                          <ChevronsRight size={18} />
+                          <ChevronsRight size={14} />
                         </button>
                       </Tooltip>
-                      <div className="h-px w-6 md:w-full md:h-px bg-slate-200 mx-2 my-1"></div>
-                      <Tooltip title="Revoke Selected" placement="left">
+                      <div className="h-px w-4 md:w-full md:h-px bg-slate-300 mx-1 my-0.5"></div>
+                      <Tooltip title="Remove Selected" placement="left">
                         <button
                           onClick={() => handleMoveSelected('left')}
                           disabled={selectedRightsAllot.length === 0}
-                          className="w-10 h-10 bg-white hover:bg-rose-600 hover:text-white text-rose-500 border border-slate-200 rounded-xl shadow-sm disabled:opacity-30 transition-all flex items-center justify-center transform active:scale-90"
+                          className="w-7 h-7 bg-white hover:bg-slate-700 hover:text-white text-slate-600 border border-slate-200 rounded-md shadow-sm disabled:opacity-30 transition-all flex items-center justify-center transform active:scale-90"
                         >
-                          <ChevronLeft size={18} />
+                          <ChevronLeft size={14} />
                         </button>
                       </Tooltip>
-                      <Tooltip title="Revoke All" placement="left">
+                      <Tooltip title="Remove All" placement="left">
                         <button
                           onClick={() => handleMoveAll('left')}
                           disabled={formData.assignedPermissions.length === 0}
-                          className="w-10 h-10 bg-white hover:bg-rose-600 hover:text-white text-rose-500 border border-slate-200 rounded-xl shadow-sm disabled:opacity-30 transition-all flex items-center justify-center transform active:scale-90"
+                          className="w-7 h-7 bg-white hover:bg-slate-700 hover:text-white text-slate-600 border border-slate-200 rounded-md shadow-sm disabled:opacity-30 transition-all flex items-center justify-center transform active:scale-90"
                         >
-                          <ChevronsLeft size={18} />
+                          <ChevronsLeft size={14} />
                         </button>
                       </Tooltip>
                     </div>
                   </div>
 
-                  {/* Allotted Privileges Matrix */}
-                  <div className="md:col-span-5 space-y-3">
-                    <div className="flex items-center justify-between px-2">
-                      <label className="text-[10px] font-black text-indigo-600 uppercase tracking-widest">Active Privileges</label>
-                      <span className="text-[9px] font-black bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full">{formData.assignedPermissions.length} GRANTED</span>
+                  {/* Ultra-Compact Allotted Privileges Matrix */}
+                  <div className="md:col-span-5 space-y-1">
+                    <div className="flex items-center justify-between px-1">
+                      <label className="text-[8px] font-black text-slate-600 uppercase tracking-wider">Active Privileges</label>
+                      <span className="text-[7px] font-black bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full">{formData.assignedPermissions.length} GRANTED</span>
                     </div>
                     <select
                       multiple
                       value={selectedRightsAllot}
                       onChange={handleRightsAllotSelection}
-                      className="w-full h-72 px-2 py-3 bg-indigo-50/10 border-2 border-indigo-50/50 rounded-2xl text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-white transition-all scrollbar-thin overflow-y-auto"
+                      className="w-full h-64 px-1.5 py-1.5 bg-slate-50 border-2 border-slate-200 rounded-lg text-[9px] font-bold text-slate-900 outline-none focus:ring-2 focus:ring-slate-400 focus:bg-white transition-all scrollbar-thin overflow-y-auto"
                     >
                       {formData.assignedPermissions.map((right: string, index: number) => (
-                        <option key={index} value={right} className="px-4 py-2 my-1 rounded-xl cursor-pointer hover:bg-indigo-100 transition-colors checked:bg-indigo-600 checked:text-white">
+                        <option key={index} value={right} className="px-2 py-1 my-0.5 rounded-md cursor-pointer hover:bg-slate-200 transition-colors checked:bg-slate-700 checked:text-white">
                           {right}
                         </option>
                       ))}
@@ -367,35 +367,34 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
               </div>
             </div>
 
-            {/* Matrix Guidelines */}
-            <div className="bg-slate-900 rounded-[2.5rem] p-8 text-white shadow-2xl relative overflow-hidden group">
-              <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/10 to-transparent pointer-events-none"></div>
-              <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-8">
-                <div className="flex gap-4">
-                  <div className="bg-white/10 p-3 rounded-2xl h-fit">
-                    <ShieldCheck size={24} className="text-indigo-400" />
+            {/* Ultra-Compact Guidelines */}
+            <div className="bg-white border-2 border-slate-200 rounded-lg p-2 shadow-sm relative overflow-hidden">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                <div className="flex gap-1.5">
+                  <div className="bg-slate-50 p-1 rounded-md h-fit">
+                    <ShieldCheck size={14} className="text-slate-600" />
                   </div>
-                  <div className="space-y-2">
-                    <p className="text-[10px] font-black text-indigo-300 uppercase tracking-widest leading-none">Access Control</p>
-                    <p className="text-xs text-slate-400 leading-relaxed font-semibold">User levels strictly define the organizational scope. Administrators have full system overrides, while Managers focus on tactical operations.</p>
-                  </div>
-                </div>
-                <div className="flex gap-4">
-                  <div className="bg-white/10 p-3 rounded-2xl h-fit">
-                    <Fingerprint size={24} className="text-emerald-400" />
-                  </div>
-                  <div className="space-y-2">
-                    <p className="text-[10px] font-black text-emerald-300 uppercase tracking-widest leading-none">Transaction Verification</p>
-                    <p className="text-xs text-slate-400 leading-relaxed font-semibold">Enabling 'Transaction Auth' allows users to bypass multi-step verification for financial record posting.</p>
+                  <div className="space-y-0.5">
+                    <p className="text-[7px] font-black text-slate-600 uppercase tracking-wider leading-none">Access Control</p>
+                    <p className="text-[9px] text-slate-600 leading-tight font-bold">User levels strictly define the organizational scope. Administrators have full system overrides, while Managers focus on tactical operations.</p>
                   </div>
                 </div>
-                <div className="flex gap-4">
-                  <div className="bg-white/10 p-3 rounded-2xl h-fit">
-                    <LockKeyhole size={24} className="text-rose-400" />
+                <div className="flex gap-1.5">
+                  <div className="bg-slate-50 p-1 rounded-md h-fit">
+                    <Fingerprint size={14} className="text-slate-600" />
                   </div>
-                  <div className="space-y-2">
-                    <p className="text-[10px] font-black text-rose-300 uppercase tracking-widest leading-none">Security Policy</p>
-                    <p className="text-xs text-slate-400 leading-relaxed font-semibold">Synchronization of identities across the ledger requires unique usernames and high-entropy security keys.</p>
+                  <div className="space-y-0.5">
+                    <p className="text-[7px] font-black text-slate-600 uppercase tracking-wider leading-none">Transaction Verification</p>
+                    <p className="text-[9px] text-slate-600 leading-tight font-bold">Enabling 'Transaction Auth' allows users to bypass multi-step verification for financial record posting.</p>
+                  </div>
+                </div>
+                <div className="flex gap-1.5">
+                  <div className="bg-slate-50 p-1 rounded-md h-fit">
+                    <LockKeyhole size={14} className="text-slate-600" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <p className="text-[7px] font-black text-slate-600 uppercase tracking-wider leading-none">Security Policy</p>
+                    <p className="text-[9px] text-slate-600 leading-tight font-bold">Synchronization of identities across the ledger requires unique usernames and high-entropy security keys.</p>
                   </div>
                 </div>
               </div>
@@ -431,3 +430,29 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({
 };
 
 export default CreateModifyUsers;
+
+// Ultra-Compact Scrollbar Styles
+const styles = `
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 3px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: #64748b;
+    border-radius: 3px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+  }
+`;
+
+// Inject styles
+if (typeof document !== 'undefined') {
+  const styleSheet = document.createElement('style');
+  styleSheet.textContent = styles;
+  document.head.appendChild(styleSheet);
+}

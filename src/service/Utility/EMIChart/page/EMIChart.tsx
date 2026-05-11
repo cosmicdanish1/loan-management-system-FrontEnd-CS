@@ -240,68 +240,68 @@ const EMIChart: React.FC = () => {
       }}
     >
       <div className="min-h-screen bg-slate-50 flex flex-col font-sans selection:bg-indigo-100 selection:text-indigo-700">
-        {/* Navigation / Header */}
-        <header className="bg-white border-b border-slate-200 px-6 py-4 sticky top-0 z-30 shadow-sm backdrop-blur-md bg-white/80">
+        {/* Ultra-Compact Header */}
+        <header className="bg-gradient-to-r from-slate-900 via-indigo-900 to-slate-900 border-b border-slate-700 px-2 py-1 sticky top-0 z-30 shadow-lg">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-200 rotate-3 group hover:rotate-0 transition-all duration-300">
-                <Calculator className="text-white w-6 h-6" />
+            <div className="flex items-center gap-1.5">
+              <div className="w-6 h-6 bg-white/10 rounded-lg flex items-center justify-center backdrop-blur-sm">
+                <Calculator className="text-white w-3 h-3" />
               </div>
               <div>
-                <h1 className="text-xl font-black text-slate-800 tracking-tight flex items-center gap-2">
-                  EMI Intelligence <span className="px-2 py-0.5 bg-indigo-50 text-indigo-600 text-[10px] rounded-full border border-indigo-100">PRO</span>
+                <h1 className="text-[10px] font-black text-white tracking-tight flex items-center gap-1">
+                  EMI Intelligence <span className="px-1 py-0.5 bg-white/10 text-white text-[7px] rounded-full border border-white/20">PRO</span>
                 </h1>
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Amortization & Recovery Protocol</p>
+                <p className="text-[7px] font-bold text-slate-300 uppercase tracking-widest">Amortization & Recovery Protocol</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="hidden md:flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
-                <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
-                <span className="text-[10px] font-black text-slate-600 uppercase">System Online</span>
+            <div className="flex items-center gap-1">
+              <div className="hidden md:flex items-center gap-1 bg-slate-700/50 px-1.5 py-0.5 rounded-lg border border-white/10">
+                <div className="w-1 h-1 bg-slate-400 rounded-full animate-pulse"></div>
+                <span className="text-[7px] font-black text-slate-300 uppercase">System Online</span>
               </div>
               <button
                 onClick={() => window.close()}
-                className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-all duration-200"
+                className="p-1 text-slate-300 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-all duration-200"
               >
-                <X size={20} />
+                <X size={12} />
               </button>
             </div>
           </div>
         </header>
 
         {/* Main Interface */}
-        <main className="flex-1 p-6">
-          <div className="max-w-7xl mx-auto grid grid-cols-12 gap-6">
+        <main className="flex-1 p-2">
+          <div className="max-w-7xl mx-auto grid grid-cols-12 gap-2">
 
             {/* Sidebar Controls */}
-            <aside className="col-span-12 lg:col-span-4 xl:col-span-3 space-y-6">
+            <aside className="col-span-12 lg:col-span-4 xl:col-span-3 space-y-2">
 
               {/* Member Control Card */}
-              <div className="bg-slate-900 rounded-[2rem] p-6 shadow-2xl relative overflow-hidden group">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 rounded-full -mr-16 -mt-16 blur-3xl group-hover:bg-indigo-500/20 transition-all duration-500"></div>
+              <div className="bg-slate-900 rounded-lg p-2 shadow-xl relative overflow-hidden group">
+                <div className="absolute top-0 right-0 w-16 h-16 bg-white/5 rounded-full -mr-8 -mt-8 blur-2xl group-hover:bg-white/10 transition-all duration-500"></div>
 
-                <div className="flex items-center gap-3 mb-6 relative z-10">
-                  <div className="p-2 bg-indigo-500/20 rounded-lg">
-                    <User className="text-indigo-400 w-4 h-4" />
+                <div className="flex items-center gap-1.5 mb-2 relative z-10">
+                  <div className="p-1 bg-white/10 rounded-lg">
+                    <User className="text-indigo-400 w-3 h-3" />
                   </div>
-                  <h2 className="text-white font-bold text-sm tracking-tight">Member Terminal</h2>
+                  <h2 className="text-white font-bold text-[8px] tracking-tight">Member Terminal</h2>
                 </div>
 
-                <div className="space-y-4 relative z-10">
+                <div className="space-y-2 relative z-10">
                   <div className="group/input relative">
                     <input
                       type="text"
                       value={memberNumber}
                       onChange={handleMemberNumberChange}
                       placeholder="ENTER MB NO"
-                      className="w-full bg-slate-800 border-2 border-slate-700 rounded-2xl px-4 py-3 text-white font-bold text-sm outline-none focus:border-indigo-500 transition-all placeholder:text-slate-600 uppercase tracking-widest leading-none h-12"
+                      className="w-full bg-slate-800 border-2 border-slate-700 rounded-lg px-2 py-1.5 text-white font-bold text-[8px] outline-none focus:border-slate-600 transition-all placeholder:text-slate-600 uppercase tracking-widest leading-none h-6"
                     />
                     <button
                       onClick={() => setShowMemberLookup(true)}
-                      className="absolute right-2 top-2 p-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl shadow-lg shadow-indigo-500/20 transition-all active:scale-95"
+                      className="absolute right-1 top-1 p-1 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-all active:scale-95"
                     >
-                      <Search size={16} />
+                      <Search size={10} />
                     </button>
                   </div>
 
@@ -311,25 +311,25 @@ const EMIChart: React.FC = () => {
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.95 }}
-                        className="bg-indigo-600 text-white p-4 rounded-2xl space-y-3"
+                        className="bg-slate-700 text-white p-2 rounded-lg space-y-1.5"
                       >
                         <div className="flex items-start justify-between">
                           <div>
-                            <p className="text-[10px] font-black text-indigo-200 uppercase tracking-widest">Identified Member</p>
-                            <h3 className="font-black text-base leading-tight mt-1">{selectedMember.memberName}</h3>
+                            <p className="text-[7px] font-black text-slate-400 uppercase tracking-widest">Identified Member</p>
+                            <h3 className="font-black text-[9px] leading-tight mt-0.5">{selectedMember.memberName}</h3>
                           </div>
-                          <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center">
-                            <ShieldCheck size={16} className="text-white" />
+                          <div className="w-5 h-5 bg-white/10 rounded-lg flex items-center justify-center">
+                            <ShieldCheck size={10} className="text-white" />
                           </div>
                         </div>
-                        <div className="pt-2 border-t border-white/10 flex justify-between items-center text-[11px] font-bold">
-                          <span className="text-indigo-200">ID: {selectedMember.memberNo}</span>
-                          <span className="px-2 py-0.5 bg-white/20 rounded-md uppercase tracking-tighter">Status: Active</span>
+                        <div className="pt-1 border-t border-white/10 flex justify-between items-center text-[7px] font-bold">
+                          <span className="text-slate-400">ID: {selectedMember.memberNo}</span>
+                          <span className="px-1 py-0.5 bg-white/10 rounded-md uppercase tracking-tighter">Active</span>
                         </div>
                       </motion.div>
                     ) : (
-                      <div className="bg-slate-800/50 border border-slate-700/50 border-dashed rounded-2xl p-4 text-center">
-                        <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest italic leading-relaxed">System awaiting member<br />authentication...</p>
+                      <div className="bg-slate-800/50 border border-slate-700/50 border-dashed rounded-lg p-2 text-center">
+                        <p className="text-[7px] font-black text-slate-500 uppercase tracking-widest italic leading-relaxed">System awaiting member<br />authentication...</p>
                       </div>
                     )}
                   </AnimatePresence>
@@ -622,13 +622,13 @@ const EMIChart: React.FC = () => {
           </div>
         </main>
 
-        <footer className="px-6 py-4 border-t border-slate-200 bg-white">
+        <footer className="px-2 py-1 border-t border-slate-200 bg-white">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
-            <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.2em]">Matrix v4.2.0 • Secured Amortization Engine</p>
-            <div className="flex items-center gap-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">
-              <span className="hover:text-indigo-600 cursor-pointer transition-colors">Documentation</span>
-              <span className="w-1 h-1 bg-slate-300 rounded-full"></span>
-              <span className="hover:text-indigo-600 cursor-pointer transition-colors">Support</span>
+            <p className="text-[7px] font-black text-slate-300 uppercase tracking-wider">Matrix v4.2.0 • Secured Amortization Engine</p>
+            <div className="flex items-center gap-2 text-[7px] font-black text-slate-400 uppercase tracking-widest">
+              <span className="hover:text-slate-600 cursor-pointer transition-colors">Documentation</span>
+              <span className="w-0.5 h-0.5 bg-slate-300 rounded-full"></span>
+              <span className="hover:text-slate-600 cursor-pointer transition-colors">Support</span>
             </div>
           </div>
         </footer>

@@ -1,250 +1,314 @@
-// components/GenerateForm.tsx
-
 import React from 'react';
-import {
-    ConfigProvider,
-    Select,
-    Button,
-    Card as AntCard
-} from 'antd';
-import {
-    Network,
-    CalendarDays,
-    MapPin,
-    Building,
-    RotateCcw,
-    Zap,
-    X,
-    ShieldCheck,
-    Building2,
-    ServerCog
-} from 'lucide-react';
+import { ConfigProvider, Select } from 'antd';
+import { Building2, CalendarDays, RotateCcw, ServerCog, ShieldCheck, X, Zap } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useSelector } from 'react-redux';
+import { RootState } from '../../../../../store';
 import { GenerateHookReturn } from '../interface/GenerateInterfaces';
 
 const { Option } = Select;
 
 const GenerateForm: React.FC<GenerateHookReturn> = ({
-    formData,
-    updateField,
-    resetForm,
-    generateDemand,
-    handleExit,
+  formData,
+  updateField,
+  resetForm,
+  generateDemand,
+  handleExit,
 }) => {
+  const themeState = useSelector((state: RootState) => state.theme);
+  const accent = themeState.accentColor || '#4f46e5';
+  const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  const years = Array.from({ length: 8 }, (_, i) => (2023 + i).toString());
 
-    const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-    const years = Array.from({ length: 6 }, (_, i) => (2025 + i).toString());
+  const divisions = [
+    { value: 'BHILAI', label: 'BHILAI', code: '1' },
+    { value: 'RAIPUR', label: 'RAIPUR', code: '2' },
+  ];
+  const branches = [
+    { value: '1-BHILAI-BHILAI', label: '1-BHILAI-BHILAI', code: '1' },
+    { value: '2-POWER HOUSE-POWER HOUSE', label: '2-POWER HOUSE-POWER HOUSE', code: '2' },
+  ];
 
-    return (
-        <ConfigProvider
-            theme={{
-                token: {
-                    colorPrimary: '#8b5cf6', // Violet primary
-                    borderRadius: 8,
-                },
-            }}
-        >
-            <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-purple-100 overflow-hidden text-slate-900">
+  const divisionCode = divisions.find((item) => item.value === formData.divisionRO)?.code || '1';
+  const fromCode = branches.find((item) => item.value === formData.from)?.code || '1';
+  const toCode = branches.find((item) => item.value === formData.to)?.code || '2';
 
-                {/* Compact Admin Header */}
-                <div className="bg-slate-900 px-4 py-2 flex items-center justify-between z-10 shrink-0 shadow-lg border-b border-white/5">
-                    <div className="flex items-center gap-2.5">
-                        <div className="bg-purple-500 p-1.5 rounded-lg text-white shadow-lg shadow-purple-500/20">
-                            <ServerCog size={16} />
-                        </div>
-                        <div>
-                            <h1 className="text-[11px] font-black text-white tracking-tight leading-none uppercase">Demand Generator</h1>
-                            <div className="flex items-center gap-1.5 mt-0.5 text-[7px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
-                                <ShieldCheck size={8} className="text-purple-400" /> Automated Processing
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        <button onClick={resetForm} className="h-7 px-3 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
-                            <RotateCcw size={12} /> Reset
-                        </button>
-                        <button onClick={generateDemand} className="h-7 px-4 bg-purple-500 hover:bg-purple-600 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg shadow-purple-500/20 animate-pulse">
-                            <Zap size={12} /> Run Process
-                        </button>
-                        <div className="h-4 w-px bg-slate-700 mx-1" />
-                        <button onClick={handleExit} className="h-7 px-3 bg-rose-600/10 hover:bg-rose-600 text-rose-500 hover:text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
-                            <X size={12} /> Exit
-                        </button>
-                    </div>
-                </div>
-
-                {/* Workspace */}
-                <div className="flex-1 overflow-auto p-3 bg-slate-50/50 flex flex-col items-center justify-center">
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="w-full max-w-2xl bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden"
-                    >
-                        <div className="bg-slate-50 px-6 py-3 border-b border-slate-100 flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                                <Network size={16} className="text-purple-600" />
-                                <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest">Processing Parameters</span>
-                            </div>
-                            <div className="px-2 py-0.5 bg-purple-50 border border-purple-100 rounded text-[9px] font-bold text-purple-700 tracking-wide uppercase">
-                                Step 1 of 1
-                            </div>
-                        </div>
-
-                        <div className="p-8 space-y-8">
-                            {/* Target Period */}
-                            <div className="space-y-3">
-                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-                                    <CalendarDays size={12} /> Target Period
-                                </label>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <Select
-                                        value={formData.month}
-                                        onChange={(v) => updateField('month', v)}
-                                        className="w-full h-11 custom-select-hero"
-                                        placeholder="Select Month"
-                                    >
-                                        {months.map(m => (
-                                            <Option key={m} value={m}>{m}</Option>
-                                        ))}
-                                    </Select>
-                                    <Select
-                                        value={formData.year}
-                                        onChange={(v) => updateField('year', v)}
-                                        className="w-full h-11 custom-select-hero"
-                                        placeholder="Select Year"
-                                    >
-                                        {years.map(y => (
-                                            <Option key={y} value={y}>{y}</Option>
-                                        ))}
-                                    </Select>
-                                </div>
-                            </div>
-
-                            <div className="h-px bg-slate-100 w-full" />
-
-                            {/* Organization Scope */}
-                            <div className="space-y-6">
-                                <div className="space-y-3">
-                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-                                        <Building size={12} /> Administrative Unit
-                                    </label>
-                                    <Select
-                                        value={formData.divisionRO}
-                                        onChange={(v) => updateField('divisionRO', v)}
-                                        className="w-full h-11 custom-select-hero"
-                                        placeholder="Select Division / Regional Office"
-                                    >
-                                        <Option value="DIV-001">Central Division (DIV-001)</Option>
-                                        <Option value="RO-NORTH">North Region Office (RO-NORTH)</Option>
-                                    </Select>
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-6 relative">
-                                    <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-10 bg-white p-1 rounded-full border border-slate-200 text-slate-300">
-                                        <Network size={14} />
-                                    </div>
-
-                                    <div className="space-y-3">
-                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-                                            <MapPin size={12} /> Origin Branch
-                                        </label>
-                                        <Select
-                                            value={formData.from}
-                                            onChange={(v) => updateField('from', v)}
-                                            className="w-full h-10 custom-select-premium"
-                                            placeholder="Select Start Point"
-                                        >
-                                            <Option value="BR-001">Main Branch (001)</Option>
-                                            <Option value="BR-002">City Center (002)</Option>
-                                        </Select>
-                                    </div>
-
-                                    <div className="space-y-3">
-                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-                                            <MapPin size={12} /> Destination Branch
-                                        </label>
-                                        <Select
-                                            value={formData.to}
-                                            onChange={(v) => updateField('to', v)}
-                                            className="w-full h-10 custom-select-premium"
-                                            placeholder="Select End Point"
-                                        >
-                                            <Option value="BR-099">West End (099)</Option>
-                                            <Option value="BR-100">Airport Road (100)</Option>
-                                        </Select>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="bg-slate-50 px-6 py-3 border-t border-slate-100 flex items-center justify-between">
-                            <div className="flex items-center gap-2 text-slate-400">
-                                <ServerCog size={14} />
-                                <span className="text-[10px] font-bold uppercase tracking-wide">Ready to process</span>
-                            </div>
-                            <div className="text-[10px] font-black text-slate-300 uppercase tracking-widest">
-                                Automated Batch System
-                            </div>
-                        </div>
-                    </motion.div>
-                </div>
-
-                {/* Global Footer Metadata */}
-                <div className="px-5 py-2 bg-white border-t border-slate-100 flex items-center justify-between opacity-60 shrink-0">
-                    <div className="flex items-center gap-3">
-                        <Building2 size={11} className="text-slate-400" />
-                        <div className="flex items-center gap-3">
-                            <span className="text-[10px] font-black text-slate-800 uppercase tracking-tight leading-none">IT Operations</span>
-                            <div className="w-px h-3 bg-slate-200" />
-                            <span className="text-[8px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
-                                Action: EXECUTE
-                            </span>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-purple-500 text-[8px] font-black uppercase tracking-widest">
-                        <ShieldCheck size={12} /> Logged
-                    </div>
-                </div>
-
+  return (
+    <ConfigProvider theme={{ token: { colorPrimary: accent, borderRadius: 6, fontSize: 11 } }}>
+      <div className="gen-shell">
+        <div className="gen-header">
+          <div className="flex items-center gap-2">
+            <div className="gen-header-icon" style={{ background: `linear-gradient(135deg, ${accent} 0%, ${accent}dd 100%)` }}>
+              <ServerCog size={14} />
             </div>
+            <div>
+              <h1 className="m-0 text-[10px] font-black text-slate-800 uppercase leading-none">Demand Generation</h1>
+              <div className="flex items-center gap-1 mt-0.5 text-[7px] font-bold text-slate-400 uppercase leading-none">
+                <ShieldCheck size={7} style={{ color: accent }} /> Demand & Recovery
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button onClick={resetForm} className="gen-action neutral"><RotateCcw size={10} /> Clear</button>
+            <button onClick={generateDemand} className="gen-action primary" style={{ background: `linear-gradient(135deg, ${accent} 0%, ${accent}dd 100%)` }}>
+              <Zap size={10} /> Generate
+            </button>
+            <button onClick={handleExit} className="gen-action danger"><X size={10} /> Exit</button>
+          </div>
+        </div>
 
-            <style>{`
-        .custom-select-hero .ant-select-selector {
-           background-color: #ffffff !important;
-           border: 2px solid #f1f5f9 !important;
-           height: 44px !important;
-           padding: 0 12px !important;
-           display: flex !important;
-           align-items: center !important;
-           border-radius: 12px !important;
-           font-weight: 700 !important;
-           font-size: 13px !important;
-           color: #334155 !important;
-           box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.01) !important;
-        }
-        
-        .custom-select-premium .ant-select-selector {
-           background-color: #f8fafc !important;
-           border: 1px solid #e2e8f0 !important;
-           height: 40px !important;
-           padding: 0 12px !important;
-           display: flex !important;
-           align-items: center !important;
-           border-radius: 8px !important;
-           font-weight: 700 !important;
-           font-size: 12px !important;
-           color: #334155 !important;
-           box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.04) !important;
-        }
-        
-        .ant-select-focused .ant-select-selector {
-           border-color: #8b5cf6 !important;
-           box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.1) !important;
-        }
-      `}</style>
-        </ConfigProvider>
-    );
+        <div className="gen-workspace">
+          <motion.div initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} className="gen-window">
+            <div className="gen-title">DEMAND GENERATION</div>
+
+            <section className="gen-period-panel">
+              <label className="gen-label">Month</label>
+              <Select value={formData.month} onChange={(v) => updateField('month', v)} className="gen-select month">
+                {months.map((month) => <Option key={month} value={month}>{month}</Option>)}
+              </Select>
+
+              <label className="gen-label">Year</label>
+              <Select value={formData.year} onChange={(v) => updateField('year', v)} className="gen-select year">
+                {years.map((year) => <Option key={year} value={year}>{year}</Option>)}
+              </Select>
+            </section>
+
+            <section className="gen-office-panel">
+              <div className="gen-panel-title">Office</div>
+              <div className="gen-office-grid">
+                <label className="gen-label">Division/RO</label>
+                <Select value={formData.divisionRO || undefined} onChange={(v) => updateField('divisionRO', v)} className="gen-select wide" placeholder="Select division">
+                  {divisions.map((item) => <Option key={item.value} value={item.value}>{item.label}</Option>)}
+                </Select>
+                <span className="gen-code">{divisionCode}</span>
+
+                <label className="gen-label">From</label>
+                <Select value={formData.from || undefined} onChange={(v) => updateField('from', v)} className="gen-select wide" placeholder="Select from branch">
+                  {branches.map((item) => <Option key={item.value} value={item.value}>{item.label}</Option>)}
+                </Select>
+                <span className="gen-code">{fromCode}</span>
+
+                <label className="gen-label">To</label>
+                <Select value={formData.to || undefined} onChange={(v) => updateField('to', v)} className="gen-select wide" placeholder="Select to branch">
+                  {branches.map((item) => <Option key={item.value} value={item.value}>{item.label}</Option>)}
+                </Select>
+                <span className="gen-code">{toCode}</span>
+              </div>
+            </section>
+
+            <section className="gen-empty-lane">
+              <div className="gen-empty-line" />
+            </section>
+          </motion.div>
+        </div>
+
+        <div className="gen-status">
+          <span><CalendarDays size={9} style={{ color: accent }} /> {formData.month} {formData.year}</span>
+          <span><Building2 size={9} style={{ color: accent }} /> {formData.divisionRO || 'No division selected'}</span>
+        </div>
+
+        <style>{`
+          .gen-shell {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 45%, #f8fafc 100%);
+            font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+          }
+          .gen-header {
+            height: 43px;
+            flex: 0 0 43px;
+            background: rgba(255,255,255,0.92);
+            border-bottom: 1px solid rgba(226,232,240,0.85);
+            box-shadow: 0 1px 8px rgba(15,23,42,0.05);
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+          }
+          .gen-header-icon {
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 16px rgba(79,70,229,0.16);
+          }
+          .gen-action {
+            height: 27px;
+            border: 0;
+            border-radius: 8px;
+            padding: 0 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 8px;
+            font-weight: 900;
+            text-transform: uppercase;
+            transition: transform 120ms ease, background 120ms ease;
+          }
+          .gen-action:active {
+            transform: scale(0.96);
+          }
+          .gen-action.neutral {
+            background: #f1f5f9;
+            color: #475569;
+          }
+          .gen-action.primary {
+            color: white;
+            box-shadow: 0 8px 14px rgba(79,70,229,0.16);
+          }
+          .gen-action.danger {
+            background: #fff1f2;
+            color: #e11d48;
+          }
+          .gen-workspace {
+            flex: 1;
+            min-height: 0;
+            overflow: auto;
+            padding: 8px;
+          }
+          .gen-window {
+            max-width: 860px;
+            min-height: 292px;
+            margin: 0 auto;
+            background: rgba(255,255,255,0.92);
+            border: 1px solid rgba(79,70,229,0.22);
+            border-radius: 8px;
+            box-shadow: 0 4px 14px rgba(15,23,42,0.06);
+            overflow: hidden;
+            display: grid;
+            grid-template-rows: 30px 46px 114px minmax(88px, 1fr);
+          }
+          .gen-title {
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(90deg, #f8fafc, #eef2ff);
+            border-bottom: 1px solid #e2e8f0;
+            color: #334155;
+            font-size: 11px;
+            font-weight: 900;
+            text-transform: uppercase;
+          }
+          .gen-period-panel {
+            padding: 8px 14px;
+            display: grid;
+            grid-template-columns: 88px 128px 72px 128px 1fr;
+            gap: 8px;
+            align-items: center;
+            border-bottom: 1px solid #eef2f7;
+          }
+          .gen-office-panel {
+            position: relative;
+            margin: 8px 12px 0;
+            padding: 14px 10px 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 7px;
+            background: #fbfdff;
+          }
+          .gen-panel-title {
+            position: absolute;
+            top: -10px;
+            left: 10px;
+            padding: 0 5px;
+            background: #fbfdff;
+            color: #64748b;
+            font-size: 8px;
+            font-weight: 900;
+            text-transform: uppercase;
+          }
+          .gen-office-grid {
+            display: grid;
+            grid-template-columns: 92px minmax(280px, 1fr) 32px;
+            gap: 6px 8px;
+            align-items: center;
+          }
+          .gen-label {
+            color: #64748b;
+            font-size: 10px;
+            font-weight: 900;
+            white-space: nowrap;
+          }
+          .gen-code {
+            color: #4338ca;
+            font-size: 10px;
+            font-weight: 900;
+          }
+          .gen-empty-lane {
+            min-height: 0;
+            padding: 8px 12px;
+          }
+          .gen-empty-line {
+            height: 100%;
+            min-height: 62px;
+            border-radius: 7px;
+            background: linear-gradient(180deg, #f8fafc, #f1f5f9);
+            border: 1px solid #e2e8f0;
+          }
+          .gen-select .ant-select-selector {
+            height: 27px !important;
+            min-height: 27px !important;
+            border-radius: 7px !important;
+            border-color: #e2e8f0 !important;
+            background: #f8fafc !important;
+            font-size: 10px !important;
+            font-weight: 800 !important;
+            color: #334155 !important;
+          }
+          .gen-select.month,
+          .gen-select.year {
+            width: 128px;
+          }
+          .gen-select.wide {
+            width: 100%;
+          }
+          .gen-status {
+            height: 28px;
+            flex: 0 0 28px;
+            padding: 0 12px;
+            background: rgba(255,255,255,0.85);
+            border-top: 1px solid rgba(226,232,240,0.85);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #64748b;
+            font-size: 8px;
+            font-weight: 900;
+            text-transform: uppercase;
+          }
+          .gen-status span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+          }
+          .gen-shell .ant-select-focused .ant-select-selector {
+            box-shadow: 0 0 0 2px rgba(99,102,241,0.1) !important;
+            border-color: #818cf8 !important;
+            background: #ffffff !important;
+          }
+          @media (max-width: 760px) {
+            .gen-window {
+              max-width: none;
+            }
+            .gen-period-panel {
+              grid-template-columns: 58px 110px 48px 110px;
+            }
+            .gen-office-grid {
+              grid-template-columns: 78px minmax(180px, 1fr) 28px;
+            }
+            .gen-label {
+              font-size: 9px;
+            }
+          }
+        `}</style>
+      </div>
+    </ConfigProvider>
+  );
 };
 
 export default GenerateForm;

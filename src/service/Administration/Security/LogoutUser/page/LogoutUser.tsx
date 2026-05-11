@@ -152,109 +152,109 @@ const LogoutUser: React.FC<LogoutUserProps> = ({
         },
       }}
     >
-      <div className={`h-screen flex flex-col bg-slate-50 font-sans selection:bg-rose-100 ${className} overflow-hidden`}>
+      <div className={`h-screen flex flex-col bg-gradient-to-br from-slate-50 via-white to-slate-50 font-sans selection:bg-rose-100 ${className} overflow-hidden`}>
 
         {/* Ultra-Compact Session Header */}
-        <div className="bg-white border-b border-slate-200 px-3 py-1.5 flex items-center justify-between gap-2 z-10 shadow-sm transition-all">
-          <div className="flex items-center gap-2">
-            <div className="bg-rose-600 p-1.5 rounded-lg text-white shadow-md shadow-rose-100 ring-2 ring-rose-50">
-              <UserX size={16} />
+        <div className="bg-gradient-to-r from-slate-900 via-rose-900 to-slate-900 border-b border-slate-700 px-2 py-1 flex items-center justify-between gap-1.5 z-10 shadow-lg transition-all">
+          <div className="flex items-center gap-1.5">
+            <div className="bg-white/10 p-1 rounded-lg text-white backdrop-blur-sm">
+              <UserX size={12} />
             </div>
             <div>
-              <h1 className="text-sm font-black text-slate-800 tracking-tight leading-tight uppercase">Session Manager</h1>
-              <div className="flex items-center gap-1.5 text-[8px] font-bold text-slate-500 uppercase tracking-widest leading-none">
-                <Building2 size={8} className="text-rose-500" /> Administrative Override
+              <h1 className="text-[10px] font-black text-white tracking-tight leading-tight uppercase">Session Manager</h1>
+              <div className="flex items-center gap-1 text-[7px] font-bold text-slate-300 uppercase tracking-wider leading-none">
+                <Building2 size={7} className="text-rose-300" /> Administrative Override
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
             <button
               onClick={handleExit}
-              className="px-2 py-1 text-slate-600 hover:text-indigo-600 hover:bg-slate-50 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1.5 group font-mono"
+              className="px-2 py-0.5 h-5 text-slate-300 hover:text-white hover:bg-white/10 rounded text-[7px] font-bold transition-all flex items-center gap-1 group font-mono"
             >
-              <X size={12} className="group-hover:rotate-90 transition-transform" />
+              <X size={10} className="group-hover:rotate-90 transition-transform" />
               EXIT
             </button>
             <button
               onClick={handleLogout}
               disabled={isLoading || !formData.userName}
-              className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-lg text-[10px] font-black shadow-md shadow-rose-100 transition-all flex items-center gap-1.5 transform active:scale-95 disabled:cursor-not-allowed uppercase"
+              className="px-2 py-0.5 h-5 bg-rose-600 hover:bg-rose-500 disabled:bg-slate-600 disabled:text-slate-400 text-white rounded text-[7px] font-black shadow-md transition-all flex items-center gap-1 transform active:scale-95 disabled:cursor-not-allowed uppercase"
             >
               {isLoading ? (
                 <>
-                  <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
+                  <div className="animate-spin rounded-full h-2 w-2 border border-white border-t-transparent"></div>
                   TERMINATING...
                 </>
               ) : (
                 <>
-                  <LogOut size={14} />
-                  LOGOUT SESSION
+                  <LogOut size={10} />
+                  LOGOUT
                 </>
               )}
             </button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto px-3 py-4 flex items-center justify-center bg-slate-50">
-          <div className="max-w-md w-full space-y-4 animate-in fade-in zoom-in-95 duration-500">
+        <div className="flex-1 overflow-auto px-2 py-2 flex items-center justify-center">
+          <div className="max-w-md w-full space-y-2 animate-in fade-in zoom-in-95 duration-300">
 
-            {/* Session Parameters Card */}
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
-              <div className="bg-slate-50 border-b border-slate-100 px-4 py-3 flex items-center justify-end">
+            {/* Ultra-Compact Session Parameters Card */}
+            <div className="bg-white border-2 border-slate-200 rounded-lg shadow-md overflow-hidden">
+              <div className="bg-gradient-to-r from-slate-50 to-slate-100 border-b border-slate-200 px-2 py-1 flex items-center justify-end">
                 <button
                   onClick={handleShowUsers}
-                  className="px-2 py-1 bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white rounded-md text-[9px] font-black transition-all flex items-center gap-1.5 border border-indigo-100"
+                  className="px-1.5 py-0.5 bg-slate-50 text-slate-600 hover:bg-slate-700 hover:text-white rounded-md text-[7px] font-black transition-all flex items-center gap-1 border-2 border-slate-200"
                 >
-                  <Search size={10} />
+                  <Search size={8} />
                   PEEK ACTIVE
                 </button>
               </div>
 
-              <div className="p-4 space-y-4">
+              <div className="p-2 space-y-2">
                 {/* Username - Searchable Dropdown */}
-                <div className="space-y-1" ref={dropdownRef}>
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5 ml-1">
-                    <UserCircle2 size={10} className="text-rose-500" /> Target Identity
+                <div className="space-y-0.5" ref={dropdownRef}>
+                  <label className="text-[8px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-1 ml-0.5">
+                    <UserCircle2 size={9} className="text-slate-600" /> Target Identity
                   </label>
                   <div className="relative">
                     <button
                       type="button"
                       onClick={() => setShowDropdown(!showDropdown)}
-                      className="w-full h-10 bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-8 text-xs font-bold text-left outline-none focus:ring-1 focus:ring-rose-500 focus:bg-white transition-all flex items-center uppercase font-mono"
+                      className="w-full h-6 bg-slate-50 border-2 border-slate-200 rounded-lg pl-7 pr-6 text-[10px] font-black text-left outline-none focus:ring-2 focus:ring-slate-400 focus:bg-white transition-all flex items-center uppercase font-mono"
                     >
-                      <Lock size={14} className="absolute left-3 text-slate-300" />
-                      <span className={`flex-1 truncate ${formData.userName ? 'text-slate-800' : 'text-slate-400 normal-case font-sans'}`}>
+                      <Lock size={11} className="absolute left-2 text-slate-400" />
+                      <span className={`flex-1 truncate ${formData.userName ? 'text-slate-900' : 'text-slate-500 normal-case font-sans'}`}>
                         {formData.userName || 'Select logged-in user...'}
                       </span>
                       {formData.userName
-                        ? <span className="text-[10px] text-rose-400 font-bold px-1 normal-case" onClick={(e) => { e.stopPropagation(); updateField('userName', ''); setUserSearch(''); }}>✕</span>
-                        : <ChevronDown size={14} className="text-slate-400" />}
+                        ? <span className="text-[9px] text-slate-500 font-bold px-0.5 normal-case" onClick={(e) => { e.stopPropagation(); updateField('userName', ''); setUserSearch(''); }}>✕</span>
+                        : <ChevronDown size={11} className="text-slate-400" />}
                     </button>
 
                     {showDropdown && (
-                      <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl z-50 overflow-hidden">
-                        <div className="p-2 border-b border-slate-100 bg-slate-50">
+                      <div className="absolute top-full left-0 right-0 mt-1 bg-white border-2 border-slate-200 rounded-lg shadow-xl z-50 overflow-hidden">
+                        <div className="p-1.5 border-b border-slate-200 bg-slate-50">
                           <div className="relative">
-                            <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                            <Search size={10} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
                             <input
                               type="text"
                               value={userSearch}
                               onChange={(e) => setUserSearch(e.target.value)}
-                              className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-rose-400 bg-white"
+                              className="w-full pl-7 pr-2 py-1 text-[9px] border-2 border-slate-200 rounded-md outline-none focus:ring-2 focus:ring-slate-400 bg-white font-bold"
                               placeholder="Search users..."
                               autoFocus
                             />
                           </div>
                         </div>
-                        <div className="overflow-y-auto max-h-40">
+                        <div className="overflow-y-auto max-h-32 scrollbar-thin scrollbar-thumb-slate-400 scrollbar-track-slate-100">
                           {filteredUsers.length === 0 ? (
-                            <p className="text-[10px] text-slate-400 text-center py-4">No active users found</p>
+                            <p className="text-[9px] text-slate-500 text-center py-3 font-bold">No active users found</p>
                           ) : filteredUsers.map(u => (
                             <button key={u.userid} type="button"
                               onClick={() => { updateField('userName', u.susername); setUserSearch(''); setShowDropdown(false); }}
-                              className="w-full text-left px-3 py-2 text-xs font-bold text-slate-700 hover:bg-rose-50 hover:text-rose-700 transition-colors flex items-center gap-2 border-b border-slate-50 last:border-0 uppercase font-mono">
-                              <UserCircle2 size={10} className="text-slate-400 shrink-0" />
+                              className="w-full text-left px-2 py-1.5 text-[9px] font-black text-slate-900 hover:bg-slate-100 transition-colors flex items-center gap-1.5 border-b border-slate-100 last:border-0 uppercase font-mono">
+                              <UserCircle2 size={9} className="text-slate-500 shrink-0" />
                               {u.susername}
                             </button>
                           ))}
@@ -264,47 +264,46 @@ const LogoutUser: React.FC<LogoutUserProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-2">
                   {/* Login Date */}
-                  <div className="space-y-1">
-                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5 ml-1">
-                      <Calendar size={10} className="text-indigo-400" /> Login Date
+                  <div className="space-y-0.5">
+                    <label className="text-[8px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-1 ml-0.5">
+                      <Calendar size={9} className="text-slate-600" /> Login Date
                     </label>
                     <input
                       type="date"
                       value={formData.loginDate}
                       onChange={(e) => updateField('loginDate', e.target.value)}
-                      className="w-full h-10 bg-slate-50 border border-slate-100 rounded-xl px-3 text-xs font-bold text-slate-600 outline-none focus:ring-1 focus:ring-indigo-500 focus:bg-white transition-all"
+                      className="w-full h-6 bg-slate-50 border-2 border-slate-200 rounded-lg px-2 text-[9px] font-black text-slate-900 outline-none focus:ring-2 focus:ring-slate-400 focus:bg-white transition-all"
                     />
                   </div>
 
                   {/* Login Time */}
-                  <div className="space-y-1">
-                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5 ml-1">
-                      <Clock size={10} className="text-indigo-400" /> Session Start
+                  <div className="space-y-0.5">
+                    <label className="text-[8px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-1 ml-0.5">
+                      <Clock size={9} className="text-slate-600" /> Session Start
                     </label>
                     <input
                       type="time"
                       value={formData.loginTime}
                       onChange={(e) => updateField('loginTime', e.target.value)}
-                      className="w-full h-10 bg-slate-50 border border-slate-100 rounded-xl px-3 text-xs font-bold text-slate-600 outline-none focus:ring-1 focus:ring-indigo-500 focus:bg-white transition-all"
+                      className="w-full h-6 bg-slate-50 border-2 border-slate-200 rounded-lg px-2 text-[9px] font-black text-slate-900 outline-none focus:ring-2 focus:ring-slate-400 focus:bg-white transition-all"
                     />
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Matrix Guidelines Footer */}
-            <div className="bg-slate-900 rounded-2xl p-4 text-white relative overflow-hidden group">
-              <div className="absolute inset-0 bg-gradient-to-br from-rose-500/10 to-transparent pointer-events-none"></div>
-              <div className="relative z-10 flex items-start gap-3">
-                <div className="bg-white/10 p-2 rounded-xl h-fit">
-                  <ShieldCheck size={16} className="text-rose-400" />
+            {/* Ultra-Compact Matrix Guidelines Footer */}
+            <div className="bg-white border-2 border-slate-200 rounded-lg p-2 shadow-sm relative overflow-hidden">
+              <div className="flex items-start gap-1.5">
+                <div className="bg-slate-50 p-1 rounded-md h-fit">
+                  <ShieldCheck size={12} className="text-slate-600" />
                 </div>
-                <div className="space-y-1">
-                  <h4 className="text-[10px] font-black text-rose-300 uppercase tracking-widest leading-none">Security Override Protocol</h4>
-                  <p className="text-[9px] text-slate-400 font-semibold leading-relaxed">
-                    Identity-based session termination will immediately revoke all active JWT tokens for <span className="text-white font-bold">Trust Nagpur</span>. Targeted termination based on date-time parameters is recommended for audit-compliant overrides.
+                <div className="space-y-0.5">
+                  <h4 className="text-[7px] font-black text-slate-600 uppercase tracking-wider leading-none">Security Override Protocol</h4>
+                  <p className="text-[9px] text-slate-600 font-bold leading-tight">
+                    Identity-based session termination will immediately revoke all active JWT tokens for <span className="text-slate-900 font-black">Trust Nagpur</span>. Targeted termination based on date-time parameters is recommended for audit-compliant overrides.
                   </p>
                 </div>
               </div>
@@ -392,3 +391,35 @@ const LogoutUser: React.FC<LogoutUserProps> = ({
 };
 
 export default LogoutUser;
+
+// Ultra-Compact Scrollbar Styles
+const styles = `
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 3px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 3px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+  }
+  .scrollbar-track-slate-100::-webkit-scrollbar-track {
+    background: #f1f5f9;
+  }
+  .scrollbar-thumb-slate-400::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+  }
+`;
+
+// Inject styles
+if (typeof document !== 'undefined') {
+  const styleSheet = document.createElement('style');
+  styleSheet.textContent = styles;
+  document.head.appendChild(styleSheet);
+}

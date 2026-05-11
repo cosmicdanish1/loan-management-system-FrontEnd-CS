@@ -1,26 +1,8 @@
-// components/ChangeMemberOfficeForm.tsx
+// components/ChangeMemberOfficeForm.tsx - COMPACT REWRITE
 
 import React from 'react';
-import {
-    ConfigProvider,
-    Select,
-    Input,
-    Button,
-    Badge
-} from 'antd';
-import {
-    ArrowRightLeft,
-    RotateCcw,
-    UserCheck,
-    X,
-    ShieldCheck,
-    Building2,
-    CalendarDays,
-    User,
-    MapPin,
-    ArrowRight,
-    Briefcase
-} from 'lucide-react';
+import { ConfigProvider, Select, Input } from 'antd';
+import { ArrowRightLeft, UserCheck, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { ChangeMemberOfficeHookReturn } from '../interface/ChangeMemberOfficeInterfaces';
 
@@ -39,202 +21,246 @@ const ChangeMemberOfficeForm: React.FC<ChangeMemberOfficeHookReturn> = ({
         <ConfigProvider
             theme={{
                 token: {
-                    colorPrimary: '#0891b2', // Cyan-600 primary
-                    borderRadius: 8,
+                    colorPrimary: '#0891b2',
+                    borderRadius: 6,
                 },
             }}
         >
-            <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-cyan-100 overflow-hidden text-slate-900">
+            <div className="h-screen flex flex-col bg-gradient-to-br from-cyan-50 via-white to-blue-50 font-sans selection:bg-cyan-200 overflow-hidden">
 
-                {/* Compact Admin Header */}
-                <div className="bg-slate-900 px-4 py-2 flex items-center justify-between z-10 shrink-0 shadow-lg border-b border-white/5">
-                    <div className="flex items-center gap-2.5">
-                        <div className="bg-cyan-600 p-1.5 rounded-lg text-white shadow-lg shadow-cyan-600/20">
-                            <ArrowRightLeft size={16} />
+                {/* Compact Header */}
+                <motion.div
+                    initial={{ opacity: 0, y: -20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-2 py-1 flex items-center justify-between z-10 shrink-0 shadow-xl border-b border-cyan-500/20"
+                >
+                    <div className="flex items-center gap-1.5">
+                        <div className="bg-gradient-to-br from-cyan-500 to-cyan-600 p-1 rounded shadow-lg shadow-cyan-500/30">
+                            <ArrowRightLeft size={12} className="text-white" />
                         </div>
-                        <div>
-                            <h1 className="text-[11px] font-black text-white tracking-tight leading-none uppercase">Member Transfer</h1>
-                            <div className="flex items-center gap-1.5 mt-0.5 text-[7px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
-                                <ShieldCheck size={8} className="text-cyan-400" /> Administrative Action
-                            </div>
-                        </div>
+                        <h1 className="font-black text-white tracking-tight leading-none uppercase" style={{ fontSize: '12px' }}>
+                            Change Member's Division.......
+                        </h1>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                        <button onClick={handleCancel} className="h-7 px-3 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
-                            <RotateCcw size={12} /> Reset
-                        </button>
+                    <div className="flex items-center gap-1">
                         <button
                             onClick={handleTransfer}
                             disabled={isProcessing}
-                            className={`h-7 px-4 rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg 
-                    ${isProcessing
+                            className={`h-6 px-3 rounded transition-all flex items-center gap-1 transform active:scale-95 uppercase tracking-wider font-black shadow-lg ${
+                                isProcessing
                                     ? 'bg-slate-700 text-slate-400 cursor-wait'
-                                    : 'bg-cyan-600 hover:bg-cyan-500 text-white shadow-cyan-600/20 animate-pulse'}`}
+                                    : 'bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-600 hover:to-cyan-700 text-white shadow-cyan-500/30'
+                            }`}
+                            style={{ fontSize: '9px' }}
                         >
-                            <UserCheck size={12} /> {isProcessing ? 'Processing...' : 'Execute Transfer'}
+                            <UserCheck size={10} /> {isProcessing ? 'Processing...' : 'Transfer'}
                         </button>
-                        <div className="h-4 w-px bg-slate-700 mx-1" />
-                        <button onClick={handleExit} className="h-7 px-3 bg-rose-600/10 hover:bg-rose-600 text-rose-500 hover:text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
-                            <X size={12} /> Exit
+                        <div className="h-3 w-px bg-slate-600 mx-0.5" />
+                        <button
+                            onClick={handleExit}
+                            className="h-6 px-2 bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white rounded transition-all flex items-center gap-1 transform active:scale-95 uppercase tracking-wider font-black"
+                            style={{ fontSize: '9px' }}
+                        >
+                            <X size={10} /> Exit
                         </button>
                     </div>
-                </div>
+                </motion.div>
 
                 {/* Workspace */}
-                <div className="flex-1 overflow-auto p-3 bg-slate-50/50 flex items-center justify-center">
-
+                <div className="flex-1 overflow-auto p-1 custom-scrollbar">
                     <motion.div
-                        initial={{ opacity: 0, scale: 0.95 }}
+                        initial={{ opacity: 0, scale: 0.98 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        className="w-full max-w-3xl bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden"
+                        transition={{ delay: 0.1 }}
+                        className="max-w-xl mx-auto space-y-1"
                     >
-                        {/* Status Bar */}
-                        <div className="bg-slate-50 px-6 py-2 border-b border-slate-100 flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                                <CalendarDays size={14} className="text-cyan-600" />
-                                <span className="text-[10px] font-black text-slate-700 uppercase tracking-widest">Effective Period</span>
-                            </div>
-                            <div className="flex gap-2">
-                                <Select value={formData.month} onChange={(v) => updateField('month', v)} className="w-20 font-bold" size="small" bordered={false}>
-                                    {['APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC', 'JAN', 'FEB', 'MAR'].map(m => <Option key={m} value={m}>{m}</Option>)}
-                                </Select>
-                                <Select value={formData.year} onChange={(v) => updateField('year', v)} className="w-16 font-bold" size="small" bordered={false}>
-                                    {['2025', '2026'].map(y => <Option key={y} value={y}>{y}</Option>)}
-                                </Select>
+                        {/* Month & Year Row */}
+                        <div className="bg-white/80 backdrop-blur-sm border border-cyan-200/50 rounded shadow-sm p-1">
+                            <div className="grid grid-cols-12 gap-1 items-end">
+                                <div className="col-span-3">
+                                    <label className="font-black text-pink-600 uppercase tracking-wider block mb-0.5" style={{ fontSize: '10px' }}>
+                                        Month
+                                    </label>
+                                    <Select
+                                        value={formData.month}
+                                        onChange={(v) => updateField('month', v)}
+                                        className="w-full compact-select"
+                                        size="small"
+                                    >
+                                        {['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'].map(m => (
+                                            <Option key={m} value={m}>{m}</Option>
+                                        ))}
+                                    </Select>
+                                </div>
+
+                                <div className="col-span-3">
+                                    <label className="font-black text-pink-600 uppercase tracking-wider block mb-0.5" style={{ fontSize: '10px' }}>
+                                        Year
+                                    </label>
+                                    <Select
+                                        value={formData.year}
+                                        onChange={(v) => updateField('year', v)}
+                                        className="w-full compact-select"
+                                        size="small"
+                                    >
+                                        {['2024', '2025', '2026'].map(y => (
+                                            <Option key={y} value={y}>{y}</Option>
+                                        ))}
+                                    </Select>
+                                </div>
                             </div>
                         </div>
 
-                        <div className="p-5 relative">
-                            {/* Visual Connector Line */}
-                            <div className="absolute top-1/2 left-6 right-6 h-0.5 bg-slate-100 -z-10 transform -translate-y-1/2" />
-
-                            <div className="grid grid-cols-3 gap-3 items-center">
-
-                                {/* Source Node */}
-                                <div className="space-y-3">
-                                    <div className="w-8 h-8 bg-slate-100 rounded-lg flex items-center justify-center text-slate-400 mx-auto shadow-inner">
-                                        <User size={16} />
-                                    </div>
-                                    <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2 shadow-sm">
-                                        <div className="text-center border-b border-slate-200 pb-1.5 mb-1.5">
-                                            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Source Entity</span>
-                                        </div>
-                                        <div className="space-y-0.5">
-                                            <label className="text-[8px] font-bold text-slate-500 ml-1">MEMBER ID</label>
-                                            <Input
-                                                value={formData.memberNo}
-                                                onChange={(e) => updateField('memberNo', e.target.value)}
-                                                className="font-black text-center h-7 text-[11px]"
-                                                placeholder="MB-0000"
-                                            />
-                                        </div>
-                                        <div className="space-y-0.5">
-                                            <label className="text-[8px] font-bold text-slate-500 ml-1">CURRENT BRANCH</label>
-                                            <Input
-                                                value={formData.currentBranchNo}
-                                                onChange={(e) => updateField('currentBranchNo', e.target.value)}
-                                                className="font-bold text-center text-slate-500 bg-slate-100 h-7 text-[11px]"
-                                                placeholder="Auto-filled"
-                                                readOnly
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Transition Node */}
-                                <div className="flex flex-col items-center justify-center space-y-1">
-                                    <div className="w-8 h-8 bg-cyan-50 rounded-full flex items-center justify-center text-cyan-500 animate-pulse border border-cyan-100">
-                                        <ArrowRight size={14} />
-                                    </div>
-                                    <span className="text-[8px] font-black text-cyan-600 uppercase tracking-widest bg-cyan-50 px-1.5 py-0.5 rounded">
-                                        Transfer
-                                    </span>
-                                </div>
-
-                                {/* Destination Node */}
-                                <div className="space-y-3">
-                                    <div className="w-8 h-8 bg-cyan-100 rounded-lg flex items-center justify-center text-cyan-600 mx-auto shadow-inner">
-                                        <Building2 size={16} />
-                                    </div>
-                                    <div className="bg-white p-3 rounded-lg border-2 border-cyan-100 space-y-2 shadow-md relative overflow-hidden">
-                                        <div className="absolute top-0 right-0 w-8 h-8 bg-cyan-50 rounded-bl-3xl -mr-2 -mt-2 z-0" />
-
-                                        <div className="text-center border-b border-cyan-100 pb-1.5 mb-1.5 relative z-10">
-                                            <span className="text-[9px] font-black text-cyan-600 uppercase tracking-widest">New Designation</span>
-                                        </div>
-
-                                        <div className="space-y-0.5 relative z-10">
-                                            <label className="text-[8px] font-bold text-slate-500 ml-1">TARGET BRANCH</label>
-                                            <Select
-                                                value={formData.newBranchNo}
-                                                onChange={(v) => updateField('newBranchNo', v)}
-                                                className="w-full font-bold custom-select-hero"
-                                                placeholder="Select Destination"
-                                                listHeight={200}
-                                                size="small"
-                                            >
-                                                <Option value="BR-001">Main Head Office (001)</Option>
-                                                <Option value="BR-002">North Regional (002)</Option>
-                                                <Option value="BR-003">South Regional (003)</Option>
-                                                <Option value="BR-004">East Wing (004)</Option>
-                                                <Option value="BR-005">West Wing (005)</Option>
-                                            </Select>
-                                        </div>
-                                    </div>
-                                </div>
-
-                            </div>
+                        {/* Member No Row */}
+                        <div className="bg-white/80 backdrop-blur-sm border border-cyan-200/50 rounded shadow-sm p-1">
+                            <label className="font-black text-pink-600 uppercase tracking-wider block mb-0.5" style={{ fontSize: '10px' }}>
+                                Memb.No.
+                            </label>
+                            <Input
+                                value={formData.memberNo}
+                                onChange={(e) => updateField('memberNo', e.target.value)}
+                                className="compact-input font-black text-slate-900"
+                                placeholder="Enter Member Number..."
+                            />
                         </div>
 
-                        {/* Footer Info */}
-                        <div className="bg-slate-50 px-6 py-2 border-t border-slate-100 flex items-center justify-between">
-                            <div className="flex items-center gap-2 text-slate-400">
-                                <Briefcase size={14} />
-                                <span className="text-[10px] font-bold uppercase tracking-wide">Ready to Re-assign</span>
-                            </div>
-                            <Badge color="cyan" text={<span className="text-[10px] font-bold text-slate-500">System Validated</span>} />
+                        {/* Branch No Row */}
+                        <div className="bg-white/80 backdrop-blur-sm border border-cyan-200/50 rounded shadow-sm p-1">
+                            <label className="font-black text-pink-600 uppercase tracking-wider block mb-0.5" style={{ fontSize: '10px' }}>
+                                Branch No
+                            </label>
+                            <Input
+                                value={formData.currentBranchNo}
+                                onChange={(e) => updateField('currentBranchNo', e.target.value)}
+                                className="compact-input font-black text-slate-900 bg-slate-50"
+                                placeholder="Current Branch (Auto-filled)..."
+                                readOnly
+                            />
                         </div>
 
+                        {/* Separator */}
+                        <div className="border-t-2 border-cyan-300 my-1" />
+
+                        {/* Change To New Branch Row */}
+                        <div className="bg-white/80 backdrop-blur-sm border-2 border-cyan-300/70 rounded shadow-md p-1">
+                            <label className="font-black text-pink-600 uppercase tracking-wider block mb-0.5" style={{ fontSize: '10px' }}>
+                                Change To new Branch
+                            </label>
+                            <Select
+                                value={formData.newBranchNo}
+                                onChange={(v) => updateField('newBranchNo', v)}
+                                className="w-full compact-select-highlight"
+                                placeholder="Select New Branch..."
+                                size="small"
+                            >
+                                <Option value="BR-001">Main Head Office (001)</Option>
+                                <Option value="BR-002">North Regional (002)</Option>
+                                <Option value="BR-003">South Regional (003)</Option>
+                                <Option value="BR-004">East Wing (004)</Option>
+                                <Option value="BR-005">West Wing (005)</Option>
+                            </Select>
+                        </div>
+
+                        {/* Info Text */}
+                        <div className="text-center pt-1">
+                            <p className="font-bold text-cyan-600 italic" style={{ fontSize: '9px' }}>
+                                Total Divisions & Branches (N) 1 1 1
+                            </p>
+                        </div>
                     </motion.div>
-
                 </div>
 
-                {/* Global Footer Metadata */}
-                <div className="px-5 py-2 bg-white border-t border-slate-100 flex items-center justify-between opacity-60 shrink-0">
-                    <div className="flex items-center gap-3">
-                        <Building2 size={11} className="text-slate-400" />
-                        <div className="flex items-center gap-3">
-                            <span className="text-[10px] font-black text-slate-800 uppercase tracking-tight leading-none">HR & Admin</span>
-                            <div className="w-px h-3 bg-slate-200" />
-                            <span className="text-[8px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
-                                Mode: EDIT-WRITE
-                            </span>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-cyan-600 text-[8px] font-black uppercase tracking-widest">
-                        <ShieldCheck size={12} /> Logged Action
-                    </div>
+                {/* Footer */}
+                <div className="px-2 py-1 bg-gradient-to-r from-slate-100 to-cyan-50 border-t border-cyan-200/50 flex items-center justify-between shrink-0">
+                    <span className="font-black text-slate-600 uppercase tracking-wider" style={{ fontSize: '8px' }}>
+                        HR & Admin • Edit Mode
+                    </span>
+                    <span className="font-black text-cyan-600 uppercase tracking-wider" style={{ fontSize: '8px' }}>
+                        Logged Action
+                    </span>
                 </div>
 
             </div>
 
             <style>{`
-        .custom-select-hero .ant-select-selector {
-           height: 32px !important;
-           padding: 0 8px !important;
-           display: flex !important;
-           align-items: center !important;
-           font-weight: 700 !important;
-           border: 1px solid #cffafe !important;
-           background-color: #ecfeff !important;
-           color: #0e7490 !important;
-           font-size: 11px !important;
-        }
-        .custom-select-hero .ant-select-selector:hover {
-           border-color: #06b6d4 !important;
-        }
-      `}</style>
+                /* Compact Input Styling */
+                .compact-input {
+                    height: 28px !important;
+                    font-size: 11px !important;
+                    padding: 2px 8px !important;
+                    border-radius: 4px !important;
+                }
+
+                .compact-input input {
+                    font-size: 11px !important;
+                    font-weight: 900 !important;
+                }
+
+                /* Compact Select Styling */
+                .compact-select .ant-select-selector {
+                    height: 28px !important;
+                    min-height: 28px !important;
+                    padding: 0 8px !important;
+                    font-size: 11px !important;
+                    font-weight: 900 !important;
+                    border-radius: 4px !important;
+                }
+
+                .compact-select .ant-select-selection-item {
+                    line-height: 26px !important;
+                    font-size: 11px !important;
+                    font-weight: 900 !important;
+                }
+
+                .compact-select .ant-select-arrow {
+                    font-size: 10px !important;
+                }
+
+                /* Highlighted Select for New Branch */
+                .compact-select-highlight .ant-select-selector {
+                    height: 28px !important;
+                    min-height: 28px !important;
+                    padding: 0 8px !important;
+                    font-size: 11px !important;
+                    font-weight: 900 !important;
+                    border-radius: 4px !important;
+                    background-color: #ecfeff !important;
+                    border: 2px solid #06b6d4 !important;
+                }
+
+                .compact-select-highlight .ant-select-selection-item {
+                    line-height: 24px !important;
+                    font-size: 11px !important;
+                    font-weight: 900 !important;
+                    color: #0e7490 !important;
+                }
+
+                .compact-select-highlight .ant-select-arrow {
+                    font-size: 10px !important;
+                    color: #0e7490 !important;
+                }
+
+                /* Custom Scrollbar */
+                .custom-scrollbar::-webkit-scrollbar {
+                    width: 8px;
+                    height: 8px;
+                }
+
+                .custom-scrollbar::-webkit-scrollbar-track {
+                    background: linear-gradient(to bottom, #cffafe, #bae6fd);
+                    border-radius: 4px;
+                }
+
+                .custom-scrollbar::-webkit-scrollbar-thumb {
+                    background: linear-gradient(to bottom, #06b6d4, #0891b2);
+                    border-radius: 4px;
+                }
+
+                .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+                    background: linear-gradient(to bottom, #0891b2, #0e7490);
+                }
+            `}</style>
         </ConfigProvider>
     );
 };

@@ -42,36 +42,36 @@ const CastCategoryForm: React.FC<CastCategoryHookReturn> = ({
 
     const columns = [
         {
-            title: <span className="uppercase tracking-widest text-[9px] text-slate-400 font-black">Code</span>,
+            title: <span className="uppercase tracking-wider text-[7px] text-slate-600 font-black">Code</span>,
             dataIndex: 'categoryCode',
             key: 'categoryCode',
-            width: '100px',
-            render: (text: string) => <span className="text-[10px] font-mono font-black text-indigo-600 uppercase">{text}</span>
+            width: '90px',
+            render: (text: string) => <span className="text-[9px] font-mono font-black text-slate-900 uppercase">{text}</span>
         },
         {
-            title: <span className="uppercase tracking-widest text-[9px] text-slate-400 font-black">Category Designation</span>,
+            title: <span className="uppercase tracking-wider text-[7px] text-slate-600 font-black">Category Designation</span>,
             dataIndex: 'categoryName',
             key: 'categoryName',
-            render: (text: string) => <span className="text-[11px] font-bold text-slate-700">{text}</span>
+            render: (text: string) => <span className="text-[9px] font-black text-slate-900">{text}</span>
         },
         {
-            title: <span className="uppercase tracking-widest text-[9px] text-slate-400 font-black text-center block">Action</span>,
+            title: <span className="uppercase tracking-wider text-[7px] text-slate-600 font-black text-center block">Action</span>,
             key: 'action',
-            width: '120px',
+            width: '100px',
             align: 'center' as const,
             render: (_: any, record: any) => (
-                <div className="flex items-center justify-center gap-2">
+                <div className="flex items-center justify-center gap-1.5">
                     <button
                         onClick={() => editCategory(record)}
-                        className="p-1.5 text-indigo-500 hover:bg-indigo-50 rounded-lg transition-colors"
+                        className="p-1 text-slate-600 hover:bg-slate-100 rounded transition-colors"
                     >
-                        <Edit size={14} />
+                        <Edit size={11} />
                     </button>
                     <button
                         onClick={() => deleteCategory(record.categoryCode)}
-                        className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors"
+                        className="p-1 text-slate-600 hover:bg-slate-100 rounded transition-colors"
                     >
-                        <Trash2 size={14} />
+                        <Trash2 size={11} />
                     </button>
                 </div>
             ),
@@ -83,111 +83,108 @@ const CastCategoryForm: React.FC<CastCategoryHookReturn> = ({
             theme={{
                 token: {
                     colorPrimary: '#6366f1',
-                    borderRadius: 8,
+                    borderRadius: 6,
                 },
             }}
         >
             <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 overflow-hidden text-slate-900">
 
-                {/* Compact Admin Header */}
-                <div className="bg-slate-900 px-4 py-2 flex items-center justify-between z-10 shrink-0 shadow-lg">
-                    <div className="flex items-center gap-2.5">
-                        <div className="bg-indigo-600 p-1.5 rounded-lg text-white shadow-lg shadow-indigo-600/20">
-                            <Users size={16} />
+                {/* Ultra-Compact Header */}
+                <div className="bg-gradient-to-r from-slate-900 via-indigo-900 to-slate-900 px-2 py-1 flex items-center justify-between z-10 shrink-0 shadow-lg">
+                    <div className="flex items-center gap-1.5">
+                        <div className="bg-indigo-600 p-1 rounded text-white shadow-lg shadow-indigo-600/20">
+                            <Users size={12} />
                         </div>
                         <div>
-                            <h1 className="text-[11px] font-black text-white tracking-tight leading-none uppercase">Cast Category Master</h1>
-                            <div className="flex items-center gap-1.5 mt-0.5 text-[7px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
-                                <ShieldCheck size={8} className="text-indigo-400" /> Administrative Logic Terminal
+                            <h1 className="text-[9px] font-black text-white tracking-tight leading-none uppercase">Cast Category Master</h1>
+                            <div className="flex items-center gap-1 mt-0.5 text-[6px] font-black text-slate-400 uppercase tracking-wider leading-none">
+                                <ShieldCheck size={7} className="text-indigo-400" /> Administrative Logic Terminal
                             </div>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                        <button onClick={reset} className="h-7 px-3 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
-                            <RotateCcw size={12} /> Reset
+                    <div className="flex items-center gap-1.5">
+                        <button onClick={reset} className="h-5 px-2 bg-white/5 hover:bg-white/10 text-white rounded text-[7px] font-black transition-all flex items-center gap-1 transform active:scale-95 uppercase tracking-wider">
+                            <RotateCcw size={10} /> Reset
                         </button>
-                        <button onClick={save} className="h-7 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg shadow-indigo-600/20">
-                            <Save size={12} /> Commit Save
+                        <button onClick={save} className="h-5 px-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-[7px] font-black transition-all flex items-center gap-1 transform active:scale-95 uppercase tracking-wider shadow-lg shadow-indigo-600/20">
+                            <Save size={10} /> Save
                         </button>
-                        <div className="h-4 w-px bg-slate-700 mx-1" />
-                        <button onClick={handleExit} className="h-7 px-3 bg-rose-600/10 hover:bg-rose-600 text-rose-500 hover:text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
-                            <X size={12} /> Exit
+                        <div className="h-3 w-px bg-slate-700 mx-0.5" />
+                        <button onClick={handleExit} className="h-5 px-2 bg-rose-600/10 hover:bg-rose-600 text-rose-500 hover:text-white rounded text-[7px] font-black transition-all flex items-center gap-1 transform active:scale-95 uppercase tracking-wider">
+                            <X size={10} /> Exit
                         </button>
                     </div>
                 </div>
 
-                {/* Workspace */}
-                <div className="flex-1 overflow-auto p-3 bg-slate-50/50">
-                    <div className="max-w-4xl mx-auto space-y-3">
+                {/* Ultra-Compact Workspace */}
+                <div className="flex-1 overflow-auto p-1.5 bg-slate-50/50">
+                    <div className="max-w-4xl mx-auto space-y-1.5">
 
-                        {/* Entry Schema */}
+                        {/* Ultra-Compact Entry Card */}
                         <motion.div
                             initial={{ opacity: 0, y: 5 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col md:flex-row"
+                            className="bg-white border-2 border-slate-200 rounded-lg shadow-sm overflow-hidden"
                         >
-                            <div className="md:w-[20%] bg-slate-900 p-6 text-white flex flex-col justify-center items-center md:items-start text-center md:text-left relative">
-                                <div className="bg-indigo-500/10 p-2.5 rounded-lg mb-2 border border-indigo-500/20 text-indigo-400">
-                                    <Tag size={24} />
-                                </div>
-                                <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Category Registry</h3>
+                            <div className="bg-gradient-to-r from-slate-50 to-slate-100 px-2 py-0.5 border-b-2 border-slate-200 flex items-center gap-1.5">
+                                <Tag size={11} className="text-slate-600" />
+                                <h3 className="text-[7px] font-black text-slate-700 uppercase tracking-wider">Category Registry</h3>
                             </div>
-                            <div className="md:w-[80%] p-6 grid grid-cols-1 md:grid-cols-2 gap-6 items-end bg-white">
-                                <div className="space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Category Code</label>
+                            <div className="p-1.5 grid grid-cols-1 md:grid-cols-2 gap-1.5 bg-white">
+                                <div className="space-y-0.5">
+                                    <label className="text-[7px] font-black text-slate-600 uppercase tracking-wider ml-0.5">Category Code</label>
                                     <div className="relative group">
-                                        <Hash size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                                        <Hash size={10} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-slate-600 transition-colors" />
                                         <Input
                                             value={data.categoryCode}
                                             onChange={(e) => updateCategoryCode(e.target.value)}
                                             placeholder="C-00"
-                                            className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-black text-indigo-600 focus:bg-white inset-shadow-input"
+                                            className="h-6 pl-7 bg-white border-2 border-slate-300 rounded text-[9px] font-mono font-black text-slate-900 focus:bg-white focus:border-slate-400"
                                         />
                                     </div>
                                 </div>
-                                <div className="space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Category Full Name</label>
+                                <div className="space-y-0.5">
+                                    <label className="text-[7px] font-black text-slate-600 uppercase tracking-wider ml-0.5">Category Full Name</label>
                                     <div className="relative group">
-                                        <Building2 size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                                        <Building2 size={10} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-slate-600 transition-colors" />
                                         <Input
                                             value={data.categoryName}
                                             onChange={(e) => updateCategoryName(e.target.value)}
                                             placeholder="General / OBC / SC / ST"
-                                            className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
+                                            className="h-6 pl-7 bg-white border-2 border-slate-300 rounded text-[9px] font-black text-slate-900 focus:bg-white focus:border-slate-400"
                                         />
                                     </div>
                                 </div>
                             </div>
                         </motion.div>
 
-                        {/* List Terminal */}
+                        {/* Ultra-Compact List with Scroll */}
                         <motion.div
                             initial={{ opacity: 0, y: 5 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.1 }}
-                            className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden"
+                            className="bg-white border-2 border-slate-200 rounded-lg shadow-sm overflow-hidden"
                         >
-                            <div className="bg-slate-50 px-5 py-2 border-b border-slate-100 flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                    <ListFilter size={14} className="text-indigo-600" />
-                                    <h3 className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Active Categories Registry</h3>
+                            <div className="bg-gradient-to-r from-slate-50 to-slate-100 px-2 py-0.5 border-b-2 border-slate-200 flex items-center justify-between">
+                                <div className="flex items-center gap-1.5">
+                                    <ListFilter size={11} className="text-slate-600" />
+                                    <h3 className="text-[7px] font-black text-slate-700 uppercase tracking-wider">Active Categories Registry</h3>
                                 </div>
-                                <div className="flex items-center gap-1.5 text-indigo-500">
-                                    <Activity size={10} />
-                                    <span className="text-[8px] font-black uppercase tracking-widest">Live Record Stream</span>
+                                <div className="flex items-center gap-1 text-slate-600">
+                                    <Activity size={8} />
+                                    <span className="text-[6px] font-black uppercase tracking-wider">Live Stream</span>
                                 </div>
                             </div>
-                            <div className="p-1">
+                            <div className="p-0.5 max-h-[420px] overflow-y-auto scrollbar-thin scrollbar-thumb-indigo-400 scrollbar-track-slate-100">
                                 <Table
                                     columns={columns}
                                     dataSource={categories}
                                     pagination={false}
                                     size="small"
-                                    className="compact-master-table"
+                                    className="ultra-compact-table"
                                     rowKey="categoryCode"
-                                    scroll={{ y: 300 }}
-                                    rowClassName={(record, index) => index % 2 === 0 ? 'bg-white' : 'bg-slate-50/20'}
+                                    rowClassName={(record, index) => index % 2 === 0 ? 'bg-white' : 'bg-slate-50/30'}
                                 />
                             </div>
                         </motion.div>
@@ -195,41 +192,68 @@ const CastCategoryForm: React.FC<CastCategoryHookReturn> = ({
                     </div>
                 </div>
 
-                {/* Global System Footer */}
-                <div className="px-5 py-2 bg-white border-t border-slate-100 flex items-center justify-between opacity-60 shrink-0">
-                    <div className="flex items-center gap-3">
-                        <Building2 size={11} className="text-slate-400" />
-                        <div className="flex items-center gap-3">
-                            <span className="text-[10px] font-black text-slate-800 uppercase tracking-tight leading-none">Administrative Master</span>
-                            <div className="w-px h-3 bg-slate-200" />
-                            <span className="text-[8px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none italic italic">Cast Category Registry Protocol</span>
+                {/* Ultra-Compact Footer */}
+                <div className="px-2 py-0.5 bg-white border-t-2 border-slate-200 flex items-center justify-between opacity-60 shrink-0">
+                    <div className="flex items-center gap-2">
+                        <Building2 size={9} className="text-slate-400" />
+                        <div className="flex items-center gap-2">
+                            <span className="text-[8px] font-black text-slate-800 uppercase tracking-tight leading-none">Administrative Master</span>
+                            <div className="w-px h-2.5 bg-slate-200" />
+                            <span className="text-[6px] font-black text-slate-400 uppercase tracking-wider leading-none italic">Cast Category Registry Protocol</span>
                         </div>
                     </div>
-                    <div className="flex items-center gap-1.5 text-indigo-500 text-[8px] font-black uppercase tracking-widest">
-                        <ShieldCheck size={12} /> Protocol Secured
+                    <div className="flex items-center gap-1 text-slate-600 text-[6px] font-black uppercase tracking-wider">
+                        <ShieldCheck size={9} /> Protocol Secured
                     </div>
                 </div>
             </div>
 
             <style>{`
-        .compact-master-table .ant-table-thead > tr > th {
-          background: #f8fafc !important;
-          padding: 8px 12px !important;
-          border-bottom: 2px solid #f1f5f9 !important;
-          height: 32px !important;
+        .ultra-compact-table .ant-table-thead > tr > th {
+          background: linear-gradient(to right, #f8fafc, #f1f5f9) !important;
+          padding: 4px 8px !important;
+          border-bottom: 2px solid #e2e8f0 !important;
+          height: 22px !important;
         }
 
-        .compact-master-table .ant-table-tbody > tr > td {
-          padding: 6px 12px !important;
+        .ultra-compact-table .ant-table-tbody > tr > td {
+          padding: 3px 8px !important;
           border-bottom: 1px solid #f1f5f9 !important;
+          height: 26px !important;
         }
 
-        .inset-shadow-input {
-          box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05) !important;
+        .ultra-compact-table .ant-table-tbody > tr:hover > td {
+          background: #f8fafc !important;
         }
         
         .ant-input:focus {
           box-shadow: none !important;
+          outline: none !important;
+        }
+
+        .ant-input::placeholder {
+          color: #cbd5e1 !important;
+          font-size: 8px !important;
+        }
+
+        /* Custom Scrollbar */
+        .scrollbar-thin::-webkit-scrollbar {
+          width: 8px;
+          height: 8px;
+        }
+
+        .scrollbar-thin::-webkit-scrollbar-track {
+          background: #f1f5f9;
+          border-radius: 4px;
+        }
+
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+          background: #818cf8;
+          border-radius: 4px;
+        }
+
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+          background: #6366f1;
         }
       `}</style>
         </ConfigProvider>

@@ -39,15 +39,15 @@ const MetricCard: React.FC<DayendDisplayProps & { icon: React.ReactNode }> = ({
   };
 
   return (
-    <div className={`bg-white border border-slate-200 rounded-lg p-2 shadow-sm flex items-center justify-between gap-2 ${className}`}>
+    <div className={`bg-white border-2 border-slate-200 rounded p-1 shadow-sm flex items-center justify-between gap-1.5 ${className}`}>
       <div className="min-w-0">
-        <p className="text-[9px] font-bold text-slate-400 uppercase leading-none mb-1">{label}</p>
-        <p className={`text-sm font-black truncate ${isAmount ? 'text-slate-800' : 'text-indigo-600'}`}>
+        <p className="text-[7px] font-black text-slate-600 uppercase leading-none mb-0.5">{label}</p>
+        <p className={`text-[10px] font-black truncate text-slate-900`}>
           {formatValue()}
         </p>
       </div>
-      <div className="bg-slate-50 p-1.5 rounded text-slate-400 group-hover:text-indigo-600">
-        {React.cloneElement(icon as React.ReactElement, { size: 14 })}
+      <div className="bg-slate-50 p-1 rounded text-slate-600">
+        {React.cloneElement(icon as React.ReactElement, { size: 11 })}
       </div>
     </div>
   );
@@ -83,89 +83,89 @@ const DayEnd: React.FC = () => {
           </div>
         </div>
       )}
-      {/* Tight Header */}
-      <div className="bg-white border-b border-slate-200 px-3 py-1.5 flex items-center justify-between sticky top-0 z-10">
-        <div className="flex items-center gap-2">
-          <div className="bg-amber-500 p-1.5 rounded text-white shadow-sm">
-            <Clock size={16} />
+      {/* Ultra-Compact Header */}
+      <div className="bg-gradient-to-r from-slate-900 via-amber-900 to-slate-900 px-2 py-1 flex items-center justify-between sticky top-0 z-10 shadow-lg">
+        <div className="flex items-center gap-1.5">
+          <div className="bg-amber-500 p-1 rounded text-white shadow-sm">
+            <Clock size={12} />
           </div>
           <div>
-            <h1 className="text-sm font-bold text-slate-800">Day End closing</h1>
-            <p className="text-[9px] text-slate-400 flex items-center gap-1 font-medium">
-              <Calendar size={8} /> {new Date(dayendData.date).toDateString()}
+            <h1 className="text-[9px] font-black text-white leading-none uppercase tracking-tight">Day End Closing</h1>
+            <p className="text-[6px] text-slate-400 flex items-center gap-0.5 font-black uppercase tracking-wider mt-0.5">
+              <Calendar size={6} /> {new Date(dayendData.date).toDateString()}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <button onClick={refreshData} disabled={isProcessing} className="p-1.5 text-slate-500 hover:bg-slate-100 rounded-md transition-colors">
-            <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
+        <div className="flex items-center gap-1">
+          <button onClick={refreshData} disabled={isProcessing} className="p-1 text-white hover:bg-white/10 rounded transition-colors">
+            <RefreshCw size={12} className={isLoading ? 'animate-spin' : ''} />
           </button>
           <button
             onClick={processDayend}
             disabled={!isBalanced || isProcessing || isLoading}
-            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-md text-xs font-bold shadow-sm transition-all active:scale-95 ${isBalanced ? 'bg-indigo-600 text-white hover:bg-indigo-700' : 'bg-slate-200 text-slate-400'
+            className={`flex items-center gap-1 px-2.5 py-1 rounded text-[7px] font-black shadow-sm transition-all active:scale-95 uppercase tracking-wider ${isBalanced ? 'bg-amber-600 text-white hover:bg-amber-700' : 'bg-slate-700 text-slate-500'
               }`}
           >
-            {isProcessing ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
+            {isProcessing ? <Loader2 size={10} className="animate-spin" /> : <Play size={10} />}
             {isProcessing ? 'Closing...' : 'Close Day'}
           </button>
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto p-2">
-        <div className="max-w-4xl mx-auto space-y-2">
+      <div className="flex-1 overflow-auto p-1.5">
+        <div className="max-w-4xl mx-auto space-y-1.5">
 
-          {/* Status Bar */}
-          <div className={`border rounded-xl p-2.5 flex items-center justify-between gap-3 ${isBalanced ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'
+          {/* Ultra-Compact Status Bar */}
+          <div className={`border-2 rounded p-1.5 flex items-center justify-between gap-2 ${isBalanced ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-slate-50 border-slate-300 text-slate-900'
             }`}>
-            <div className="flex items-center gap-3">
-              <div className={`p-2 rounded-lg ${isBalanced ? 'bg-emerald-100' : 'bg-rose-100'}`}>
-                {isBalanced ? <CheckCircle2 size={20} /> : <AlertCircle size={20} />}
+            <div className="flex items-center gap-2">
+              <div className={`p-1 rounded ${isBalanced ? 'bg-slate-200' : 'bg-slate-200'}`}>
+                {isBalanced ? <CheckCircle2 size={14} className="text-slate-900" /> : <AlertCircle size={14} className="text-slate-900" />}
               </div>
               <div>
-                <h2 className="text-xs font-black uppercase tracking-tight leading-none">
+                <h2 className="text-[8px] font-black uppercase tracking-tight leading-none text-slate-900">
                   {isBalanced ? 'Accounts Balanced' : 'Ledger Unbalanced'}
                 </h2>
-                <p className="text-[10px] opacity-70 font-medium">
+                <p className="text-[7px] font-black text-slate-600 mt-0.5">
                   {isBalanced ? 'System verified. Closing enabled.' : 'Day end restricted until resolved.'}
                 </p>
               </div>
             </div>
             {!isBalanced && (
-              <div className="bg-rose-600 px-3 py-1 rounded-lg text-white shadow-sm font-black text-sm">
+              <div className="bg-slate-900 px-2 py-0.5 rounded text-white shadow-sm font-black text-[9px]">
                 ₹{difference.toLocaleString()}
               </div>
             )}
           </div>
 
-          {/* Metric Grid */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+          {/* Ultra-Compact Metric Grid */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-1.5">
             <MetricCard label="Opening" value={dayendData.openingBalance} isAmount icon={<Wallet />} />
-            <MetricCard label="Receipts" value={dayendData.totalCredit} isAmount icon={<TrendingUp />} className="border-emerald-100" />
-            <MetricCard label="Payments" value={dayendData.totalDebit} isAmount icon={<TrendingDown />} className="border-rose-100" />
-            <MetricCard label="System Closing" value={dayendData.closingBalance} isAmount icon={<LayoutDashboard />} className="border-indigo-100" />
+            <MetricCard label="Receipts" value={dayendData.totalCredit} isAmount icon={<TrendingUp />} />
+            <MetricCard label="Payments" value={dayendData.totalDebit} isAmount icon={<TrendingDown />} />
+            <MetricCard label="System Closing" value={dayendData.closingBalance} isAmount icon={<LayoutDashboard />} />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
-            {/* Checks Table */}
-            <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
-              <div className="bg-slate-50 px-3 py-2 border-b border-slate-200 flex items-center gap-2">
-                <div className="w-1 h-3 bg-indigo-500 rounded-full"></div>
-                <span className="text-[10px] font-black uppercase text-slate-500">System Verification</span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-1.5">
+            {/* Ultra-Compact Checks Table */}
+            <div className="lg:col-span-7 bg-white border-2 border-slate-200 rounded overflow-hidden">
+              <div className="bg-gradient-to-r from-slate-50 to-slate-100 px-2 py-0.5 border-b-2 border-slate-200 flex items-center gap-1.5">
+                <div className="w-0.5 h-2.5 bg-slate-600 rounded-full"></div>
+                <span className="text-[7px] font-black uppercase text-slate-700 tracking-wider">System Verification</span>
               </div>
-              <div className="p-1 divide-y divide-slate-50">
+              <div className="p-0.5 divide-y divide-slate-100">
                 {[
                   { label: "Ledger Consistency", status: isBalanced },
                   { label: "Voucher Sync", status: true },
                   { label: "Date Alignment", status: true },
                   { label: "Balance Reconciliation", status: isBalanced }
                 ].map((check, i) => (
-                  <div key={i} className="flex items-center justify-between px-2 py-1.5 hover:bg-slate-50 rounded">
-                    <span className="text-[10px] font-bold text-slate-600">{check.label}</span>
-                    <div className={`flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[8px] font-black uppercase ${check.status ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
+                  <div key={i} className="flex items-center justify-between px-1.5 py-1 hover:bg-slate-50 rounded">
+                    <span className="text-[8px] font-black text-slate-700">{check.label}</span>
+                    <div className={`flex items-center gap-0.5 px-1 py-0.5 rounded-full text-[7px] font-black uppercase ${check.status ? 'bg-slate-100 text-slate-900' : 'bg-slate-100 text-slate-900'
                       }`}>
-                      {check.status ? <CheckCircle2 size={8} /> : <AlertCircle size={8} />}
+                      {check.status ? <CheckCircle2 size={7} /> : <AlertCircle size={7} />}
                       {check.status ? 'OK' : 'FAIL'}
                     </div>
                   </div>
@@ -173,12 +173,12 @@ const DayEnd: React.FC = () => {
               </div>
             </div>
 
-            {/* Next Date Card */}
-            <div className="lg:col-span-5 flex flex-col gap-2">
-              <div className="bg-indigo-600 rounded-xl p-3 text-white flex items-center justify-between shadow-sm">
+            {/* Ultra-Compact Next Date Card */}
+            <div className="lg:col-span-5 flex flex-col gap-1.5">
+              <div className="bg-gradient-to-r from-slate-900 via-amber-900 to-slate-900 rounded p-2 text-white flex items-center justify-between shadow-sm">
                 <div>
-                  <p className="text-[9px] font-bold uppercase opacity-80 tracking-widest leading-none mb-1">Next Opening Date</p>
-                  <p className="text-lg font-black leading-none">
+                  <p className="text-[6px] font-black uppercase opacity-80 tracking-wider leading-none mb-0.5">Next Opening Date</p>
+                  <p className="text-[11px] font-black leading-none">
                     {(() => {
                       const d = new Date(dayendData.date);
                       d.setDate(d.getDate() + 1);
@@ -186,18 +186,18 @@ const DayEnd: React.FC = () => {
                     })()}
                   </p>
                 </div>
-                <div className="bg-indigo-500 p-1.5 rounded-lg shadow-inner">
-                  <Calendar size={18} />
+                <div className="bg-amber-600 p-1 rounded shadow-inner">
+                  <Calendar size={14} />
                 </div>
               </div>
 
               {!isBalanced && (
-                <div className="bg-white border border-rose-100 rounded-xl p-2.5">
-                  <p className="text-[9px] font-black text-rose-600 uppercase mb-1 flex items-center gap-1">
-                    <AlertCircle size={10} /> Discrepancy Action
+                <div className="bg-white border-2 border-slate-200 rounded p-1.5">
+                  <p className="text-[7px] font-black text-slate-900 uppercase mb-0.5 flex items-center gap-0.5">
+                    <AlertCircle size={8} /> Discrepancy Action
                   </p>
-                  <p className="text-[10px] text-slate-500 leading-tight">
-                    Resolve variance in <span className="font-bold text-rose-600">Daily Cash Book</span> to proceed.
+                  <p className="text-[7px] text-slate-600 leading-tight font-black">
+                    Resolve variance in <span className="font-black text-slate-900">Daily Cash Book</span> to proceed.
                   </p>
                 </div>
               )}
@@ -205,12 +205,12 @@ const DayEnd: React.FC = () => {
           </div>
 
           {error && (
-            <div className="bg-rose-600 text-white rounded-lg p-2 flex items-center justify-between animate-in fade-in">
-              <div className="flex items-center gap-2 overflow-hidden">
-                <AlertCircle size={14} className="flex-shrink-0" />
-                <p className="text-[10px] font-bold truncate">{error}</p>
+            <div className="bg-slate-900 text-white rounded p-1.5 flex items-center justify-between animate-in fade-in">
+              <div className="flex items-center gap-1.5 overflow-hidden">
+                <AlertCircle size={11} className="flex-shrink-0" />
+                <p className="text-[8px] font-black truncate">{error}</p>
               </div>
-              <button onClick={refreshData} className="px-2 py-1 bg-white/20 hover:bg-white/30 rounded text-[10px] font-black uppercase ml-2">Retry</button>
+              <button onClick={refreshData} className="px-1.5 py-0.5 bg-white/20 hover:bg-white/30 rounded text-[7px] font-black uppercase ml-1.5">Retry</button>
             </div>
           )}
         </div>

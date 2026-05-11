@@ -179,112 +179,112 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({
         },
       }}
     >
-      <div className={`h-screen flex flex-col bg-slate-50 font-sans selection:bg-indigo-100 ${className} overflow-hidden`}>
+      <div className={`h-screen flex flex-col bg-gradient-to-br from-slate-50 via-white to-slate-50 font-sans selection:bg-indigo-100 ${className} overflow-hidden`}>
 
         {/* Ultra-Compact Control Header */}
-        <div className="bg-white border-b border-slate-200 px-2 py-1.5 flex items-center justify-between gap-2 z-10 shadow-sm transition-all">
-          <div className="flex items-center gap-1">
-            <div className="bg-indigo-600 p-1.5 rounded-lg text-white shadow-md shadow-indigo-100 ring-2 ring-indigo-50">
-              <ShieldCheck size={16} />
+        <div className="bg-gradient-to-r from-slate-900 via-indigo-900 to-slate-900 border-b border-slate-700 px-2 py-1 flex items-center justify-between gap-1.5 z-10 shadow-lg transition-all">
+          <div className="flex items-center gap-1.5">
+            <div className="bg-white/10 p-1 rounded-lg text-white backdrop-blur-sm">
+              <ShieldCheck size={12} />
             </div>
             <div>
-              <h1 className="text-sm font-black text-slate-800 tracking-tight leading-tight uppercase">Change Password</h1>
-              <div className="flex items-center gap-1.5 text-[8px] font-bold text-slate-500 uppercase tracking-widest leading-none">
-                <Building2 size={8} className="text-indigo-500" /> Identity Matrix Update
+              <h1 className="text-[10px] font-black text-white tracking-tight leading-tight uppercase">Change Password</h1>
+              <div className="flex items-center gap-1 text-[7px] font-bold text-slate-300 uppercase tracking-wider leading-none">
+                <Building2 size={7} className="text-indigo-300" /> Identity Matrix Update
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
             <button
               onClick={resetForm}
               disabled={isLoading}
-              className="px-2 py-1 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1.5 group disabled:opacity-50"
+              className="px-2 py-0.5 h-5 text-slate-300 hover:text-white hover:bg-white/10 rounded text-[7px] font-bold transition-all flex items-center gap-1 group disabled:opacity-50"
             >
-              <RotateCcw size={12} className="group-hover:-rotate-90 transition-transform" />
+              <RotateCcw size={10} className="group-hover:-rotate-90 transition-transform" />
               Reset
             </button>
             <button
               onClick={submitPasswordChange}
               disabled={!isFormValid() || isLoading}
-              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-lg text-[10px] font-black shadow-md shadow-indigo-100 transition-all flex items-center gap-1.5 transform active:scale-95 disabled:cursor-not-allowed uppercase"
+              className="px-2 py-0.5 h-5 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-600 disabled:text-slate-400 text-white rounded text-[7px] font-black shadow-md transition-all flex items-center gap-1 transform active:scale-95 disabled:cursor-not-allowed uppercase"
             >
               {isLoading ? (
                 <>
-                  <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
+                  <div className="animate-spin rounded-full h-2 w-2 border border-white border-t-transparent"></div>
                   Syncing...
                 </>
               ) : (
                 <>
-                  <Save size={14} />
-                  Change Password
+                  <Save size={10} />
+                  Change
                 </>
               )}
             </button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto px-3 py-4 flex items-center justify-center bg-slate-50">
-          <div className="max-w-md w-full space-y-4 animate-in fade-in zoom-in-95 duration-500">
+        <div className="flex-1 overflow-auto px-2 py-2 flex items-center justify-center">
+          <div className="max-w-md w-full space-y-2 animate-in fade-in zoom-in-95 duration-300">
 
-            {/* Identity Ledger Card */}
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
-              <div className="bg-indigo-50/50 border-b border-indigo-100 px-4 py-3 flex items-center gap-3">
-                <div className="bg-white p-2 rounded-xl shadow-sm text-indigo-600">
-                  <Database size={16} />
+            {/* Ultra-Compact Identity Ledger Card */}
+            <div className="bg-white border-2 border-slate-200 rounded-lg shadow-md overflow-hidden">
+              <div className="bg-gradient-to-r from-slate-50 to-slate-100 border-b border-slate-200 px-2 py-1 flex items-center gap-1.5">
+                <div className="bg-white p-1 rounded-md shadow-sm text-slate-600">
+                  <Database size={10} />
                 </div>
                 <div>
-                  <h3 className="text-xs font-black text-slate-800 tracking-tight uppercase">Identity Verification</h3>
-                  <p className="text-[8px] text-slate-400 font-bold uppercase tracking-widest leading-none mt-0.5">Primary Credentials</p>
+                  <h3 className="text-[9px] font-black text-slate-900 tracking-tight uppercase">Identity Verification</h3>
+                  <p className="text-[7px] text-slate-600 font-bold uppercase tracking-wider leading-none mt-0.5">Primary Credentials</p>
                 </div>
               </div>
 
-              <div className="p-1 space-y-2">
+              <div className="p-2 space-y-2">
                 {/* User Name - Searchable Dropdown */}
-                <div className="space-y-1" ref={dropdownRef}>
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5 ml-1">
-                    <User size={10} className="text-indigo-500" /> Username
+                <div className="space-y-0.5" ref={dropdownRef}>
+                  <label className="text-[8px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-1 ml-0.5">
+                    <User size={9} className="text-slate-600" /> Username
                   </label>
                   <div className="relative">
                     {/* Trigger button */}
                     <button
                       type="button"
                       onClick={() => setShowDropdown(!showDropdown)}
-                      className={`w-full h-10 bg-slate-50 border rounded-xl pl-10 pr-8 text-xs font-bold text-left outline-none focus:ring-1 focus:ring-indigo-500 focus:bg-white transition-all flex items-center ${errors.userName ? 'border-rose-300' : 'border-slate-100'} ${formData.userName ? 'text-slate-800' : 'text-slate-400'}`}
+                      className={`w-full h-6 bg-slate-50 border-2 rounded-lg pl-7 pr-6 text-[10px] font-black text-left outline-none focus:ring-2 focus:ring-slate-400 focus:bg-white transition-all flex items-center ${errors.userName ? 'border-rose-300' : 'border-slate-200'} ${formData.userName ? 'text-slate-900' : 'text-slate-500'}`}
                     >
-                      <Key size={14} className="absolute left-3 text-slate-300" />
+                      <Key size={11} className="absolute left-2 text-slate-400" />
                       <span className="flex-1 truncate">{formData.userName || 'Select user...'}</span>
                       {formData.userName
-                        ? <span className="text-[10px] text-rose-400 font-bold px-1" onClick={(e) => { e.stopPropagation(); updateField('userName', ''); setUserSearch(''); }}>✕</span>
-                        : <ChevronDown size={14} className="text-slate-400" />}
+                        ? <span className="text-[9px] text-slate-500 font-bold px-0.5" onClick={(e) => { e.stopPropagation(); updateField('userName', ''); setUserSearch(''); }}>✕</span>
+                        : <ChevronDown size={11} className="text-slate-400" />}
                     </button>
 
                     {/* Dropdown panel */}
                     {showDropdown && (
-                      <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl z-50 overflow-hidden">
+                      <div className="absolute top-full left-0 right-0 mt-1 bg-white border-2 border-slate-200 rounded-lg shadow-xl z-50 overflow-hidden">
                         {/* Search inside dropdown */}
-                        <div className="p-2 border-b border-slate-100 bg-slate-50">
+                        <div className="p-1.5 border-b border-slate-200 bg-slate-50">
                           <div className="relative">
-                            <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                            <Search size={10} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
                             <input
                               type="text"
                               value={userSearch}
                               onChange={(e) => setUserSearch(e.target.value)}
-                              className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg outline-none focus:ring-1 focus:ring-indigo-400 bg-white"
+                              className="w-full pl-7 pr-2 py-1 text-[9px] border-2 border-slate-200 rounded-md outline-none focus:ring-2 focus:ring-slate-400 bg-white font-bold"
                               placeholder="Type to search..."
                               autoFocus
                             />
                           </div>
                         </div>
                         {/* User list */}
-                        <div className="overflow-y-auto max-h-40">
+                        <div className="overflow-y-auto max-h-32 scrollbar-thin scrollbar-thumb-slate-400 scrollbar-track-slate-100">
                           {filteredUsers.length === 0 ? (
-                            <p className="text-[10px] text-slate-400 text-center py-4">No users found</p>
+                            <p className="text-[9px] text-slate-500 text-center py-3 font-bold">No users found</p>
                           ) : filteredUsers.map(u => (
                             <button key={u.userid} type="button"
                               onClick={() => { updateField('userName', u.susername); setUserSearch(''); setShowDropdown(false); }}
-                              className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition-colors flex items-center gap-2 border-b border-slate-50 last:border-0">
-                              <User size={10} className="text-slate-400 shrink-0" />
+                              className="w-full text-left px-2 py-1.5 text-[9px] font-black text-slate-900 hover:bg-slate-100 transition-colors flex items-center gap-1.5 border-b border-slate-100 last:border-0">
+                              <User size={9} className="text-slate-500 shrink-0" />
                               {u.susername}
                             </button>
                           ))}
@@ -292,109 +292,109 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({
                       </div>
                     )}
                   </div>
-                  {errors.userName && <p className="text-[8px] font-bold text-rose-500 ml-1 uppercase">{errors.userName}</p>}
+                  {errors.userName && <p className="text-[7px] font-bold text-rose-600 ml-0.5 uppercase">{errors.userName}</p>}
                 </div>
 
                 {/* Current Password */}
-                <div className="space-y-1">
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5 ml-1">
-                    <Lock size={10} className="text-amber-500" /> Password
+                <div className="space-y-0.5">
+                  <label className="text-[8px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-1 ml-0.5">
+                    <Lock size={9} className="text-slate-600" /> Current Password
                   </label>
                   <div className="relative group">
                     <input
                       type={showPassword.current ? 'text' : 'password'}
                       value={formData.currentPassword}
                       onChange={(e) => updateField('currentPassword', e.target.value)}
-                      className={`w-full h-10 bg-slate-50 border rounded-xl px-4 pr-10 text-xs font-bold text-slate-700 outline-none focus:ring-1 focus:ring-indigo-500 focus:bg-white transition-all font-mono ${errors.currentPassword ? 'border-rose-300' : 'border-slate-100'
+                      className={`w-full h-6 bg-slate-50 border-2 rounded-lg px-2 pr-7 text-[10px] font-black text-slate-900 outline-none focus:ring-2 focus:ring-slate-400 focus:bg-white transition-all font-mono ${errors.currentPassword ? 'border-rose-300' : 'border-slate-200'
                         }`}
                       placeholder="••••••••"
                     />
                     <button
                       type="button"
                       onClick={() => togglePasswordVisibility('current')}
-                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
+                      className="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
                     >
-                      {showPassword.current ? <EyeOff size={14} /> : <Eye size={14} />}
+                      {showPassword.current ? <EyeOff size={11} /> : <Eye size={11} />}
                     </button>
                   </div>
-                  {errors.currentPassword && <p className="text-[8px] font-bold text-rose-500 ml-1 uppercase">{errors.currentPassword}</p>}
+                  {errors.currentPassword && <p className="text-[7px] font-bold text-rose-600 ml-0.5 uppercase">{errors.currentPassword}</p>}
                 </div>
               </div>
             </div>
 
-            {/* New Key Allotment Card */}
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
-              <div className="bg-emerald-50/50 border-b border-emerald-100 px-4 py-3 flex items-center gap-3">
-                <div className="bg-white p-2 rounded-xl shadow-sm text-emerald-600">
-                  <LockKeyhole size={16} />
+            {/* Ultra-Compact New Key Allotment Card */}
+            <div className="bg-white border-2 border-slate-200 rounded-lg shadow-md overflow-hidden">
+              <div className="bg-gradient-to-r from-slate-50 to-slate-100 border-b border-slate-200 px-2 py-1 flex items-center gap-1.5">
+                <div className="bg-white p-1 rounded-md shadow-sm text-slate-600">
+                  <LockKeyhole size={10} />
                 </div>
                 <div>
-                  <h3 className="text-xs font-black text-slate-800 tracking-tight uppercase">New Password</h3>
-                  <p className="text-[8px] text-slate-400 font-bold uppercase tracking-widest leading-none mt-0.5">Secure Updates</p>
+                  <h3 className="text-[9px] font-black text-slate-900 tracking-tight uppercase">New Password</h3>
+                  <p className="text-[7px] text-slate-600 font-bold uppercase tracking-wider leading-none mt-0.5">Secure Updates</p>
                 </div>
               </div>
 
-              <div className="p-4 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-2 space-y-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {/* New Password */}
-                  <div className="space-y-1">
-                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5 ml-1">
-                      <ShieldAlert size={10} className="text-rose-400" /> New Password
+                  <div className="space-y-0.5">
+                    <label className="text-[8px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-1 ml-0.5">
+                      <ShieldAlert size={9} className="text-slate-600" /> New Password
                     </label>
                     <div className="relative group">
                       <input
                         type={showPassword.new ? 'text' : 'password'}
                         value={formData.newPassword}
                         onChange={(e) => updateField('newPassword', e.target.value)}
-                        className={`w-full h-10 bg-slate-50 border rounded-xl px-4 pr-10 text-xs font-bold text-slate-700 outline-none focus:ring-1 focus:ring-indigo-500 focus:bg-white transition-all font-mono ${errors.newPassword ? 'border-rose-300' : 'border-slate-100'
+                        className={`w-full h-6 bg-slate-50 border-2 rounded-lg px-2 pr-7 text-[10px] font-black text-slate-900 outline-none focus:ring-2 focus:ring-slate-400 focus:bg-white transition-all font-mono ${errors.newPassword ? 'border-rose-300' : 'border-slate-200'
                           }`}
                         placeholder="New Password"
                       />
                       <button
                         type="button"
                         onClick={() => togglePasswordVisibility('new')}
-                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
+                        className="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
                       >
-                        {showPassword.new ? <EyeOff size={14} /> : <Eye size={14} />}
+                        {showPassword.new ? <EyeOff size={11} /> : <Eye size={11} />}
                       </button>
                     </div>
                   </div>
 
                   {/* Confirm Password */}
-                  <div className="space-y-1">
-                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5 ml-1">
-                      <ShieldCheck size={10} className="text-emerald-500" /> Confirm Password
+                  <div className="space-y-0.5">
+                    <label className="text-[8px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-1 ml-0.5">
+                      <ShieldCheck size={9} className="text-slate-600" /> Confirm Password
                     </label>
                     <div className="relative group">
                       <input
                         type={showPassword.confirm ? 'text' : 'password'}
                         value={formData.confirmPassword}
                         onChange={(e) => updateField('confirmPassword', e.target.value)}
-                        className={`w-full h-10 bg-slate-50 border rounded-xl px-4 pr-10 text-xs font-bold text-slate-700 outline-none focus:ring-1 focus:ring-indigo-500 focus:bg-white transition-all font-mono ${errors.confirmPassword ? 'border-rose-300' : 'border-slate-100'
+                        className={`w-full h-6 bg-slate-50 border-2 rounded-lg px-2 pr-7 text-[10px] font-black text-slate-900 outline-none focus:ring-2 focus:ring-slate-400 focus:bg-white transition-all font-mono ${errors.confirmPassword ? 'border-rose-300' : 'border-slate-200'
                           }`}
                         placeholder="Confirm Key"
                       />
                       <button
                         type="button"
                         onClick={() => togglePasswordVisibility('confirm')}
-                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
+                        className="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
                       >
-                        {showPassword.confirm ? <EyeOff size={14} /> : <Eye size={14} />}
+                        {showPassword.confirm ? <EyeOff size={11} /> : <Eye size={11} />}
                       </button>
                     </div>
                   </div>
                 </div>
                 {(errors.newPassword || errors.confirmPassword) && (
-                  <p className="text-[8px] font-bold text-rose-500 ml-1 uppercase">
+                  <p className="text-[7px] font-bold text-rose-600 ml-0.5 uppercase">
                     {errors.newPassword || errors.confirmPassword}
                   </p>
                 )}
 
                 {/* General Error Display */}
                 {errors.general && (
-                  <div className="bg-rose-50 border border-rose-100 rounded-xl p-2.5 flex items-center gap-2 animate-pulse">
-                    <ShieldAlert size={14} className="text-rose-500 shrink-0" />
-                    <p className="text-[10px] text-rose-700 font-bold uppercase leading-tight">{errors.general}</p>
+                  <div className="bg-rose-50 border-2 border-rose-200 rounded-lg p-1.5 flex items-center gap-1.5 animate-pulse">
+                    <ShieldAlert size={11} className="text-rose-600 shrink-0" />
+                    <p className="text-[9px] text-rose-700 font-bold uppercase leading-tight">{errors.general}</p>
                   </div>
                 )}
               </div>
@@ -411,3 +411,35 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({
 };
 
 export default ChangePassword;
+
+// Ultra-Compact Scrollbar Styles
+const styles = `
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 3px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 3px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+  }
+  .scrollbar-track-slate-100::-webkit-scrollbar-track {
+    background: #f1f5f9;
+  }
+  .scrollbar-thumb-slate-400::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+  }
+`;
+
+// Inject styles
+if (typeof document !== 'undefined') {
+  const styleSheet = document.createElement('style');
+  styleSheet.textContent = styles;
+  document.head.appendChild(styleSheet);
+}

@@ -441,65 +441,65 @@ const MemberMaster: React.FC = () => {
       )}
 
       {/* Main Content */}
-      <div className="flex-1 p-2 overflow-auto bg-gradient-to-br from-slate-50 to-slate-100">
+      <div className="flex-1 p-1 overflow-auto bg-gradient-to-br from-slate-50 to-slate-100">
         <div className="max-w-7xl mx-auto">
           {/* Member Information Card */}
-          <div className="border-2 border-blue-400 rounded-lg p-2 bg-gradient-to-r from-blue-50 to-indigo-50 shadow-md mb-2">
+          <div className="border-2 border-blue-500 rounded p-1.5 bg-gradient-to-r from-blue-50 to-indigo-50 shadow-md mb-1.5">
             {/* Top Row: Badge, Member Number, Search, Active */}
-            <div className="flex flex-col lg:flex-row lg:items-center gap-2 mb-2">
-              <span className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-bold shadow-md inline-block">
+            <div className="flex flex-col lg:flex-row lg:items-center gap-1.5 mb-1.5">
+              <span className="bg-blue-600 text-white px-2 py-1 rounded text-[10px] font-black shadow-md inline-block uppercase tracking-wide">
                 Member Information
               </span>
 
-              <div className="flex items-center gap-2">
-                <label className="text-blue-700 font-semibold text-xs whitespace-nowrap">Member No:</label>
+              <div className="flex items-center gap-1.5">
+                <label className="text-blue-800 font-black text-[10px] whitespace-nowrap uppercase">Member No:</label>
                 <input
                   type="text"
                   value={formData.memberNumber}
                   onChange={(e) => handleInputChange('memberNumber', e.target.value)}
-                  className="px-3 py-1.5 border-2 border-blue-300 rounded bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-semibold w-32"
+                  className="px-2 py-1 border-2 border-blue-400 rounded bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-[10px] font-bold w-24"
                   placeholder="Auto"
                 />
                 <button
                   onClick={handleSearchClick}
                   disabled={isLoadingMember}
-                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition-all shadow-md flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-[10px] font-black transition-all shadow-md flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed uppercase tracking-wide"
                 >
                   {isLoadingMember ? (
-                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                   ) : (
-                    <Search className="w-3.5 h-3.5" />
+                    <Search className="w-3 h-3" />
                   )}
-                  <span>{isLoadingMember ? 'Loading...' : 'Search'}</span>
+                  <span>{isLoadingMember ? 'Load' : 'Search'}</span>
                 </button>
               </div>
 
-              <span className={`text-xs font-semibold px-2 py-1 rounded ${formData.memberNumber
-                ? 'bg-green-100 text-green-700 border border-green-300'
-                : 'bg-blue-100 text-blue-700 border border-blue-300'
+              <span className={`text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wide ${formData.memberNumber
+                ? 'bg-green-100 text-green-800 border-2 border-green-400'
+                : 'bg-blue-100 text-blue-800 border-2 border-blue-400'
                 }`}>
-                {formData.memberNumber ? '📝 Editing Member' : '🆕 New Member'}
+                {formData.memberNumber ? '📝 Edit' : '🆕 New'}
               </span>
 
-              <div className="lg:ml-auto flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border-2 border-green-400 shadow-sm">
+              <div className="lg:ml-auto flex items-center gap-1.5 bg-white px-2 py-1 rounded border-2 border-green-500 shadow-md">
                 <input
                   type="checkbox"
                   checked={formData.isActive}
                   onChange={(e) => handleInputChange('isActive', e.target.checked)}
-                  className="w-4 h-4 text-green-600 border-green-300 rounded focus:ring-green-500"
+                  className="w-3.5 h-3.5 text-green-600 border-green-400 rounded focus:ring-green-600"
                 />
-                <label className="text-green-700 font-bold text-sm whitespace-nowrap">Active Member</label>
+                <label className="text-green-800 font-black text-[10px] whitespace-nowrap uppercase">Active</label>
               </div>
             </div>
 
             {/* Name Fields Row */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-1.5">
               <div className="lg:col-span-2">
-                <label className="text-blue-700 font-semibold text-xs block mb-1">Title</label>
+                <label className="text-blue-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Title</label>
                 <select
                   value={formData.title}
                   onChange={(e) => handleInputChange('title', e.target.value)}
-                  className="w-full px-2 py-2 border-2 border-blue-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm shadow-sm"
+                  className="w-full px-1.5 py-1 border-2 border-blue-400 rounded bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-[10px] font-bold shadow-sm"
                 >
                   <option value="Mr">Mr</option>
                   <option value="Mrs">Mrs</option>
@@ -509,32 +509,32 @@ const MemberMaster: React.FC = () => {
                 </select>
               </div>
               <div className="lg:col-span-3">
-                <label className="text-blue-700 font-semibold text-xs block mb-1">First Name *</label>
+                <label className="text-blue-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">First Name *</label>
                 <input
                   type="text"
                   value={formData.firstName}
                   onChange={(e) => handleInputChange('firstName', e.target.value)}
-                  className="w-full px-2 py-2 border-2 border-blue-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm shadow-sm"
+                  className="w-full px-1.5 py-1 border-2 border-blue-400 rounded bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-[10px] font-bold shadow-sm"
                   placeholder="Enter first name"
                 />
               </div>
               <div className="lg:col-span-3">
-                <label className="text-blue-700 font-semibold text-xs block mb-1">Middle Name</label>
+                <label className="text-blue-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Middle Name</label>
                 <input
                   type="text"
                   value={formData.middleName}
                   onChange={(e) => handleInputChange('middleName', e.target.value)}
-                  className="w-full px-2 py-2 border-2 border-blue-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm shadow-sm"
+                  className="w-full px-1.5 py-1 border-2 border-blue-400 rounded bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-[10px] font-bold shadow-sm"
                   placeholder="Enter middle name"
                 />
               </div>
               <div className="lg:col-span-4">
-                <label className="text-blue-700 font-semibold text-xs block mb-1">Last Name *</label>
+                <label className="text-blue-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Last Name *</label>
                 <input
                   type="text"
                   value={formData.lastName}
                   onChange={(e) => handleInputChange('lastName', e.target.value)}
-                  className="w-full px-2 py-2 border-2 border-blue-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm shadow-sm"
+                  className="w-full px-1.5 py-1 border-2 border-blue-400 rounded bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-[10px] font-bold shadow-sm"
                   placeholder="Enter last name"
                 />
               </div>
@@ -542,42 +542,42 @@ const MemberMaster: React.FC = () => {
           </div>
 
           {/* Personal & Employment Details Card */}
-          <div className="border-2 border-purple-300 rounded-lg p-2 bg-gradient-to-r from-purple-50 to-pink-50 shadow-md mb-2">
-            <h3 className="text-sm font-bold text-purple-800 mb-2 flex items-center gap-2">
-              <span className="bg-purple-600 text-white px-2 py-1 rounded text-xs">Personal & Employment Details</span>
+          <div className="border-2 border-purple-500 rounded p-1.5 bg-gradient-to-r from-purple-50 to-pink-50 shadow-md mb-1.5">
+            <h3 className="text-[10px] font-black text-purple-900 mb-1.5 flex items-center gap-1.5">
+              <span className="bg-purple-600 text-white px-2 py-1 rounded text-[9px] uppercase tracking-wide">Personal & Employment</span>
             </h3>
 
             {/* Row 1: Gender, DOB, Age, Monthly Contribution, Compulsary Deposit */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 mb-2">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-1.5 mb-1.5">
               <div className="lg:col-span-2">
-                <label className="text-purple-700 font-semibold text-xs block mb-2">Gender</label>
-                <div className="flex gap-3">
-                  <label className="flex items-center gap-1 bg-white px-2 py-1 rounded border-2 border-purple-200 shadow-sm">
+                <label className="text-purple-800 font-black text-[9px] block mb-1 uppercase tracking-wide">Gender</label>
+                <div className="flex gap-1.5">
+                  <label className="flex items-center gap-1 bg-white px-1.5 py-0.5 rounded border-2 border-purple-400 shadow-sm">
                     <input
                       type="radio"
                       name="gender"
                       value="male"
                       checked={formData.gender === 'male'}
                       onChange={() => handleInputChange('gender', 'male')}
-                      className="w-3 h-3 text-purple-600 border-slate-300 focus:ring-purple-500"
+                      className="w-2.5 h-2.5 text-purple-600 border-slate-300 focus:ring-purple-500"
                     />
-                    <span className="text-purple-700 font-semibold text-xs">Male</span>
+                    <span className="text-purple-800 font-black text-[9px] uppercase">Male</span>
                   </label>
-                  <label className="flex items-center gap-1 bg-white px-2 py-1 rounded border-2 border-purple-200 shadow-sm">
+                  <label className="flex items-center gap-1 bg-white px-1.5 py-0.5 rounded border-2 border-purple-400 shadow-sm">
                     <input
                       type="radio"
                       name="gender"
                       value="female"
                       checked={formData.gender === 'female'}
                       onChange={() => handleInputChange('gender', 'female')}
-                      className="w-3 h-3 text-purple-600 border-slate-300 focus:ring-purple-500"
+                      className="w-2.5 h-2.5 text-purple-600 border-slate-300 focus:ring-purple-500"
                     />
-                    <span className="text-purple-700 font-semibold text-xs">Female</span>
+                    <span className="text-purple-800 font-black text-[9px] uppercase">Female</span>
                   </label>
                 </div>
               </div>
               <div className="lg:col-span-2">
-                <label className="text-purple-700 font-semibold text-xs block mb-1">Date Of Birth</label>
+                <label className="text-purple-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Date Of Birth</label>
                 <input
                   type="date"
                   value={formData.dateOfBirth}
@@ -600,63 +600,63 @@ const MemberMaster: React.FC = () => {
                       console.log(`🎂 Auto-calculated age: ${age} from DOB: ${dob}`);
                     }
                   }}
-                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-purple-400 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-600 text-[10px] font-bold"
                 />
               </div>
               <div className="lg:col-span-1">
-                <label className="text-purple-700 font-semibold text-xs block mb-1">Age</label>
+                <label className="text-purple-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Age</label>
                 <input
                   type="number"
                   value={formData.age}
                   onChange={(e) => handleInputChange('age', parseInt(e.target.value) || 0)}
-                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs bg-gray-50"
+                  className="w-full px-1.5 py-1 border-2 border-purple-400 rounded bg-gray-50 shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-600 text-[10px] font-bold"
                   placeholder="Auto"
                   title="Age is auto-calculated from Date of Birth"
                 />
               </div>
               <div className="lg:col-span-3">
-                <label className="text-purple-700 font-semibold text-xs block mb-1">Monthly Contribution</label>
+                <label className="text-purple-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Monthly Contrib.</label>
                 <input
                   type="number"
                   min="0"
                   step="0.01"
                   value={formData.monthlyContribution}
                   onChange={(e) => handleInputChange('monthlyContribution', e.target.value)}
-                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-purple-400 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-600 text-[10px] font-bold"
                   placeholder="0.00"
                 />
               </div>
               <div className="lg:col-span-4">
-                <label className="text-purple-700 font-semibold text-xs block mb-1">Compulsary Deposit</label>
+                <label className="text-purple-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Compulsary Dep.</label>
                 <input
                   type="number"
                   min="0"
                   step="0.01"
                   value={formData.compulsatoryDeposit}
                   onChange={(e) => handleInputChange('compulsatoryDeposit', e.target.value)}
-                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-purple-400 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-600 text-[10px] font-bold"
                   placeholder="0.00"
                 />
               </div>
             </div>
 
             {/* Row 2: Sr.No, Designation, Basic Pay, ShareAmt, Insurance */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 mb-2">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-1.5 mb-1.5">
               <div className="lg:col-span-2">
-                <label className="text-purple-700 font-semibold text-xs block mb-1">Sr. No/EPF/P.NO</label>
+                <label className="text-purple-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Sr.No/EPF/P.NO</label>
                 <input
                   type="text"
                   value={formData.srNoEpfPfNo}
                   onChange={(e) => handleInputChange('srNoEpfPfNo', e.target.value)}
-                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-purple-400 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-600 text-[10px] font-bold"
                 />
               </div>
               <div className="lg:col-span-2">
-                <label className="text-purple-700 font-semibold text-xs block mb-1">Designation</label>
+                <label className="text-purple-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Designation</label>
                 <select
                   value={formData.designation}
                   onChange={(e) => handleInputChange('designation', e.target.value)}
-                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-purple-400 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-600 text-[10px] font-bold"
                 >
                   <option value="">Select...</option>
                   <option value="A./M.">A./M.</option>
@@ -938,33 +938,33 @@ const MemberMaster: React.FC = () => {
                 </select>
               </div>
               <div className="lg:col-span-2">
-                <label className="text-purple-700 font-semibold text-xs block mb-1">Basic Pay</label>
+                <label className="text-purple-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Basic Pay</label>
                 <input
                   type="number"
                   min="0"
                   step="0.01"
                   value={formData.basicPay}
                   onChange={(e) => handleInputChange('basicPay', e.target.value)}
-                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-purple-400 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-600 text-[10px] font-bold"
                   placeholder="0.00"
                 />
               </div>
               <div className="lg:col-span-2">
-                <label className="text-purple-700 font-semibold text-xs block mb-1">ShareAmt</label>
+                <label className="text-purple-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">ShareAmt</label>
                 <input
                   type="number"
                   min="0"
                   step="0.01"
                   value={formData.shareAmt}
                   onChange={(e) => handleInputChange('shareAmt', e.target.value)}
-                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-purple-400 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-600 text-[10px] font-bold"
                   placeholder="0.00"
                 />
               </div>
               <div className="lg:col-span-2">
-                <div className={`flex items-center gap-2 mt-5 px-2 py-1.5 rounded border-2 shadow-sm transition-all ${formData.isInsured
-                  ? 'bg-orange-50 border-orange-400'
-                  : 'bg-white border-orange-300'
+                <div className={`flex items-center gap-1.5 mt-4 px-1.5 py-1 rounded border-2 shadow-sm transition-all ${formData.isInsured
+                  ? 'bg-orange-50 border-orange-500'
+                  : 'bg-white border-orange-400'
                   }`}>
                   <input
                     type="checkbox"
@@ -978,17 +978,17 @@ const MemberMaster: React.FC = () => {
                       }
                       console.log(`🛡️ Insurance status changed: ${isInsured ? 'Enabled' : 'Disabled'}`);
                     }}
-                    className="w-4 h-4 text-orange-600 border-slate-300 rounded focus:ring-orange-500"
+                    className="w-3 h-3 text-orange-600 border-slate-300 rounded focus:ring-orange-500"
                   />
-                  <label className="text-orange-700 font-bold text-xs">
+                  <label className="text-orange-800 font-black text-[9px] uppercase tracking-wide">
                     Insured {formData.isInsured && '✓'}
                   </label>
                 </div>
               </div>
               <div className="lg:col-span-2">
-                <label className={`font-semibold text-xs block mb-1 ${formData.isInsured ? 'text-purple-700' : 'text-gray-400'
+                <label className={`font-black text-[9px] block mb-0.5 uppercase tracking-wide ${formData.isInsured ? 'text-purple-800' : 'text-gray-400'
                   }`}>
-                  Amount Of Insurance {formData.isInsured && <span className="text-red-500">*</span>}
+                  Insurance Amt {formData.isInsured && <span className="text-red-500">*</span>}
                 </label>
                 <input
                   type="number"
@@ -997,76 +997,76 @@ const MemberMaster: React.FC = () => {
                   value={formData.amountOfInsurance}
                   onChange={(e) => handleInputChange('amountOfInsurance', e.target.value)}
                   disabled={!formData.isInsured}
-                  className={`w-full px-2 py-1.5 border-2 rounded shadow-sm focus:outline-none text-xs transition-all ${formData.isInsured
-                    ? 'border-purple-200 bg-white focus:ring-2 focus:ring-purple-500 focus:border-purple-500'
-                    : 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed'
+                  className={`w-full px-1.5 py-1 border-2 rounded shadow-sm focus:outline-none text-[10px] font-bold transition-all ${formData.isInsured
+                    ? 'border-purple-400 bg-white focus:ring-2 focus:ring-purple-600'
+                    : 'border-gray-300 bg-gray-100 text-gray-400 cursor-not-allowed'
                     }`}
-                  placeholder={formData.isInsured ? "Enter insurance amount" : "Check 'Insured' to enable"}
+                  placeholder={formData.isInsured ? "0.00" : "Check 'Insured'"}
                   title={formData.isInsured ? "Enter the insurance amount" : "Please check 'Insured' checkbox first"}
                 />
                 {!formData.isInsured && (
-                  <p className="text-xs text-gray-500 mt-1">
-                    💡 Check "Insured" checkbox above to enable this field
+                  <p className="text-[8px] text-gray-500 mt-0.5">
+                    💡 Check "Insured" to enable
                   </p>
                 )}
               </div>
             </div>
 
             {/* Row 3: Membership Date, Retirement Date, Department */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-1.5">
               <div>
-                <label className="text-purple-700 font-semibold text-xs block mb-1">Membership Date</label>
+                <label className="text-purple-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Membership Date</label>
                 <input
                   type="date"
                   value={formData.membershipDate}
                   onChange={(e) => handleInputChange('membershipDate', e.target.value)}
-                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-purple-400 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-600 text-[10px] font-bold"
                 />
               </div>
               <div>
-                <label className="text-purple-700 font-semibold text-xs block mb-1">Retirement Date</label>
+                <label className="text-purple-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Retirement Date</label>
                 <input
                   type="date"
                   value={formData.retirementDate}
                   onChange={(e) => handleInputChange('retirementDate', e.target.value)}
-                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-purple-400 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-600 text-[10px] font-bold"
                 />
               </div>
               <div>
-                <label className="text-purple-700 font-semibold text-xs block mb-1">Department</label>
+                <label className="text-purple-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Department</label>
                 <input
                   type="text"
                   value={formData.department}
                   onChange={(e) => handleInputChange('department', e.target.value)}
-                  className="w-full px-2 py-1.5 border-2 border-purple-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-purple-400 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-600 text-[10px] font-bold"
                 />
               </div>
             </div>
           </div>
 
           {/* Address & Status Details Card */}
-          <div className="border-2 border-green-300 rounded-lg p-2 bg-gradient-to-r from-green-50 to-emerald-50 shadow-md mb-2">
-            <h3 className="text-sm font-bold text-green-800 mb-2 flex items-center gap-2">
-              <span className="bg-green-600 text-white px-2 py-1 rounded text-xs">Address & Status Details</span>
+          <div className="border-2 border-green-500 rounded p-1.5 bg-gradient-to-r from-green-50 to-emerald-50 shadow-md mb-1.5">
+            <h3 className="text-[10px] font-black text-green-900 mb-1.5 flex items-center gap-1.5">
+              <span className="bg-green-600 text-white px-2 py-1 rounded text-[9px] uppercase tracking-wide">Address & Status</span>
             </h3>
 
             {/* Row 1: Home Address, Status, Date Withdrawl/Retire */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 mb-2">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-1.5 mb-1.5">
               <div className="lg:col-span-6">
-                <label className="text-green-700 font-semibold text-xs block mb-1">Home Address</label>
+                <label className="text-green-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Home Address</label>
                 <textarea
                   value={formData.homeAddress}
                   onChange={(e) => handleInputChange('homeAddress', e.target.value)}
-                  className="w-full px-2 py-1.5 border-2 border-green-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 text-xs h-20 resize-none"
+                  className="w-full px-1.5 py-1 border-2 border-green-400 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-green-600 text-[10px] font-bold h-16 resize-none"
                   placeholder="Enter complete home address..."
                 />
               </div>
               <div className="lg:col-span-3">
-                <label className="text-green-700 font-semibold text-xs block mb-1">Status</label>
+                <label className="text-green-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Status</label>
                 <select
                   value={formData.status}
                   onChange={(e) => handleInputChange('status', e.target.value)}
-                  className="w-full px-2 py-1.5 border-2 border-green-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-green-400 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-green-600 text-[10px] font-bold"
                 >
                   <option value="Regular">Regular</option>
                   <option value="Retire">Retire</option>
@@ -1075,24 +1075,24 @@ const MemberMaster: React.FC = () => {
                 </select>
               </div>
               <div className="lg:col-span-3">
-                <label className="text-green-700 font-semibold text-xs block mb-1">Date Withdrawl/Retire</label>
+                <label className="text-green-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Date Withdrawl/Retire</label>
                 <input
                   type="date"
                   value={formData.dateOfWithdrawRetire}
                   onChange={(e) => handleInputChange('dateOfWithdrawRetire', e.target.value)}
-                  className="w-full px-2 py-1.5 border-2 border-green-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-green-400 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-green-600 text-[10px] font-bold"
                 />
               </div>
             </div>
 
             {/* Row 2: Cast Category and Member Type */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-1.5">
               <div>
-                <label className="text-green-700 font-semibold text-xs block mb-1">Cast Category</label>
+                <label className="text-green-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Cast Category</label>
                 <select
                   value={formData.castCategory}
                   onChange={(e) => handleInputChange('castCategory', e.target.value)}
-                  className="w-full px-2 py-1.5 border-2 border-green-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-green-400 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-green-600 text-[10px] font-bold"
                 >
                   <option value="OBC">OBC</option>
                   <option value="General">General</option>
@@ -1101,11 +1101,11 @@ const MemberMaster: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="text-green-700 font-semibold text-xs block mb-1">Member Type</label>
+                <label className="text-green-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Member Type</label>
                 <select
                   value={formData.memberType}
                   onChange={(e) => handleInputChange('memberType', e.target.value)}
-                  className="w-full px-2 py-1.5 border-2 border-green-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-green-400 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-green-600 text-[10px] font-bold"
                 >
                   <option value="Regular">Regular</option>
                   <option value="Other">Other</option>
@@ -1118,19 +1118,19 @@ const MemberMaster: React.FC = () => {
           </div>
 
           {/* Organization & Nominee Details Card */}
-          <div className="border-2 border-orange-300 rounded-lg p-2 bg-gradient-to-r from-orange-50 to-amber-50 shadow-md mb-2">
-            <h3 className="text-sm font-bold text-orange-800 mb-2 flex items-center gap-2">
-              <span className="bg-orange-600 text-white px-2 py-1 rounded text-xs">Organization & Nominee Details</span>
+          <div className="border-2 border-orange-500 rounded p-1.5 bg-gradient-to-r from-orange-50 to-amber-50 shadow-md mb-1.5">
+            <h3 className="text-[10px] font-black text-orange-900 mb-1.5 flex items-center gap-1.5">
+              <span className="bg-orange-600 text-white px-2 py-1 rounded text-[9px] uppercase tracking-wide">Organization & Nominee</span>
             </h3>
 
             {/* Division/RO and Branch */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-3">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-1.5 mb-1.5">
               <div>
-                <label className="text-orange-700 font-semibold text-xs block mb-1">Division/RO *</label>
+                <label className="text-orange-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Division/RO *</label>
                 <select
                   value={formData.divisionRo}
                   onChange={(e) => handleInputChange('divisionRo', e.target.value)}
-                  className="w-full px-2 py-1.5 border-2 border-orange-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-orange-400 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-600 text-[10px] font-bold"
                 >
                   <option value="">Select...</option>
                   <option value="1-BHILAI">1-BHILAI</option>
@@ -1148,11 +1148,11 @@ const MemberMaster: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="text-orange-700 font-semibold text-xs block mb-1">Branch</label>
+                <label className="text-orange-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Branch</label>
                 <select
                   value={formData.branch}
                   onChange={(e) => handleInputChange('branch', e.target.value)}
-                  className="w-full px-2 py-1.5 border-2 border-orange-200 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-orange-400 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-600 text-[10px] font-bold"
                 >
                   <option value="">Select...</option>
                   <option value="1-BHILAI">1-BHILAI</option>
@@ -1172,31 +1172,31 @@ const MemberMaster: React.FC = () => {
             </div>
 
             {/* Nominee Section */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-1.5">
               <div className="lg:col-span-3">
-                <label className="text-purple-700 font-semibold text-xs block mb-1">Nominee's Name</label>
+                <label className="text-orange-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Nominee's Name</label>
                 <input
                   type="text"
                   value={formData.nomineeName}
                   onChange={(e) => handleInputChange('nomineeName', e.target.value)}
-                  className="w-full px-2 py-1 border border-slate-200 rounded bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-orange-400 rounded bg-white focus:outline-none focus:ring-2 focus:ring-orange-600 text-[10px] font-bold"
                 />
               </div>
               <div className="lg:col-span-3">
-                <label className="text-purple-700 font-semibold text-xs block mb-1">Nominee Address</label>
+                <label className="text-orange-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Nominee Address</label>
                 <input
                   type="text"
                   value={formData.nomineeAddress}
                   onChange={(e) => handleInputChange('nomineeAddress', e.target.value)}
-                  className="w-full px-2 py-1 border border-slate-200 rounded bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-orange-400 rounded bg-white focus:outline-none focus:ring-2 focus:ring-orange-600 text-[10px] font-bold"
                 />
               </div>
               <div className="lg:col-span-2">
-                <label className="text-purple-700 font-semibold text-xs block mb-1">Relation with Nominee</label>
+                <label className="text-orange-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Relation</label>
                 <select
                   value={formData.relationWithNominee}
                   onChange={(e) => handleInputChange('relationWithNominee', e.target.value)}
-                  className="w-full px-2 py-1 border border-slate-200 rounded bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-orange-400 rounded bg-white focus:outline-none focus:ring-2 focus:ring-orange-600 text-[10px] font-bold"
                 >
                   <option value="">Select...</option>
                   <option value="Wife">Wife</option>
@@ -1212,21 +1212,21 @@ const MemberMaster: React.FC = () => {
                 </select>
               </div>
               <div className="lg:col-span-2">
-                <label className="text-purple-700 font-semibold text-xs block mb-1">Declaration Date</label>
+                <label className="text-orange-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Declaration Date</label>
                 <input
                   type="date"
                   value={formData.declarationDate}
                   onChange={(e) => handleInputChange('declarationDate', e.target.value)}
-                  className="w-full px-2 py-1 border border-slate-300 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-orange-400 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-600 text-[10px] font-bold"
                 />
               </div>
               <div className="lg:col-span-2">
-                <label className="text-purple-700 font-semibold text-xs block mb-1">Remarks</label>
+                <label className="text-orange-800 font-black text-[9px] block mb-0.5 uppercase tracking-wide">Remarks</label>
                 <input
                   type="text"
                   value={formData.remarks}
                   onChange={(e) => handleInputChange('remarks', e.target.value)}
-                  className="w-full px-2 py-1 border border-slate-200 rounded bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-xs"
+                  className="w-full px-1.5 py-1 border-2 border-orange-400 rounded bg-white focus:outline-none focus:ring-2 focus:ring-orange-600 text-[10px] font-bold"
                 />
               </div>
             </div>
@@ -1234,30 +1234,30 @@ const MemberMaster: React.FC = () => {
           </div>
 
           {/* Action Buttons Card */}
-          <div className="border-2 border-slate-300 rounded-lg p-4 bg-gradient-to-r from-slate-50 to-gray-50 shadow-lg">
-            <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
+          <div className="border-2 border-slate-500 rounded p-1.5 bg-gradient-to-r from-slate-50 to-gray-50 shadow-md">
+            <div className="flex flex-col sm:flex-row justify-center items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleReset}
                 disabled={isSaving}
-                className="flex items-center justify-center gap-2 w-full sm:w-48 px-6 py-3 bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-700 hover:to-gray-800 text-white font-bold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                className="flex items-center justify-center gap-1.5 w-full sm:w-40 px-4 py-1.5 bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-700 hover:to-gray-800 text-white font-black rounded shadow-md hover:shadow-lg transform hover:scale-105 active:scale-95 transition-all duration-200 text-[10px] uppercase tracking-wide disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
               >
-                <RotateCcw className="w-4 h-4" />
-                <span>Reset Form</span>
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset</span>
               </button>
               <button
                 type="button"
                 onClick={handleSave}
                 disabled={isSaving}
-                className="flex items-center justify-center gap-2 w-full sm:w-48 px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                className="flex items-center justify-center gap-1.5 w-full sm:w-40 px-4 py-1.5 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-black rounded shadow-md hover:shadow-lg transform hover:scale-105 active:scale-95 transition-all duration-200 text-[10px] uppercase tracking-wide disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
               >
-                <Save className="w-4 h-4" />
+                <Save className="w-3 h-3" />
                 <span>
                   {isSaving
                     ? 'Saving...'
                     : formData.memberNumber
-                      ? 'Update Member'
-                      : 'Create Member'
+                      ? 'Update'
+                      : 'Create'
                   }
                 </span>
               </button>

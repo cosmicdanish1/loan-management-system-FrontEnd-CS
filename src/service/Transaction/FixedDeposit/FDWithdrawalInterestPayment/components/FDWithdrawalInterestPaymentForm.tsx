@@ -1,590 +1,628 @@
-// components/FDWithdrawalForm.tsx
-
-import {
-    ConfigProvider,
-    Input,
-    Select,
-    Table,
-    Radio,
-    DatePicker,
-    Button,
-    Modal
-} from 'antd';
-import {
-    Landmark,
-    RotateCcw,
-    Save,
-    X,
-    ShieldCheck,
-    Building2,
-    User,
-    Wallet,
-    Briefcase,
-    TrendingUp,
-    FileText,
-    ArrowRightLeft,
-    Banknote,
-    AlertCircle,
-    Search
-} from 'lucide-react';
+import { ConfigProvider, DatePicker, Input, Modal, Radio, Select, Table } from 'antd';
+import { ArrowRightLeft, Calendar, Landmark, RotateCcw, Save, Search, ShieldCheck, X } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { FDWithdrawalHookReturn, FDEntry } from '../interface/FDWithdrawalInterestPaymentInterfaces';
 import dayjs from 'dayjs';
+import { useSelector } from 'react-redux';
+import { RootState } from '../../../../../store';
 import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
+import { FDWithdrawalHookReturn } from '../interface/FDWithdrawalInterestPaymentInterfaces';
 
 const { Option } = Select;
 const { TextArea } = Input;
 
-const FDWithdrawalForm: React.FC<FDWithdrawalHookReturn> = ({
-    formData,
-    actualAmount,
-    bankBalance,
-    data,
-    updateField,
-    handleSave,
-    handleReset,
-    handleExit,
-    showLookupModal,
-    setShowLookupModal,
-    fetchMemberFDs,
-    loading
+const FDWithdrawalInterestPaymentForm: React.FC<FDWithdrawalHookReturn> = ({
+  formData,
+  actualAmount,
+  bankBalance,
+  data,
+  updateField,
+  handleSave,
+  handleReset,
+  handleExit,
+  showLookupModal,
+  setShowLookupModal,
+  fetchMemberFDs,
+  loading,
 }) => {
+  const themeState = useSelector((state: RootState) => state.theme);
+  const accent = themeState.accentColor || '#4f46e5';
 
-    const columns = [
-        {
-            title: 'Account No',
-            dataIndex: 'acNo',
-            key: 'acNo',
-            width: '15%',
-            render: (text: string) => <span className="text-[10px] font-mono font-bold text-slate-700">{text}</span>
-        },
-        // ... (rest of columns same as before)
-        {
-            title: 'Cert ID',
-            dataIndex: 'certNo',
-            key: 'certNo',
-            width: '15%',
-            render: (text: string) => <span className="text-[10px] font-mono font-medium text-slate-600">{text}</span>
-        },
-        {
-            title: 'Principal',
-            dataIndex: 'amount',
-            key: 'amount',
-            width: '15%',
-            align: 'right' as const,
-            render: (amount: number) => <span className="text-[10px] font-bold text-slate-700">₹{amount.toFixed(2)}</span>
-        },
-        {
-            title: 'ROI %',
-            dataIndex: 'rate',
-            key: 'rate',
-            width: '15%',
-            align: 'right' as const,
-            render: (rate: number) => <span className="text-[10px] font-medium text-indigo-600">{rate}%</span>
-        },
-        {
-            title: 'Last Paid',
-            dataIndex: 'lastPayDate',
-            key: 'lastPayDate',
-            width: '20%',
-            render: (text: string) => <span className="text-[10px] font-medium text-slate-500">{text}</span>
-        },
-        {
-            title: 'Interest',
-            dataIndex: 'interest',
-            key: 'interest',
-            width: '20%',
-            align: 'right' as const,
-            render: (interest: number) => <span className="text-[10px] font-black text-emerald-600">₹{interest.toFixed(2)}</span>
-        },
-    ];
+  const columns = [
+    {
+      title: <span className="fdw-th">AcNo</span>,
+      dataIndex: 'acNo',
+      key: 'acNo',
+      width: '16%',
+      render: (text: string) => <span className="fdw-cell mono">{text}</span>,
+    },
+    {
+      title: <span className="fdw-th">CertNo</span>,
+      dataIndex: 'certNo',
+      key: 'certNo',
+      width: '16%',
+      render: (text: string) => <span className="fdw-cell mono">{text}</span>,
+    },
+    {
+      title: <span className="fdw-th">Amount</span>,
+      dataIndex: 'amount',
+      key: 'amount',
+      width: '20%',
+      render: (v: number) => <span className="fdw-cell strong">Rs {Number(v || 0).toFixed(2)}</span>,
+    },
+    {
+      title: <span className="fdw-th">Rate</span>,
+      dataIndex: 'rate',
+      key: 'rate',
+      width: '14%',
+      render: (v: number) => <span className="fdw-cell accent">{v}%</span>,
+    },
+    {
+      title: <span className="fdw-th">LastPayDate</span>,
+      dataIndex: 'lastPayDate',
+      key: 'lastPayDate',
+      width: '20%',
+      render: (text: string) => <span className="fdw-cell">{text}</span>,
+    },
+    {
+      title: <span className="fdw-th">Interest</span>,
+      dataIndex: 'interest',
+      key: 'interest',
+      width: '14%',
+      render: (v: number) => <span className="fdw-cell good">Rs {Number(v || 0).toFixed(2)}</span>,
+    },
+  ];
 
-    const handleMemberSelect = (member: any) => {
-        updateField('memberNo', member.memberNo.toString());
-        if (fetchMemberFDs) fetchMemberFDs(member.memberNo.toString());
-        if (setShowLookupModal) setShowLookupModal(false);
-    };
+  const handleMemberSelect = (member: any) => {
+    updateField('memberNo', member.memberNo.toString());
+    fetchMemberFDs?.(member.memberNo.toString());
+    setShowLookupModal?.(false);
+  };
 
-    return (
-        <ConfigProvider
-            theme={{
-                token: {
-                    colorPrimary: '#e11d48', // Rose primary for withdrawal/outflow context
-                    borderRadius: 8,
-                },
-            }}
-        >
-            <div className="h-screen flex flex-col bg-slate-50 font-sans selection:bg-rose-100 overflow-hidden text-slate-900">
+  const detailRows = [
+    ['Cert. No.', formData.fdCertNo, 'fdCertNo'],
+    ['Deposit Date', formData.depositDate, 'depositDate'],
+    ['Rate', formData.rate, 'rate'],
+    ['Deposit Unit', formData.depositUnit, 'depositUnit'],
+    ['Dep. Per.', formData.depPer, 'depPer'],
+    ['Maturity Date', formData.maturityDate, 'maturityDate'],
+    ['FD Interest', formData.fdInterest, 'fdInterest'],
+    ['Last IntPaid Date', formData.lastIntPaidDate, 'lastIntPaidDate'],
+    ['FD Amount', formData.fdAmount, 'fdAmount'],
+    ['Interest Paid', formData.interestPaid, 'interestPaid'],
+    ['Int Payment Mode', formData.intPaymentMode, 'intPaymentMode'],
+    ['Maturity Amount', formData.maturityAmount, 'maturityAmount'],
+  ] as const;
 
-                {/* Compact Admin Header */}
-                <div className="bg-slate-900 px-4 py-2 flex items-center justify-between z-10 shrink-0 shadow-lg border-b border-white/5">
-                    <div className="flex items-center gap-2.5">
-                        <div className="bg-rose-600 p-1.5 rounded-lg text-white shadow-lg shadow-rose-600/20">
-                            <ArrowRightLeft size={16} />
-                        </div>
-                        <div>
-                            <h1 className="text-[11px] font-black text-white tracking-tight leading-none uppercase">Term Deposit Settlement</h1>
-                            <div className="flex items-center gap-1.5 mt-0.5 text-[7px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
-                                <ShieldCheck size={8} className="text-rose-400" /> Capital & Interest Outflow
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        <button onClick={handleReset} className="h-7 px-3 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
-                            <RotateCcw size={12} /> Reset
-                        </button>
-                        <Button
-                            loading={loading}
-                            onClick={handleSave}
-                            className="h-7 px-4 bg-rose-600 hover:bg-rose-500 text-white border-none rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest shadow-lg shadow-rose-600/20"
-                        >
-                            <Save size={12} /> Commit Transaction
-                        </Button>
-                        <div className="h-4 w-px bg-slate-700 mx-1" />
-                        <button onClick={handleExit} className="h-7 px-3 bg-indigo-600/10 hover:bg-indigo-600 text-indigo-500 hover:text-white rounded-lg text-[9px] font-black transition-all flex items-center gap-1.5 transform active:scale-95 uppercase tracking-widest">
-                            <X size={12} /> Exit
-                        </button>
-                    </div>
-                </div>
-
-                {/* Workspace */}
-                <div className="flex-1 overflow-auto p-3 bg-slate-50/50">
-                    <div className="max-w-7xl mx-auto space-y-3 pb-4">
-
-                        {/* Control & Identity Matrix */}
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-
-                            {/* Left Panel: Transaction Control */}
-                            <motion.div
-                                initial={{ opacity: 0, x: -5 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                className="lg:col-span-4 bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col"
-                            >
-                                <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2 shrink-0">
-                                    <Briefcase size={12} className="text-rose-600" />
-                                    <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Transaction Scope</span>
-                                </div>
-                                <div className="p-4 space-y-4">
-                                    {/* Operation Mode */}
-                                    <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Settlement Type</label>
-                                        <div className="h-8 bg-slate-50 border border-slate-200 rounded-lg p-1 flex items-center">
-                                            <Radio.Group
-                                                value={formData.fdOption}
-                                                onChange={(e) => updateField('fdOption', e.target.value)}
-                                                className="flex w-full"
-                                            >
-                                                <Radio value="interest" className="flex-1 text-[10px] font-bold text-slate-600 hover:text-rose-600 transition-colors justify-center">Interest Payout</Radio>
-                                                <Radio value="payment" className="flex-1 text-[10px] font-bold text-slate-600 hover:text-rose-600 transition-colors justify-center">Maturity/Closure</Radio>
-                                            </Radio.Group>
-                                        </div>
-                                    </div>
-
-                                    <div className="grid grid-cols-2 gap-3">
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Voucher Ref</label>
-                                            <Select
-                                                value={formData.voucherNo}
-                                                onChange={(val) => updateField('voucherNo', val)}
-                                                className="w-full h-8 custom-select-premium"
-                                                placeholder="V-XXXX"
-                                            >
-                                                <Option value="V001">V001</Option>
-                                                <Option value="V002">V002</Option>
-                                            </Select>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Branch / Office</label>
-                                            <Input
-                                                value={formData.officeNo}
-                                                onChange={(e) => updateField('officeNo', e.target.value)}
-                                                placeholder="Office ID..."
-                                                className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="grid grid-cols-2 gap-3">
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Member ID</label>
-                                            <div className="relative group flex gap-1">
-                                                <div className="relative flex-1">
-                                                    <User size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-rose-500 transition-colors" />
-                                                    <Input
-                                                        value={formData.memberNo}
-                                                        onChange={(e) => updateField('memberNo', e.target.value)}
-                                                        onKeyDown={(e) => {
-                                                            if (e.key === 'F2' && setShowLookupModal) setShowLookupModal(true);
-                                                            if (e.key === 'Enter' && fetchMemberFDs) fetchMemberFDs(formData.memberNo);
-                                                        }}
-                                                        onBlur={() => fetchMemberFDs && fetchMemberFDs(formData.memberNo)}
-                                                        placeholder="Member No..."
-                                                        className="h-8 pl-9 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
-                                                    />
-                                                </div>
-                                                <button onClick={() => setShowLookupModal && setShowLookupModal(true)} className="px-2 bg-rose-50 hover:bg-rose-100 text-rose-500 rounded-lg border border-rose-100 transition-colors">
-                                                    <Search size={14} />
-                                                </button>
-                                            </div>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Cert No</label>
-                                            <Input
-                                                value={formData.certNo}
-                                                onChange={(e) => updateField('certNo', e.target.value)}
-                                                placeholder="Certificate No..."
-                                                className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white inset-shadow-input"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                            </motion.div>
-
-                            {/* Right Panel: FD Telemetry */}
-                            <motion.div
-                                initial={{ opacity: 0, x: 5 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: 0.1 }}
-                                className="lg:col-span-8 bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden"
-                            >
-                                <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
-                                    <TrendingUp size={12} className="text-indigo-600" />
-                                    <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Investment Telemetry</span>
-                                </div>
-                                <div className="p-4">
-                                    {/* Row 1: Core Stats */}
-                                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Certificate ID</label>
-                                            <Input
-                                                value={formData.fdCertNo}
-                                                onChange={(e) => updateField('fdCertNo', e.target.value)}
-                                                className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-slate-700 inset-shadow-input"
-                                            />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Principal Amount</label>
-                                            <Input
-                                                value={formData.fdAmount}
-                                                onChange={(e) => updateField('fdAmount', e.target.value)}
-                                                className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-indigo-700 inset-shadow-input"
-                                            />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Interest Rate</label>
-                                            <Input
-                                                value={formData.rate}
-                                                onChange={(e) => updateField('rate', e.target.value)}
-                                                className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-emerald-600 inset-shadow-input"
-                                            />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Total Maturity</label>
-                                            <Input
-                                                value={formData.maturityAmount}
-                                                onChange={(e) => updateField('maturityAmount', e.target.value)}
-                                                className="h-8 bg-emerald-50/50 border-emerald-100/50 rounded-lg text-[11px] font-black text-emerald-700 inset-shadow-input"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Row 2: Timeline */}
-                                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Start Date</label>
-                                            <Input
-                                                value={formData.depositDate}
-                                                onChange={(e) => updateField('depositDate', e.target.value)}
-                                                className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[10px] font-bold text-slate-600 inset-shadow-input"
-                                            />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Maturity Date</label>
-                                            <Input
-                                                value={formData.maturityDate}
-                                                onChange={(e) => updateField('maturityDate', e.target.value)}
-                                                className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[10px] font-bold text-slate-600 inset-shadow-input"
-                                            />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Tenure (Period)</label>
-                                            <div className="flex gap-1">
-                                                <Input
-                                                    value={formData.depPer}
-                                                    onChange={(e) => updateField('depPer', e.target.value)}
-                                                    className="w-16 h-8 bg-slate-50 border-slate-100 rounded-lg text-[10px] font-bold inset-shadow-input"
-                                                />
-                                                <Input
-                                                    value={formData.depositUnit}
-                                                    onChange={(e) => updateField('depositUnit', e.target.value)}
-                                                    className="flex-1 h-8 bg-slate-50 border-slate-100 rounded-lg text-[10px] font-bold inset-shadow-input"
-                                                />
-                                            </div>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Last Payout</label>
-                                            <Input
-                                                value={formData.lastIntPaidDate}
-                                                onChange={(e) => updateField('lastIntPaidDate', e.target.value)}
-                                                className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[10px] font-bold text-slate-500 inset-shadow-input"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Row 3: Accruals */}
-                                    <div className="grid grid-cols-3 gap-4 p-2 bg-slate-50 rounded-lg border border-slate-100">
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Calculated Interest</label>
-                                            <Input
-                                                value={formData.fdInterest}
-                                                onChange={(e) => updateField('fdInterest', e.target.value)}
-                                                className="h-8 bg-white border-slate-200 rounded-lg text-[11px] font-bold text-slate-700 inset-shadow-input"
-                                            />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Interest Disbursed</label>
-                                            <Input
-                                                value={formData.interestPaid}
-                                                onChange={(e) => updateField('interestPaid', e.target.value)}
-                                                className="h-8 bg-white border-slate-200 rounded-lg text-[11px] font-bold text-slate-700 inset-shadow-input"
-                                            />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Payout Frequency</label>
-                                            <Input
-                                                value={formData.intPaymentMode}
-                                                onChange={(e) => updateField('intPaymentMode', e.target.value)}
-                                                className="h-8 bg-white border-slate-200 rounded-lg text-[11px] font-bold text-slate-700 inset-shadow-input"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                            </motion.div>
-                        </div>
-
-                        {/* Payment & Liquidity Section */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 5 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.2 }}
-                            className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden"
-                        >
-                            <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
-                                <Wallet size={12} className="text-rose-600" />
-                                <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Disbursement Channel</span>
-                            </div>
-                            <div className="p-4 grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
-
-                                {/* Payment Mode Selector */}
-                                <div className="lg:col-span-1 space-y-1">
-                                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Payment Mode</label>
-                                    <div className="h-8 bg-slate-50 border border-slate-200 rounded-lg p-1 flex items-center">
-                                        <Radio.Group
-                                            value={formData.paymentMode}
-                                            onChange={(e) => updateField('paymentMode', e.target.value)}
-                                            className="flex w-full"
-                                        >
-                                            <Radio value="cash" className="flex-1 text-[10px] font-bold text-slate-600 hover:text-rose-600 transition-colors justify-center">CASH</Radio>
-                                            <Radio value="bank" className="flex-1 text-[10px] font-bold text-slate-600 hover:text-rose-600 transition-colors justify-center">BANK</Radio>
-                                        </Radio.Group>
-                                    </div>
-                                </div>
-
-                                {/* Live Financials */}
-                                <div className="lg:col-span-3 grid grid-cols-2 gap-4">
-                                    <div className="px-4 py-2 bg-indigo-50 rounded-lg border border-indigo-100 flex items-center justify-between">
-                                        <div>
-                                            <div className="text-[8px] font-black text-indigo-400 uppercase tracking-widest mb-0.5">Calculated Payout</div>
-                                            <div className="text-xl font-black text-indigo-700 tracking-tight leading-none">₹{actualAmount.toFixed(2)}</div>
-                                        </div>
-                                        <Banknote size={20} className="text-indigo-200" />
-                                    </div>
-                                    <div className="px-4 py-2 bg-emerald-50 rounded-lg border border-emerald-100 flex items-center justify-between">
-                                        <div>
-                                            <div className="text-[8px] font-black text-emerald-400 uppercase tracking-widest mb-0.5">Bank Liquidity</div>
-                                            <div className="text-xl font-black text-emerald-700 tracking-tight leading-none">₹{bankBalance.toFixed(2)}</div>
-                                        </div>
-                                        <Landmark size={20} className="text-emerald-200" />
-                                    </div>
-                                </div>
-
-                                {/* Bank Details (Conditional) */}
-                                {formData.paymentMode === 'bank' && (
-                                    <div className="lg:col-span-4 grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100 animate-in fade-in slide-in-from-top-2 duration-300">
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Instrument Date</label>
-                                            <DatePicker
-                                                value={formData.chequeDate ? dayjs(formData.chequeDate) : null}
-                                                onChange={(date) => updateField('chequeDate', date)}
-                                                className="w-full h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold"
-                                                format="DD-MMM-YYYY"
-                                            />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Cheque / Ref No.</label>
-                                            <Input
-                                                value={formData.chequeNo}
-                                                onChange={(e) => updateField('chequeNo', e.target.value)}
-                                                placeholder="CHQ-000000"
-                                                className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-slate-700 inset-shadow-input"
-                                            />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 text-[7px]">Designated Bank</label>
-                                            <Select
-                                                value={formData.bankName}
-                                                onChange={(val) => updateField('bankName', val)}
-                                                className="w-full h-8 custom-select-premium"
-                                                placeholder="Select Bank"
-                                            >
-                                                <Option value="sbi">State Bank of India</Option>
-                                                <Option value="hdfc">HDFC Bank</Option>
-                                                <Option value="icici">ICICI Bank</Option>
-                                            </Select>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </motion.div>
-
-                        {/* Ledger Table */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 5 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.3 }}
-                            className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden"
-                        >
-                            <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
-                                <FileText size={12} className="text-indigo-600" />
-                                <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Deposit Control Ledger</span>
-                            </div>
-                            <div className="p-0">
-                                <Table
-                                    columns={columns}
-                                    dataSource={data}
-                                    pagination={false}
-                                    className="premium-monitor-table"
-                                    size="small"
-                                    locale={{
-                                        emptyText: (
-                                            <div className="py-6 flex flex-col items-center gap-2 opacity-50">
-                                                <AlertCircle size={24} className="text-slate-300" />
-                                                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">No Deposit Records Found</span>
-                                            </div>
-                                        )
-                                    }}
-                                />
-                            </div>
-                        </motion.div>
-
-                        {/* Administrative Annotation */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 5 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.4 }}
-                            className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden"
-                        >
-                            <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
-                                <FileText size={12} className="text-indigo-600" />
-                                <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Administrative Annotation</span>
-                            </div>
-                            <div className="p-1">
-                                <TextArea
-                                    value={formData.narration}
-                                    onChange={(e) => updateField('narration', e.target.value)}
-                                    placeholder="Enter narration details, authorization codes, or operational remarks..."
-                                    rows={2}
-                                    className="bg-white border-none text-[11px] font-bold p-3 resize-none focus:shadow-none inset-shadow-input rounded-lg"
-                                />
-                            </div>
-                        </motion.div>
-
-                    </div>
-                </div>
-
-                <div className="px-5 py-2 bg-white border-t border-slate-100 flex items-center justify-between opacity-60 shrink-0">
-                    <div className="flex items-center gap-3">
-                        <Building2 size={11} className="text-slate-400" />
-                        <div className="flex items-center gap-3">
-                            <span className="text-[10px] font-black text-slate-800 uppercase tracking-tight leading-none">Capital Operations Unit</span>
-                            <div className="w-px h-3 bg-slate-200" />
-                            <span className="text-[8px] font-bold text-slate-400 uppercase tracking-[0.2em] leading-none">
-                                Action: {formData.fdOption === 'interest' ? 'INTEREST_PAYOUT' : 'MATURITY_SETTLEMENT'}
-                            </span>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-rose-500 text-[8px] font-black uppercase tracking-widest">
-                        <ShieldCheck size={12} /> Secure Settlement
-                    </div>
-                </div>
-
-                <Modal
-                    open={showLookupModal}
-                    onCancel={() => setShowLookupModal && setShowLookupModal(false)}
-                    footer={null}
-                    width={900}
-                    destroyOnClose
-                >
-                    <MemberLookup
-                        isModal={true}
-                        onClose={() => setShowLookupModal && setShowLookupModal(false)}
-                        onSelect={handleMemberSelect}
-                    />
-                </Modal>
+  return (
+    <ConfigProvider theme={{ token: { colorPrimary: accent, borderRadius: 6, fontSize: 11 } }}>
+      <div className="fdw-shell">
+        <div className="fdw-header">
+          <div className="flex items-center gap-2">
+            <div className="fdw-header-icon" style={{ background: `linear-gradient(135deg, ${accent} 0%, ${accent}dd 100%)` }}>
+              <ArrowRightLeft size={14} />
             </div>
+            <div>
+              <h1 className="m-0 text-[10px] font-black text-slate-800 uppercase leading-none">FD Withdrawal / Int. Payment</h1>
+              <div className="flex items-center gap-1 mt-0.5 text-[7px] font-bold text-slate-400 uppercase leading-none">
+                <ShieldCheck size={7} style={{ color: accent }} /> Fixed Deposit Settlement
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button onClick={handleReset} className="fdw-action neutral"><RotateCcw size={10} /> Clear</button>
+            <button onClick={handleSave} disabled={loading} className="fdw-action primary" style={{ background: `linear-gradient(135deg, ${accent} 0%, ${accent}dd 100%)` }}>
+              <Save size={10} /> {loading ? 'Saving' : 'Save'}
+            </button>
+            <button onClick={handleExit} className="fdw-action danger"><X size={10} /> Exit</button>
+          </div>
+        </div>
 
-            <style>{`
-        .inset-shadow-input {
-          box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.04) !important;
-        }
-        
-        // ... (rest of styles)
-        
-        .ant-input:focus, .ant-picker-focused, .ant-select-focused .ant-select-selector {
-          box-shadow: none !important;
-          border-color: #e11d48 !important;
-        }
+        <div className="fdw-workspace">
+          <div className="fdw-grid">
+            <motion.section initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} className="fdw-panel fdw-identity">
+              <div className="fdw-panel-title">
+                <span>Voucher Scope</span>
+                <span className="fdw-kicker">Legacy frame</span>
+              </div>
 
-        .custom-select-premium .ant-select-selector {
-           background-color: #f8fafc !important;
-           border: 1px solid #f1f5f9 !important;
-           height: 32px !important;
-           padding: 0 12px !important;
-           display: flex !important;
-           align-items: center !important;
-           border-radius: 8px !important;
-           font-weight: 700 !important;
-           font-size: 11px !important;
-           color: #334155 !important;
-           box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.04) !important;
-        }
+              <div className="fdw-voucher-line">
+                <label className="fdw-label">Voucher No.</label>
+                <Input value={formData.voucherNo} onChange={(e) => updateField('voucherNo', e.target.value)} placeholder="Auto..." className="fdw-input mono" />
+                <label className="fdw-label">Trans Date</label>
+                <div className="fdw-date"><Calendar size={9} /> {dayjs().format('DD-MMM-YYYY')}</div>
+              </div>
 
-        .premium-monitor-table .ant-table-thead > tr > th {
-          background: #f8fafc !important;
-          color: #64748b !important;
-          font-size: 8px !important;
-          font-weight: 900 !important;
-          text-transform: uppercase !important;
-          letter-spacing: 0.1em !important;
-          border-bottom: 1px solid #f1f5f9 !important;
-          padding: 8px 12px !important;
-        }
+              <div className="fdw-radio-row">
+                <Radio.Group value={formData.fdOption} onChange={(e) => updateField('fdOption', e.target.value)}>
+                  <Radio value="interest">FD Interest</Radio>
+                  <Radio value="payment">FD Payment</Radio>
+                </Radio.Group>
+              </div>
 
-        .premium-monitor-table .ant-table-tbody > tr > td {
-          padding: 4px 12px !important;
-          border-bottom: 1px solid #f8fafc !important;
-        }
+              <div className="fdw-member-grid">
+                <label className="fdw-label">Member No.</label>
+                <div className="fdw-member-input">
+                  <Input
+                    value={formData.memberNo}
+                    onChange={(e) => updateField('memberNo', e.target.value)}
+                    onPressEnter={() => fetchMemberFDs?.(formData.memberNo)}
+                    placeholder="Member no..."
+                    className="fdw-input mono"
+                  />
+                  <button onClick={() => setShowLookupModal?.(true)} title="Search member"><Search size={12} /></button>
+                </div>
 
-        .ant-radio-wrapper {
-           margin-right: 0 !important;
-           display: flex !important;
-           align-items: center !important;
-           justify-content: center !important;
-        }
-      `}</style>
-        </ConfigProvider>
-    );
+                <label className="fdw-label">Cert .No.</label>
+                <Select value={formData.certNo || undefined} onChange={(val) => updateField('certNo', val)} className="fdw-select" placeholder="Select cert..." allowClear>
+                  {data.map((row) => <Option key={row.certNo} value={row.certNo}>{row.certNo}</Option>)}
+                </Select>
+
+                <label className="fdw-label">Office No</label>
+                <Input value={formData.officeNo} onChange={(e) => updateField('officeNo', e.target.value)} placeholder="Office..." className="fdw-input" />
+              </div>
+            </motion.section>
+
+            <motion.section initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.03 }} className="fdw-panel fdw-details">
+              <div className="fdw-panel-title">
+                <span>FD Details</span>
+                <span className="fdw-kicker">Account facts</span>
+              </div>
+              <Input value={formData.fdCertNo || ''} onChange={(e) => updateField('fdCertNo', e.target.value)} placeholder="Certificate summary..." className="fdw-input fdw-wide" />
+              <div className="fdw-detail-grid">
+                {detailRows.map(([label, value, field]) => (
+                  <div className="fdw-detail-pair" key={field}>
+                    <label>{label}</label>
+                    <Input value={value} onChange={(e) => updateField(field, e.target.value)} className="fdw-input" />
+                  </div>
+                ))}
+              </div>
+            </motion.section>
+
+            <motion.section initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 }} className="fdw-panel fdw-payment">
+              <div className="fdw-panel-title">
+                <span>Mode Of Payment</span>
+                <span className="fdw-kicker">Settlement channel</span>
+              </div>
+              <div className="fdw-payment-line">
+                <Radio.Group value={formData.paymentMode} onChange={(e) => updateField('paymentMode', e.target.value)}>
+                  <Radio value="cash">CASH</Radio>
+                  <Radio value="bank">BANK</Radio>
+                </Radio.Group>
+                <div className="fdw-amount-pill">
+                  <span>Actual Amount</span>
+                  <b>Rs {actualAmount.toFixed(2)}</b>
+                </div>
+                <div className="fdw-amount-pill bank">
+                  <span>Bank Bal</span>
+                  <b>Rs {bankBalance.toFixed(2)}</b>
+                </div>
+              </div>
+              <div className="fdw-cheque-grid">
+                <label className="fdw-label muted">Cheque Details</label>
+                <DatePicker value={formData.chequeDate ? dayjs(formData.chequeDate) : null} onChange={(date) => updateField('chequeDate', date)} format="DD-MMM-YYYY" className="fdw-date-picker" />
+                <Input value={formData.chequeNo} onChange={(e) => updateField('chequeNo', e.target.value)} placeholder="Cheque no..." className="fdw-input mono" />
+                <Select value={formData.bankName || undefined} onChange={(val) => updateField('bankName', val)} className="fdw-select" placeholder="Select bank..." allowClear>
+                  <Option value="sbi">State Bank of India</Option>
+                  <Option value="hdfc">HDFC Bank</Option>
+                  <Option value="icici">ICICI Bank</Option>
+                </Select>
+              </div>
+            </motion.section>
+
+            <motion.section initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.09 }} className="fdw-panel fdw-table-panel">
+              <div className="fdw-panel-title table-title">
+                <span><Landmark size={11} /> Deposit Control Ledger</span>
+                <span className="fdw-kicker">{data.length} row(s)</span>
+              </div>
+              <Table
+                columns={columns}
+                dataSource={data}
+                rowKey="key"
+                size="small"
+                pagination={false}
+                className="fdw-table"
+                scroll={{ y: 'calc(100vh - 440px)' }}
+                locale={{ emptyText: <span className="text-[9px] text-slate-400 py-3 block">No FD records loaded</span> }}
+              />
+            </motion.section>
+
+            <motion.section initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }} className="fdw-panel fdw-narration">
+              <label className="fdw-label">Narration</label>
+              <TextArea value={formData.narration} onChange={(e) => updateField('narration', e.target.value)} rows={2} placeholder="Enter narration..." />
+            </motion.section>
+          </div>
+        </div>
+
+        <div className="fdw-footer">
+          <span><ShieldCheck size={9} style={{ color: accent }} /> FD Settlement</span>
+          <span>{formData.fdOption === 'interest' ? 'INTEREST PAYOUT' : 'FD PAYMENT'}</span>
+        </div>
+
+        <Modal open={showLookupModal} onCancel={() => setShowLookupModal?.(false)} footer={null} width={900} destroyOnHidden>
+          <MemberLookup isModal={true} onClose={() => setShowLookupModal?.(false)} onSelect={handleMemberSelect} />
+        </Modal>
+
+        <style>{`
+          .fdw-shell {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 45%, #f8fafc 100%);
+            font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+          }
+          .fdw-header {
+            height: 43px;
+            flex: 0 0 43px;
+            background: rgba(255,255,255,0.92);
+            border-bottom: 1px solid rgba(226,232,240,0.85);
+            box-shadow: 0 1px 8px rgba(15,23,42,0.05);
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+          }
+          .fdw-header-icon {
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 16px rgba(79,70,229,0.16);
+          }
+          .fdw-action {
+            height: 27px;
+            border: 0;
+            border-radius: 8px;
+            padding: 0 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 8px;
+            font-weight: 900;
+            text-transform: uppercase;
+            transition: transform 120ms ease, background 120ms ease;
+          }
+          .fdw-action:active {
+            transform: scale(0.96);
+          }
+          .fdw-action.neutral {
+            background: #f1f5f9;
+            color: #475569;
+          }
+          .fdw-action.primary {
+            color: white;
+            box-shadow: 0 8px 14px rgba(79,70,229,0.16);
+          }
+          .fdw-action.danger {
+            background: #fff1f2;
+            color: #e11d48;
+          }
+          .fdw-workspace {
+            flex: 1;
+            min-height: 0;
+            overflow: auto;
+            padding: 8px;
+          }
+          .fdw-grid {
+            max-width: 1180px;
+            min-height: 100%;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: minmax(360px, 1fr) minmax(390px, 0.9fr);
+            grid-template-rows: 188px 94px minmax(150px, 1fr) 76px;
+            gap: 8px;
+          }
+          .fdw-panel {
+            min-width: 0;
+            min-height: 0;
+            background: rgba(255,255,255,0.92);
+            border: 1px solid rgba(203,213,225,0.72);
+            border-radius: 8px;
+            box-shadow: 0 4px 14px rgba(15,23,42,0.05);
+            overflow: hidden;
+          }
+          .fdw-identity {
+            grid-column: 1;
+            grid-row: 1;
+            padding: 8px;
+          }
+          .fdw-details {
+            grid-column: 2;
+            grid-row: 1;
+            padding: 8px;
+          }
+          .fdw-payment {
+            grid-column: 1 / 3;
+            grid-row: 2;
+            padding: 8px;
+          }
+          .fdw-table-panel {
+            grid-column: 1 / 3;
+            grid-row: 3;
+          }
+          .fdw-narration {
+            grid-column: 1 / 3;
+            grid-row: 4;
+            padding: 8px;
+            display: grid;
+            grid-template-columns: 82px minmax(0, 1fr);
+            align-items: center;
+            gap: 8px;
+          }
+          .fdw-panel-title {
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            color: #334155;
+            font-size: 8px;
+            font-weight: 900;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+          }
+          .fdw-panel-title.table-title {
+            height: 29px;
+            padding: 0 10px;
+            margin: 0;
+            border-bottom: 1px solid #e2e8f0;
+            background: linear-gradient(90deg, #f8fafc, #eef2ff);
+          }
+          .fdw-panel-title.table-title span:first-child {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+          }
+          .fdw-kicker {
+            color: #94a3b8;
+            font-size: 7px;
+            font-weight: 800;
+          }
+          .fdw-voucher-line {
+            display: grid;
+            grid-template-columns: 82px minmax(110px, 1fr) 72px 106px;
+            gap: 6px;
+            align-items: center;
+            margin-bottom: 7px;
+          }
+          .fdw-radio-row {
+            height: 29px;
+            display: flex;
+            align-items: center;
+            border-top: 1px solid #eef2f7;
+            border-bottom: 1px solid #eef2f7;
+            margin-bottom: 7px;
+          }
+          .fdw-member-grid {
+            display: grid;
+            grid-template-columns: 82px minmax(0, 1fr);
+            gap: 6px;
+            align-items: center;
+          }
+          .fdw-member-input {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 28px;
+            gap: 5px;
+          }
+          .fdw-member-input button {
+            height: 27px;
+            border: 0;
+            border-radius: 7px;
+            background: #eef2ff;
+            color: #4f46e5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 120ms ease, color 120ms ease;
+          }
+          .fdw-member-input button:hover {
+            background: #4f46e5;
+            color: white;
+          }
+          .fdw-detail-grid {
+            height: calc(100% - 52px);
+            min-height: 0;
+            overflow: auto;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 5px 8px;
+            padding-right: 3px;
+          }
+          .fdw-detail-pair {
+            display: grid;
+            grid-template-columns: 96px minmax(0, 1fr);
+            gap: 5px;
+            align-items: center;
+          }
+          .fdw-detail-pair label,
+          .fdw-label {
+            color: #64748b;
+            font-size: 8px;
+            font-weight: 900;
+            text-transform: uppercase;
+            white-space: nowrap;
+          }
+          .fdw-date {
+            height: 27px;
+            border: 1px solid #c7d2fe;
+            border-radius: 7px;
+            background: #eef2ff;
+            color: #4338ca;
+            font-size: 10px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 0 8px;
+          }
+          .fdw-payment-line {
+            display: grid;
+            grid-template-columns: 190px 1fr 1fr;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 7px;
+          }
+          .fdw-amount-pill {
+            height: 26px;
+            border-radius: 7px;
+            background: #eef2ff;
+            border: 1px solid #c7d2fe;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 9px;
+          }
+          .fdw-amount-pill.bank {
+            background: #ecfdf5;
+            border-color: #bbf7d0;
+          }
+          .fdw-amount-pill span {
+            color: #64748b;
+            font-size: 8px;
+            font-weight: 900;
+            text-transform: uppercase;
+          }
+          .fdw-amount-pill b {
+            color: #4338ca;
+            font-size: 11px;
+            font-weight: 900;
+          }
+          .fdw-amount-pill.bank b {
+            color: #047857;
+          }
+          .fdw-cheque-grid {
+            display: grid;
+            grid-template-columns: 92px 150px 130px minmax(180px, 1fr);
+            gap: 7px;
+            align-items: center;
+          }
+          .fdw-label.muted {
+            color: #94a3b8;
+          }
+          .fdw-footer {
+            height: 28px;
+            flex: 0 0 28px;
+            padding: 0 12px;
+            background: rgba(255,255,255,0.85);
+            border-top: 1px solid rgba(226,232,240,0.85);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #64748b;
+            font-size: 8px;
+            font-weight: 900;
+            text-transform: uppercase;
+          }
+          .fdw-footer span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+          }
+          .fdw-input,
+          .fdw-select .ant-select-selector,
+          .fdw-date-picker {
+            height: 27px !important;
+            min-height: 27px !important;
+            border-radius: 7px !important;
+            border-color: #e2e8f0 !important;
+            background: #f8fafc !important;
+            font-size: 10px !important;
+            font-weight: 700 !important;
+          }
+          .fdw-input {
+            padding: 3px 8px !important;
+          }
+          .fdw-input.mono,
+          .mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+          }
+          .fdw-wide {
+            width: 100%;
+            margin-bottom: 7px;
+          }
+          .fdw-shell .ant-radio-wrapper {
+            font-size: 10px !important;
+            font-weight: 800 !important;
+            color: #475569 !important;
+          }
+          .fdw-table .ant-table-thead > tr > th {
+            background: #f8fafc !important;
+            padding: 6px 8px !important;
+            border-bottom: 2px solid #e2e8f0 !important;
+          }
+          .fdw-table .ant-table-tbody > tr > td {
+            padding: 3px 7px !important;
+            border-bottom: 1px solid #f1f5f9 !important;
+          }
+          .fdw-table .ant-table-tbody > tr:hover > td {
+            background: #f0f9ff !important;
+          }
+          .fdw-th {
+            color: #64748b;
+            font-size: 8px;
+            font-weight: 900;
+            text-transform: uppercase;
+          }
+          .fdw-cell {
+            color: #475569;
+            font-size: 10px;
+            font-weight: 700;
+          }
+          .fdw-cell.strong,
+          .fdw-cell.accent {
+            color: #4338ca;
+            font-weight: 900;
+          }
+          .fdw-cell.good {
+            color: #047857;
+            font-weight: 900;
+          }
+          .fdw-narration textarea {
+            height: 54px !important;
+            resize: none !important;
+            border-color: #e2e8f0 !important;
+            border-radius: 7px !important;
+            background: #ffffff !important;
+            font-size: 10px !important;
+            font-weight: 700 !important;
+          }
+          .fdw-shell .ant-input:focus,
+          .fdw-shell .ant-picker-focused,
+          .fdw-shell .ant-select-focused .ant-select-selector {
+            box-shadow: 0 0 0 2px rgba(99,102,241,0.1) !important;
+            border-color: #818cf8 !important;
+            background: #ffffff !important;
+          }
+          @media (max-width: 900px) {
+            .fdw-workspace {
+              padding: 6px;
+            }
+            .fdw-grid {
+              grid-template-columns: 1fr;
+              grid-template-rows: auto auto auto minmax(150px, 1fr) auto;
+            }
+            .fdw-identity,
+            .fdw-details,
+            .fdw-payment,
+            .fdw-table-panel,
+            .fdw-narration {
+              grid-column: 1;
+              grid-row: auto;
+            }
+            .fdw-details {
+              min-height: 190px;
+            }
+            .fdw-payment-line {
+              grid-template-columns: 170px 1fr 1fr;
+            }
+          }
+        `}</style>
+      </div>
+    </ConfigProvider>
+  );
 };
 
-export default FDWithdrawalForm;
+export default FDWithdrawalInterestPaymentForm;

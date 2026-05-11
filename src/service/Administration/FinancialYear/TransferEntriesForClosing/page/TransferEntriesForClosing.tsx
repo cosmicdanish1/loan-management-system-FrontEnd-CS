@@ -58,23 +58,23 @@ const TransferEntriesContent = () => {
     }
   };
   return (
-    <div className="h-screen flex flex-col bg-white font-sans selection:bg-indigo-100 overflow-hidden">
+    <div className="h-screen flex flex-col bg-gradient-to-br from-slate-50 via-white to-slate-50 font-sans selection:bg-indigo-100 overflow-hidden">
 
-      {/* Sleek Minimal Header */}
+      {/* Ultra-Compact Minimal Header */}
       <div
-        className="bg-slate-900 px-4 py-3 flex items-center justify-between z-10"
+        className="bg-gradient-to-r from-slate-900 via-indigo-900 to-slate-900 px-2 py-1 flex items-center justify-between z-10 shadow-lg"
         style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
       >
-        <div className="flex items-center gap-3">
-          <div className="bg-indigo-500/20 p-2 rounded-lg text-indigo-400">
-            <Calendar size={18} />
+        <div className="flex items-center gap-1.5">
+          <div className="bg-white/10 p-1 rounded-lg text-white backdrop-blur-sm">
+            <Calendar size={12} />
           </div>
           <div>
-            <h2 className="text-sm font-bold text-white tracking-tight leading-none uppercase">
+            <h2 className="text-[10px] font-black text-white tracking-tight leading-none uppercase">
               Financial Year
             </h2>
-            <div className="flex items-center gap-2 mt-1">
-              <p className="text-[10px] font-medium text-slate-400 uppercase tracking-widest leading-none">
+            <div className="flex items-center gap-1 mt-0.5">
+              <p className="text-[7px] font-bold text-slate-300 uppercase tracking-wider leading-none">
                 System Ledger Transit
               </p>
             </div>
@@ -82,34 +82,34 @@ const TransferEntriesContent = () => {
         </div>
         <button
           onClick={handleClose}
-          className="text-slate-400 hover:text-white hover:bg-white/10 p-1.5 rounded-lg transition-all"
+          className="text-slate-300 hover:text-white hover:bg-white/10 p-1 rounded-md transition-all"
           style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
         >
-          <X size={18} />
+          <X size={12} />
         </button>
       </div>
 
-      {/* Ultra-Clean Input Section */}
-      <div className="flex-1 flex flex-col p-6 bg-slate-50/50">
-        <div className="max-w-md w-full mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+      {/* Ultra-Compact Input Section */}
+      <div className="flex-1 flex flex-col p-2">
+        <div className="max-w-md w-full mx-auto space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
 
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2 px-1 drop-shadow-2xl">
-                <Lock size={12} className="text-indigo-500" />
+          <div className="space-y-2">
+            <div className="space-y-0.5">
+              <label className="text-[8px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-1 px-0.5">
+                <Lock size={9} className="text-slate-600" />
                 Enter Code to Open
               </label>
 
               <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <Database size={16} className="text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                <div className="absolute inset-y-0 left-0 pl-2 flex items-center pointer-events-none">
+                  <Database size={12} className="text-slate-400 group-focus-within:text-slate-600 transition-colors" />
                 </div>
                 <input
                   type="text"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   onKeyDown={handleInputKeyDown}
-                  className="w-full h-12 bg-white border border-slate-200 rounded-xl pl-12 pr-4 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-sm uppercase placeholder:normal-case placeholder:font-normal"
+                  className="w-full h-6 bg-slate-50 border-2 border-slate-200 rounded-lg pl-8 pr-2 text-[10px] font-black text-slate-900 outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-400 focus:bg-white transition-all uppercase placeholder:normal-case placeholder:font-normal"
                   placeholder="Enter financial year code"
                   autoFocus
                   disabled={isLoading}
@@ -117,41 +117,41 @@ const TransferEntriesContent = () => {
               </div>
             </div>
 
-            {/* Status Indicator */}
-            <div className="flex items-center justify-between px-1">
-              <div className="flex items-center gap-2">
-                <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">System Ready for transit</span>
+            {/* Ultra-Compact Status Indicator */}
+            <div className="flex items-center justify-between px-0.5">
+              <div className="flex items-center gap-1">
+                <div className="w-1 h-1 bg-slate-500 rounded-full animate-pulse" />
+                <span className="text-[7px] font-bold text-slate-500 uppercase tracking-tight">System Ready for transit</span>
               </div>
               {code && (
-                <span className="text-[10px] font-black text-indigo-500 uppercase">Input Detected</span>
+                <span className="text-[7px] font-black text-slate-700 uppercase">Input Detected</span>
               )}
             </div>
           </div>
 
-          {/* Action Group */}
-          <div className="flex gap-3 pt-2">
+          {/* Ultra-Compact Action Group */}
+          <div className="flex gap-1.5 pt-1">
             <button
               onClick={handleClose}
               disabled={isLoading}
-              className="flex-1 h-11 bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold rounded-xl text-xs transition-all flex items-center justify-center "
+              className="flex-1 h-6 bg-white border-2 border-slate-200 text-slate-600 hover:bg-slate-50 font-black rounded-lg text-[8px] transition-all flex items-center justify-center"
             >
               Cancel
             </button>
             <button
               onClick={handleSubmit}
               disabled={!code.trim() || isLoading}
-              className="flex-[2] h-11 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold rounded-xl text-xs shadow-lg shadow-indigo-100 transition-all flex items-center justify-center gap-2 transform active:scale-95 disabled:cursor-not-allowed group"
+              className="flex-[2] h-6 bg-slate-700 hover:bg-slate-600 disabled:bg-slate-300 disabled:text-slate-500 text-white font-black rounded-lg text-[8px] shadow-md transition-all flex items-center justify-center gap-1 transform active:scale-95 disabled:cursor-not-allowed group"
             >
               {isLoading ? (
-                <div className="flex items-center gap-2">
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                  <span className="uppercase tracking-widest text-[10px]">Processing</span>
+                <div className="flex items-center gap-1">
+                  <div className="animate-spin rounded-full h-2 w-2 border border-white border-t-transparent"></div>
+                  <span className="uppercase tracking-wider text-[7px]">Processing</span>
                 </div>
               ) : (
                 <>
-                  <span className="uppercase tracking-widest">OK</span>
-                  <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform" />
+                  <span className="uppercase tracking-wider">OK</span>
+                  <ChevronRight size={10} className="group-hover:translate-x-0.5 transition-transform" />
                 </>
               )}
             </button>
@@ -159,15 +159,15 @@ const TransferEntriesContent = () => {
         </div>
       </div>
 
-      {/* Minimal Entity Footer */}
-      <div className="px-6 py-4 bg-white border-t border-slate-100 flex items-center justify-between opacity-60">
-        <div className="flex items-center gap-2">
-          <Building2 size={12} className="text-slate-400" />
-          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Trust Nagpur - Financial Systems</span>
+      {/* Ultra-Compact Entity Footer */}
+      <div className="px-2 py-1 bg-white border-t border-slate-200 flex items-center justify-between opacity-60">
+        <div className="flex items-center gap-1">
+          <Building2 size={9} className="text-slate-500" />
+          <span className="text-[7px] font-bold text-slate-600 uppercase tracking-tight">Trust Nagpur - Financial Systems</span>
         </div>
-        <div className="flex items-center gap-3">
-          <ShieldCheck size={12} className="text-emerald-500" />
-          <span className="text-[9px] font-medium text-slate-400 uppercase tracking-tighter">Verified Protocol</span>
+        <div className="flex items-center gap-1.5">
+          <ShieldCheck size={9} className="text-slate-600" />
+          <span className="text-[7px] font-bold text-slate-500 uppercase tracking-tight">Verified Protocol</span>
         </div>
       </div>
     </div>

@@ -84,64 +84,64 @@ const OfficeMaster: React.FC<OfficeMasterHookReturn> = ({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: 5 }}
       animate={{ opacity: 1, y: 0 }}
-      className="space-y-3"
+      className="space-y-1.5"
     >
-      {/* Primary Office Attributes */}
-      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-        <div className="bg-slate-50 px-4 py-1.5 border-b border-slate-100 flex items-center gap-2">
-          <Building2 size={12} className="text-indigo-600" />
-          <span className="text-[9px] font-black text-slate-700 uppercase tracking-widest leading-none">Office Master</span>
+      {/* Primary Office Attributes - Ultra-Compact */}
+      <div className="bg-white border-2 border-slate-200 rounded shadow-sm overflow-hidden">
+        <div className="bg-gradient-to-r from-slate-50 to-slate-100 px-2 py-0.5 border-b-2 border-slate-200 flex items-center gap-1">
+          <Building2 size={11} className="text-slate-600" />
+          <span className="text-[7px] font-black text-slate-900 uppercase tracking-wide leading-none">Office Master</span>
         </div>
 
-        <div className="p-4 space-y-4">
+        <div className="p-1.5 space-y-1.5">
           {/* Branch No + Search */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-1">
-              <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Branch No</label>
-              <div className="flex gap-1.5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5">
+            <div className="space-y-0.5">
+              <label className="text-[7px] font-black text-slate-600 uppercase tracking-wide ml-0.5">Branch No</label>
+              <div className="flex gap-1">
                 <div className="relative flex-1 group">
-                  <Hash size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                  <Hash size={11} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors" />
                   <Input
                     value={data.branchNo}
                     onChange={(e) => updateBranchNo(e.target.value)}
                     onPressEnter={handleBranchNoSearch}
-                    placeholder="Leave blank for new"
-                    className="h-8 pl-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-mono font-bold text-indigo-600 focus:bg-white"
+                    placeholder="New..."
+                    className="h-6 pl-8 bg-slate-50 border-2 border-slate-300 rounded text-[9px] font-mono font-black text-indigo-700 focus:bg-white focus:border-indigo-500 px-1.5"
                   />
                 </div>
                 <button
                   onClick={handleBranchNoSearch}
-                  className="h-8 w-8 bg-slate-100 hover:bg-indigo-600 hover:text-white rounded-lg flex items-center justify-center text-slate-400 transition-all active:scale-90 flex-shrink-0"
+                  className="h-6 w-6 bg-slate-100 hover:bg-indigo-600 hover:text-white rounded flex items-center justify-center text-slate-400 transition-all active:scale-90 flex-shrink-0"
                 >
-                  <Search size={13} />
+                  <Search size={11} />
                 </button>
               </div>
-              <p className="text-[8px] text-slate-400 ml-1">Leave blank for new branch</p>
+              <p className="text-[6px] text-slate-500 ml-0.5 font-black">Blank for new</p>
             </div>
-            <div className="md:col-span-2 space-y-1">
-              <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Name</label>
+            <div className="md:col-span-2 space-y-0.5">
+              <label className="text-[7px] font-black text-slate-600 uppercase tracking-wide ml-0.5">Name</label>
               <div className="relative group">
-                <Building2 size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" />
+                <Building2 size={11} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors" />
                 <Input
                   value={data.name}
                   onChange={(e) => updateName(e.target.value)}
                   placeholder="Enter office name..."
-                  className="h-8 pl-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white"
+                  className="h-6 pl-8 bg-slate-50 border-2 border-slate-300 rounded text-[9px] font-black text-slate-700 focus:bg-white focus:border-indigo-500 px-1.5"
                 />
               </div>
             </div>
           </div>
 
           {/* Division/RO */}
-          <div className="space-y-1">
-            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Division / RO</label>
+          <div className="space-y-0.5">
+            <label className="text-[7px] font-black text-slate-600 uppercase tracking-wide ml-0.5">Division / RO</label>
             <Select
               value={data.divisionRO || undefined}
               onChange={(value) => updateDivisionRO(value)}
               placeholder="Select division..."
-              className="w-full h-8 compact-master-select"
+              className="w-full h-6 ultra-compact-master-select"
               showSearch
               filterOption={(input, option) =>
                 String(option?.children || '').toLowerCase().includes(input.toLowerCase())
@@ -156,28 +156,28 @@ const OfficeMaster: React.FC<OfficeMasterHookReturn> = ({
           </div>
 
           {/* Address + City */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-1">
-                <MapPin size={10} className="text-indigo-500" /> Address
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+            <div className="space-y-0.5">
+              <label className="text-[7px] font-black text-slate-600 uppercase tracking-wide ml-0.5 flex items-center gap-0.5">
+                <MapPin size={9} className="text-slate-600" /> Address
               </label>
               <TextArea
                 value={data.address}
                 onChange={(e) => updateAddress(e.target.value)}
                 placeholder="Enter address..."
-                rows={3}
-                className="bg-slate-50 border-slate-100 rounded-lg text-[10px] font-bold p-2 resize-none focus:bg-white"
+                rows={2}
+                className="bg-slate-50 border-2 border-slate-300 rounded text-[8px] font-bold p-1 resize-none focus:bg-white focus:border-indigo-500"
               />
             </div>
-            <div className="space-y-1">
-              <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-1">
-                <Navigation size={10} className="text-indigo-500" /> City
+            <div className="space-y-0.5">
+              <label className="text-[7px] font-black text-slate-600 uppercase tracking-wide ml-0.5 flex items-center gap-0.5">
+                <Navigation size={9} className="text-slate-600" /> City
               </label>
               <Input
                 value={data.city}
                 onChange={(e) => updateCity(e.target.value)}
                 placeholder="Enter city..."
-                className="h-8 bg-slate-50 border-slate-100 rounded-lg text-[11px] font-bold text-slate-700 focus:bg-white"
+                className="h-6 bg-slate-50 border-2 border-slate-300 rounded text-[9px] font-black text-slate-700 focus:bg-white focus:border-indigo-500 px-1.5"
               />
             </div>
           </div>
