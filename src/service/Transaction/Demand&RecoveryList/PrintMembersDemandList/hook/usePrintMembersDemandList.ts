@@ -1,6 +1,7 @@
 // hook/usePrintMembersDemandList.ts
 
 import { useState, useCallback } from 'react';
+import { message } from 'antd';
 import { apiService } from '../../../../../services/api';
 import {
     DemandPrintFormData,
@@ -12,7 +13,7 @@ export const usePrintMembersDemandList = (): PrintMembersDemandListHookReturn =>
         division: '',
         branch: '',
         month: 'APR',
-        year: '2025',
+        year: new Date().getFullYear().toString(),
         sortBy: 'Member No.',
         outputType: 'Screen',
         printBalance: false,
@@ -29,42 +30,36 @@ export const usePrintMembersDemandList = (): PrintMembersDemandListHookReturn =>
 
     const handlePrint = useCallback(async () => {
         if (!formData.division) {
-            alert('Please select a Division/RO');
+            message.warning('Please select a Division/RO');
             return;
         }
 
         try {
-            console.log('Fetching Demand List for Print:', formData);
             const response = await apiService.getMembersDemandList(formData);
 
-            if (response.success && response.data) {
-                console.log('Demand List Data:', response.data);
-                // In a real desktop app, we would send this data to a print window or generate a PDF
-                alert(`Successfully fetched ${response.data.length} records. Sending to printer service...`);
+            if (response.success && response.data && response.data.length > 0) {
+                message.success(`Fetched ${response.data.length} records. Sending to printer service...`);
             } else {
-                alert('No records found for the selected criteria.');
+                message.info('No records found for the selected criteria.');
             }
         } catch (error) {
             console.error(error);
-            alert('Failed to generate report.');
+            message.error('Failed to generate report.');
         }
     }, [formData]);
 
     const handleExport = useCallback(async () => {
         try {
-            console.log('Exporting Demand List:', formData);
             const response = await apiService.getMembersDemandList(formData);
 
             if (response.success && response.data && response.data.length > 0) {
-                // Simulation of CSV download
-                console.table(response.data);
-                alert(`Export ready! ${response.data.length} records processed for export.`);
+                message.success(`Export ready! ${response.data.length} records processed for export.`);
             } else {
-                alert('No data to export.');
+                message.info('No data to export.');
             }
         } catch (error) {
             console.error(error);
-            alert('Export failed.');
+            message.error('Export failed.');
         }
     }, [formData]);
 
@@ -73,7 +68,7 @@ export const usePrintMembersDemandList = (): PrintMembersDemandListHookReturn =>
             division: '',
             branch: '',
             month: 'APR',
-            year: '2025',
+            year: new Date().getFullYear().toString(),
             sortBy: 'Member No.',
             outputType: 'Screen',
             printBalance: false,

@@ -32,17 +32,6 @@ const MemberMaster: React.FC = () => {
     setNotification({ type, message });
   };
 
-  // Log formData changes
-  useEffect(() => {
-    console.log('🎯 MemberMaster FormData:', {
-      memberNumber: formData.memberNumber,
-      firstName: formData.firstName,
-      lastName: formData.lastName,
-      isNewMember: !formData.memberNumber,
-      totalFields: Object.keys(formData).length
-    });
-  }, [formData]);
-
   const handleSearchClick = () => {
     setShowLookupModal(true);
   };
@@ -104,9 +93,6 @@ const MemberMaster: React.FC = () => {
 
   const handleSave = async () => {
 
-    console.log('🔄 HANDLE SAVE CALLED - Starting save process...');
-    console.log('📋 Current formData:', formData);
-
     try {
       setIsSaving(true);
 
@@ -122,37 +108,25 @@ const MemberMaster: React.FC = () => {
 
       // If no member number, this is a new member - generate member number
       if (isNewMember) {
-        console.log('🆕 Creating new member - generating member number...');
-
         try {
-          const generateResponse = await fetch(`${API_BASE_URL}/members/generate/member-number`);
+          const generateResponse = await fetch(`${API_BASE_URL}/members/generate/member-number`, {
+            headers: { Authorization: `Bearer ${localStorage.getItem('accessToken') || ''}` }
+          });
           if (generateResponse.ok) {
             const responseData = await generateResponse.json();
-            console.log('🔍 Full API response:', responseData);
-
-            // Extract member number from the nested response structure
             const memberNumber = responseData.data?.memberNumber || responseData.memberNumber;
-
             if (!memberNumber) {
-              console.error('❌ No member number in response:', responseData);
               throw new Error('Member number not found in API response');
             }
-
             memberDataToSave.memberNumber = memberNumber;
-            console.log('✅ Generated member number:', memberNumber);
           } else {
             throw new Error('Failed to generate member number');
           }
         } catch (generateError) {
-          console.error('❌ Error generating member number:', generateError);
           showNotification('error', 'Failed to generate member number. Please try again.');
           return;
         }
-      } else {
-        console.log('📝 Updating existing member:', formData.memberNumber);
       }
-
-      console.log('💾 Saving member data:', memberDataToSave);
 
       // Always use save-member endpoint which handles both insert and update via mbno
       const endpoint = '/members/save-member';
@@ -202,13 +176,13 @@ const MemberMaster: React.FC = () => {
         method,
         headers: {
           'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('accessToken') || ''}`,
         },
         body: JSON.stringify(memberPayload),
       });
 
       if (response.ok) {
         const result = await response.json();
-        console.log('✅ Save result:', result);
 
         // Extract the actual member data from the response to sync form
         const savedDetails = result.data || result;
@@ -266,8 +240,6 @@ const MemberMaster: React.FC = () => {
         }
 
         if (isNewMember) {
-          console.log('🎉 NEW MEMBER CREATED - Showing native dialog');
-
           const finalMemberNo = getVal(savedDetails, ['memberNumber', 'member_no', 'memberNo']) || memberDataToSave.memberNumber;
 
           const dialogMessage = `✅ Member Registration Saved Successfully!\n\n` +
@@ -277,17 +249,15 @@ const MemberMaster: React.FC = () => {
             `🏢 Division: ${formData.divisionRo}\n` +
             `💼 Designation: ${formData.designation || 'Not specified'}`;
 
-          alert(dialogMessage);
+          showNotification('success', dialogMessage);
         } else {
           showNotification('success', 'Member updated successfully!');
         }
       } else {
         const error = await response.json();
-        console.error('❌ Save error:', error);
         showNotification('error', 'Failed to save member: ' + (error.message || 'Unknown error'));
       }
     } catch (error) {
-      console.error('❌ Error saving member:', error);
       showNotification('error', 'Error saving member. Please try again.');
     } finally {
       setIsSaving(false);
@@ -295,9 +265,7 @@ const MemberMaster: React.FC = () => {
   };
 
   const handleReset = () => {
-    if (confirm('Are you sure you want to reset the form?')) {
-      resetForm();
-    }
+    resetForm();
   };
 
   const handleMemberSelect = async (memberNo: string) => {
@@ -305,22 +273,15 @@ const MemberMaster: React.FC = () => {
     setIsLoadingMember(true);
 
     try {
-      console.log('🔍 Fetching details for member:', memberNo);
       showNotification('info', `Loading member details for ${memberNo}...`);
 
-      // Fetch full member details
-      const response = await fetch(`${API_BASE_URL}/members/details/${memberNo}`);
-
-      console.log('📡 Response status:', response.status);
+      const response = await fetch(`${API_BASE_URL}/members/details/${memberNo}`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('accessToken') || ''}` }
+      });
 
       if (response.ok) {
         const responseData = await response.json();
-        console.log('✅ Fetched member details:', JSON.stringify(responseData, null, 2));
-
-        // Extract the actual member data from the response
         const memberDetails = responseData.data || responseData;
-        console.log('📦 Extracted member data:', memberDetails);
-        console.log('🔑 Keys in member details:', Object.keys(memberDetails));
 
         // Helper to get value from multiple possible keys
         const getVal = (d: any, keys: string[]) => {
@@ -393,15 +354,12 @@ const MemberMaster: React.FC = () => {
           isActive: getVal(memberDetails, ['isActive', 'is_active', 'active', 'isactive']) === 'Y' || getVal(memberDetails, ['isActive', 'is_active', 'active', 'isactive']) === true,
         });
 
-        console.log('✅ Form populated successfully with setFormValues');
         showNotification('success', `Member details loaded successfully for ${memberNo}`);
       } else {
         const errorText = await response.text();
-        console.error('❌ Failed to fetch member details:', errorText);
         showNotification('error', 'Failed to fetch member details: ' + errorText);
       }
     } catch (error) {
-      console.error('❌ Error fetching member details:', error);
       showNotification('error', 'Error fetching member details: ' + (error as Error).message);
     } finally {
       setIsLoadingMember(false);
@@ -597,7 +555,6 @@ const MemberMaster: React.FC = () => {
                       }
 
                       handleInputChange('age', age);
-                      console.log(`🎂 Auto-calculated age: ${age} from DOB: ${dob}`);
                     }
                   }}
                   className="w-full px-1.5 py-1 border-2 border-purple-400 rounded bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-600 text-[10px] font-bold"
@@ -972,11 +929,9 @@ const MemberMaster: React.FC = () => {
                     onChange={(e) => {
                       const isInsured = e.target.checked;
                       handleInputChange('isInsured', isInsured);
-                      // Clear insurance amount if unchecked
                       if (!isInsured) {
                         handleInputChange('amountOfInsurance', '0');
                       }
-                      console.log(`🛡️ Insurance status changed: ${isInsured ? 'Enabled' : 'Disabled'}`);
                     }}
                     className="w-3 h-3 text-orange-600 border-slate-300 rounded focus:ring-orange-500"
                   />

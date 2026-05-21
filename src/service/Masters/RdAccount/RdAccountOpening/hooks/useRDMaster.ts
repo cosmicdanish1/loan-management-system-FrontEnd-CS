@@ -152,8 +152,8 @@ export const useRDMaster = (): RDMasterHookReturn => {
       };
 
       const payload = {
-        accountNumber: parseFloat(data.accountNo),
-        memberNo: parseFloat(data.memberNo),
+        accountNumber: parseInt(data.accountNo, 10),
+        memberNo: parseInt(data.memberNo, 10),
         prefix: data.prefix,
         firstName: data.firstName,
         middleName: data.middleName,

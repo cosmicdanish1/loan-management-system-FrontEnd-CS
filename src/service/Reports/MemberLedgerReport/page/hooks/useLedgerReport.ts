@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { LedgerEntry } from '../interfaces/LedgerReport.interface';
+import { apiService } from '../../../../services/api';
+import { message } from 'antd';
 
 interface LedgerState {
   headName: string;
@@ -48,66 +50,34 @@ const useLedgerReport = () => {
     try {
       setState(prev => ({ ...prev, isLoading: true }));
       setError(null);
-      
-      // Mock API call simulation
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Mock data for demonstration
-      const mockData: LedgerEntry[] = [
-        {
-          id: '1',
-          date: new Date().toISOString(),
-          particulars: 'Opening Balance',
-          voucherNo: 'OPEN',
-          debit: 0,
-          credit: 0,
-          balance: 1000
-        },
-        {
-          id: '2',
-          date: new Date().toISOString(),
-          particulars: 'Deposit',
-          voucherNo: 'DEP-001',
-          debit: 0,
-          credit: 500,
-          balance: 1500
-        },
-        {
-          id: '3',
-          date: new Date().toISOString(),
-          particulars: 'Withdrawal',
-          voucherNo: 'WDL-001',
-          debit: 200,
-          credit: 0,
-          balance: 1300
-        }
-      ];
-      
-      setLedgerData(mockData);
+
+      const response = await apiService.getMemberLedgerReport({
+        memberNumber: state.memberNumber,
+        headCode: state.headName,
+        fromDate: state.fromDate,
+        toDate: state.toDate,
+      });
+
+      if (response.success) {
+        setLedgerData(Array.isArray(response.data) ? response.data : []);
+      } else {
+        setError(response.error || 'Failed to fetch ledger data');
+        message.error('Failed to fetch ledger data');
+      }
     } catch (err) {
       setError('Failed to fetch ledger data');
-      console.error('Error fetching ledger data:', err);
+      message.error('Failed to fetch ledger data');
     } finally {
       setState(prev => ({ ...prev, isLoading: false }));
     }
   };
 
   const printLedger = () => {
-    if (state.outputType === 'printer') {
-      // In a real app, this would send to a printer
-      console.log('Sending to printer...', ledgerData);
-      // For demo, we'll just use the browser's print dialog
-      window.print();
-    } else {
-      // For screen, just open print dialog
-      window.print();
-    }
+    window.print();
   };
 
   const exportToExcel = () => {
     try {
-      // In a real app, this would generate and download an Excel file
-      console.log('Exporting to Excel...', ledgerData);
       
       // Create CSV content
       const headers = ['Date', 'Particulars', 'Vch. No', 'Debit', 'Credit', 'Balance'];

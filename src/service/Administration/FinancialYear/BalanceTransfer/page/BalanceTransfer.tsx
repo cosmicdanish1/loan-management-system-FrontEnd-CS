@@ -47,7 +47,7 @@ interface FormErrors {
 const BalanceTransferContent: React.FC<BalanceTransferProps> = ({
   className = ''
 }) => {
-  App.useApp();
+  const { message } = App.useApp();
   const [transferData, setTransferData] = useState<TransferData>({
     fromAccount: '',
     toAccount: '',

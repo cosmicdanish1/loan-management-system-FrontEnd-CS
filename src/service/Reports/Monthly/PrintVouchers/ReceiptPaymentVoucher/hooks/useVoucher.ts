@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { VoucherEntry } from '../interfaces/Voucher.interface';
+import { apiService } from '../../../../../services/api';
+import { message } from 'antd';
 
 interface VoucherFormState {
   date: string;
@@ -76,19 +78,39 @@ const useVoucher = () => {
 
   const handleSubmit = async () => {
     try {
+      if (!state.voucherNo) {
+        message.warning('Please enter a voucher number');
+        return false;
+      }
       setState(prev => ({ ...prev, isLoading: true }));
       setError(null);
-      
-      // TODO: Implement actual API call
-      console.log('Submitting voucher:', { ...state, entries });
-      
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      return true;
+
+      const response = await apiService.getVoucherByNo(state.voucherNo);
+
+      if (response.success && response.data) {
+        const voucher = response.data as any;
+        setState(prev => ({
+          ...prev,
+          date: voucher.date || prev.date,
+          vchrType: voucher.vchrType || voucher.type || prev.vchrType,
+          memberNo: voucher.memberNo || prev.memberNo,
+          mode: voucher.mode || prev.mode,
+          narration: voucher.narration || prev.narration,
+          chequeNo: voucher.chequeNo || prev.chequeNo,
+          bank: voucher.bank || prev.bank,
+          chequeDate: voucher.chequeDate || prev.chequeDate,
+          totalAmount: voucher.totalAmount?.toString() || prev.totalAmount,
+        }));
+        if (voucher.entries && Array.isArray(voucher.entries)) {
+          setEntries(voucher.entries);
+        }
+        return true;
+      } else {
+        message.error(response.error || 'Voucher not found');
+        return false;
+      }
     } catch (err) {
-      setError('Failed to save voucher');
-      console.error('Error saving voucher:', err);
+      message.error('Failed to fetch voucher');
       return false;
     } finally {
       setState(prev => ({ ...prev, isLoading: false }));
@@ -100,8 +122,7 @@ const useVoucher = () => {
   };
 
   const exportToPDF = () => {
-    // TODO: Implement PDF export
-    console.log('Exporting to PDF:', { ...state, entries });
+    window.print();
   };
 
   return {

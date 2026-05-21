@@ -4,6 +4,7 @@ import type {
   SignatureScanningHookReturn
 } from '../interface/interface';
 import apiService from '../../../../services/api';
+import { API_BASE_URL } from '../../../../services/apiVersionConfig';
 import { message } from 'antd';
 
 export const useSignatureScanning = (): SignatureScanningHookReturn => {
@@ -34,7 +35,7 @@ export const useSignatureScanning = (): SignatureScanningHookReturn => {
           ...prev,
           memberId: member.id,
           memberName: `${member.firstName} ${member.lastName}`,
-          signatureData: member.signatureImagePath ? `http://localhost:3000/api/v1/members/${member.id}/signature?t=${Date.now()}` : '', // Hacky URL construction, should come from config
+          signatureData: member.signatureImagePath ? `${API_BASE_URL}/members/${member.id}/signature?t=${Date.now()}` : '',
           loading: false
         }));
       } else {
@@ -97,7 +98,7 @@ export const useSignatureScanning = (): SignatureScanningHookReturn => {
         setData(prev => ({
           ...prev,
           loading: false,
-          signatureData: `http://localhost:3000/api/v1/members/${data.memberId}/signature?t=${Date.now()}`
+          signatureData: `${API_BASE_URL}/members/${data.memberId}/signature?t=${Date.now()}`
         }));
         return true;
       } else {

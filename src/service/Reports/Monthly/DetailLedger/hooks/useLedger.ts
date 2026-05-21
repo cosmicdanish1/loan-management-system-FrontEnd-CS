@@ -1,5 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { LedgerEntry, LedgerState, DateFormat, DateRange } from '../interfaces/Ledger.interface';
+import { apiService } from '../../../../services/api';
+import { message } from 'antd';
 
 const useDetailLedger = (initialHeadName: string = '') => {
   const today = new Date();
@@ -32,36 +34,26 @@ const useDetailLedger = (initialHeadName: string = '') => {
   const fetchLedgerData = useCallback(async () => {
     try {
       setState(prev => ({ ...prev, isLoading: true, error: null }));
-      
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Mock data - in a real app, this would come from an API
-      const mockEntries: LedgerEntry[] = [
-        {
-          id: 'opening',
-          date: new Date(state.fromDate),
-          voucherNo: 'OPENING',
-          description: 'Opening Balance',
-          debit: 0,
-          credit: 0,
-          balance: state.openingBalance,
-          isOpening: true,
-        },
-        // Add more mock entries as needed
-      ];
-      
-      setEntries(mockEntries);
-      
+
+      const fromDateStr = formatDate(new Date(state.fromDate), 'YYYY-MM-DD');
+      const toDateStr = formatDate(new Date(state.toDate), 'YYYY-MM-DD');
+
+      const response = await apiService.getDetailLedger(state.headName, fromDateStr, toDateStr);
+
+      if (response.success) {
+        const data = response.data as any;
+        setEntries(Array.isArray(data) ? data : (data?.entries || []));
+      } else {
+        setState(prev => ({ ...prev, error: response.error || 'Failed to fetch ledger data.' }));
+        message.error('Failed to fetch ledger data');
+      }
     } catch (error) {
-      setState(prev => ({
-        ...prev,
-        error: 'Failed to fetch ledger data. Please try again.',
-      }));
+      setState(prev => ({ ...prev, error: 'Failed to fetch ledger data. Please try again.' }));
+      message.error('Failed to fetch ledger data');
     } finally {
       setState(prev => ({ ...prev, isLoading: false }));
     }
-  }, [state.fromDate, state.toDate, state.openingBalance]);
+  }, [state.fromDate, state.toDate, state.headName, formatDate]);
 
   const updateDateRange = useCallback(({ fromDate, toDate }: DateRange) => {
     setState(prev => ({
@@ -84,9 +76,8 @@ const useDetailLedger = (initialHeadName: string = '') => {
   }, []);
 
   const handleScreenView = useCallback(() => {
-    // In a real app, you would implement screen view logic here
-    console.log('Viewing on screen');
-  }, []);
+    fetchLedgerData();
+  }, [fetchLedgerData]);
 
   // Fetch data when date range changes
   useEffect(() => {

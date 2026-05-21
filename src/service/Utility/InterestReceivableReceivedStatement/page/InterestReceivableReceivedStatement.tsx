@@ -128,6 +128,28 @@ const InterestReceivableReceivedStatement: React.FC = () => {
     }).format(amount);
   }, []);
 
+  const handleExportExcel = useCallback(() => {
+    if (data.length === 0) {
+      message.warning('No data to export');
+      return;
+    }
+    const headers = ['Month/Demand Cycle', 'Interest Receivable', 'Interest Received', 'Variance'];
+    const rows = data.map(row => [
+      row.demandForMonth,
+      row.interestReceivable.toFixed(2),
+      row.interestReceived.toFixed(2),
+      (row.interestReceived - row.interestReceivable).toFixed(2)
+    ]);
+    const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `interest-statement-${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }, [data]);
+
   const totals = useMemo(() => data.reduce((acc, curr) => ({
     receivable: acc.receivable + curr.interestReceivable,
     received: acc.received + curr.interestReceived,
@@ -169,6 +191,7 @@ const InterestReceivableReceivedStatement: React.FC = () => {
             <Button
               type="primary"
               icon={<FileDown size={12} />}
+              onClick={handleExportExcel}
               className="h-7 px-3 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 rounded-lg text-[9px] font-black uppercase tracking-widest shadow-lg shadow-blue-200/50 transition-all flex items-center gap-1.5 transform active:scale-95 border-0"
             >
               Export Excel

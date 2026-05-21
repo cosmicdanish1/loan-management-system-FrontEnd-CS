@@ -1,18 +1,13 @@
 import { useState, useCallback } from 'react';
 import { CashBookData, CashBookEntry, CashBookState } from '../interfaces/CashBook.interface';
+import { apiService } from '../../../../../services/api';
+import { message } from 'antd';
 
 const useCashBook = () => {
   const [state, setState] = useState<CashBookState>({
-    month: 'Aug',
-    year: '2025',
-    entries: [
-      { code: '001', headName: 'Member Contributions', receipt: 15000, payment: 0 },
-      { code: '002', headName: 'Loan Repayments', receipt: 25000, payment: 0 },
-      { code: '003', headName: 'Interest Income', receipt: 5000, payment: 0 },
-      { code: '004', headName: 'Salary Payments', receipt: 0, payment: 18000 },
-      { code: '005', headName: 'Office Maintenance', receipt: 0, payment: 5000 },
-      { code: '006', headName: 'Loan Disbursements', receipt: 0, payment: 30000 },
-    ],
+    month: new Date().toLocaleString('default', { month: 'short' }),
+    year: new Date().getFullYear().toString(),
+    entries: [],
     isLoading: false,
     error: null,
   });
@@ -28,23 +23,28 @@ const useCashBook = () => {
   const fetchData = useCallback(async () => {
     try {
       setState(prev => ({ ...prev, isLoading: true, error: null }));
-      
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // In a real app, you would fetch data from an API here
-      // const response = await fetch(`/api/cashbook?month=${state.month}&year=${state.year}`);
-      // const data = await response.json();
-      // setState(prev => ({ ...prev, ...data, isLoading: false }));
-      
+
+      const response = await apiService.getCashBookMonthly(state.month, parseInt(state.year));
+
+      if (response.success) {
+        const data = response.data as any;
+        const entries = Array.isArray(data) ? data : (data?.entries || []);
+        setState(prev => ({ ...prev, entries, isLoading: false }));
+      } else {
+        setState(prev => ({
+          ...prev,
+          error: response.error || 'Failed to fetch cash book data.',
+          isLoading: false,
+        }));
+        message.error('Failed to fetch cash book data');
+      }
     } catch (error) {
       setState(prev => ({
         ...prev,
         error: 'Failed to fetch cash book data. Please try again.',
         isLoading: false,
       }));
-    } finally {
-      setState(prev => ({ ...prev, isLoading: false }));
+      message.error('Failed to fetch cash book data');
     }
   }, [state.month, state.year]);
 
@@ -54,9 +54,27 @@ const useCashBook = () => {
   }, []);
 
   const handleExport = useCallback((format: 'pdf' | 'excel' | 'csv') => {
-    // In a real app, you would implement export functionality here
-    console.log(`Exporting to ${format}...`);
-  }, []);
+    if (format === 'pdf') {
+      window.print();
+      return;
+    }
+    const headers = ['Code', 'Head Name', 'Receipt', 'Payment'];
+    const csvRows = [
+      headers.join(','),
+      ...state.entries.map((e: CashBookEntry) =>
+        [e.code, `"${e.headName}"`, e.receipt, e.payment].join(',')
+      ),
+    ];
+    const csvContent = csvRows.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `cashbook_${state.month}_${state.year}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }, [state.entries, state.month, state.year]);
 
   // Calculate totals
   const totals = state.entries.reduce(

@@ -13,7 +13,7 @@ export const useModifyShortRecovery = (): ModifyShortRecoveryHookReturn => {
     const [formData, setFormData] = useState<ModifyShortRecoveryFormData>({
         wing: 'Wing A',
         month: 'APR',
-        year: '2025',
+        year: new Date().getFullYear().toString(),
         selectedMemberId: '',
         adjustmentReason: ''
     });
@@ -35,7 +35,7 @@ export const useModifyShortRecovery = (): ModifyShortRecoveryHookReturn => {
             }
         } catch (error) {
             console.error(error);
-            // message.error('Failed to fetch recoveries');
+            message.error('Failed to fetch recoveries');
         }
     }, [formData.month, formData.year, formData.wing]);
 

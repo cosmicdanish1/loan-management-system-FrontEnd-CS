@@ -128,7 +128,13 @@ const MemberBalance: React.FC = () => {
 
     try {
       const endpoint = API_ROUTES.members.balance(memberNoToSearch);
-      const response = await fetch(`${API_BASE_URL}${endpoint}`);
+      const token = localStorage.getItem('accessToken');
+      const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+        headers: {
+          ...(token && { 'Authorization': `Bearer ${token}` }),
+          'Content-Type': 'application/json'
+        }
+      });
 
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);

@@ -53,7 +53,10 @@ export const useJournalTransfer = (): JournalTransferHookReturn => {
     const fetchHeadList = async () => {
         try {
             const endpoint = API_ROUTES.reports.heads();
-            const response = await fetch(`${API_BASE_URL}${endpoint}`);
+            const token = localStorage.getItem('accessToken');
+            const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+                headers: token ? { Authorization: `Bearer ${token}` } : {}
+            });
             if (response.ok) {
                 const result = await response.json();
                 const heads = Array.isArray(result) ? result : (result.data || []);

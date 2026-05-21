@@ -12,7 +12,7 @@ import {
 export const useUpdationLedgerPosting = (): UpdationLedgerPostingHookReturn => {
     const [formData, setFormData] = useState<PostingFormData>({
         month: 'APR',
-        year: '2025',
+        year: new Date().getFullYear().toString(),
         branch: 'BR-001',
         fromMember: '',
         toMember: '',
@@ -34,7 +34,7 @@ export const useUpdationLedgerPosting = (): UpdationLedgerPostingHookReturn => {
             }
         } catch (error) {
             console.error(error);
-            // message.error('Failed to fetch ledger summary');
+            message.error('Failed to fetch ledger summary');
         }
     }, [formData.month, formData.year, formData.branch]);
 
@@ -100,7 +100,7 @@ export const useUpdationLedgerPosting = (): UpdationLedgerPostingHookReturn => {
     const handleReset = useCallback(() => {
         setFormData({
             month: 'APR',
-            year: '2025',
+            year: new Date().getFullYear().toString(),
             branch: 'BR-001',
             fromMember: '',
             toMember: '',

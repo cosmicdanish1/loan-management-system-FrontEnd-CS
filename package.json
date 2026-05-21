@@ -17,7 +17,7 @@
     "electron:dist": "npm run build && electron-builder",
     "postinstall": "electron-builder install-app-deps",
     "quick-build": "npm run build:vite && npm run build:electron",
-    "quick-run": "npm run dev:vite & timeout 3 & npm run dev:electron",
+    "quick-run": "concurrently \"npm run dev:vite\" \"wait-on tcp:5177 && cross-env IS_DEV=true electron .\"",
     "test": "vitest run tests/unit",
     "test:watch": "vitest tests/unit",
     "test:coverage": "vitest run tests/unit --coverage",

@@ -4,8 +4,11 @@ import React, { useState } from 'react';
 import {
   ConfigProvider,
   Input,
-  DatePicker
+  DatePicker,
+  message,
+  Spin
 } from 'antd';
+import apiService from '../../../../../services/api';
 import {
   Printer,
   User,
@@ -50,16 +53,40 @@ const ShareCertificatePrinting: React.FC = () => {
     distFromNo: '',
     distUptoNo: ''
   });
+  const [memberName, setMemberName] = useState('');
+  const [fetching, setFetching] = useState(false);
 
   const updateField = (field: keyof ShareCertificateForm, value: string | number) => {
-    setForm(prev => ({
-      ...prev,
-      [field]: value
-    }));
+    setForm(prev => ({ ...prev, [field]: value }));
+  };
+
+  const fetchMemberData = async () => {
+    if (!form.memberNo.trim()) return;
+    setFetching(true);
+    try {
+      const response = await apiService.getShareCertificate({
+        memberNo: form.memberNo.trim(),
+        certificateNo: form.certificateNo || undefined,
+      });
+      if (response.success && response.data) {
+        const data = response.data as any;
+        setMemberName(data.memberName || '');
+        setForm(prev => ({
+          ...prev,
+          shareAmount: data.shareBalance ?? prev.shareAmount,
+        }));
+      } else {
+        message.warning('Member not found');
+        setMemberName('');
+      }
+    } catch {
+      message.error('Failed to fetch member data');
+    } finally {
+      setFetching(false);
+    }
   };
 
   const handlePrint = () => {
-    console.log('Printing share certificate:', form);
     window.print();
   };
 
@@ -124,7 +151,7 @@ const ShareCertificatePrinting: React.FC = () => {
             <div className="h-4 w-px bg-slate-700 mx-1" />
             <button
               onClick={handleExit}
-              className="h-9 px-4 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white rounded-lg text-[10px) font-black transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest border border-rose-500/10"
+              className="h-9 px-4 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white rounded-lg text-[10px] font-black transition-all flex items-center gap-2 transform active:scale-95 uppercase tracking-widest border border-rose-500/10"
             >
               <X size={14} /> Exit
             </button>
@@ -155,10 +182,15 @@ const ShareCertificatePrinting: React.FC = () => {
                     <Input
                       value={form.memberNo}
                       onChange={(e) => updateField('memberNo', e.target.value)}
+                      onBlur={fetchMemberData}
+                      suffix={fetching ? <Spin size="small" /> : null}
                       className="h-11 pl-11 bg-slate-50 border-slate-100 rounded-xl text-sm font-bold text-slate-800 focus:bg-white focus:border-indigo-500 transition-all shadow-inner"
                       placeholder="MBR-0000X"
                     />
                   </div>
+                  {memberName && (
+                    <p className="text-[10px] font-black text-indigo-600 ml-1 uppercase tracking-wide">{memberName}</p>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">

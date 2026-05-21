@@ -1,10 +1,12 @@
 import { useState, useCallback } from 'react';
+import { message } from 'antd';
 import { validateFDInterestVoucherForm } from '../utils/validation';
-import type { 
-  FDInterestVoucherFormData, 
-  FDVoucher, 
-  FDDetails, 
-  UseFDInterestVoucherReturn 
+import { apiService } from '../../../../../services/api';
+import type {
+  FDInterestVoucherFormData,
+  FDVoucher,
+  FDDetails,
+  UseFDInterestVoucherReturn
 } from '../types/fdInterestVoucher.types';
 
 const initialVoucher: FDVoucher = {
@@ -101,12 +103,27 @@ export const useFDInterestVoucher = (): UseFDInterestVoucherReturn => {
     setErrors({});
   }, []);
 
-  const handlePrint = useCallback(() => {
-    if (validateForm()) {
-      // TODO: Implement print functionality
-      console.log('Printing voucher:', formData);
+  const handlePrint = useCallback(async () => {
+    if (!validateForm()) return;
+    try {
+      const payload = {
+        ...formData.fdVoucher,
+        ...formData.fdDetails,
+        fdOption: formData.fdOption,
+        totalAmount: formData.totalAmount,
+        transDate: new Date()
+      };
+      const res = await apiService.createInterestVoucher(payload);
+      if (res.success) {
+        message.success('FD Interest Voucher posted successfully');
+        resetForm();
+      } else {
+        message.error((res as any).message || 'Failed to post voucher');
+      }
+    } catch (err: any) {
+      message.error(err.message || 'Error posting voucher');
     }
-  }, [formData, validateForm]);
+  }, [formData, validateForm, resetForm]);
 
   return {
     formData,

@@ -1,10 +1,12 @@
 import { useState, useCallback, useEffect } from 'react';
-import { 
-  BankDetailLedgerState, 
-  BankAccountInfo, 
+import {
+  BankDetailLedgerState,
+  BankAccountInfo,
   BankTransaction,
-  DateRange 
+  DateRange
 } from '../interfaces/BankDetailLedger.interface';
+import { apiService } from '../../../../services/api';
+import { message } from 'antd';
 
 const useBankDetailLedger = (initialBankAccount?: BankAccountInfo) => {
   const today = new Date();
@@ -27,36 +29,30 @@ const useBankDetailLedger = (initialBankAccount?: BankAccountInfo) => {
   const fetchBankTransactions = useCallback(async () => {
     try {
       setState(prev => ({ ...prev, isLoading: true, error: null }));
-      
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Mock data - in a real app, this would come from an API
-      const mockTransactions: BankTransaction[] = [
-        {
-          id: 'opening',
-          date: new Date(state.fromDate),
-          voucherNo: 'OPENING',
-          description: 'Opening Balance',
-          debit: 0,
-          credit: 0,
-          balance: state.openingBalance,
-          isOpening: true,
-        },
-        // Add more mock transactions as needed
-      ];
-      
-      setTransactions(mockTransactions);
-      
+
+      const fromDateStr = new Date(state.fromDate).toISOString().split('T')[0];
+      const toDateStr = new Date(state.toDate).toISOString().split('T')[0];
+
+      const response = await apiService.getBankDetailLedger(
+        state.bankName || state.accountNo,
+        fromDateStr,
+        toDateStr
+      );
+
+      if (response.success) {
+        const data = response.data as any;
+        setTransactions(Array.isArray(data) ? data : (data?.transactions || data?.entries || []));
+      } else {
+        setState(prev => ({ ...prev, error: response.error || 'Failed to fetch bank transactions.' }));
+        message.error('Failed to fetch bank transactions');
+      }
     } catch (error) {
-      setState(prev => ({
-        ...prev,
-        error: 'Failed to fetch bank transactions. Please try again.',
-      }));
+      setState(prev => ({ ...prev, error: 'Failed to fetch bank transactions. Please try again.' }));
+      message.error('Failed to fetch bank transactions');
     } finally {
       setState(prev => ({ ...prev, isLoading: false }));
     }
-  }, [state.fromDate, state.toDate, state.openingBalance]);
+  }, [state.fromDate, state.toDate, state.bankName, state.accountNo]);
 
   const updateDateRange = useCallback(({ fromDate, toDate }: DateRange) => {
     setState(prev => ({
@@ -80,8 +76,8 @@ const useBankDetailLedger = (initialBankAccount?: BankAccountInfo) => {
   }, []);
 
   const handleScreenView = useCallback(() => {
-    console.log('Viewing bank details on screen');
-  }, []);
+    fetchBankTransactions();
+  }, [fetchBankTransactions]);
 
   // Fetch transactions when date range or account changes
   useEffect(() => {

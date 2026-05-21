@@ -14,7 +14,7 @@ export const useCompulsoryDeposit = (): CompulsoryDepositHookReturn => {
     const [formData, setFormData] = useState<DepositTransaction>({
         amount: '',
         incomeHead: '',
-        narration: 'Interst Posting',
+        narration: 'Interest Posting',
     });
     const [members, setMembers] = useState<CDMember[]>([]);
     const [incomeHeads, setIncomeHeads] = useState<IncomeHead[]>([]);
@@ -133,7 +133,7 @@ export const useCompulsoryDeposit = (): CompulsoryDepositHookReturn => {
                 setFormData({
                     amount: '',
                     incomeHead: '',
-                    narration: 'Interst Posting',
+                    narration: 'Interest Posting',
                 });
                 setMembers(prev => prev.map(m => ({ ...m, postAmount: '' })));
             }

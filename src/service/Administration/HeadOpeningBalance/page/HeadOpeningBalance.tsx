@@ -1,6 +1,6 @@
 // page/HeadOpeningBalance.tsx
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   TreePine,
   RotateCcw,
@@ -14,9 +14,11 @@ import {
   LucideIcon,
   ArrowUpRight,
   ArrowDownLeft,
-  ChevronRight
+  ChevronRight,
+  Loader2
 } from 'lucide-react';
-import { ConfigProvider } from 'antd';
+import { ConfigProvider, message } from 'antd';
+import apiService from '../../../../services/api';
 
 // Interface for opening balance entries
 interface OpeningBalanceEntry {
@@ -49,8 +51,9 @@ const MetricBadge: React.FC<{ icon: LucideIcon, label: string, value: string }> 
 const HeadOpeningBalance: React.FC<HeadOpeningBalanceProps> = ({
   className = ''
 }) => {
-  const [entries] = useState<OpeningBalanceEntry[]>([]);
+  const [entries, setEntries] = useState<OpeningBalanceEntry[]>([]);
   const [selectedEntry, setSelectedEntry] = useState<OpeningBalanceEntry | null>(null);
+  const [loading, setLoading] = useState(false);
 
   // Helper function to format numbers
   const formatNumber = (num: number): string => {
@@ -73,9 +76,38 @@ const HeadOpeningBalance: React.FC<HeadOpeningBalanceProps> = ({
     );
   }, [entries]);
 
+  const loadOpeningBalances = useCallback(async () => {
+    setLoading(true);
+    try {
+      const today = new Date();
+      const fromDate = `${today.getFullYear()}-01-01`;
+      const toDate = today.toISOString().split('T')[0];
+      const response = await apiService.getFinancialSummary(fromDate, toDate, true, true, false);
+      if (response.success && Array.isArray(response.data)) {
+        setEntries(response.data.map((row: any) => ({
+          code: row.headCode,
+          headName: row.headName,
+          opening: row.openingBalance ?? 0,
+          debit: row.periodDebit ?? 0,
+          credit: row.periodCredit ?? 0,
+          balance: row.closingBalance ?? 0,
+        })));
+      } else {
+        message.error('Failed to load opening balances');
+      }
+    } catch {
+      message.error('Failed to load opening balances');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadOpeningBalances();
+  }, [loadOpeningBalances]);
+
   const handleBuildTree = () => {
-    console.log('Building tree structure for opening balances...');
-    // Tree building logic would go here
+    loadOpeningBalances();
   };
 
   return (
@@ -109,10 +141,11 @@ const HeadOpeningBalance: React.FC<HeadOpeningBalanceProps> = ({
 
           <div className="flex items-center gap-1">
             <button
-              onClick={() => console.log('Refresh')}
-              className="px-2 py-0.5 h-5 text-slate-300 hover:text-white hover:bg-white/10 rounded text-[7px] font-bold transition-all flex items-center gap-1"
+              onClick={loadOpeningBalances}
+              disabled={loading}
+              className="px-2 py-0.5 h-5 text-slate-300 hover:text-white hover:bg-white/10 rounded text-[7px] font-bold transition-all flex items-center gap-1 disabled:opacity-50"
             >
-              <RotateCcw size={10} />
+              <RotateCcw size={10} className={loading ? 'animate-spin' : ''} />
               Refresh
             </button>
             <button
@@ -178,7 +211,12 @@ const HeadOpeningBalance: React.FC<HeadOpeningBalanceProps> = ({
               </div>
 
               <div className="flex-1 overflow-auto max-h-[480px] scrollbar-thin scrollbar-thumb-indigo-500 scrollbar-track-slate-100">
-                {entries.length === 0 ? (
+                {loading ? (
+                  <div className="flex flex-col items-center justify-center h-[280px] space-y-3">
+                    <Loader2 size={28} className="text-indigo-400 animate-spin" />
+                    <p className="text-[8px] font-black text-slate-400 uppercase tracking-wider">Loading opening balances...</p>
+                  </div>
+                ) : entries.length === 0 ? (
                   <div className="flex flex-col items-center justify-center h-[280px] space-y-3">
                     <div className="relative group">
                       <div className="absolute inset-0 bg-indigo-100 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
@@ -188,7 +226,7 @@ const HeadOpeningBalance: React.FC<HeadOpeningBalanceProps> = ({
                     </div>
                     <div className="text-center">
                       <h4 className="text-[9px] font-black text-slate-900 tracking-tight uppercase">No Entries Detected</h4>
-                      <p className="text-[7px] font-bold text-slate-500 uppercase tracking-wider mt-0.5 opacity-60">Run 'Build Tree' to load account heads</p>
+                      <p className="text-[7px] font-bold text-slate-500 uppercase tracking-wider mt-0.5 opacity-60">Click 'Refresh' to load account heads</p>
                     </div>
                   </div>
                 ) : (

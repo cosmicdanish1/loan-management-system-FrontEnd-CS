@@ -35,8 +35,8 @@ function fetchLicenseFromBackend(): Promise<any> {
   });
 }
 
-// Debug flag to control verbose logging (set to false before shipping)
-const DEBUG_LOGGING = true;
+// Debug flag — verbose only in development builds
+const DEBUG_LOGGING = isDev;
 
 // Global references to windows
 let mainWindow: BrowserWindow | null = null;

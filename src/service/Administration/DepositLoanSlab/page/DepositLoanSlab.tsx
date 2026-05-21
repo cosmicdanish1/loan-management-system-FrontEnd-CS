@@ -62,6 +62,7 @@ const DepositLoanSlab: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
   const [filterEndDate, setFilterEndDate] = useState<dayjs.Dayjs | null>(null);
   const [slabData, setSlabData] = useState<SlabRow[]>([]);
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const loadSlabs = async (type: DepositType) => {
     setLoading(true);
@@ -91,6 +92,26 @@ const DepositLoanSlab: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
 
   const handleTypeChange = (type: DepositType) => {
     setSelectedType(type);
+  };
+
+  const handleSave = async () => {
+    if (slabData.length === 0) {
+      message.warning('No slab data to save');
+      return;
+    }
+    setSaving(true);
+    try {
+      const response = await apiService.saveDepositLoanSlabs(slabData, selectedType);
+      if (response.success) {
+        message.success('Slabs saved successfully');
+      } else {
+        message.error(response.error || 'Failed to save slabs');
+      }
+    } catch {
+      message.error('Failed to save slabs');
+    } finally {
+      setSaving(false);
+    }
   };
 
   // Filter by date if set
@@ -288,8 +309,13 @@ const DepositLoanSlab: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
                     <div className="w-1 h-1 bg-slate-600 rounded-full animate-pulse"></div>
                     REAL-TIME
                   </div>
-                  <button className="p-1 hover:bg-slate-200 rounded text-slate-400 transition-colors">
-                    <FileText size={11} />
+                  <button
+                    onClick={handleSave}
+                    disabled={saving || slabData.length === 0}
+                    title="Save slabs to database"
+                    className="p-1 hover:bg-slate-200 rounded text-slate-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    {saving ? <Loader2 size={11} className="animate-spin" /> : <FileText size={11} />}
                   </button>
                 </div>
               </div>

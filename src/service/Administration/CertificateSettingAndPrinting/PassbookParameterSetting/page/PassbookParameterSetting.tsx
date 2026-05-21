@@ -1,6 +1,6 @@
 // page/PassbookParameterSetting.tsx
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ConfigProvider,
   Input,
@@ -169,6 +169,23 @@ const PassbookParameterSetting: React.FC = () => {
       }
     });
   };
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const resp = await apiService.getPassbookTemplates();
+        if (resp.success && Array.isArray(resp.data) && resp.data.length > 0) {
+          const defaultTemplate =
+            resp.data.find((t: any) => t.isDefault && t.accountType === 'Saving Bank - SE') ||
+            resp.data.find((t: any) => t.isDefault) ||
+            resp.data[0];
+          mapBackendToFrontend(defaultTemplate);
+        }
+      } catch {
+        // no templates saved yet — keep hardcoded defaults
+      }
+    })();
+  }, []);
 
   const handleSave = async () => {
     if (!parameters.bankPassbookSettings.formatName) {

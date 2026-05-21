@@ -9,7 +9,7 @@ import {
 export const useChangeMemberOffice = (): ChangeMemberOfficeHookReturn => {
     const [formData, setFormData] = useState<ChangeMemberOfficeFormData>({
         month: 'APR',
-        year: '2025',
+        year: new Date().getFullYear().toString(),
         memberNo: '',
         currentBranchNo: '',
         newBranchNo: '',
@@ -53,7 +53,6 @@ export const useChangeMemberOffice = (): ChangeMemberOfficeHookReturn => {
         setIsProcessing(true);
 
         try {
-            console.log('Initiating Member Transfer:', formData);
             const response = await apiService.transferMemberAdmin({
                 memberNo: parseInt(formData.memberNo),
                 newOfficeId: formData.newBranchNo
@@ -76,7 +75,7 @@ export const useChangeMemberOffice = (): ChangeMemberOfficeHookReturn => {
     const handleCancel = useCallback(() => {
         setFormData({
             month: 'APR',
-            year: '2025',
+            year: new Date().getFullYear().toString(),
             memberNo: '',
             currentBranchNo: '',
             newBranchNo: '',

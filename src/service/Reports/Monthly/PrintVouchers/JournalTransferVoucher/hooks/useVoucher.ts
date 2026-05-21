@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { VoucherEntry, VoucherState } from '../interfaces/Voucher.interface';
+import { apiService } from '../../../../../services/api';
 
 const useVoucher = () => {
   const today = (): string => {
@@ -82,20 +83,36 @@ const useVoucher = () => {
 
   const handleSubmit = async () => {
     if (!validateForm()) return;
-    
+
     setState(prev => ({ ...prev, isLoading: true }));
-    
+
     try {
-      // TODO: Implement API call to save the voucher
-      console.log('Submitting voucher:', { ...state, entries });
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // On success, you might want to reset the form or show a success message
-      // resetForm();
-      return true;
+      const response = await apiService.getJournalVoucherByNo(state.voucherNo);
+
+      if (response.success && response.data) {
+        const voucher = response.data as any;
+        if (voucher.narration) setState(prev => ({ ...prev, narration: voucher.narration }));
+        if (voucher.chequeNo) setState(prev => ({ ...prev, chequeNo: voucher.chequeNo }));
+        if (voucher.entries && Array.isArray(voucher.entries)) {
+          setEntries(
+            voucher.entries.map((e: any, i: number) => ({
+              id: e.id || `${Date.now()}-${i}`,
+              srNo: i + 1,
+              mbNo: e.mbNo || '',
+              name: e.name || '',
+              code: e.code || '',
+              debit: e.debit || 0,
+              credit: e.credit || 0,
+            }))
+          );
+        }
+        return true;
+      } else {
+        setError(response.error || 'Voucher not found');
+        return false;
+      }
     } catch (err) {
-      setError('Failed to save voucher. Please try again.');
+      setError('Failed to fetch voucher. Please try again.');
       return false;
     } finally {
       setState(prev => ({ ...prev, isLoading: false }));

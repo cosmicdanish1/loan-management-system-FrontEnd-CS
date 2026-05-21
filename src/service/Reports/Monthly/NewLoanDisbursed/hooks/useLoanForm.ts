@@ -1,11 +1,19 @@
 import { useState } from 'react';
 import { LoanFormData, UseLoanFormHook } from '../interfaces/NewLoanDisbursed.interface';
+import { apiService } from '../../../../../services/api';
+import { message } from 'antd';
+
+const getToday = (): string => {
+  const today = new Date();
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${String(today.getDate()).padStart(2,'0')}-${months[today.getMonth()]}-${today.getFullYear()}`;
+};
 
 const useLoanForm = (): UseLoanFormHook => {
   const [formData, setFormData] = useState<LoanFormData>({
     accountType: 'EMERGENCY LOAN',
-    fromDate: '23-Aug-2025',
-    toDate: '23-Aug-2025',
+    fromDate: getToday(),
+    toDate: getToday(),
     outputType: 'screen'
   });
 
@@ -16,16 +24,26 @@ const useLoanForm = (): UseLoanFormHook => {
     }));
   };
 
-  const generateReport = () => {
-    console.log('Generating Crystal Report with data:', formData);
-    // Report generation logic would go here
+  const generateReport = async () => {
+    try {
+      const response = await apiService.getNewLoanDisbursed(
+        formData.fromDate,
+        formData.toDate,
+        formData.accountType
+      );
+      if (!response.success) {
+        message.error(response.error || 'Failed to generate report');
+      }
+    } catch {
+      message.error('Failed to generate report');
+    }
   };
 
   const resetForm = () => {
     setFormData({
       accountType: 'EMERGENCY LOAN',
-      fromDate: '23-Aug-2025',
-      toDate: '23-Aug-2025',
+      fromDate: getToday(),
+      toDate: getToday(),
       outputType: 'screen'
     });
   };

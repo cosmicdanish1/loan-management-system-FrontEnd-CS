@@ -1,6 +1,7 @@
 // hook/useImportDemandList.ts
 
 import { useState, useCallback } from 'react';
+import { message, Modal } from 'antd';
 import {
     ImportConfig,
     DemandListItem,
@@ -58,7 +59,7 @@ export const useImportDemandList = (): ImportDemandListHookReturn => {
         } catch (error) {
             clearInterval(interval);
             setIsUploading(false);
-            alert('File Verification Failed: Could not fetch data from database or invalid file format.');
+            message.error('File verification failed. Could not fetch data from database or invalid file format.');
         }
     }, [updateConfig, importConfig.monthStr, importConfig.yearStr, importConfig.importType]);
 
@@ -91,22 +92,26 @@ export const useImportDemandList = (): ImportDemandListHookReturn => {
         } catch (error) {
             clearInterval(interval);
             setIsUploading(false);
-            alert('Processing Failed: Backend rejected the demand list.');
+            message.error('Processing failed. Backend rejected the demand list.');
         }
     }, [importConfig.monthStr, importConfig.yearStr, previewData, importConfig.importType]);
 
     const handleReset = useCallback(() => {
-        if (window.confirm('Reset all progress?')) {
-            setImportConfig(prev => ({
-                ...prev,
-                file: null,
-                importType: 'LOAN_SHARES'
-            }));
-            setPreviewData([]);
-            setIsUploading(false);
-            setUploadProgress(0);
-            setCurrentStep(0);
-        }
+        Modal.confirm({
+            title: 'Reset Progress?',
+            content: 'This will clear all current progress and uploaded data.',
+            onOk: () => {
+                setImportConfig(prev => ({
+                    ...prev,
+                    file: null,
+                    importType: 'LOAN_SHARES'
+                }));
+                setPreviewData([]);
+                setIsUploading(false);
+                setUploadProgress(0);
+                setCurrentStep(0);
+            }
+        });
     }, []);
 
     const handleExit = useCallback(() => {

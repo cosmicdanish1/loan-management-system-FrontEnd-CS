@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import dayjs from 'dayjs';
-import { message } from 'antd';
+import { message, Modal } from 'antd';
 import {
     LoanPaymentData,
     ModalData,
@@ -23,7 +23,7 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
         hCode: '',
         hName: '',
         paymentMode: 'cash',
-        chequeDate: dayjs('2015-04-01'),
+        chequeDate: dayjs(),
         chequeNo: '',
         bankName: '',
         narration: '',
@@ -103,7 +103,10 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
     const fetchHeadList = async () => {
         try {
             const endpoint = API_ROUTES.reports.heads();
-            const response = await fetch(`${API_BASE_URL}${endpoint}`);
+            const token = localStorage.getItem('accessToken');
+            const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+                headers: token ? { Authorization: `Bearer ${token}` } : {}
+            });
             if (response.ok) {
                 const result = await response.json();
                 const heads = Array.isArray(result) ? result : (result.data || []);
@@ -163,15 +166,16 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
     const fetchPendingLoans = async () => {
         setIsLoadingCases(true);
         try {
-            console.log('Fetching sanctioned loans for disbursement...');
             const endpoint = API_ROUTES.loans.sanctioned();
-            const response = await fetch(`${API_BASE_URL}${endpoint}`);
+            const token = localStorage.getItem('accessToken');
+            const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+                headers: token ? { Authorization: `Bearer ${token}` } : {}
+            });
             if (response.ok) {
                 const result = await response.json();
                 const loans = Array.isArray(result) ? result : (result.data || []);
                 setLoanCases(loans);
             } else {
-                console.error('Failed to fetch pending loans');
                 setLoanCases([]);
             }
         } catch (error) {
@@ -200,7 +204,10 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
 
         try {
             const endpoint = API_ROUTES.loans.caseDetails(caseNo);
-            const response = await fetch(`${API_BASE_URL}${endpoint}`);
+            const token = localStorage.getItem('accessToken');
+            const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+                headers: token ? { Authorization: `Bearer ${token}` } : {}
+            });
             if (response.ok) {
                 const result = await response.json();
                 const loanData = result.data; // Unwrap data
@@ -310,19 +317,20 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
             };
 
             const endpoint = API_ROUTES.loans.sanction(modalData.loanCaseNo);
-            const response = await fetch(
-                `${API_BASE_URL}${endpoint}`,
-                {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(sanctionData)
-                }
-            );
+            const token = localStorage.getItem('accessToken');
+            const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {})
+                },
+                body: JSON.stringify(sanctionData)
+            });
 
             if (response.ok) {
                 updateField('sanctionLoanAmount', modalData.sanctionedAmount);
                 updateField('noOfInstallments', modalData.noOfInstallments);
-                alert('Loan sanctioned successfully!');
+                message.success('Loan sanctioned successfully!');
                 closeModal();
                 fetchPendingLoans();
             } else {
@@ -330,19 +338,19 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
             }
         } catch (error) {
             console.error('Error saving sanction:', error);
-            alert('Failed to save sanction. Please try again.');
+            message.error('Failed to save sanction. Please try again.');
         }
     };
 
     const handleSave = async () => {
         try {
             if (!formData.loanCaseNo) {
-                alert('Please select a loan case');
+                message.warning('Please select a loan case');
                 return;
             }
 
             if (!formData.sanctionLoanAmount || parseFloat(formData.sanctionLoanAmount) <= 0) {
-                alert('Please sanction the loan first');
+                message.warning('Please sanction the loan first');
                 return;
             }
 
@@ -359,9 +367,13 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
             };
 
             const endpoint = API_ROUTES.transactions.generateLoanVoucher();
+            const token = localStorage.getItem('accessToken');
             const response = await fetch(`${API_BASE_URL}${endpoint}`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {})
+                },
                 body: JSON.stringify(voucherData)
             });
 
@@ -373,20 +385,19 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
             const result = await response.json();
             const vNo = result.voucherNo || result.data?.voucherNo;
 
-            alert(`✅ Voucher Generated Successfully!\n\nVoucher No: ${vNo}\n\nPlease proceed to 'Transaction Passing' window to post this transaction.`);
+            message.success(`Voucher ${vNo} generated. Proceed to 'Pass Transactions' to post.`);
 
-            // Redirect or Refresh
             fetchPendingLoans();
-            handleReset(true); // Reset without confirm
+            handleReset(true);
 
         } catch (error: any) {
             console.error('Error saving voucher:', error);
-            alert(`❌ Failed to generate voucher. Error: ${error.message}`);
+            message.error(`Failed to generate voucher: ${error.message}`);
         }
     };
 
     const handleReset = useCallback((skipConfirm = false) => {
-        if (skipConfirm || window.confirm('Reset form?')) {
+        const doReset = () => {
             setFormData({
                 loanCaseNo: '',
                 memberNo: '',
@@ -397,12 +408,22 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
                 hCode: '',
                 hName: '',
                 paymentMode: 'cash',
-                chequeDate: dayjs('2015-04-01'),
+                chequeDate: dayjs(),
                 chequeNo: '',
                 bankName: '',
                 narration: '',
                 sanctionLoanAmount: '',
                 noOfInstallments: ''
+            });
+            setVoucherEntries([]);
+        };
+        if (skipConfirm) {
+            doReset();
+        } else {
+            Modal.confirm({
+                title: 'Reset Form?',
+                content: 'This will clear all current inputs.',
+                onOk: doReset
             });
         }
     }, []);

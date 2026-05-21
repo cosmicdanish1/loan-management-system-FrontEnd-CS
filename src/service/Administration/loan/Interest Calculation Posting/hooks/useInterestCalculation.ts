@@ -63,11 +63,14 @@ export const useInterestCalculation = () => {
       setIsLoading(true);
       setMemberRecords([]);
 
-      const payload = {
+      const payload: Record<string, any> = {
         fromDate: formData.fromDate,
         toDate: formData.toDate,
         interestRate: Number(formData.interestRate || 4),
-        accountHead: 'A1001', // Standard savings code
+        accountHead: 'A1001',
+        ...(formData.calcInterestFor === 'specific_member' && formData.memberNo
+          ? { memberNo: formData.memberNo }
+          : {}),
       };
 
       const endpoint = formData.calcInterestFor === 'yearly_fund_process'
@@ -114,12 +117,15 @@ export const useInterestCalculation = () => {
     try {
       setIsLoading(true);
 
-      const payload = {
+      const payload: Record<string, any> = {
         fromDate: formData.fromDate,
         toDate: formData.toDate,
         interestRate: Number(formData.interestRate || 4),
         accountHead: 'A1001',
         narration: `Interest posting for period ${formData.fromDate} to ${formData.toDate}`,
+        ...(formData.calcInterestFor === 'specific_member' && formData.memberNo
+          ? { memberNo: formData.memberNo }
+          : {}),
       };
 
       const endpoint = formData.calcInterestFor === 'yearly_fund_process'

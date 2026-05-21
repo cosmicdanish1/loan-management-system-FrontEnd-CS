@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { useDefaultRights } from '../hook/useDefaultRights';
 import type { MenuRight } from '../interface/types';
-import { ConfigProvider, Tooltip } from 'antd';
+import { ConfigProvider, Tooltip, message } from 'antd';
 
 interface RoleManagementProps {
   className?: string;
@@ -93,7 +93,7 @@ const RoleManagement: React.FC<RoleManagementProps> = ({
 
   const handleSave = () => {
     if (!selectedUserLevel) {
-      alert('Action Required: Please assign a user level to finalize rights.');
+      message.warning('Action Required: Please assign a user level to finalize rights.');
       return;
     }
     saveDefaultRights();

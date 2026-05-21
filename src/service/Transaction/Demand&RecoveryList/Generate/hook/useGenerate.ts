@@ -11,7 +11,7 @@ import {
 export const useGenerate = (): GenerateHookReturn => {
     const [formData, setFormData] = useState<DemandGenerationData>({
         month: 'APR',
-        year: '2025',
+        year: new Date().getFullYear().toString(),
         divisionRO: '',
         from: '',
         to: ''
@@ -27,7 +27,7 @@ export const useGenerate = (): GenerateHookReturn => {
     const resetForm = useCallback(() => {
         setFormData({
             month: 'APR',
-            year: '2025',
+            year: new Date().getFullYear().toString(),
             divisionRO: '',
             from: '',
             to: ''

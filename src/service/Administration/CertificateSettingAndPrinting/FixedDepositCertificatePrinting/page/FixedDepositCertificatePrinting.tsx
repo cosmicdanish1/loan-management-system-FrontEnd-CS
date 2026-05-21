@@ -30,6 +30,7 @@ import {
 import { motion } from 'framer-motion';
 import dayjs from 'dayjs';
 import apiService from '../../../../../services/api';
+import { API_BASE_URL } from '../../../../../services/apiVersionConfig';
 
 const { Option } = Select;
 
@@ -122,7 +123,9 @@ const FixedDepositCertificatePrinting: React.FC = () => {
         if (resp.data.downloadUrl) {
           // Trigger download
           const link = document.createElement('a');
-          link.href = `http://localhost:3001${resp.data.downloadUrl}`;
+          // Strip /api/v1 from base URL to get the server origin for direct file downloads
+          const serverOrigin = API_BASE_URL.replace(/\/api\/v\d+$/, '');
+          link.href = `${serverOrigin}${resp.data.downloadUrl}`;
           link.setAttribute('download', resp.data.fileName);
           document.body.appendChild(link);
           link.click();

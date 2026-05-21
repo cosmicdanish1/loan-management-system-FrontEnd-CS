@@ -100,7 +100,7 @@ export const useDividendPayment = (): DividendPaymentHookReturn => {
         try {
             const payload = {
                 memberNo: formData.memberNo,
-                dividendIds: data.map(d => parseInt(d.key)).filter(id => !isNaN(id)),
+                vouchers: data.map(d => d.wrNo),
                 totalAmount: actualAmount,
                 paymentMode: formData.paymentMode,
                 chequeNo: formData.paymentMode === 'bank' ? formData.chequeNo : null,

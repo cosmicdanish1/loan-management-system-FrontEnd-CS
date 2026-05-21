@@ -19,7 +19,7 @@ export const usePassRdAccount = () => {
     const [formData, setFormData] = useState<PassRdAccountData>({
         memberNo: '',
         accountNo: '',
-        depositDate: '2002-04-22',
+        depositDate: '',
         depositPeriod: '',
         depositUnit: 'Months',
         rate: '',

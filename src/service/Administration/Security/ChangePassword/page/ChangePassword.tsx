@@ -18,7 +18,7 @@ import {
   Building2,
   Database
 } from 'lucide-react';
-import { ConfigProvider, Tooltip } from 'antd';
+import { ConfigProvider, Tooltip, message } from 'antd';
 import { API_BASE_URL } from '../../../../../services/apiVersionConfig';
 
 interface ChangePasswordProps {
@@ -143,7 +143,7 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({
 
       const data = await response.json();
       if (response.ok) {
-        alert('Password synchronized successfully.');
+        message.success('Password synchronized successfully.');
         resetForm();
       } else {
         setErrors({ general: data.message || 'Verification failed. Please check current credentials.' });

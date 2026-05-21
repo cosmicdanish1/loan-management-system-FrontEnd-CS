@@ -57,7 +57,7 @@ const LogoutUser: React.FC<LogoutUserProps> = ({
           const data = await res.json();
           const all = data.data || data || [];
           // Filter only users with login_status = 'Y'
-          setLoggedInUsers(all.filter((u: any) => u.enable_disable === 'E'));
+          setLoggedInUsers(all.filter((u: any) => u.login_status === 'Y'));
         }
       } catch { /* silent */ }
     };

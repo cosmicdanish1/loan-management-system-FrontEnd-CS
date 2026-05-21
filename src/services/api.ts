@@ -69,23 +69,18 @@ class ApiService {
     };
 
     try {
-      console.log(`[API] Making request to: ${url}`);
       let response = await fetch(url, config);
 
       // Handle 401 Unauthorized by attempting a token refresh
       if (response.status === 401 && !endpoint.includes('/auth/refresh') && !endpoint.includes('/auth/login')) {
-        console.warn(`[API] Unauthorized (401) on ${endpoint}. Attempting token refresh...`);
         const refreshResult = await this.refreshToken();
 
         if (refreshResult.success) {
           const newToken = localStorage.getItem('accessToken');
           if (newToken) {
-            console.log(`[API] Token refreshed successfully. Retrying ${endpoint}...`);
-            // Update the Authorization header with the new token
             if (config.headers) {
               (config.headers as any)['Authorization'] = `Bearer ${newToken}`;
             }
-            // Retry the original request
             response = await fetch(url, config);
           }
         }
@@ -97,39 +92,25 @@ class ApiService {
       }
 
       const data = await response.json();
-      console.log(`[API] Response from ${endpoint}:`, data);
-      console.log(`[API] data.data:`, data.data);
-      console.log(`[API] typeof data:`, typeof data);
-      console.log(`[API] 'data' in data:`, 'data' in data);
 
       // NestJS standard response format: { success, statusCode, message, data, timestamp }
       // Unwrap to get the actual data payload
       let actualData;
       if (data && typeof data === 'object') {
-        // If response has 'data' field, use it (NestJS format)
         if ('data' in data && data.data !== undefined) {
           actualData = data.data;
-          console.log(`[API] Unwrapped data.data:`, actualData);
-        } 
-        // Otherwise use the whole response
-        else {
+        } else {
           actualData = data;
-          console.log(`[API] Using whole response as data:`, actualData);
         }
       } else {
         actualData = data;
-        console.log(`[API] Data is not an object, using as-is:`, actualData);
       }
-
-      console.log(`[API] Final actualData:`, actualData);
-      console.log(`[API] actualData.entries:`, actualData?.entries);
 
       return {
         success: true,
         data: actualData,
       };
     } catch (error) {
-      console.error(`[API] Error in ${endpoint}:`, error);
       return {
         success: false,
         error: error instanceof Error ? error.message : 'Unknown error occurred',
@@ -1302,13 +1283,7 @@ class ApiService {
     params.append('toDate', data.toDate);
     if (data.depositType) params.append('depositType', data.depositType);
 
-    const endpoint = `/report/deposit-maturity?${params.toString()}`;
-    console.log(`[API] Calling deposit maturity with params:`, data);
-
-    const response = await this.request(endpoint);
-    console.log(`[API] Deposit maturity response:`, response);
-
-    return response;
+    return this.request(`/report/deposit-maturity?${params.toString()}`);
   }
 
   async getAccountClosingRegister(data: {
@@ -1323,13 +1298,7 @@ class ApiService {
     if (data.accountType) params.append('accountType', data.accountType);
     if (data.outputType) params.append('outputType', data.outputType);
 
-    const endpoint = `/report/account-closing?${params.toString()}`;
-    console.log(`[API] Calling account closing register with params:`, data);
-
-    const response = await this.request(endpoint);
-    console.log(`[API] Account closing register response:`, response);
-
-    return response;
+    return this.request(`/report/account-closing?${params.toString()}`);
   }
 
   async getFixedDepositCertificate(data: {
@@ -1342,13 +1311,7 @@ class ApiService {
     if (data.certificateNo) params.append('certificateNo', data.certificateNo);
     if (data.outputType) params.append('outputType', data.outputType);
 
-    const endpoint = `/report/fd-certificate?${params.toString()}`;
-    console.log(`[API] Calling FD certificate with params:`, data);
-
-    const response = await this.request(endpoint);
-    console.log(`[API] FD certificate response:`, response);
-
-    return response;
+    return this.request(`/report/fd-certificate?${params.toString()}`);
   }
 
   async getShareCertificate(data: {
@@ -1365,13 +1328,7 @@ class ApiService {
     if (data.certificateNo) params.append('certificateNo', data.certificateNo);
     if (data.outputType) params.append('outputType', data.outputType);
 
-    const endpoint = `/report/share-certificate?${params.toString()}`;
-    console.log(`[API] Calling Share certificate with params:`, data);
-
-    const response = await this.request(endpoint);
-    console.log(`[API] Share certificate response:`, response);
-
-    return response;
+    return this.request(`/report/share-certificate?${params.toString()}`);
   }
 
   async getRecurringDetails(data: {
@@ -1382,13 +1339,7 @@ class ApiService {
     params.append('memberNo', data.memberNo);
     if (data.outputType) params.append('outputType', data.outputType);
 
-    const endpoint = `/report/recurring-details?${params.toString()}`;
-    console.log(`[API] Calling Recurring details with params:`, data);
-
-    const response = await this.request(endpoint);
-    console.log(`[API] Recurring details response:`, response);
-
-    return response;
+    return this.request(`/report/recurring-details?${params.toString()}`);
   }
 
   async getRecoveryDetails(data: {
@@ -1403,13 +1354,7 @@ class ApiService {
     params.append('year', data.year);
     if (data.outputType) params.append('outputType', data.outputType);
 
-    const endpoint = `/report/recovery-details?${params.toString()}`;
-    console.log(`[API] Calling Recovery details with params:`, data);
-
-    const response = await this.request(endpoint);
-    console.log(`[API] Recovery details response:`, response);
-
-    return response;
+    return this.request(`/report/recovery-details?${params.toString()}`);
   }
 
   async getLoanContributionsRegister(data: {
@@ -1424,13 +1369,7 @@ class ApiService {
     params.append('toDate', data.toDate);
     if (data.outputType) params.append('outputType', data.outputType);
 
-    const endpoint = `/report/loan-contributions-register?${params.toString()}`;
-    console.log(`[API] Calling Loan contributions register with params:`, data);
-
-    const response = await this.request(endpoint);
-    console.log(`[API] Loan contributions register response:`, response);
-
-    return response;
+    return this.request(`/report/loan-contributions-register?${params.toString()}`);
   }
 
   async getLienAccountInformation(data: {
@@ -1439,13 +1378,7 @@ class ApiService {
     const params = new URLSearchParams();
     if (data.outputType) params.append('outputType', data.outputType);
 
-    const endpoint = `/report/lien-account-information?${params.toString()}`;
-    console.log(`[API] Calling Lien account information with params:`, data);
-
-    const response = await this.request(endpoint);
-    console.log(`[API] Lien account information response:`, response);
-
-    return response;
+    return this.request(`/report/lien-account-information?${params.toString()}`);
   }
 
   async getAdHocReports(data: {
@@ -1466,13 +1399,7 @@ class ApiService {
     if (data.customQuery) params.append('customQuery', data.customQuery);
     if (data.outputType) params.append('outputType', data.outputType);
 
-    const endpoint = `/report/adhoc-reports?${params.toString()}`;
-    console.log(`[API] Calling AdHoc reports with params:`, data);
-
-    const response = await this.request(endpoint);
-    console.log(`[API] AdHoc reports response:`, response);
-
-    return response;
+    return this.request(`/report/adhoc-reports?${params.toString()}`);
   }
 
   async getPassBookPrinting(data: {
@@ -1495,13 +1422,7 @@ class ApiService {
     if (data.printCopies) params.append('printCopies', data.printCopies);
     if (data.outputType) params.append('outputType', data.outputType);
 
-    const endpoint = `/reports/passbook-printing?${params.toString()}`;
-    console.log(`[API] Calling PassBook printing with params:`, data);
-
-    const response = await this.request(endpoint);
-    console.log(`[API] PassBook printing response:`, response);
-
-    return response;
+    return this.request(`/reports/passbook-printing?${params.toString()}`);
   }
 
   // General Ledger API methods

@@ -1,7 +1,7 @@
 // hook/usePassTransactions.ts
 
 import { useState, useCallback, useEffect } from 'react';
-import { message } from 'antd';
+import { message, Modal } from 'antd';
 import {
     TransactionEntry,
     PassTransactionsHookReturn
@@ -38,52 +38,50 @@ export const usePassTransactions = (): PassTransactionsHookReturn => {
         fetchPendingVouchers();
     }, [fetchPendingVouchers]);
 
-    const handlePass = async (voucherNo: string) => {
-        console.log('[PassTransaction] handlePass called for voucher:', voucherNo);
-
-        const confirmed = window.confirm(
-            `Are you sure you want to PASS voucher ${voucherNo}?\n\nThis action will permanently post the transaction to the ledger and activate the loan.`
-        );
-
-        if (!confirmed) return;
-
-        try {
-            const response = await apiService.passTransaction(voucherNo);
-            console.log('[PassTransaction] Response:', response);
-            if (response.success) {
-                message.success(`Voucher ${voucherNo} passed and posted successfully!`);
-                fetchPendingVouchers();
-            } else {
-                message.error(response.error || response.message || `Failed to pass voucher: ${voucherNo}`);
+    const handlePass = (voucherNo: string) => {
+        Modal.confirm({
+            title: 'Pass Voucher',
+            content: `Are you sure you want to PASS voucher ${voucherNo}? This will permanently post the transaction to the ledger.`,
+            okText: 'Pass',
+            okType: 'primary',
+            onOk: async () => {
+                try {
+                    const response = await apiService.passTransaction(voucherNo);
+                    if (response.success) {
+                        message.success(`Voucher ${voucherNo} passed and posted successfully!`);
+                        fetchPendingVouchers();
+                    } else {
+                        message.error(response.error || response.message || `Failed to pass voucher: ${voucherNo}`);
+                    }
+                } catch (error: any) {
+                    console.error('[PassTransaction] Error:', error);
+                    message.error(`Error: ${error.message}`);
+                }
             }
-        } catch (error: any) {
-            console.error('[PassTransaction] Error:', error);
-            message.error(`Error: ${error.message}`);
-        }
+        });
     };
 
-    const handleDelete = async (voucherNo: string) => {
-        console.log('[PassTransaction] handleDelete called for voucher:', voucherNo);
-
-        const confirmed = window.confirm(
-            `Are you sure you want to DELETE/REJECT voucher ${voucherNo}?\n\nThis action will remove the voucher and all its entries permanently.`
-        );
-
-        if (!confirmed) return;
-
-        try {
-            const response = await apiService.deleteVoucher(voucherNo);
-            console.log('[PassTransaction] Delete Response:', response);
-            if (response.success) {
-                message.success(`Voucher ${voucherNo} deleted successfully!`);
-                fetchPendingVouchers();
-            } else {
-                message.error(response.error || response.message || `Failed to delete voucher: ${voucherNo}`);
+    const handleDelete = (voucherNo: string) => {
+        Modal.confirm({
+            title: 'Delete Voucher',
+            content: `Are you sure you want to DELETE voucher ${voucherNo}? This will permanently remove the voucher and all its entries.`,
+            okText: 'Delete',
+            okType: 'danger',
+            onOk: async () => {
+                try {
+                    const response = await apiService.deleteVoucher(voucherNo);
+                    if (response.success) {
+                        message.success(`Voucher ${voucherNo} deleted successfully!`);
+                        fetchPendingVouchers();
+                    } else {
+                        message.error(response.error || response.message || `Failed to delete voucher: ${voucherNo}`);
+                    }
+                } catch (error: any) {
+                    console.error('[PassTransaction] Delete Error:', error);
+                    message.error(`Error: ${error.message}`);
+                }
             }
-        } catch (error: any) {
-            console.error('[PassTransaction] Delete Error:', error);
-            message.error(`Error: ${error.message}`);
-        }
+        });
     };
 
     const handleExport = useCallback(() => {
