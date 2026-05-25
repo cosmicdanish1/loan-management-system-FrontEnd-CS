@@ -15,12 +15,37 @@ import {
   Phone,
   MessageCircle
 } from 'lucide-react';
-import { ConfigProvider, Table, Button, Input, Select, message, Spin, Tag, Tooltip, Card } from 'antd';
+import { ConfigProvider, Table, Button, Input, Select, Spin, Tag, Tooltip } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../services/api';
 
 const { Option } = Select;
 const { TextArea } = Input;
+
+const showDialog = async (
+  type: 'info' | 'warning' | 'error',
+  msg: string,
+  detail: string,
+): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({
+      type, title: 'electron-react-ts', message: msg, detail, buttons: ['OK'], defaultId: 0,
+    });
+  } else {
+    alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+  }
+};
+
+const showConfirm = async (title: string, detail: string): Promise<boolean> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    const result = await (window as any).electronAPI.showMessageBox({
+      type: 'question', title: 'electron-react-ts', message: title, detail,
+      buttons: ['Confirm', 'Cancel'], defaultId: 0, cancelId: 1,
+    });
+    return result?.response === 0;
+  }
+  return window.confirm(`${title}\n\n${detail}`);
+};
 
 interface NotificationLog {
   id: number;
@@ -44,6 +69,7 @@ const CommunicationCenter: React.FC = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [history, setHistory] = useState<NotificationLog[]>([]);
   const [stats, setStats] = useState({ pendingCount: 0, sentToday: 0 });
+  const stableId = React.useRef(Math.random().toString(16).slice(2, 10).toUpperCase());
 
   const [formData, setFormData] = useState({
     memberNo: '',
@@ -60,7 +86,7 @@ const CommunicationCenter: React.FC = () => {
         setHistory(response.data);
       }
     } catch (err) {
-      message.error('Failed to fetch notification history');
+      await showDialog('error', 'Fetch Error', 'Failed to fetch notification history. Please refresh and try again.');
     } finally {
       setRefreshing(false);
     }
@@ -95,9 +121,15 @@ const CommunicationCenter: React.FC = () => {
 
   const handleSendManual = useCallback(async () => {
     if (!formData.memberNo || !formData.message) {
-      message.warning('Please fill in Member Number and Message');
+      await showDialog('warning', 'Missing Fields', 'Please fill in Member Number and Message before sending.');
       return;
     }
+
+    const confirmed = await showConfirm(
+      'Send Notification',
+      `Send ${formData.channel} notification to Member #${formData.memberNo}?\n\nMessage: ${formData.message}`
+    );
+    if (!confirmed) return;
 
     setLoading(true);
     try {
@@ -109,31 +141,37 @@ const CommunicationCenter: React.FC = () => {
       });
 
       if (response.success) {
-        message.success('Message queued for delivery!');
+        await showDialog('info', 'Message Queued', `${formData.channel} notification to Member #${formData.memberNo} has been queued for delivery.`);
         setFormData({ memberNo: '', channel: 'SMS', recipient: '', message: '' });
         setTimeout(fetchHistory, 1000);
       } else {
-        message.error(response.message || 'Failed to queue message');
+        await showDialog('error', 'Send Failed', response.message || 'Failed to queue message for delivery.');
       }
     } catch (err) {
-      message.error('Failed to send notification');
+      await showDialog('error', 'Send Error', 'Failed to send notification. Please check connection and try again.');
     } finally {
       setLoading(false);
     }
   }, [formData, fetchHistory]);
 
   const handleTriggerEmiCheck = useCallback(async () => {
+    const confirmed = await showConfirm(
+      'Trigger EMI Deficit Alerts',
+      'This will send EMI deficit alerts to ALL members with outstanding dues. This action cannot be undone and may generate a large number of notifications.'
+    );
+    if (!confirmed) return;
+
     setLoading(true);
     try {
       const response = await apiService.triggerEmiCheck();
       if (response.success) {
-        message.success('EMI alert generation triggered successfully');
+        await showDialog('info', 'EMI Check Triggered', 'EMI alert generation has been triggered successfully. Notifications are being queued for delivery.');
         setTimeout(fetchHistory, 2000);
       } else {
-        message.error('Failed to trigger EMI check');
+        await showDialog('error', 'Trigger Failed', 'Failed to trigger EMI check. Please try again.');
       }
     } catch (err) {
-      message.error('Failed to trigger EMI check');
+      await showDialog('error', 'Trigger Error', 'Failed to trigger EMI check. Please check connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -501,7 +539,7 @@ const CommunicationCenter: React.FC = () => {
             <span className="text-[7px] font-black text-slate-300 uppercase tracking-tight">Communication v2.1.0</span>
             <div className="w-px h-2.5 bg-purple-100" />
             <div className="bg-purple-50 px-1.5 py-0.5 rounded text-[7px] font-bold text-slate-400 uppercase tabular-nums tracking-wider">
-              ID: {Math.random().toString(16).slice(2, 10).toUpperCase()}
+              ID: {stableId.current}
             </div>
           </div>
         </div>

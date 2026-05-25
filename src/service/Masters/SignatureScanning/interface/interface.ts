@@ -2,7 +2,7 @@ export interface SignatureScanningData {
   memberNumber: string;
   memberName: string;
   signatureData?: string; // base64 or url
-  memberId?: number;
+  memberId?: string; // member_master mbno (string, e.g. "610030685")
   loading: boolean;
 }
 

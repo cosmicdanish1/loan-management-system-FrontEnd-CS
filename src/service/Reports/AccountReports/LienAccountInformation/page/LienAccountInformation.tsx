@@ -1,9 +1,15 @@
 import React, { useState } from 'react';
 import { FileText, Lock, Settings, RefreshCw, Printer, FileDown, Search, TrendingUp, Database } from 'lucide-react';
-import { ConfigProvider, Button, message, Spin, Tooltip } from 'antd';
+import { ConfigProvider, Button, Spin, Tooltip } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 interface LienItem {
   key: string;
@@ -40,13 +46,13 @@ const LienAccountInformation: React.FC = () => {
       if (response.success && response.data) {
         const items = Array.isArray(response.data) ? response.data : [];
         setData(items);
-        message.success(`Found ${items.length} lien accounts`);
+        await showDialog('info', 'Success', `Found ${items.length} lien accounts`);
       } else {
         setData([]);
-        message.error(response.error || 'Failed to load data');
+        await showDialog('error', 'Error', response.error || 'Failed to load data');
       }
     } catch (error) {
-      message.error('Failed to load data');
+      await showDialog('error', 'Error', 'Failed to load data');
       setData([]);
     } finally {
       setLoading(false);
@@ -59,8 +65,8 @@ const LienAccountInformation: React.FC = () => {
 
   const formatCurrency = (amount: number) => new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
   const handlePrint = () => { window.print(); };
-  const handleExportCSV = () => {
-    if (!data || data.length === 0) { message.warning('No data to export'); return; }
+  const handleExportCSV = async () => {
+    if (!data || data.length === 0) { await showDialog('warning', 'Warning', 'No data to export'); return; }
     try {
       let csvContent = 'Espat Karmchari Co-Operative Credit Society Limited\nLIEN ACCOUNT INFORMATION\n\n';
       csvContent += 'Member No,Member Name,Loan Case,FD/RD Account,Lien Date,Account Type,Account Amount,Loan Amount,Loan Balance\n';
@@ -75,9 +81,9 @@ const LienAccountInformation: React.FC = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      message.success('CSV exported successfully');
+      await showDialog('info', 'Success', 'CSV exported successfully');
     } catch (error) {
-      message.error('Failed to export CSV');
+      await showDialog('error', 'Error', 'Failed to export CSV');
     }
   };
 

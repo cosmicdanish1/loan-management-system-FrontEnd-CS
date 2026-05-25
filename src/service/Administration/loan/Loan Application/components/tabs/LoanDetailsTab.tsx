@@ -142,7 +142,7 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
           {/* Loan Case No. - Dropdown shows existing cases only */}
           <div className="space-y-1">
             <label className="block text-xs font-medium text-slate-700">
-              Loan Case No.*
+              Loan Case No. <span className="text-slate-400 font-normal">(optional — auto-generated)</span>
             </label>
             <select
               value={loanDetails.loanCaseNo}
@@ -235,6 +235,7 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
             type="text"
             value={loanDetails.formNumber}
             onChange={(value: string) => onLoanDetailsChange('formNumber', value)}
+            maxLength={10}
           />
 
           <FormField
@@ -244,6 +245,7 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
             value={loanDetails.reason}
             onChange={(value: string) => onLoanDetailsChange('reason', value)}
             required
+            maxLength={50}
           />
 
 

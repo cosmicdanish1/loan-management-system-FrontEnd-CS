@@ -1,6 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
 import dayjs from 'dayjs';
-import { message } from 'antd';
 import { apiService } from '../../../../../services/api';
 import {
     FDWithdrawalData,
@@ -8,47 +7,68 @@ import {
     FDEntry
 } from '../interface/FDWithdrawalInterestPaymentInterfaces';
 
-export const useFDWithdrawalInterestPayment = (): FDWithdrawalHookReturn => {
-    const [formData, setFormData] = useState<FDWithdrawalData>({
-        voucherNo: '',
-        fdOption: 'interest',
-        memberNo: '',
-        certNo: '',
-        officeNo: '',
-        fdCertNo: '',
-        depositDate: '',
-        rate: '',
-        depositUnit: '',
-        depPer: '',
-        maturityDate: '',
-        fdInterest: '',
-        lastIntPaidDate: '',
-        fdAmount: '',
-        interestPaid: '',
-        intPaymentMode: '',
-        maturityAmount: '',
-        paymentMode: 'cash',
-        chequeDate: dayjs(),
-        chequeNo: '',
-        bankName: '',
-        narration: ''
-    });
+const showDialog = async (
+    type: 'info' | 'warning' | 'error',
+    title: string,
+    msg: string,
+    detail: string,
+) => {
+    if ((window as any).electronAPI?.showMessageBox) {
+        await (window as any).electronAPI.showMessageBox({
+            type, title, message: msg, detail, buttons: ['OK'], defaultId: 0,
+        });
+    } else {
+        alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+    }
+};
 
+const emptyForm = (): FDWithdrawalData => ({
+    voucherNo: '',
+    fdOption: 'interest',
+    memberNo: '',
+    certNo: '',
+    officeNo: '',
+    fdCertNo: '',
+    fdAccountNumber: '',  // BUG FIX: new field — fdmaster.account_number for interest posting
+    depositDate: '',
+    rate: '',
+    depositUnit: '',
+    depPer: '',
+    maturityDate: '',
+    fdInterest: '',
+    lastIntPaidDate: '',
+    fdAmount: '',
+    interestPaid: '',
+    intPaymentMode: '',
+    maturityAmount: '',
+    paymentMode: 'cash',
+    chequeDate: dayjs(),
+    chequeNo: '',
+    bankName: '',
+    narration: ''
+});
+
+export const useFDWithdrawalInterestPayment = (): FDWithdrawalHookReturn => {
+    const [formData, setFormData] = useState<FDWithdrawalData>(emptyForm());
     const [actualAmount, setActualAmount] = useState(0);
     const [bankBalance, setBankBalance] = useState(0);
     const [showLookupModal, setShowLookupModal] = useState(false);
     const [memberFDs, setMemberFDs] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
 
-    // Filtered data for table
+    // BUG FIX: corrected API field name mapping.
+    // getFdAccountsByMember returns: accountNumber, fdAmount, interestAmount, lastIntPayDate, depositPeriod
+    // Previous mapping used wrong keys (acNo, amount, interest) causing blank table.
     const data: FDEntry[] = memberFDs.map(fd => ({
         key: fd.certNo,
-        acNo: fd.acNo,
+        acNo: fd.accountNumber,                          // was fd.acNo → API returns accountNumber
         certNo: fd.certNo,
-        amount: parseFloat(fd.amount),
-        rate: parseFloat(fd.rate),
-        lastPayDate: fd.lastPayDate ? dayjs(fd.lastPayDate).format('DD-MMM-YYYY') : '-',
-        interest: parseFloat(fd.interest || 0)
+        amount: parseFloat(fd.fdAmount || 0),            // was fd.amount → API returns fdAmount
+        rate: parseFloat(fd.rate || 0),
+        lastPayDate: fd.lastIntPayDate                   // was fd.lastPayDate → API returns lastIntPayDate
+            ? dayjs(fd.lastIntPayDate).format('DD-MMM-YYYY')
+            : '-',
+        interest: parseFloat(fd.interestAmount || 0)    // was fd.interest → API returns interestAmount
     }));
 
     const updateField = useCallback((field: keyof FDWithdrawalData, value: any) => {
@@ -65,20 +85,21 @@ export const useFDWithdrawalInterestPayment = (): FDWithdrawalHookReturn => {
             const res = await apiService.getMemberActiveFDs(mbNo);
             if (res.success && Array.isArray(res.data)) {
                 setMemberFDs(res.data);
-                message.success(`Found ${res.data.length} active FDs`);
+                if (res.data.length === 0) {
+                    await showDialog('info', 'electron-react-ts', 'No Active FDs', 'No active Fixed Deposits found for this member.');
+                }
             } else {
                 setMemberFDs([]);
-                message.info('No active FDs found');
+                await showDialog('info', 'electron-react-ts', 'No Active FDs', 'No active Fixed Deposits found for this member.');
             }
-        } catch (error) {
-            console.error(error);
-            message.error('Failed to fetch FDs');
+        } catch (error: any) {
+            await showDialog('error', 'Load Error', 'Failed to Fetch FDs', `Could not retrieve FD list. Technical details: ${error.message}`);
         } finally {
             setLoading(false);
         }
     }, []);
 
-    // Effect to auto-calculate actual amount based on selection
+    // Auto-calculate actual amount based on fdOption
     useEffect(() => {
         if (formData.fdOption === 'interest') {
             setActualAmount(parseFloat(formData.fdInterest || '0'));
@@ -87,26 +108,30 @@ export const useFDWithdrawalInterestPayment = (): FDWithdrawalHookReturn => {
         }
     }, [formData.fdOption, formData.fdInterest, formData.maturityAmount]);
 
-
-    // Auto-populate when certNo changes
+    // BUG FIX: corrected auto-populate field names from API response.
+    // getFdAccountsByMember returns depositPeriod (not depPer), interestAmount (not interest),
+    // lastIntPayDate (not lastPayDate), fdAmount (not amount), accountNumber (not acNo).
     useEffect(() => {
         if (formData.certNo && memberFDs.length > 0) {
             const fd = memberFDs.find(f => f.certNo === formData.certNo);
             if (fd) {
                 setFormData(prev => ({
                     ...prev,
+                    fdAccountNumber: (fd.accountNumber || '').toString(),  // NEW — needed for interest posting
                     fdCertNo: fd.certNo,
                     depositDate: fd.depositDate ? dayjs(fd.depositDate).format('DD-MMM-YYYY') : '',
-                    rate: fd.rate,
-                    depositUnit: fd.depositUnit,
-                    depPer: fd.depPer,
+                    rate: (fd.rate || '').toString(),
+                    depositUnit: (fd.depositUnit || '').toString(),
+                    depPer: (fd.depositPeriod || '').toString(),           // was fd.depPer → API: depositPeriod
                     maturityDate: fd.maturityDate ? dayjs(fd.maturityDate).format('DD-MMM-YYYY') : '',
-                    fdInterest: fd.interest || '0',
-                    lastIntPaidDate: fd.lastPayDate ? dayjs(fd.lastPayDate).format('DD-MMM-YYYY') : '',
-                    fdAmount: fd.amount,
-                    interestPaid: fd.interestPaid || '0',
-                    intPaymentMode: fd.intPaymentMode,
-                    maturityAmount: fd.maturityAmount
+                    fdInterest: (fd.interestAmount || 0).toString(),       // was fd.interest → API: interestAmount
+                    lastIntPaidDate: fd.lastIntPayDate                      // was fd.lastPayDate → API: lastIntPayDate
+                        ? dayjs(fd.lastIntPayDate).format('DD-MMM-YYYY')
+                        : '',
+                    fdAmount: (fd.fdAmount || 0).toString(),               // was fd.amount → API: fdAmount
+                    interestPaid: (fd.interestPaid || 0).toString(),
+                    intPaymentMode: (fd.intPaymentMode || '').toString(),
+                    maturityAmount: (fd.maturityAmount || 0).toString()
                 }));
             }
         }
@@ -114,61 +139,87 @@ export const useFDWithdrawalInterestPayment = (): FDWithdrawalHookReturn => {
 
     const handleSave = useCallback(async () => {
         if (!formData.memberNo || !formData.certNo) {
-            message.error('Please select Member and Certificate');
+            await showDialog('warning', 'Input Validation Error', 'Member & Certificate Required', 'Please select both a member and a certificate before saving.');
             return;
+        }
+        // BUG FIX: validate amount > 0
+        if (actualAmount <= 0) {
+            await showDialog('warning', 'Input Validation Error', 'Invalid Amount', 'Transaction amount must be greater than zero. Please select a valid FD certificate.');
+            return;
+        }
+        // BUG FIX: validate cheque fields for bank mode
+        if (formData.paymentMode === 'bank') {
+            if (!formData.chequeNo) {
+                await showDialog('warning', 'Input Validation Error', 'Cheque Number Required', 'Please enter the cheque number for bank/cheque payment mode.');
+                return;
+            }
+            if (!formData.bankName) {
+                await showDialog('warning', 'Input Validation Error', 'Bank Name Required', 'Please enter the bank name for bank/cheque payment mode.');
+                return;
+            }
         }
 
         try {
-            const payload = {
-                ...formData,
-                totalAmount: actualAmount,
-                transDate: new Date()
-            };
-
             let res;
             if (formData.fdOption === 'interest') {
-                res = await apiService.createInterestVoucher(payload);
+                // BUG FIX: build correct payload for postFdInterestVoucher.
+                // Previously spread all of formData — backend received accountNumber=undefined
+                // (no such field in FDWithdrawalData) and interestAmount=undefined (key is fdInterest).
+                if (!formData.fdAccountNumber) {
+                    await showDialog('warning', 'Input Validation Error', 'FD Account Not Loaded', 'Please select a certificate from the table so the account number can be resolved.');
+                    return;
+                }
+                const interestPayload = {
+                    memberNo: parseInt(formData.memberNo),
+                    accountNumber: parseInt(formData.fdAccountNumber),  // was missing — caused silent DB failure
+                    certNo: formData.certNo,
+                    interestAmount: actualAmount,                        // was fdInterest with wrong key name
+                    transDate: new Date().toISOString().split('T')[0],
+                    narration: formData.narration || 'FD Interest Payment',
+                };
+                res = await apiService.createInterestVoucher(interestPayload);
             } else {
-                res = await apiService.closeFixedDeposit(payload);
+                // Withdrawal / FD closure — most fields match what v2 closeFixedDeposit expects
+                const withdrawalPayload = {
+                    ...formData,
+                    totalAmount: actualAmount,
+                    transDate: new Date().toISOString().split('T')[0],
+                    payeeName: `${formData.memberNo}`,
+                };
+                res = await apiService.closeFixedDeposit(withdrawalPayload);
             }
 
             if (res.success) {
-                message.success('Transaction committed successfully');
+                const result = res.data;
+                const vchr = result?.voucherNo || result?.voucherId || '—';
+                const label = formData.fdOption === 'interest' ? 'FD Interest Payment' : 'FD Withdrawal';
+                await showDialog(
+                    'info',
+                    'electron-react-ts',
+                    `${label} Processed Successfully!`,
+                    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                    `VOUCHER NO    : ${vchr}\n` +
+                    `MEMBER NO     : ${formData.memberNo}\n` +
+                    `CERTIFICATE   : ${formData.certNo}\n` +
+                    `AMOUNT        : ₹${actualAmount.toLocaleString('en-IN')}\n` +
+                    `MODE OF PAY   : ${formData.paymentMode === 'bank' ? 'Bank/Cheque' : 'Cash'}\n` +
+                    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                    (formData.fdOption === 'interest'
+                        ? `✓ Ledger entries posted\n✓ FD master updated (lastintpaydate, intpaid)`
+                        : `✓ FD status set to Closed\n✓ Ledger entries posted`),
+                );
                 handleReset();
             } else {
-                message.error('Transaction failed');
+                // BUG FIX: was generic 'Transaction failed' — now shows actual server message
+                await showDialog('error', 'FD Transaction Error', 'Transaction Failed', res.message || 'An unexpected error occurred. Please try again.');
             }
-        } catch (error) {
-            console.error(error);
-            message.error('Error saving transaction');
+        } catch (error: any) {
+            await showDialog('error', 'System Connection Error', 'Unable to Connect to Server', `Technical details: ${error.message}`);
         }
     }, [formData, actualAmount]);
 
     const handleReset = useCallback(() => {
-        setFormData({
-            voucherNo: '',
-            fdOption: 'interest',
-            memberNo: '',
-            certNo: '',
-            officeNo: '',
-            fdCertNo: '',
-            depositDate: '',
-            rate: '',
-            depositUnit: '',
-            depPer: '',
-            maturityDate: '',
-            fdInterest: '',
-            lastIntPaidDate: '',
-            fdAmount: '',
-            interestPaid: '',
-            intPaymentMode: '',
-            maturityAmount: '',
-            paymentMode: 'cash',
-            chequeDate: dayjs(),
-            chequeNo: '',
-            bankName: '',
-            narration: ''
-        });
+        setFormData(emptyForm());
         setMemberFDs([]);
         setActualAmount(0);
     }, []);
@@ -176,8 +227,6 @@ export const useFDWithdrawalInterestPayment = (): FDWithdrawalHookReturn => {
     const handleExit = useCallback(() => {
         if (window.electron?.ipcRenderer) {
             window.electron.ipcRenderer.send('close-window');
-        } else {
-            console.warn('Exit not available in web mode');
         }
     }, []);
 

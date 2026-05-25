@@ -320,7 +320,13 @@ const LoanApplication: React.FC = () => {
         applDate: state.loanDetails.applDate,
         formNumber: state.loanDetails.formNumber,
         surety1: state.loanDetails.surety1,
-        surety2: state.loanDetails.surety2
+        surety2: state.loanDetails.surety2,
+        // Nominee details — saved to loan_nominee table
+        nominees: state.nomineeDetails.filter(n => n.name && n.name.trim()),
+        // FDR details — saved to loan_fdr table (only when Loan Against Deposit is enabled)
+        fdrDetails: state.loanAgainstDeposit.isEnabled
+          ? state.loanAgainstDeposit.fdrDetails.filter(f => f.fdrNo && f.fdrNo.trim())
+          : [],
       };
 
       console.log('📤 FRONTEND: Sending loan application to backend...');
@@ -437,9 +443,11 @@ const LoanApplication: React.FC = () => {
             `PURPOSE/REMARKS       : ${state.loanDetails.reason || 'N/A'}\n` +
             (state.loanDetails.surety1 ? `GUARANTOR             : ${state.loanDetails.surety1} - ${state.loanDetails.surety1Name || 'SURETY'}\n` : '') +
             `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-            `✓ loan_pending table updated\n` +
-            `✓ suretymaster synchronization complete\n` +
-            `✓ Administrative sanction pending`,
+            `✓ Saved to loan_pending\n` +
+            (state.loanDetails.surety1 ? `✓ Suretymaster updated\n` : '') +
+            (result.nomineesSaved > 0 ? `✓ ${result.nomineesSaved} nominee(s) saved\n` : '') +
+            (result.fdrRowsSaved > 0 ? `✓ ${result.fdrRowsSaved} FDR record(s) saved\n` : '') +
+            `✓ Pending administrative sanction`,
           buttons: ['OK'],
           defaultId: 0,
         });

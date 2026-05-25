@@ -1,8 +1,14 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import { ConfigProvider, Button, message, Spin, DatePicker, Select } from 'antd';
+import { ConfigProvider, Button, Spin, DatePicker, Select } from 'antd';
 import { FileText, Printer, Search, RotateCcw, Calendar, Wallet } from 'lucide-react';
 import { apiService } from '../../../../services/api';
 import dayjs from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 interface DepositRecord {
   key: string;
@@ -43,17 +49,17 @@ const DepositDueDateRegister: React.FC = () => {
         const data = Array.isArray(response.data) ? response.data : [];
         setReportData(data);
         if (data.length > 0) {
-          message.success(`Found ${data.length} deposits maturing`);
+          await showDialog('info', 'Success', `Found ${data.length} deposits maturing`);
         } else {
-          message.info('No deposits maturing in this period');
+          await showDialog('info', 'No Data', 'No deposits maturing in this period');
         }
       } else {
         setReportData([]);
-        message.error(response.error || 'Failed to generate report');
+        await showDialog('error', 'Error', response.error || 'Failed to generate report');
       }
     } catch (error) {
       console.error('Failed to generate report', error);
-      message.error('Failed to generate report');
+      await showDialog('error', 'Error', 'Failed to generate report');
       setReportData([]);
     } finally {
       setLoading(false);

@@ -16,6 +16,7 @@ export interface FixedDepositData {
     middleName: string;
     lastName: string;
     fdHeadName: string;
+    fdHeadCode: string;   // BUG FIX: actual head code (e.g. 'A003') separate from display name
     isModify: boolean;
     isAdjustment: boolean;
     isRenewal: boolean;

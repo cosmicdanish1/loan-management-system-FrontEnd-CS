@@ -102,7 +102,6 @@ export const ROUTES = {
     ACCOUNT_BALANCE: '/reports/account-balance',
     SURETY_REGISTER: '/reports/surety-register',
     DEPOSIT_DUE_DATE_REGISTER: '/reports/deposit-due-date-register',
-    ADHOC_REPORTS: '/reports/adhoc-reports',
     PASS_BOOK_PRINTING: '/reports/pass-book-printing',
 
     // Reports - Daily

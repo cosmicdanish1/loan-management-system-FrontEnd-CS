@@ -1,7 +1,14 @@
 import { useState, useCallback } from 'react';
-import { message } from 'antd';
 import { SavingAccountData, SavingAccountHookReturn, SavingNominee } from '../interfaces/interface';
 import { apiService } from '../../../../services/api';
+
+const notify = async (type: 'info' | 'warning' | 'error', title: string, message: string, detail: string) => {
+    if ((window as any).electronAPI?.showMessageBox) {
+        await (window as any).electronAPI.showMessageBox({ type, title, message, detail, buttons: ['OK'], defaultId: 0 });
+    } else {
+        alert(`[${type.toUpperCase()}] ${message}\n\n${detail}`);
+    }
+};
 
 export const useSavingAccountOpening = (): SavingAccountHookReturn => {
     const [data, setData] = useState<SavingAccountData>({
@@ -11,7 +18,7 @@ export const useSavingAccountOpening = (): SavingAccountHookReturn => {
         firstName: '',
         middleName: '',
         lastName: '',
-        openingDate: new Date().toISOString().split('T')[0], // Default to Today
+        openingDate: new Date().toISOString().split('T')[0],
         openingBalance: '0.00',
         ledgerGroup: 'General',
         specialInstructions: '',
@@ -30,14 +37,13 @@ export const useSavingAccountOpening = (): SavingAccountHookReturn => {
             age: '',
             relation: ''
         };
-        // We only support 1 nominee in DB currently, but UI allows array. 
-        // We'll keep UI array but maybe warn if > 1 or just take first?
-        // UI likely allows adding multiple rows. We'll persist the first one.
-        setData(prev => ({
-            ...prev,
-            nominees: [...prev.nominees, newNominee]
-        }));
+        setData(prev => ({ ...prev, nominees: [...prev.nominees, newNominee] }));
     };
+
+    // BUG FIX: removeNominee was missing — users could add nominees but never delete them
+    const removeNominee = useCallback((id: number) => {
+        setData(prev => ({ ...prev, nominees: prev.nominees.filter(n => n.id !== id) }));
+    }, []);
 
     const updateNominee = (id: number, field: keyof SavingNominee, value: string) => {
         setData(prev => ({
@@ -47,13 +53,16 @@ export const useSavingAccountOpening = (): SavingAccountHookReturn => {
     };
 
     const save = async () => {
-        if (!data.memberNo || !data.accountNo) {
-            message.error("Member No and Account No are required");
+        if (!data.memberNo) {
+            await notify('warning', 'Input Validation Error', 'Member No Required', 'Please enter or select a member number before saving.');
+            return;
+        }
+        if (!data.accountNo) {
+            await notify('warning', 'Input Validation Error', 'Account No Required', 'Please enter an account number before saving.');
             return;
         }
 
         try {
-            // Map to DTO
             const primaryNominee = data.nominees.length > 0 ? data.nominees[0] : null;
 
             const payload = {
@@ -63,7 +72,6 @@ export const useSavingAccountOpening = (): SavingAccountHookReturn => {
                 openingBalance: parseFloat(data.openingBalance) || 0,
                 ledgerGroup: data.ledgerGroup,
                 specialInstructions: data.specialInstructions,
-                // Nominee mapping (first one only)
                 nomineeName: primaryNominee ? primaryNominee.name : undefined,
                 nomineeAge: primaryNominee ? primaryNominee.age : undefined,
                 nomineeAddress: primaryNominee ? primaryNominee.address : undefined,
@@ -73,15 +81,29 @@ export const useSavingAccountOpening = (): SavingAccountHookReturn => {
             const response = await apiService.createSbAccount(payload);
 
             if (response.success) {
-                message.success('Saving Account created successfully');
+                const fullName = [data.prefix, data.firstName, data.middleName, data.lastName].filter(Boolean).join(' ');
+                await notify(
+                    'info',
+                    'electron-react-ts',
+                    'Saving Account Opened Successfully!',
+                    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                    `ACCOUNT NO            : ${data.accountNo}\n` +
+                    `MEMBER DETAILS        : ${data.memberNo} - ${fullName || 'N/A'}\n` +
+                    `OPENING BALANCE       : ₹${parseFloat(data.openingBalance).toLocaleString('en-IN')}\n` +
+                    `LEDGER GROUP          : ${data.ledgerGroup}\n` +
+                    `OPENING DATE          : ${data.openingDate}\n` +
+                    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                    `✓ Saved to sbmaster\n` +
+                    `✓ Account status: Active`
+                );
                 reset();
             } else {
-                message.error(response.message || 'Failed to create Saving Account');
+                await notify('error', 'Saving Account Error', 'Failed to Create Account', response.message || 'An unexpected error occurred. Please try again.');
             }
 
         } catch (error: any) {
             console.error('Saving Account Error:', error);
-            message.error(error.message || 'Error occurred during save');
+            await notify('error', 'System Connection Error', 'Unable to Connect to Server', `Please check your network connection.\n\nTechnical details: ${error.message}`);
         }
     };
 
@@ -105,6 +127,7 @@ export const useSavingAccountOpening = (): SavingAccountHookReturn => {
         data,
         updateField,
         addNominee,
+        removeNominee,
         updateNominee,
         save,
         reset

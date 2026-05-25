@@ -1,10 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { FileText, BookOpen, Settings, RefreshCw, Printer, FileDown, Search, TrendingUp, Database, User, Calendar, Users } from 'lucide-react';
-import { ConfigProvider, Button, Input, DatePicker, Checkbox, message, Spin, Tooltip, Modal } from 'antd';
+import { ConfigProvider, Button, Input, DatePicker, Checkbox, Spin, Tooltip, Modal } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../services/api';
 import MemberLookup from '../../../../components/shared/MemberLookup/MemberLookup';
 import dayjs from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 interface PassBookData {
   memberDetails: {
@@ -62,7 +68,7 @@ const PassBookPrinting: React.FC = () => {
   };
 
   const loadData = async () => {
-    if (!memberNo.trim()) { message.error('Please enter member number'); return; }
+    if (!memberNo.trim()) { await showDialog('error', 'Error', 'Please enter member number'); return; }
     setLoading(true);
     try {
       const response = await apiService.getPassBookPrinting({
@@ -75,13 +81,13 @@ const PassBookPrinting: React.FC = () => {
       if (response.success && response.data) {
         setData(response.data);
         setMemberName(response.data.memberDetails.memberName);
-        message.success(`Loaded ${response.data.totalAccounts} accounts with ${response.data.totalTransactions} transactions`);
+        await showDialog('info', 'Success', `Loaded ${response.data.totalAccounts} accounts with ${response.data.totalTransactions} transactions`);
       } else {
         setData(null);
-        message.error(response.error || 'Failed to load data');
+        await showDialog('error', 'Error', response.error || 'Failed to load data');
       }
     } catch (error) {
-      message.error('Failed to load data');
+      await showDialog('error', 'Error', 'Failed to load data');
       setData(null);
     } finally {
       setLoading(false);
@@ -90,9 +96,9 @@ const PassBookPrinting: React.FC = () => {
 
   const formatCurrency = (amount: number) => new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
   const handlePrint = () => { window.print(); };
-  const handleExportCSV = () => {
-    if (!data) { message.warning('No data to export'); return; }
-    message.success('CSV export feature coming soon');
+  const handleExportCSV = async () => {
+    if (!data) { await showDialog('warning', 'Warning', 'No data to export'); return; }
+    await showDialog('info', 'Success', 'CSV export feature coming soon');
   };
 
   return (

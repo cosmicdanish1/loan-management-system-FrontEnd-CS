@@ -13,10 +13,16 @@ import {
   User,
   BookOpen,
 } from 'lucide-react';
-import { ConfigProvider, Button, DatePicker, message, Spin, Tag, Tooltip, Select } from 'antd';
+import { ConfigProvider, Button, DatePicker, Spin, Tag, Tooltip, Select } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 interface DayBookEntry {
   mbNo: string;
@@ -65,10 +71,10 @@ const DayBook: React.FC = () => {
         }
         setData(dayBookInfo);
       } else {
-        message.error(response.message || 'Failed to load day book data');
+        await showDialog('error', 'Load Failed', response.message || 'Failed to load day book data');
       }
     } catch (err) {
-      message.error('An error occurred while fetching report');
+      await showDialog('error', 'Error', 'An error occurred while fetching report');
     } finally {
       setLoading(false);
     }
@@ -85,9 +91,9 @@ const DayBook: React.FC = () => {
     window.print();
   };
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     if (!data || !data.entries || data.entries.length === 0) {
-      message.warning('No data to export');
+      await showDialog('warning', 'No Data', 'No data to export');
       return;
     }
 
@@ -113,10 +119,9 @@ const DayBook: React.FC = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      
-      message.success('CSV exported successfully');
+      await showDialog('info', 'Exported', 'CSV exported successfully');
     } catch (error) {
-      message.error('Failed to export CSV');
+      await showDialog('error', 'Export Failed', 'Failed to export CSV');
     }
   };
 

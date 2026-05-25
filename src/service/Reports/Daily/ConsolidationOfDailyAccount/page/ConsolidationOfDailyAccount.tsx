@@ -11,10 +11,16 @@ import {
   Search,
   Layers,
 } from 'lucide-react';
-import { ConfigProvider, Button, DatePicker, message, Spin, Tooltip, Radio } from 'antd';
+import { ConfigProvider, Button, DatePicker, Spin, Tooltip, Radio } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 interface ConsolidationEntry {
   headCode: string;
@@ -29,6 +35,7 @@ interface ConsolidationSummary {
   totalReceipts: number;
   totalPayments: number;
   netBalance: number;
+  openingBalance: number;
   entries: ConsolidationEntry[];
   totalHeads: number;
 }
@@ -56,10 +63,10 @@ const ConsolidationOfDailyAccount: React.FC = () => {
         }
         setData(actualData);
       } else {
-        message.error(response.message || 'Failed to load consolidation data');
+        await showDialog('error', 'Load Failed', response.message || 'Failed to load consolidation data');
       }
     } catch (err) {
-      message.error('An error occurred while fetching report');
+      await showDialog('error', 'Error', 'An error occurred while fetching report');
     } finally {
       setLoading(false);
     }
@@ -76,9 +83,9 @@ const ConsolidationOfDailyAccount: React.FC = () => {
     window.print();
   };
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     if (!data || !data.entries || data.entries.length === 0) {
-      message.warning('No data to export');
+      await showDialog('warning', 'No Data', 'No data to export');
       return;
     }
 
@@ -104,10 +111,9 @@ const ConsolidationOfDailyAccount: React.FC = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      
-      message.success('CSV exported successfully');
+      await showDialog('info', 'Exported', 'CSV exported successfully');
     } catch (error) {
-      message.error('Failed to export CSV');
+      await showDialog('error', 'Export Failed', 'Failed to export CSV');
     }
   };
 
@@ -424,7 +430,7 @@ const ConsolidationOfDailyAccount: React.FC = () => {
                           {/* Summary Section */}
                           <tr className="border-t-2 border-slate-400 bg-slate-50">
                             <td colSpan={2} className="text-right py-1.5 px-2 border-r border-slate-400 font-bold text-slate-700">Opening Balance :</td>
-                            <td className="text-right py-1.5 px-2 font-semibold text-slate-700">0.00</td>
+                            <td className="text-right py-1.5 px-2 font-semibold text-slate-700">{formatCurrency(data.openingBalance ?? 0)}</td>
                           </tr>
 
                           <tr className="border-b border-slate-300 bg-slate-50">
@@ -434,7 +440,7 @@ const ConsolidationOfDailyAccount: React.FC = () => {
 
                           <tr className="border-b border-slate-300 bg-slate-50">
                             <td colSpan={2} className="text-right py-1.5 px-2 border-r border-slate-400 font-bold text-slate-700">Total Cash :</td>
-                            <td className="text-right py-1.5 px-2 font-semibold text-slate-700">{formatCurrency(data.totalReceipts)}</td>
+                            <td className="text-right py-1.5 px-2 font-semibold text-slate-700">{formatCurrency((data.openingBalance ?? 0) + data.totalReceipts)}</td>
                           </tr>
 
                           <tr className="border-b border-slate-300 bg-slate-50">

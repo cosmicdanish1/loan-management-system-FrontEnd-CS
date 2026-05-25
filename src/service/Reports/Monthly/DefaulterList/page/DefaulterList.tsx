@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { DatePicker, Radio, message, Select, Button, ConfigProvider, Spin, Tooltip, Pagination } from 'antd';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { Radio, Button, ConfigProvider, Spin, Tooltip, Pagination } from 'antd';
 import {
   Printer,
   FileDown,
@@ -15,10 +15,15 @@ import {
   AlertTriangle,
   Users
 } from 'lucide-react';
-import dayjs, { Dayjs } from 'dayjs';
+import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
 
-const { Option } = Select;
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
+
 
 interface DefaulterRecord {
   key: string;
@@ -52,9 +57,9 @@ const DefaulterList: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(50); // Smaller page size
   const [totalCount, setTotalCount] = useState<number>(0);
-  
-  // Performance optimization - debounced search
-  const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout | null>(null);
+
+  // useRef avoids stale-closure bug: state-based timeout ref would capture stale value in useCallback
+  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     fetchDefaulterList();
@@ -62,17 +67,14 @@ const DefaulterList: React.FC = () => {
 
   // Debounced search when minBalance changes
   const debouncedSearch = useCallback((balance: number) => {
-    if (searchTimeout) {
-      clearTimeout(searchTimeout);
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
     }
-    
-    const timeout = setTimeout(() => {
-      setCurrentPage(1); // Reset to first page
+    searchTimeoutRef.current = setTimeout(() => {
+      setCurrentPage(1);
       fetchDefaulterList(balance);
-    }, 500); // 500ms debounce
-    
-    setSearchTimeout(timeout);
-  }, [searchTimeout]);
+    }, 500);
+  }, []);
 
   const fetchDefaulterList = async (balance?: number) => {
     setLoading(true);
@@ -88,11 +90,11 @@ const DefaulterList: React.FC = () => {
       } else {
         setData([]);
         setTotalCount(0);
-        message.warning('No defaulter data found');
+        await showDialog('warning', 'No Data', 'No defaulter data found');
       }
     } catch (error) {
       console.error('Error fetching defaulter list:', error);
-      message.error('Failed to load defaulter list');
+      await showDialog('error', 'Fetch Error', 'Failed to load defaulter list');
       setData([]);
       setTotalCount(0);
     } finally {
@@ -130,9 +132,9 @@ const DefaulterList: React.FC = () => {
     window.print();
   }, []);
 
-  const handleExportCSV = useCallback(() => {
+  const handleExportCSV = useCallback(async () => {
     if (data.length === 0) {
-      message.warning('No data to export');
+      await showDialog('warning', 'No Data', 'No data to export');
       return;
     }
 
@@ -167,9 +169,9 @@ const DefaulterList: React.FC = () => {
       link.click();
       document.body.removeChild(link);
       
-      message.success('CSV exported successfully');
+      await showDialog('info', 'Export Done', 'CSV exported successfully');
     } catch (error) {
-      message.error('Failed to export CSV');
+      await showDialog('error', 'Export Error', 'Failed to export CSV');
       console.error('Export error:', error);
     }
   }, [data, formatCurrency, minBalance, currentPage, totalCount, pageSize, totalLoanAmount, totalOutstanding]);

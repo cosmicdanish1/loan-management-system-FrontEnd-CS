@@ -15,7 +15,7 @@ import {
   Loader2,
   List
 } from 'lucide-react';
-import { DatePicker, ConfigProvider, message, Modal } from 'antd';
+import { DatePicker, ConfigProvider } from 'antd';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { useInterestCalculator } from '../hook/useIntresterCal';
@@ -27,6 +27,54 @@ import type {
 
 // Initialize dayjs plugin
 dayjs.extend(customParseFormat);
+
+// BUG FIX: removed 'message' and 'Modal' from antd — both silently fail in Electron renderer.
+// All notifications and confirmations now use window.electronAPI?.showMessageBox (native OS dialog).
+
+const showDialog = async (
+  type: 'info' | 'warning' | 'error',
+  title: string,
+  msg: string,
+  detail: string,
+) => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({
+      type, title, message: msg, detail, buttons: ['OK'], defaultId: 0,
+    });
+  } else {
+    alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+  }
+};
+
+// BUG FIX: Modal.confirm never executes in Electron — interest posting for ALL members was silently
+// dropped. Replaced with explicit async confirm dialog.
+const showConfirm = async (title: string, detail: string): Promise<boolean> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    const result = await (window as any).electronAPI.showMessageBox({
+      type: 'question',
+      title: 'electron-react-ts',
+      message: title,
+      detail,
+      buttons: ['Post Now', 'Cancel'],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    return result?.response === 0;
+  }
+  return window.confirm(`${title}\n\n${detail}`);
+};
+
+// BUG FIX: handlePost was sending formData.selectedAccount (the display name, e.g.
+// "RECURRING DEPOSIT") directly as accountHead. The backend expects the short type code
+// ("RD"). This map is the canonical source in useIntresterCal.ts but is not exported,
+// so we replicate it here to fix the payload.
+const ACCOUNT_TYPE_MAP_LOCAL: Record<string, string> = {
+  'RECURRING DEPOSIT': 'RD',
+  'SAVINGS ACCOUNT': 'SB',
+  'CURRENT ACCOUNT': 'SB',
+  'FIXED DEPOSIT': 'FD',
+  'NRI ACCOUNT': 'SB',
+};
 
 const InterestCalculation: React.FC<IInterestCalculatorProps> = ({
   initialData,
@@ -77,44 +125,65 @@ const InterestCalculation: React.FC<IInterestCalculatorProps> = ({
   const handlePost = async () => {
     if (!calculationResult) return;
 
-    Modal.confirm({
-      title: 'Confirm Interest Posting',
-      content: `This will post interest of ₹${calculationResult.postAmount.toLocaleString()} for ${formData.selectedAccount}. This action cannot be undone.`,
-      okText: 'Post Now',
-      okType: 'danger',
-      cancelText: 'Cancel',
-      onOk: async () => {
-        setIsPosting(true);
-        try {
-          const fromDateISO = dayjs(formData.fromDate, 'DD-MMM-YYYY').format('YYYY-MM-DD');
-          const toDateISO = dayjs(formData.toDate, 'DD-MMM-YYYY').format('YYYY-MM-DD');
+    // BUG FIX: Modal.confirm silently does nothing in Electron — the entire posting block
+    // inside onOk never ran. Replaced with explicit async showConfirm.
+    const confirmed = await showConfirm(
+      'Confirm Interest Posting',
+      `Account Type  : ${formData.selectedAccount}\n` +
+      `Period        : ${formData.fromDate} to ${formData.toDate}\n` +
+      `Net Interest  : ₹${Number(calculationResult.postAmount).toLocaleString('en-IN')}\n\n` +
+      `This will post interest for all eligible members. This action cannot be undone.`
+    );
+    if (!confirmed) return;
 
-          const response = await apiService.updateSavingInterest({
-            fromDate: fromDateISO,
-            toDate: toDateISO,
-            interestRate: parseFloat(formData.rate) || 4,
-            accountHead: formData.selectedAccount,
-            narration: `Interest posting for ${formData.selectedAccount} — ${formData.fromDate} to ${formData.toDate}`,
-          });
+    setIsPosting(true);
+    try {
+      const fromDateISO = dayjs(formData.fromDate, 'DD-MMM-YYYY').format('YYYY-MM-DD');
+      const toDateISO = dayjs(formData.toDate, 'DD-MMM-YYYY').format('YYYY-MM-DD');
+      // BUG FIX: postDate was collected in the UI but never included in the payload.
+      const postDateISO = dayjs(formData.postDate, 'DD-MMM-YYYY').format('YYYY-MM-DD');
 
-          if (response.success) {
-            message.success(`Interest posted successfully for ${(response.data as any)?.totalMembers || 0} members`);
-            setCalculationResult(null);
-            resetForm();
-          } else {
-            message.error((response as any).message || 'Posting failed');
-          }
-        } catch (err: any) {
-          message.error(err.message || 'Error posting interest');
-        } finally {
-          setIsPosting(false);
-        }
+      const response = await apiService.updateSavingInterest({
+        fromDate: fromDateISO,
+        toDate: toDateISO,
+        interestRate: parseFloat(formData.rate) || 4,
+        // BUG FIX: was sending formData.selectedAccount (e.g. "RECURRING DEPOSIT") — the backend
+        // expects the short type code ("RD"). Use ACCOUNT_TYPE_MAP_LOCAL to convert.
+        accountHead: ACCOUNT_TYPE_MAP_LOCAL[formData.selectedAccount] || 'SB',
+        postDate: postDateISO,
+        narration: `Interest posting for ${formData.selectedAccount} — ${formData.fromDate} to ${formData.toDate}`,
+      });
+
+      if (response.success) {
+        const totalMembers = (response.data as any)?.totalMembers || 0;
+        await showDialog(
+          'info',
+          'electron-react-ts',
+          'Interest Posted Successfully!',
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `ACCOUNT TYPE  : ${formData.selectedAccount}\n` +
+          `PERIOD        : ${formData.fromDate} to ${formData.toDate}\n` +
+          `MEMBERS       : ${totalMembers}\n` +
+          `NET INTEREST  : ₹${Number(calculationResult.postAmount).toLocaleString('en-IN')}\n` +
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `✓ Interest credited to member accounts\n` +
+          `✓ Ledger entries created`
+        );
+        setCalculationResult(null);
+        resetForm();
+      } else {
+        await showDialog('error', 'electron-react-ts', 'Posting Failed', (response as any).message || 'The server could not complete the interest posting. Please try again.');
       }
-    });
+    } catch (err: any) {
+      await showDialog('error', 'electron-react-ts', 'Unable to Connect to Server', `Technical details: ${err.message}`);
+    } finally {
+      setIsPosting(false);
+    }
   };
 
-  const handleCrystalReport = () => {
-    message.info('Crystal Report generation is not available in this version.');
+  // BUG FIX: message.info silently fails in Electron.
+  const handleCrystalReport = async () => {
+    await showDialog('info', 'electron-react-ts', 'Feature Not Available', 'Crystal Report generation is not available in this version.');
   };
 
   const handleReset = () => {
@@ -478,7 +547,11 @@ const InterestCalculation: React.FC<IInterestCalculatorProps> = ({
                   <div>
                     <p className="text-[6px] font-black text-slate-600 uppercase tracking-wider leading-none mb-0.5">Yield Efficiency</p>
                     <p className="text-[10px] font-black text-slate-900 tracking-tighter">
-                      {((calculationResult.postAmount / (calculationResult.total - calculationResult.postAmount)) * 100).toFixed(2)}%
+                      {/* BUG FIX: divide-by-zero when total === postAmount (all balance is interest) */}
+                      {(calculationResult.total - calculationResult.postAmount) === 0
+                        ? 'N/A'
+                        : ((calculationResult.postAmount / (calculationResult.total - calculationResult.postAmount)) * 100).toFixed(2) + '%'
+                      }
                     </p>
                   </div>
                 </div>

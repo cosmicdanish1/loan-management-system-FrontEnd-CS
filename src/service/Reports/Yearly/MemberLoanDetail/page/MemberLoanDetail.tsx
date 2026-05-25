@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Select, Input, Button, message, Radio, Modal, ConfigProvider, Tooltip, Pagination } from 'antd';
+import { Select, Input, Button, Radio, Modal, ConfigProvider, Tooltip, Pagination } from 'antd';
 import {
   Landmark,
   Search,
@@ -18,6 +18,12 @@ import {
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
 import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 interface LoanDetailItem {
   key: string;
@@ -71,7 +77,7 @@ const MemberLoanDetail: React.FC = () => {
 
   const handleSearch = useCallback(async () => {
     if (!memberFrom || !memberTo) {
-      message.warning('Please enter both Member From and Member To range');
+      await showDialog('warning', 'Warning', 'Please enter both Member From and Member To range');
       return;
     }
 
@@ -83,17 +89,17 @@ const MemberLoanDetail: React.FC = () => {
         setTableData(response.data.data || []);
 
         if (response.data.data && response.data.data.length > 0) {
-          message.success(`Found ${response.data.data.length} records`);
+          await showDialog('info', 'Success', `Found ${response.data.data.length} records`);
         } else {
-          message.info('No loan details found for this range');
+          await showDialog('info', 'Info', 'No loan details found for this range');
         }
       } else {
         setTableData([]);
-        message.info('No loan details found for this range');
+        await showDialog('info', 'Info', 'No loan details found for this range');
       }
     } catch (error) {
       console.error('Error fetching loan details:', error);
-      message.error('Failed to fetch loan details');
+      await showDialog('error', 'Error', 'Failed to fetch loan details');
       setTableData([]);
     } finally {
       setLoading(false);

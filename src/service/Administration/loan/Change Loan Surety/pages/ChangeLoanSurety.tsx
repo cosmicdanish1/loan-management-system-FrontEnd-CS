@@ -1,5 +1,5 @@
 import React from 'react';
-import { Save, Search, Database, User, ShieldCheck, Info, Users, Calendar, DollarSign, Loader2, RefreshCcw } from 'lucide-react';
+import { Save, Search, Database, User, ShieldCheck, Info, Users, Calendar, DollarSign, Loader2, RefreshCcw, X } from 'lucide-react';
 import MemberLookup from '@/components/shared/MemberLookup/MemberLookup';
 import { useChangeLoanSuretyForm } from '../hooks/useChangeLoanSuretyForm';
 import { motion } from 'framer-motion';
@@ -124,14 +124,16 @@ const ChangeLoanSuretyForm: React.FC = () => {
                             value={formData.loanCaseNo || ''}
                             onChange={(e) => {
                               const val = e.target.value;
+                              // Always sync loanCaseNo into formData immediately so
+                              // validation sees the value before the async fetch finishes.
+                              handleInputChange('loanCaseNo', val);
                               if (val) fetchLoanDetails(val);
-                              else handleInputChange('loanCaseNo', '');
                             }}
                           >
                             <option value="">Select Loan Case</option>
                             {loanCases.map(lc => (
                               <option key={lc.loanCaseNo || lc.loancaseno} value={lc.loanCaseNo || lc.loancaseno}>
-                                #{lc.loanCaseNo || lc.loancaseno} - {lc.loanType || lc.loantype} | Bal: ₹{parseFloat(lc.loanAmount || lc.loan_amt || '0').toLocaleString()}
+                                #{lc.loanCaseNo || lc.loancaseno} - {lc.loanType || lc.loantype} | ₹{parseFloat(lc.loanAmount || lc.loan_amt || '0').toLocaleString()} [{lc.status || 'PENDING'}]
                               </option>
                             ))}
                           </select>
@@ -318,8 +320,9 @@ const ChangeLoanSuretyForm: React.FC = () => {
             <button
               onClick={() => setIsLookupOpen(false)}
               className="absolute top-4 right-4 z-[110] p-2 bg-slate-100 hover:bg-slate-200 rounded-full transition-colors"
+              title="Close"
             >
-              <Database size={16} className="text-slate-600" />
+              <X size={16} className="text-slate-600" />
             </button>
             <MemberLookup
               isModal={true}

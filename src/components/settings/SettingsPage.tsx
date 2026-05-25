@@ -66,6 +66,14 @@ interface AppSettings {
   notifications: boolean;
   syncAcrossWindows: boolean;
   soundEffects: boolean;
+
+  // Dashboard Widgets
+  dashboardWidgets: {
+    showFundInterestRate: boolean;
+    showDividendPayout: boolean;
+    showGroupInsurance: boolean;
+    showDepositInterestSlabs: boolean;
+  };
 }
 
 const defaultSettings: AppSettings = {
@@ -87,7 +95,14 @@ const defaultSettings: AppSettings = {
 
   notifications: true,
   syncAcrossWindows: true,
-  soundEffects: true
+  soundEffects: true,
+
+  dashboardWidgets: {
+    showFundInterestRate: true,
+    showDividendPayout: true,
+    showGroupInsurance: true,
+    showDepositInterestSlabs: true,
+  },
 };
 
 // Preset Palettes
@@ -124,14 +139,15 @@ const LicenseSection: React.FC = () => {
   const [activateError, setActivateError] = useState('');
 
   const formatKey = (value: string) => {
-    const clean = value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 16);
+    // Full key: PWT0-XXXX-XXXX-XXXX-XXXX = 20 alphanum + 4 dashes = 24 chars
+    const clean = value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 20);
     const parts = clean.match(/.{1,4}/g) || [];
     return parts.join('-');
   };
 
   const handleActivate = async () => {
-    if (activateKey.length !== 19) {
-      setActivateError('Enter a complete key: XXXX-XXXX-XXXX-XXXX');
+    if (activateKey.length !== 24) {
+      setActivateError('Enter a complete key: PWT0-XXXX-XXXX-XXXX-XXXX');
       return;
     }
     setActivating(true);
@@ -222,8 +238,8 @@ const LicenseSection: React.FC = () => {
           <Input
             value={activateKey}
             onChange={e => { setActivateKey(formatKey(e.target.value)); setActivateError(''); }}
-            placeholder="XXXX-XXXX-XXXX-XXXX"
-            maxLength={19}
+            placeholder="PWT0-XXXX-XXXX-XXXX-XXXX"
+            maxLength={24}
             className="font-mono tracking-widest text-base"
             style={{ letterSpacing: '0.1em', height: '44px' }}
             onPressEnter={handleActivate}
@@ -233,7 +249,7 @@ const LicenseSection: React.FC = () => {
             type="primary"
             onClick={handleActivate}
             loading={activating}
-            disabled={activateKey.length !== 19}
+            disabled={activateKey.length !== 24}
             block
             className="h-10 font-bold"
           >
@@ -314,7 +330,8 @@ const SettingsPage: React.FC = () => {
             textColor: remotePrefs.textColor || prev.textColor,
             notifications: remotePrefs.notifications !== undefined ? remotePrefs.notifications : prev.notifications,
             syncAcrossWindows: remotePrefs.syncAcrossWindows !== undefined ? remotePrefs.syncAcrossWindows : prev.syncAcrossWindows,
-            soundEffects: remotePrefs.soundEffects !== undefined ? remotePrefs.soundEffects : prev.soundEffects
+            soundEffects: remotePrefs.soundEffects !== undefined ? remotePrefs.soundEffects : prev.soundEffects,
+            dashboardWidgets: remotePrefs.dashboardWidgets !== undefined ? remotePrefs.dashboardWidgets : prev.dashboardWidgets,
           }));
 
           // Also sync global Redux state as a side effect
@@ -405,7 +422,8 @@ const SettingsPage: React.FC = () => {
       textColor: settings.textColor,
       notifications: settings.notifications,
       syncAcrossWindows: settings.syncAcrossWindows,
-      soundEffects: settings.soundEffects
+      soundEffects: settings.soundEffects,
+      dashboardWidgets: settings.dashboardWidgets,
     };
 
     const systemSettings = {
@@ -731,6 +749,44 @@ const SettingsPage: React.FC = () => {
     </div>
   );
 
+  const renderDashboard = () => {
+    const widgets = settings.dashboardWidgets;
+    const toggle = (key: keyof typeof widgets) =>
+      setSettings(prev => ({ ...prev, dashboardWidgets: { ...prev.dashboardWidgets, [key]: !prev.dashboardWidgets[key] } }));
+
+    const items: { key: keyof typeof widgets; label: string; description: string }[] = [
+      { key: 'showFundInterestRate', label: 'Fund Interest Rate', description: 'Annual fund interest rate card' },
+      { key: 'showDividendPayout', label: 'Dividend Payout', description: 'Profit share / dividend percentage card' },
+      { key: 'showGroupInsurance', label: 'Group Insurance', description: 'Annual group insurance deduction card' },
+      { key: 'showDepositInterestSlabs', label: 'Deposit Interest Slabs', description: 'Compulsory deposit interest slab table' },
+    ];
+
+    return (
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+        <div className="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+          <div className="bg-indigo-100 p-2 rounded-lg text-indigo-600">
+            <BarChart2 size={20} />
+          </div>
+          <div>
+            <h3 className="text-sm font-black text-slate-800 uppercase tracking-wide">Dashboard Widgets</h3>
+            <p className="text-[10px] font-medium text-slate-400 uppercase tracking-widest">Choose which cards to show on the home screen</p>
+          </div>
+        </div>
+        <div className="space-y-3">
+          {items.map(item => (
+            <div key={item.key} className="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-100">
+              <div className="space-y-0.5">
+                <span className="text-xs font-bold text-slate-700 block">{item.label}</span>
+                <span className="text-[10px] text-slate-400 block">{item.description}</span>
+              </div>
+              <Switch checked={widgets[item.key]} onChange={() => toggle(item.key)} />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   const renderSystem = () => (
     <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
       <div className="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
@@ -940,6 +996,16 @@ const SettingsPage: React.FC = () => {
                 <Palette size={16} /> Appearance
               </button>
               <button
+                onClick={() => setActiveTab('dashboard')}
+                className={`w-full text-left px-4 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-3 transition-all ${activeTab === 'dashboard'
+                  ? 'bg-slate-50 text-indigo-600 shadow-sm ring-1 ring-slate-100'
+                  : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'
+                  }`}
+                style={activeTab === 'dashboard' ? { color: settings.accentColor } : {}}
+              >
+                <BarChart2 size={16} /> Dashboard
+              </button>
+              <button
                 onClick={() => setActiveTab('system')}
                 className={`w-full text-left px-4 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-3 transition-all ${activeTab === 'system'
                   ? 'bg-slate-50 text-indigo-600 shadow-sm ring-1 ring-slate-100'
@@ -988,6 +1054,7 @@ const SettingsPage: React.FC = () => {
           <div className="flex-1 bg-slate-50/50 overflow-auto p-8 relative">
             <div className="max-w-5xl mx-auto">
                 {activeTab === 'appearance' && renderAppearance()}
+                {activeTab === 'dashboard' && renderDashboard()}
                 {activeTab === 'system' && renderSystem()}
                 {activeTab === 'developer' && renderDeveloper()}
                 {activeTab === 'license' && renderLicense()}

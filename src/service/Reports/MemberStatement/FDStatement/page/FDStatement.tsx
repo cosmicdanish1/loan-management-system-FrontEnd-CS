@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import { ConfigProvider, Button, message, Spin, Input, DatePicker, Modal } from 'antd';
+import { ConfigProvider, Button, Spin, Input, DatePicker, Modal } from 'antd';
 import {
   FileText,
   Printer,
@@ -12,6 +12,12 @@ import {
 } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
 
 interface FDAccount {
@@ -31,7 +37,7 @@ interface FDAccount {
 
 const FDStatement: React.FC = () => {
   const [memberNo, setMemberNo] = useState<string>('');
-  const [fromDate, setFromDate] = useState<dayjs.Dayjs>(dayjs('2023-01-01'));
+  const [fromDate, setFromDate] = useState<dayjs.Dayjs>(dayjs().startOf('year'));
   const [toDate, setToDate] = useState<dayjs.Dayjs>(dayjs());
   const [loading, setLoading] = useState(false);
   const [reportData, setReportData] = useState<FDAccount[]>([]);
@@ -56,7 +62,7 @@ const FDStatement: React.FC = () => {
 
   const handleGenerate = useCallback(async () => {
     if (!memberNo) {
-      message.warning('Please enter Member Number');
+      await showDialog('warning', 'Validation', 'Please enter Member Number');
       return;
     }
 
@@ -72,17 +78,17 @@ const FDStatement: React.FC = () => {
         const data = Array.isArray(response.data) ? response.data : [];
         setReportData(data);
         if (data.length > 0) {
-          message.success(`Found ${data.length} FD accounts`);
+          await showDialog('info', 'Success', `Found ${data.length} FD accounts`);
         } else {
-          message.info('No FD accounts found for this member');
+          await showDialog('info', 'No Data', 'No FD accounts found for this member');
         }
       } else {
         setReportData([]);
-        message.error(response.error || 'Failed to generate report');
+        await showDialog('error', 'Error', response.error || 'Failed to generate report');
       }
     } catch (error) {
       console.error('Failed to generate FD statement', error);
-      message.error('Failed to generate FD statement');
+      await showDialog('error', 'Error', 'Failed to generate FD statement');
       setReportData([]);
     } finally {
       setLoading(false);
@@ -91,7 +97,7 @@ const FDStatement: React.FC = () => {
 
   const handleReset = useCallback(() => {
     setMemberNo('');
-    setFromDate(dayjs('2023-01-01'));
+    setFromDate(dayjs().startOf('year'));
     setToDate(dayjs());
     setReportData([]);
   }, []);

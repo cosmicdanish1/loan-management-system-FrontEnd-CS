@@ -11,10 +11,16 @@ import {
   Calendar,
   List
 } from 'lucide-react';
-import { ConfigProvider, Button, DatePicker, message, Spin, Radio, Select } from 'antd';
+import { ConfigProvider, Button, DatePicker, Spin, Radio, Select } from 'antd';
 import { apiService } from '../../../../../services/api';
 import dayjs, { Dayjs } from 'dayjs';
 import MemberLookupInput from '../../../../../components/shared/MemberLookup/MemberLookupInput';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 interface LedgerEntry {
   key: string;
@@ -61,7 +67,7 @@ const MemberLedger: React.FC = () => {
         }
       }
     } catch (error) {
-      message.error('Failed to load heads');
+      await showDialog('error', 'Error', 'Failed to load heads');
     } finally {
       setIsLoadingHeads(false);
     }
@@ -69,7 +75,7 @@ const MemberLedger: React.FC = () => {
 
   const generateReport = useCallback(async () => {
     if (!headCode || !memberNumber.trim() || !fromDate || !toDate) {
-      message.warning('Please fill all fields');
+      await showDialog('warning', 'Warning', 'Please fill all fields');
       return;
     }
 
@@ -84,13 +90,13 @@ const MemberLedger: React.FC = () => {
 
       if (response.success && response.data) {
         setLedgerData(Array.isArray(response.data) ? response.data : []);
-        message.success(`Found ${response.data.length} transactions`);
+        await showDialog('info', 'Success', `Found ${response.data.length} transactions`);
       } else {
         setLedgerData([]);
-        message.error(response.message || 'Failed');
+        await showDialog('error', 'Error', response.message || 'Failed');
       }
     } catch (error) {
-      message.error('Error occurred');
+      await showDialog('error', 'Error', 'Error occurred');
       setLedgerData([]);
     } finally {
       setIsLoading(false);
@@ -119,9 +125,9 @@ const MemberLedger: React.FC = () => {
     window.print();
   }, []);
 
-  const handleExportCSV = useCallback(() => {
+  const handleExportCSV = useCallback(async () => {
     if (!ledgerData || ledgerData.length === 0) {
-      message.warning('No data to export');
+      await showDialog('warning', 'Warning', 'No data to export');
       return;
     }
 
@@ -146,7 +152,7 @@ const MemberLedger: React.FC = () => {
     link.href = URL.createObjectURL(blob);
     link.download = `MemberLedger_${memberNumber}_${dayjs().format('YYYYMMDD')}.csv`;
     link.click();
-    message.success('CSV exported');
+    await showDialog('info', 'Success', 'CSV exported');
   }, [ledgerData, memberNumber]);
 
   const summary = useMemo(() => {
@@ -158,7 +164,7 @@ const MemberLedger: React.FC = () => {
     let totalCredit = 0;
 
     ledgerData.forEach(entry => {
-      const amt = parseFloat(entry.transAmt);
+      const amt = parseFloat(entry.transAmt) || 0;
       if (entry.transType === 'DR') {
         totalDebit += amt;
       } else if (entry.transType === 'CR') {
@@ -167,7 +173,7 @@ const MemberLedger: React.FC = () => {
     });
 
     const openingBalance = 0;
-    const closingBalance = ledgerData.length > 0 ? parseFloat(ledgerData[ledgerData.length - 1].runningBalance) : 0;
+    const closingBalance = ledgerData.length > 0 ? parseFloat(ledgerData[ledgerData.length - 1].runningBalance) || 0 : 0;
 
     return { totalDebit, totalCredit, openingBalance, closingBalance };
   }, [ledgerData]);

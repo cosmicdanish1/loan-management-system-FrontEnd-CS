@@ -17,6 +17,7 @@ export interface FDWithdrawalData {
     certNo: string;
     officeNo: string;
     fdCertNo: string;
+    fdAccountNumber: string;  // BUG FIX: fdmaster.account_number — required for postFdInterestVoucher
     depositDate: string;
     rate: string;
     depositUnit: string;

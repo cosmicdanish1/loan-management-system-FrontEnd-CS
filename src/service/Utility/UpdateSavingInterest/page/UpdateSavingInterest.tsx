@@ -22,11 +22,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import dayjs from 'dayjs';
 import {
   ConfigProvider,
-  message,
   Spin,
   Input,
   Empty,
-  Modal,
   Table,
   Tag,
   Tooltip,
@@ -65,6 +63,31 @@ interface InterestHistory {
   memberCount: number;
 }
 
+const showDialog = async (
+  type: 'info' | 'warning' | 'error',
+  msg: string,
+  detail: string,
+): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({
+      type, title: 'electron-react-ts', message: msg, detail, buttons: ['OK'], defaultId: 0,
+    });
+  } else {
+    alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+  }
+};
+
+const showConfirm = async (title: string, detail: string): Promise<boolean> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    const result = await (window as any).electronAPI.showMessageBox({
+      type: 'question', title: 'electron-react-ts', message: title, detail,
+      buttons: ['Post Now', 'Cancel'], defaultId: 0, cancelId: 1,
+    });
+    return result?.response === 0;
+  }
+  return window.confirm(`${title}\n\n${detail}`);
+};
+
 const UpdateSavingInterest: React.FC = () => {
   // States
   const [formData, setFormData] = useState({
@@ -99,7 +122,7 @@ const UpdateSavingInterest: React.FC = () => {
       ]);
       setDefaultDates();
     } catch (err) {
-      message.error('Failed to initialize component');
+      await showDialog('error', 'Initialization Error', 'Failed to initialize component. Please refresh and try again.');
     } finally {
       setIsLoading(false);
     }
@@ -142,7 +165,7 @@ const UpdateSavingInterest: React.FC = () => {
 
   const validateParameters = useCallback(async () => {
     if (!formData.fromDate || !formData.toDate || !formData.interestRate) {
-      message.warning('Please fill in all required fields');
+      await showDialog('warning', 'Missing Fields', 'Please fill in all required fields: From Date, To Date, and Interest Rate.');
       return;
     }
 
@@ -152,13 +175,13 @@ const UpdateSavingInterest: React.FC = () => {
       if (response.success && response.data) {
         setValidationResult(response.data);
         if (response.data.valid) {
-          message.success('Parameters validated successfully');
+          await showDialog('info', 'Validation Passed', 'Parameters validated successfully. You may proceed to snapshot or post interest.');
         } else {
-          message.error(response.data.message || 'Validation failed');
+          await showDialog('error', 'Validation Failed', response.data.message || 'Validation failed. Please check your parameters.');
         }
       }
     } catch (err) {
-      message.error('Validation process failed');
+      await showDialog('error', 'Validation Error', 'Validation process failed. Please try again.');
     } finally {
       setIsValidating(false);
     }
@@ -170,51 +193,43 @@ const UpdateSavingInterest: React.FC = () => {
       const response = await apiService.previewInterestCalculation(formData);
       if (response.success && response.data) {
         setPreviewResult(response.data);
-        message.success('Preview generated for top 10 members');
+      } else {
+        await showDialog('error', 'Preview Failed', 'Could not generate preview. Please check parameters and try again.');
       }
     } catch (err) {
-      message.error('Preview failed');
+      await showDialog('error', 'Preview Error', 'Preview calculation failed. Please try again.');
     } finally {
       setIsPreviewing(false);
     }
   }, [formData]);
 
   const processInterest = useCallback(async () => {
-    Modal.confirm({
-      title: 'Confirm Interest Posting',
-      icon: <AlertCircle className="text-red-500" />,
-      content: `This will calculate and credit interest to all eligible members for the period ${formData.fromDate} to ${formData.toDate}. This action cannot be undone.`,
-      okText: 'Process Now',
-      okType: 'danger',
-      cancelText: 'Cancel',
-      onOk: async () => {
-        setIsProcessing(true);
-        try {
-          const response = await apiService.updateSavingInterest(formData);
-          if (response.success) {
-            Modal.success({
-              title: 'Interest Posted Successfully',
-              content: (
-                <div className="space-y-2 mt-4">
-                  <div className="flex justify-between"><span>Members Processed:</span> <b>{response.data.totalMembers}</b></div>
-                  <div className="flex justify-between"><span>Total Interest:</span> <b>₹{formatCurrency(response.data.totalInterestAmount)}</b></div>
-                  <div className="flex justify-between"><span>Voucher:</span> <Tag color="blue">{response.data.voucherNumber}</Tag></div>
-                </div>
-              )
-            });
-            loadHistory();
-            setValidationResult(null);
-            setPreviewResult(null);
-          } else {
-            message.error(response.message || 'Processing failed');
-          }
-        } catch (err) {
-          message.error('A critical error occurred while processing');
-        } finally {
-          setIsProcessing(false);
-        }
+    const confirmed = await showConfirm(
+      'Confirm Interest Posting',
+      `This will calculate and credit interest to all eligible members for the period ${formData.fromDate} to ${formData.toDate}.\n\nThis action cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    setIsProcessing(true);
+    try {
+      const response = await apiService.updateSavingInterest(formData);
+      if (response.success) {
+        await showDialog(
+          'info',
+          'Interest Posted Successfully',
+          `Members Processed : ${response.data.totalMembers}\nTotal Interest    : ₹${formatCurrency(response.data.totalInterestAmount)}\nVoucher Number    : ${response.data.voucherNumber}`
+        );
+        loadHistory();
+        setValidationResult(null);
+        setPreviewResult(null);
+      } else {
+        await showDialog('error', 'Processing Failed', response.message || 'Interest posting failed. Please contact support.');
       }
-    });
+    } catch (err) {
+      await showDialog('error', 'Critical Error', 'A critical error occurred while processing interest. No records were modified.');
+    } finally {
+      setIsProcessing(false);
+    }
   }, [formData, loadHistory]);
 
   const formatCurrency = useCallback((amount: number) => {
@@ -233,7 +248,7 @@ const UpdateSavingInterest: React.FC = () => {
       theme={{
         token: {
           colorPrimary: 'var(--accent-color)',
-          borderRadius: parseInt(document.documentElement.style.getPropertyValue('--corner-radius')) || 12,
+          borderRadius: parseInt(getComputedStyle(document.documentElement).getPropertyValue('--corner-radius')) || 12,
         },
       }}
     >

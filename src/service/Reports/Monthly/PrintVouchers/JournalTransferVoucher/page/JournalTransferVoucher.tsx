@@ -1,8 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { apiService } from '../../../../../../services/api';
-import { Select, Button, message, ConfigProvider, Tooltip } from 'antd';
+import { Select, Button, ConfigProvider, Tooltip } from 'antd';
 import { Printer, Download, BookOpen, RefreshCw, Settings, Calculator, TrendingUp, TrendingDown } from 'lucide-react';
 import dayjs from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 const { Option } = Select;
 
@@ -52,12 +58,11 @@ const JournalTransferVoucher: React.FC = () => {
       const response = await apiService.getJournalVoucherByNo(value);
       if (response.success && response.data) {
         setVoucherData(response.data);
-        message.success(`Loaded voucher ${value}`);
       } else {
-        message.error('Voucher not found');
+        await showDialog('warning', 'Not Found', 'Voucher not found');
       }
     } catch (error) {
-      message.error('Error loading voucher');
+      await showDialog('error', 'Error', 'Error loading voucher');
     } finally {
       setIsLoading(false);
     }
@@ -79,9 +84,9 @@ const JournalTransferVoucher: React.FC = () => {
 
   const { totalDebit, totalCredit } = calculateTotals();
 
-  const exportToCSV = () => {
+  const exportToCSV = async () => {
     if (!voucherData) {
-      message.warning('Please select a voucher first');
+      await showDialog('warning', 'No Voucher', 'Please select a voucher first');
       return;
     }
 
@@ -107,12 +112,12 @@ const JournalTransferVoucher: React.FC = () => {
     a.download = `journal_voucher_${voucherData.voucher_no}_${dayjs().format('YYYYMMDD')}.csv`;
     a.click();
     window.URL.revokeObjectURL(url);
-    message.success('CSV exported successfully');
+    await showDialog('info', 'Exported', 'CSV exported successfully');
   };
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
     if (!voucherData) {
-      message.warning('Please select a voucher first');
+      await showDialog('warning', 'No Voucher', 'Please select a voucher first');
       return;
     }
 

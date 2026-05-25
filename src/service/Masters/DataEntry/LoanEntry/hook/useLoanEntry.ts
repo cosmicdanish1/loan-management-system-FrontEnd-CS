@@ -1,10 +1,24 @@
 // hook/useLoanEntry.ts
 
 import { useState, useCallback } from 'react';
-import { message } from 'antd';
 import dayjs from 'dayjs';
 import { LoanEntryData, LoanEntryHookReturn } from '../interface/LoanEntryInterfaces';
 import { apiService } from '../../../../../services/api';
+
+const showDialog = async (
+  type: 'info' | 'warning' | 'error',
+  title: string,
+  msg: string,
+  detail: string,
+) => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({
+      type, title, message: msg, detail, buttons: ['OK'], defaultId: 0,
+    });
+  } else {
+    alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+  }
+};
 
 const emptyForm = (): LoanEntryData => ({
   memberNo: '', memberName: '',
@@ -52,10 +66,30 @@ export const useLoanEntry = (): LoanEntryHookReturn => {
   }, []);
 
   const handleSave = useCallback(async () => {
-    if (!formData.memberNo) { message.warning('Please select a member'); return; }
-    if (!formData.loanType) { message.warning('Please select loan type'); return; }
-    if (!formData.loanAmount || parseFloat(formData.loanAmount) <= 0) { message.warning('Please enter loan amount'); return; }
-    if (!formData.noOfInstal || parseInt(formData.noOfInstal) <= 0) { message.warning('Please enter number of installments'); return; }
+    if (!formData.memberNo) {
+      await showDialog('warning', 'Input Validation Error', 'Member Required', 'Please select a member before saving.');
+      return;
+    }
+    if (!formData.loanType) {
+      await showDialog('warning', 'Input Validation Error', 'Loan Type Required', 'Please select a loan type before saving.');
+      return;
+    }
+    if (!formData.loanAmount || parseFloat(formData.loanAmount) <= 0) {
+      await showDialog('warning', 'Input Validation Error', 'Invalid Loan Amount', 'Please enter a valid loan amount greater than zero.');
+      return;
+    }
+    if (!formData.rate || parseFloat(formData.rate) <= 0) {
+      await showDialog('warning', 'Input Validation Error', 'Invalid Interest Rate', 'Please enter a valid interest rate greater than zero.');
+      return;
+    }
+    if (!formData.noOfInstal || parseInt(formData.noOfInstal) <= 0) {
+      await showDialog('warning', 'Input Validation Error', 'Invalid Installments', 'Please enter the number of installments greater than zero.');
+      return;
+    }
+    if (!formData.instalAmt || parseFloat(formData.instalAmt) <= 0) {
+      await showDialog('warning', 'Input Validation Error', 'Invalid Installment Amount', 'Please enter a valid installment amount greater than zero.');
+      return;
+    }
 
     setIsLoading(true);
     try {
@@ -76,13 +110,30 @@ export const useLoanEntry = (): LoanEntryHookReturn => {
       const response = await apiService.saveLoanEntry(payload);
       if (response.success) {
         const result = response.data;
-        message.success(result?.message || `Loan saved. Case No: ${result?.loanCaseNo}`);
+        const caseNo = result?.loanCaseNo || '—';
+        await showDialog(
+          'info',
+          'electron-react-ts',
+          `${formData.loanType} Loan Entry Saved Successfully!`,
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `LOAN CASE NO  : ${caseNo}\n` +
+          `MEMBER NO     : ${formData.memberNo} - ${formData.memberName || 'N/A'}\n` +
+          `LOAN TYPE     : ${formData.loanType}\n` +
+          `LOAN AMOUNT   : ₹${parseFloat(formData.loanAmount).toLocaleString('en-IN')}\n` +
+          `INTEREST RATE : ${formData.rate}%\n` +
+          `INSTALLMENTS  : ${formData.noOfInstal} × ₹${parseFloat(formData.instalAmt).toLocaleString('en-IN')}\n` +
+          (formData.purpose ? `PURPOSE       : ${formData.purpose}\n` : '') +
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `✓ Saved to loan_master\n` +
+          `✓ Surety record updated`,
+        );
         setFormData(emptyForm());
       } else {
-        message.error(response.error || 'Failed to save loan');
+        // BUG FIX: was response.error — apiService returns response.message, not response.error
+        await showDialog('error', 'Loan Entry Error', 'Failed to Save Loan Entry', response.message || 'An unexpected error occurred. Please try again.');
       }
     } catch (err: any) {
-      message.error(err.message || 'An error occurred');
+      await showDialog('error', 'System Connection Error', 'Unable to Connect to Server', `Technical details: ${err.message}`);
     } finally {
       setIsLoading(false);
     }

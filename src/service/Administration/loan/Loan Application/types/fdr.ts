@@ -1,5 +1,6 @@
 export interface FDRDetail {
   id: number;
+  srno: string;
   lien: boolean;
   fdrNo: string;
   accountNo: string;
@@ -9,6 +10,9 @@ export interface FDRDetail {
   rate: string;
   amount: string;
   matAmount: string;
+  matDate: string;
+  lastIntt: string;
+  inttPaid: string;
 }
 
 export interface LoanAgainstDeposit {

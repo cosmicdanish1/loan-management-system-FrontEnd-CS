@@ -10,10 +10,16 @@ import {
   Database,
   Monitor
 } from 'lucide-react';
-import { ConfigProvider, Button, DatePicker, message, Spin, Radio, Select } from 'antd';
+import { ConfigProvider, Button, DatePicker, Spin, Radio, Select } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../services/api';
 import dayjs, { Dayjs } from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 const { Option } = Select;
 
@@ -76,7 +82,7 @@ const GeneralLedger: React.FC = () => {
         }
       }
     } catch (error) {
-      message.error('Failed to load Account Heads');
+      await showDialog('error', 'Load Failed', 'Failed to load Account Heads');
     } finally {
       setIsLoadingHeads(false);
     }
@@ -84,7 +90,7 @@ const GeneralLedger: React.FC = () => {
 
   const generateReport = async () => {
     if (!headCode || !fromDate || !toDate) {
-      message.warning('Please select Account Head and Date Range');
+      await showDialog('warning', 'Validation', 'Please select Account Head and Date Range');
       return;
     }
 
@@ -101,12 +107,11 @@ const GeneralLedger: React.FC = () => {
         let actualData = response.data;
         if (actualData.data) actualData = actualData.data;
         setLedgerData(actualData);
-        message.success(`Retrieved ${actualData.totalTransactions} transactions`);
       } else {
-        message.error(response.message || 'Failed to fetch ledger data');
+        await showDialog('error', 'Load Failed', response.message || 'Failed to fetch ledger data');
       }
     } catch (error) {
-      message.error('An error occurred while fetching report');
+      await showDialog('error', 'Error', 'An error occurred while fetching report');
     } finally {
       setIsLoading(false);
     }
@@ -121,9 +126,9 @@ const GeneralLedger: React.FC = () => {
 
   const handlePrint = () => window.print();
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     if (!ledgerData || !ledgerData.entries || ledgerData.entries.length === 0) {
-      message.warning('No data to export');
+      await showDialog('warning', 'No Data', 'No data to export');
       return;
     }
     const headers = ['Date', 'MB No', 'Voucher', 'Narration', 'Debit', 'Credit', 'Balance'];
@@ -142,7 +147,7 @@ const GeneralLedger: React.FC = () => {
     link.href = URL.createObjectURL(blob);
     link.download = `general_ledger_${headCode}_${dayjs().format('YYYYMMDD')}.csv`;
     link.click();
-    message.success('CSV exported');
+    await showDialog('info', 'Exported', 'CSV exported successfully');
   };
 
   const selectedHead = headMasters.find(h => h.code === headCode);

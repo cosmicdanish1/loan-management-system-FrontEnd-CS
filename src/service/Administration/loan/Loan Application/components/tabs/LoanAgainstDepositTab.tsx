@@ -17,68 +17,92 @@ const LoanAgainstDepositTab: React.FC<LoanAgainstDepositTabProps> = ({
   onFDRDetailsChange
 }) => {
   const fdrColumns: TableColumn<FDRDetail>[] = [
-    { 
-      key: 'lien', 
-      header: 'Lien', 
-      type: 'checkbox', 
-      width: '80px' 
+    {
+      key: 'srno',
+      header: 'Srno',
+      type: 'number',
+      width: '70px',
     },
-    { 
-      key: 'fdrNo', 
-      header: 'FDR. No', 
-      type: 'text', 
-      width: '120px', 
-      required: true 
+    {
+      key: 'lien',
+      header: 'Lien',
+      type: 'checkbox',
+      width: '60px'
     },
-    { 
-      key: 'accountNo', 
-      header: 'Account No', 
-      type: 'text', 
-      width: '150px', 
-      required: true 
+    {
+      key: 'fdrNo',
+      header: 'FDR. No',
+      type: 'text',
+      width: '110px',
+      required: true
     },
-    { 
-      key: 'depDate', 
-      header: 'Dep.Date', 
-      type: 'date', 
-      width: '130px', 
-      required: true 
+    {
+      key: 'accountNo',
+      header: 'Account No',
+      type: 'text',
+      width: '130px',
+      required: true
     },
-    { 
-      key: 'period', 
-      header: 'Period', 
-      type: 'number', 
-      width: '100px', 
-      required: true 
+    {
+      key: 'depDate',
+      header: 'Dep.Date',
+      type: 'date',
+      width: '120px',
+      required: true
     },
-    { 
-      key: 'unit', 
-      header: 'Unit', 
-      type: 'select', 
-      width: '100px', 
+    {
+      key: 'period',
+      header: 'Period',
+      type: 'number',
+      width: '80px',
+      required: true
+    },
+    {
+      key: 'unit',
+      header: 'Unit',
+      type: 'select',
+      width: '90px',
       required: true,
       options: getUnitOptions()
     },
-    { 
-      key: 'rate', 
-      header: 'Rate', 
-      type: 'number', 
-      width: '100px', 
-      required: true 
+    {
+      key: 'rate',
+      header: 'Rate',
+      type: 'number',
+      width: '80px',
+      required: true
     },
-    { 
-      key: 'amount', 
-      header: 'Amount', 
-      type: 'number', 
-      width: '120px', 
-      required: true 
+    {
+      key: 'amount',
+      header: 'Amount',
+      type: 'number',
+      width: '110px',
+      required: true
     },
-    { 
-      key: 'matAmount', 
-      header: 'Mat.Amount', 
-      type: 'text', 
-      width: '120px' 
-    }
+    {
+      key: 'matAmount',
+      header: 'Mat.Amount',
+      type: 'text',
+      width: '110px'
+    },
+    {
+      key: 'matDate',
+      header: 'Maturity Date',
+      type: 'date',
+      width: '120px',
+    },
+    {
+      key: 'lastIntt',
+      header: 'Last Intt.',
+      type: 'date',
+      width: '120px',
+    },
+    {
+      key: 'inttPaid',
+      header: 'Intt.Paid',
+      type: 'number',
+      width: '110px',
+    },
   ];
 
   // Auto-calculate maturity amount when amount, rate, period, or unit changes

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { DatePicker, message, Select, Button, ConfigProvider, Input } from 'antd';
+import { DatePicker, Select, Button, ConfigProvider, Input } from 'antd';
 import {
   Printer,
   FileDown,
@@ -12,6 +12,12 @@ import {
 } from 'lucide-react';
 import dayjs, { Dayjs } from 'dayjs';
 import { apiService } from '../../../../../services/api';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 const { Option } = Select;
 
@@ -34,7 +40,7 @@ interface MemberInfo {
 const MemberLoanLedger: React.FC = () => {
   const [data, setData] = useState<LedgerTransaction[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
-  const [memberNo, setMemberNo] = useState<string>('610031566');
+  const [memberNo, setMemberNo] = useState<string>('');
   const [loanCaseNo, setLoanCaseNo] = useState<string>('');
   const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs('2024-01-01'));
   const [toDate, setToDate] = useState<Dayjs | null>(dayjs());
@@ -53,7 +59,6 @@ const MemberLoanLedger: React.FC = () => {
     
     try {
       const response = await apiService.getMemberLoanCases(memberNo);
-      console.log('Loan Cases Response:', response);
       
       if (response.success && Array.isArray(response.data)) {
         const cases = response.data.map((item: any) => item.loanCaseNo.toString());
@@ -73,7 +78,7 @@ const MemberLoanLedger: React.FC = () => {
 
   const fetchLedgerData = async () => {
     if (!memberNo) {
-      message.warning('Please enter member number');
+      await showDialog('warning', 'Validation', 'Please enter member number');
       return;
     }
 
@@ -85,7 +90,6 @@ const MemberLoanLedger: React.FC = () => {
         fromDate?.format('YYYY-MM-DD'),
         toDate?.format('YYYY-MM-DD')
       );
-      console.log('Member Loan Ledger Response:', response);
 
       if (response.success && response.data) {
         const { memberNo: respMemberNo, memberName, loanCaseNo: respLoanCaseNo, transactions } = response.data;
@@ -112,11 +116,11 @@ const MemberLoanLedger: React.FC = () => {
         }
       } else {
         setData([]);
-        message.warning('No loan ledger data found');
+        await showDialog('warning', 'No Data', 'No loan ledger data found');
       }
     } catch (error) {
       console.error('Error fetching loan ledger data:', error);
-      message.error('Failed to load loan ledger data');
+      await showDialog('error', 'Fetch Error', 'Failed to load loan ledger data');
       setData([]);
     } finally {
       setLoading(false);
@@ -138,17 +142,17 @@ const MemberLoanLedger: React.FC = () => {
     }).format(amount);
   }, []);
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
     if (data.length === 0) {
-      message.warning('No data available for printing');
+      await showDialog('warning', 'No Data', 'No data available for printing');
       return;
     }
     window.print();
   };
 
-  const exportToCSV = () => {
+  const exportToCSV = async () => {
     if (data.length === 0) {
-      message.warning('No data available for export');
+      await showDialog('warning', 'No Data', 'No data available for export');
       return;
     }
 

@@ -123,6 +123,32 @@ function DataTable<T extends { id?: number } & Record<string, any>>({
     const value = row[column.key as keyof T];
 
     if (isEditing) {
+      if (column.type === 'date') {
+        return (
+          <input
+            type="date"
+            value={editValue}
+            onChange={(e) => { setEditValue(e.target.value); handleCellChange(rowId, column.key, e.target.value); }}
+            autoFocus
+            className="w-full text-sm h-8 border border-blue-400 rounded px-1 focus:outline-none"
+          />
+        );
+      }
+      if (column.type === 'select' && column.options) {
+        return (
+          <select
+            value={editValue}
+            onChange={(e) => { setEditValue(e.target.value); handleCellChange(rowId, column.key, e.target.value); }}
+            autoFocus
+            className="w-full text-sm h-8 border border-blue-400 rounded px-1 focus:outline-none"
+          >
+            <option value="">Select...</option>
+            {column.options.map((opt: any) => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+        );
+      }
       return (
         <Input
           type={column.type === 'number' ? 'number' : 'text'}
@@ -147,13 +173,23 @@ function DataTable<T extends { id?: number } & Record<string, any>>({
           />
         );
 
+      case 'date':
+        return (
+          <div
+            onClick={() => handleCellClick(rowId, column.key)}
+            className="min-h-[32px] p-2 hover:bg-blue-50 cursor-pointer w-full text-sm rounded transition-colors duration-150 text-slate-700"
+          >
+            {value ? String(value) : <span className="text-slate-300">—</span>}
+          </div>
+        );
+
       default:
         return (
           <div
             onClick={() => handleCellClick(rowId, column.key)}
             className="min-h-[32px] p-2 hover:bg-blue-50 cursor-pointer w-full text-sm rounded transition-colors duration-150"
           >
-            {String(value)}
+            {value !== undefined && value !== null && value !== '' ? String(value) : <span className="text-slate-300">—</span>}
           </div>
         );
     }

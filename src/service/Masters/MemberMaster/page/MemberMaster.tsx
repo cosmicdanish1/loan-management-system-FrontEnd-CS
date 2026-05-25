@@ -3,7 +3,7 @@ import { Search, Save, RotateCcw } from 'lucide-react';
 import { useMemberForm } from '../Hook/useMemberForm';
 import { Modal } from 'antd';
 import MemberLookup from '../../../../components/shared/MemberLookup/MemberLookup';
-import { API_BASE_URL } from '../../../../services/apiVersionConfig';
+import { API_BASE_URL, getApiBaseUrl } from '../../../../services/apiVersionConfig';
 
 const MemberMaster: React.FC = () => {
   const { formData, handleInputChange, resetForm, setFormValues } = useMemberForm();
@@ -13,12 +13,13 @@ const MemberMaster: React.FC = () => {
   const [notification, setNotification] = useState<{
     type: 'success' | 'error' | 'info';
     message: string;
+    sticky?: boolean;   // if true, stays until user clicks ✕
+    detail?: Record<string, string>; // structured fields for create-success card
   } | null>(null);
 
-
-  // Auto-hide notification after 5 seconds
+  // Auto-hide non-sticky notifications after 5 seconds
   useEffect(() => {
-    if (notification) {
+    if (notification && !notification.sticky) {
       const timer = setTimeout(() => {
         setNotification(null);
       }, 5000);
@@ -48,9 +49,10 @@ const MemberMaster: React.FC = () => {
       errors.push('Division/RO is required');
     }
 
-    // Age validation
-    if (formData.age < 0 || formData.age > 120) {
-      errors.push('Age must be between 0 and 120');
+    // Age validation — DB column is varchar(2), max 2 digits = max 99
+    // BUG FIX 7: was allowing 0–120, but values 100–120 cause a DB constraint error
+    if (formData.age < 0 || formData.age > 99) {
+      errors.push('Age must be between 0 and 99');
     }
 
     // Date validation
@@ -103,36 +105,32 @@ const MemberMaster: React.FC = () => {
         return;
       }
 
-      let memberDataToSave = { ...formData };
+      const memberDataToSave = { ...formData };
       const isNewMember = !formData.memberNumber;
 
-      // If no member number, this is a new member - generate member number
-      if (isNewMember) {
-        try {
-          const generateResponse = await fetch(`${API_BASE_URL}/members/generate/member-number`, {
-            headers: { Authorization: `Bearer ${localStorage.getItem('accessToken') || ''}` }
-          });
-          if (generateResponse.ok) {
-            const responseData = await generateResponse.json();
-            const memberNumber = responseData.data?.memberNumber || responseData.memberNumber;
-            if (!memberNumber) {
-              throw new Error('Member number not found in API response');
-            }
-            memberDataToSave.memberNumber = memberNumber;
-          } else {
-            throw new Error('Failed to generate member number');
-          }
-        } catch (generateError) {
-          showNotification('error', 'Failed to generate member number. Please try again.');
-          return;
-        }
-      }
-
-      // Always use save-member endpoint which handles both insert and update via mbno
+      // BUG FIX 1: Removed pre-generation of member number from frontend.
+      // The old code called GET /members/generate/member-number (increment #1) then sent
+      // mbno:'auto' to save-member which called generateNextMemberNumber() again (increment #2).
+      // This orphaned one sequence slot per create and the saved mbno differed from what
+      // the user saw. Now we send mbno:'auto' and let the backend generate exactly once.
+      // The generated number is read back from the RETURNING * response.
       const endpoint = '/members/save-member';
       const method = 'POST';
 
       // Map frontend form fields to legacy member_master column names
+      // BUG FIX 3: present_address/permanent_address were mapped from non-existent
+      //   'presentAddress'/'address' keys → always ''. Now uses formData.homeAddress.
+      // BUG FIX 4: declare_date was mapped from 'declareDate' (typo) → always null.
+      //   Correct field name is 'declarationDate'.
+      // BUG FIX 5: nominee_relation was mapped from 'nomineeRelation' → always ''.
+      //   Correct field name is 'relationWithNominee'.
+      // BUG FIX 6: age used `formData.age || ''` — falsy for 0 → '' saved. Now uses String().
+      // BUG FIX 9: wingno/officeno were mapped from non-existent wingNo/officeNo fields.
+      //   Now derived from divisionRo (e.g. "1-BHILAI" → officeno=1, wingno="BHILAI").
+      const [divisionPrefix, ...divisionRest] = formData.divisionRo.split('-');
+      const parsedOfficeNo = parseInt(divisionPrefix, 10) || 0;
+      const parsedWingNo = divisionRest.join('-').substring(0, 6) || formData.divisionRo.substring(0, 6) || '';
+
       const memberPayload: any = {
         mbno: isNewMember ? 'auto' : formData.memberNumber,
         prefix: formData.title || '',
@@ -141,38 +139,42 @@ const MemberMaster: React.FC = () => {
         l_name: formData.lastName || '',
         sex: formData.gender === 'female' ? 'F' : 'M',
         desig: formData.designation || '',
-        present_address: (formData as any).presentAddress || (formData as any).address || '',
-        permanent_address: (formData as any).permanentAddress || (formData as any).address || '',
-        wingno: (formData as any).wingNo || '',
-        officeno: (formData as any).officeNo || 0,
-        age: formData.age || '',
+        present_address: formData.homeAddress || '',        // BUG FIX 3
+        permanent_address: formData.homeAddress || '',      // BUG FIX 3
+        wingno: parsedWingNo,                               // BUG FIX 9
+        officeno: parsedOfficeNo,                           // BUG FIX 9
+        age: String(formData.age),                          // BUG FIX 6: was `formData.age || ''` (0 → '')
         dob: formData.dateOfBirth || null,
         dor: formData.retirementDate || null,
-        gross_salary: (formData as any).grossSalary || 0,
-        basic_pay: formData.basicPay || 0,
-        nominee_name: (formData as any).nomineeName || '',
-        nominee_address: (formData as any).nomineeAddress || '',
-        nominee_relation: (formData as any).nomineeRelation || '',
-        declare_date: (formData as any).declareDate || null,
+        supanuationdate: formData.dateOfWithdrawRetire || null,
+        gross_salary: parseFloat(formData.monthlyContribution) || 0,
+        basic_pay: parseFloat(formData.basicPay) || 0,
+        compulsory_deposit: parseFloat(formData.compulsatoryDeposit) || 0,
+        share_amount: parseFloat(formData.shareAmt) || 0,
+        cast_category: formData.castCategory || '',
+        nominee_name: formData.nomineeName || '',
+        nominee_address: formData.nomineeAddress || '',
+        nominee_relation: formData.relationWithNominee || '',  // BUG FIX 5
+        declare_date: formData.declarationDate || null,        // BUG FIX 4
         memb_date: formData.membershipDate || null,
         pfno: formData.srNoEpfPfNo || '',
-        lfno: (formData as any).lfno || '',
-        flg_incometax: (formData as any).flgIncomeTax || 'N',
+        lfno: '',
+        flg_incometax: 'N',
         flg_insured: formData.isInsured ? 'Y' : 'N',
-        insureamt: formData.amountOfInsurance || 0,
-        remarks: (formData as any).remarks || '',
-        dept_name: (formData as any).deptName || '',
-        isactive: (formData as any).isActive !== false ? 'Y' : 'N',
-        flg_retire: (formData as any).flgRetire || 'N',
+        insureamt: parseFloat(formData.amountOfInsurance) || 0,
+        remarks: (formData.remarks || '').substring(0, 100), // BUG FIX 12: DB varchar(100)
+        dept_name: formData.department || '',
+        isactive: formData.isActive !== false ? 'Y' : 'N',
+        flg_retire: formData.status === 'Retire' ? 'Y' : 'N',
         aadharno: formData.aadharNo || '',
         phoneno: formData.mobileNumber || '',
         pan_no: formData.panCardNo || '',
         frs_no: formData.frsNumber || '',
         fathers_name: formData.fatherName || '',
-        branchmsno: formData.branchMsNo || '',
+        branchmsno: formData.branchMsNo || formData.branch || '',
       };
 
-      const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      const response = await fetch(`${await getApiBaseUrl()}${endpoint}`, {
         method,
         headers: {
           'Content-Type': 'application/json',
@@ -184,8 +186,10 @@ const MemberMaster: React.FC = () => {
       if (response.ok) {
         const result = await response.json();
 
-        // Extract the actual member data from the response to sync form
-        const savedDetails = result.data || result;
+        // TransformInterceptor wraps all responses: { success, data: <controller_return> }.
+        // saveMemberMaster service also wraps: { success, data: <pg_row> }.
+        // Double-nested: result.data.data = the actual PostgreSQL RETURNING row.
+        const savedDetails = result?.data?.data || result?.data || result;
 
         // Helper to get value from multiple possible keys (already defined in scope if we want, or just redefine)
         const getVal = (d: any, keys: string[]) => {
@@ -213,8 +217,8 @@ const MemberMaster: React.FC = () => {
             frsNumber: getVal(savedDetails, ['frsNumber', 'frs_number', 'frs_no']) || formData.frsNumber,
             srNoEpfPfNo: getVal(savedDetails, ['srNoEpfPfNo', 'sr_no', 'pf_no', 'epf_no', 'pfno']) || formData.srNoEpfPfNo,
             basicPay: getVal(savedDetails, ['basicPay', 'basic_pay', 'pay']) || formData.basicPay,
-            shareAmt: getVal(savedDetails, ['shareAmt', 'share_amt']) || formData.shareAmt,
-            retirementDate: getVal(savedDetails, ['retirementDate', 'retirement_date', 'retired_date', 'date_of_retire', 'dor']) || formData.retirementDate,
+            shareAmt: getVal(savedDetails, ['shareAmt', 'share_amt', 'share_amount']) || formData.shareAmt,
+            retirementDate: getVal(savedDetails, ['retirementDate', 'retirement_date', 'date_of_retirement', 'retired_date', 'date_of_retire', 'dor']) || formData.retirementDate,
             aadharNo: getVal(savedDetails, ['aadharNo', 'aadhar_no', 'uid_no', 'aadharno']) || formData.aadharNo,
             branchMsNo: getVal(savedDetails, ['branchMsNo', 'branch_ms_no', 'ms_no', 'branchmsno']) || formData.branchMsNo,
             monthlyContribution: getVal(savedDetails, ['monthlyContribution', 'monthly_contribution', 'contri']) || formData.monthlyContribution,
@@ -240,16 +244,24 @@ const MemberMaster: React.FC = () => {
         }
 
         if (isNewMember) {
-          const finalMemberNo = getVal(savedDetails, ['memberNumber', 'member_no', 'memberNo']) || memberDataToSave.memberNumber;
+          // BUG FIX 13: PostgreSQL RETURNING * uses column name 'mbno', not 'memberNumber'.
+          const finalMemberNo = getVal(savedDetails, ['memberNumber', 'member_no', 'memberNo', 'mbno']) || memberDataToSave.memberNumber;
+          const fullName = [formData.title, formData.firstName, formData.middleName, formData.lastName].filter(Boolean).join(' ');
 
-          const dialogMessage = `✅ Member Registration Saved Successfully!\n\n` +
-            `🆕 New Member Number: ${finalMemberNo}\n` +
-            `👤 Member: ${formData.title} ${formData.firstName} ${formData.middleName} ${formData.lastName}\n` +
-            `🔢 Member No: ${finalMemberNo}\n` +
-            `🏢 Division: ${formData.divisionRo}\n` +
-            `💼 Designation: ${formData.designation || 'Not specified'}`;
-
-          showNotification('success', dialogMessage);
+          // Sticky structured notification — stays until user clicks ✕
+          setNotification({
+            type: 'success',
+            message: 'Member Registration Successful',
+            sticky: true,
+            detail: {
+              'Member No': finalMemberNo || '—',
+              'Name': fullName,
+              'Division/RO': formData.divisionRo,
+              'Designation': formData.designation || '—',
+              'Department': formData.department || '—',
+              'Membership Date': formData.membershipDate || '—',
+            },
+          });
         } else {
           showNotification('success', 'Member updated successfully!');
         }
@@ -329,12 +341,12 @@ const MemberMaster: React.FC = () => {
           frsNumber: getVal(memberDetails, ['frsNumber', 'frs_number', 'frs_no']) || '',
           srNoEpfPfNo: getVal(memberDetails, ['srNoEpfPfNo', 'sr_no', 'pf_no', 'epf_no', 'pfno']) || '',
           basicPay: getVal(memberDetails, ['basicPay', 'basic_pay', 'pay']) || '0',
-          shareAmt: getVal(memberDetails, ['shareAmt', 'share_amt']) || '0',
-          retirementDate: fmtDate(getVal(memberDetails, ['retirementDate', 'retirement_date', 'retired_date', 'date_of_retire', 'dor'])),
+          shareAmt: getVal(memberDetails, ['shareAmt', 'share_amt', 'share_amount']) || '0',
+          retirementDate: fmtDate(getVal(memberDetails, ['retirementDate', 'retirement_date', 'date_of_retirement', 'retired_date', 'date_of_retire', 'dor'])),
           aadharNo: getVal(memberDetails, ['aadharNo', 'aadhar_no', 'uid_no', 'aadharno']) || '',
           branchMsNo: getVal(memberDetails, ['branchMsNo', 'branch_ms_no', 'ms_no', 'branchmsno']) || '',
-          monthlyContribution: getVal(memberDetails, ['monthlyContribution', 'monthly_contribution', 'contri']) || '0',
-          compulsatoryDeposit: getVal(memberDetails, ['compulsatoryDeposit', 'compulsatory_deposit', 'comp_dep']) || '0',
+          monthlyContribution: String(getVal(memberDetails, ['monthlyContribution', 'monthly_contribution', 'gross_salary']) || '0'),
+          compulsatoryDeposit: String(getVal(memberDetails, ['compulsatoryDeposit', 'compulsatory_deposit', 'compulsory_deposit']) || '0'),
           isInsured: getVal(memberDetails, ['isInsured', 'is_insured', 'insured', 'flg_insured']) === 'Y' || getVal(memberDetails, ['isInsured', 'is_insured', 'insured', 'flg_insured']) === true,
           amountOfInsurance: getVal(memberDetails, ['amountOfInsurance', 'amount_of_insurance', 'insurance_amount', 'insureamt']) || '0',
           mobileNumber: getVal(memberDetails, ['mobileNumber', 'mobile_no', 'cell_no']) || '',
@@ -342,11 +354,17 @@ const MemberMaster: React.FC = () => {
           homeAddress: getVal(memberDetails, ['homeAddress', 'home_address', 'address', 'present_address']) || '',
           status: getVal(memberDetails, ['status', 'member_status', 'isactive']) === 'Y' && getVal(memberDetails, ['flg_retire']) === 'N' ? 'Regular' : (getVal(memberDetails, ['flg_retire']) === 'Y' ? 'Retire' : (getVal(memberDetails, ['status', 'member_status']) || 'Regular')),
           castCategory: getVal(memberDetails, ['castCategory', 'cast_category', 'category', 'cat']) || 'General',
-          dateOfWithdrawRetire: fmtDate(getVal(memberDetails, ['dateOfWithdrawRetire', 'withdraw_date', 'date_of_withdraw_retire', 'exit_date'])),
+          dateOfWithdrawRetire: fmtDate(getVal(memberDetails, ['dateOfWithdrawRetire', 'withdraw_date', 'supanuationdate', 'date_of_withdraw_retire', 'exit_date'])),
           declarationDate: fmtDate(getVal(memberDetails, ['declarationDate', 'declaration_date', 'declare_date'])),
           memberType: getVal(memberDetails, ['memberType', 'member_type', 'type']) || 'Regular',
-          divisionRo: getVal(memberDetails, ['divisionRo', 'division_ro', 'office_name', 'office_no']) || '',
-          branch: getVal(memberDetails, ['branch', 'branch_name']) || '',
+          // Reconstruct dropdown value from officeno+wingno stored in DB (e.g. 3+"RISALI" → "3-RISALI")
+          divisionRo: (() => {
+            const off = memberDetails.officeno;
+            const wing = memberDetails.wingno;
+            if (off && wing) return `${off}-${wing}`;
+            return getVal(memberDetails, ['divisionRo', 'division_ro', 'office_name']) || '';
+          })(),
+          branch: getVal(memberDetails, ['branch', 'branch_name', 'branchmsno']) || '',
           nomineeName: getVal(memberDetails, ['nomineeName', 'nominee_name']) || '',
           nomineeAddress: getVal(memberDetails, ['nomineeAddress', 'nominee_address']) || '',
           relationWithNominee: getVal(memberDetails, ['relationWithNominee', 'relation_with_nominee', 'relation', 'nominee_relation']) || '',
@@ -370,23 +388,36 @@ const MemberMaster: React.FC = () => {
     <div className="h-screen flex flex-col overflow-auto bg-white">
       {/* Notification */}
       {notification && (
-        <div className={`fixed top-4 right-4 z-50 max-w-md p-4 rounded-lg shadow-lg border-l-4 ${notification.type === 'success'
+        <div className={`fixed top-4 right-4 z-50 p-4 rounded-lg shadow-xl border-l-4 ${notification.type === 'success'
           ? 'bg-green-50 border-green-500 text-green-800'
           : notification.type === 'error'
             ? 'bg-red-50 border-red-500 text-red-800'
             : 'bg-blue-50 border-blue-500 text-blue-800'
-          }`}>
-          <div className="flex items-start">
+          }`} style={{ minWidth: 320, maxWidth: 420 }}>
+          <div className="flex items-start gap-2">
             <div className="flex-1">
-              <div className={`font-semibold text-sm ${notification.type === 'success' ? 'text-green-800' :
+              <div className={`font-black text-sm uppercase tracking-wide ${notification.type === 'success' ? 'text-green-800' :
                 notification.type === 'error' ? 'text-red-800' : 'text-blue-800'
                 }`}>
-                {notification.type === 'success' ? '✅ Success' :
-                  notification.type === 'error' ? '❌ Error' : 'ℹ️ Info'}
-              </div>
-              <div className="text-xs mt-1 whitespace-pre-line">
+                {notification.type === 'success' ? '✅ ' : notification.type === 'error' ? '❌ ' : 'ℹ️ '}
                 {notification.message}
               </div>
+              {/* Structured detail card for create-success */}
+              {notification.detail && (
+                <div className="mt-2 bg-white rounded-md p-2 border border-green-200 space-y-1">
+                  {Object.entries(notification.detail).map(([k, v]) => (
+                    <div key={k} className="flex gap-2 text-xs">
+                      <span className="text-gray-500 font-semibold w-28 shrink-0">{k}:</span>
+                      <span className={`font-black ${k === 'Member No' ? 'text-blue-700 text-sm' : 'text-gray-800'}`}>{v}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {!notification.detail && (
+                <div className="text-xs mt-1 whitespace-pre-line">
+                  {notification.message}
+                </div>
+              )}
             </div>
             <button
               onClick={() => setNotification(null)}
@@ -632,7 +663,7 @@ const MemberMaster: React.FC = () => {
                   <option value="A.M.(BOE)">A.M.(BOE)</option>
                   <option value="A.MGR">A.MGR</option>
                   <option value="A.MGR.">A.MGR.</option>
-                  <option value="A.M.(BOE)">A.M.(BOE)</option>
+                  {/* BUG FIX 10: Removed duplicate A.M.(BOE) option that was here */}
                   <option value="A.SSTT.">A.SSTT.</option>
                   <option value="A.T">A.T</option>
                   <option value="A.TYP">A.TYP</option>

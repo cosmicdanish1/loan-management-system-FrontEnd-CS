@@ -5,7 +5,8 @@ import ConnectionStatus from '../../components/ConnectionStatus';
 import FinancialIndicators from '../../components/dashboard/FinancialIndicators';
 
 const Dashboard: React.FC = () => {
-  const { welcomeText, accentColor } = useSelector((state: RootState) => state.theme);
+  const theme = useSelector((state: RootState) => state.theme);
+  const { welcomeText, accentColor } = theme;
 
   return (
     <div className="flex-grow flex flex-col items-center justify-center w-full">
@@ -22,7 +23,12 @@ const Dashboard: React.FC = () => {
 
         {/* Live Financial Indicators */}
         <div className="mb-12 w-full">
-          <FinancialIndicators />
+          <FinancialIndicators
+            showFundInterestRate={theme.dashboardWidgets?.showFundInterestRate ?? true}
+            showDividendPayout={theme.dashboardWidgets?.showDividendPayout ?? true}
+            showGroupInsurance={theme.dashboardWidgets?.showGroupInsurance ?? true}
+            showDepositInterestSlabs={theme.dashboardWidgets?.showDepositInterestSlabs ?? true}
+          />
         </div>
 
         {/* Connection Status */}

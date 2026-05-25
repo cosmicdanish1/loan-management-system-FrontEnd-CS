@@ -25,7 +25,7 @@ import {
   Printer,
   RefreshCw
 } from 'lucide-react';
-import { ConfigProvider, Spin, message, Empty, Tooltip } from 'antd';
+import { ConfigProvider, Spin } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   emiService,
@@ -33,6 +33,20 @@ import {
   EMIScheduleItem,
   EMIScheduleResponse
 } from '../../../../services/emiService';
+
+const showDialog = async (
+  type: 'info' | 'warning' | 'error',
+  msg: string,
+  detail: string,
+): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({
+      type, title: 'electron-react-ts', message: msg, detail, buttons: ['OK'], defaultId: 0,
+    });
+  } else {
+    alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+  }
+};
 import MemberLookup from '../../../../components/shared/MemberLookup/MemberLookup';
 
 interface MemberData {
@@ -183,7 +197,9 @@ const EMIChart: React.FC = () => {
       .reduce((sum, item) => sum + item.principalAmount, 0);
 
     const totalEligibleAmount = selectedLoan.loanAmount;
-    const completionPercentage = (paidInstallments / selectedLoan.noOfInstallments) * 100;
+    const completionPercentage = selectedLoan.noOfInstallments > 0
+      ? (paidInstallments / selectedLoan.noOfInstallments) * 100
+      : 0;
 
     return {
       paidInstallments,
@@ -223,7 +239,7 @@ const EMIChart: React.FC = () => {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      message.error('Export service temporarily unavailable.');
+      await showDialog('error', 'Export Failed', 'Export service is temporarily unavailable. Please try again later.');
     }
   }, [selectedLoan]);
 

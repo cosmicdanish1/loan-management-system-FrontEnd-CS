@@ -1,9 +1,19 @@
-import { useState, useCallback } from 'react';
-import { message } from 'antd';
-import type { RDMasterData, RDMasterHookReturn, NomineeDetail } from '../interfaces/interface';
-import { API_BASE_URL } from '../../../../../services/apiVersionConfig';
+import { useState, useCallback, useEffect } from 'react';
+import type { RDMasterData, RDMasterHookReturn, NomineeDetail, RDNotification } from '../interfaces/interface';
+import { API_BASE_URL, getApiBaseUrl } from '../../../../../services/apiVersionConfig';
 
 export const useRDMaster = (): RDMasterHookReturn => {
+  const [notification, setNotification] = useState<RDNotification>(null);
+
+  // Auto-dismiss notification after 5 s
+  useEffect(() => {
+    if (!notification) return;
+    const t = setTimeout(() => setNotification(null), 5000);
+    return () => clearTimeout(t);
+  }, [notification]);
+
+  const clearNotification = useCallback(() => setNotification(null), []);
+
   const [data, setData] = useState<RDMasterData>({
     memberNo: '',
     accountNo: '',
@@ -94,14 +104,21 @@ export const useRDMaster = (): RDMasterHookReturn => {
   }, []);
 
   const addNominee = useCallback(() => {
-    const newNominee: NomineeDetail = {
-      id: Date.now().toString(),
-      name: '',
-      address: '',
-      age: '',
-      relation: ''
-    };
-    setData((prev: RDMasterData) => ({ ...prev, nominees: [...prev.nominees, newNominee] }));
+    setData((prev: RDMasterData) => {
+      // BUG FIX 5: fdmaster has single nominee columns — only the first nominee is persisted.
+      // Warn the user when they add a second one so data loss is explicit, not silent.
+      if (prev.nominees.length >= 1) {
+        setNotification({ type: 'warning', message: 'Only the first nominee will be saved to the database. Additional nominees are for reference only.' });
+      }
+      const newNominee: NomineeDetail = {
+        id: Date.now().toString(),
+        name: '',
+        address: '',
+        age: '',
+        relation: ''
+      };
+      return { ...prev, nominees: [...prev.nominees, newNominee] };
+    });
   }, []);
 
   const removeNominee = useCallback((id: string) => {
@@ -119,19 +136,35 @@ export const useRDMaster = (): RDMasterHookReturn => {
 
   const save = async () => {
     if (!data.memberNo) {
-      message.warning('Member No is required — please select a member first');
+      if ((window as any).electronAPI?.showMessageBox) {
+        (window as any).electronAPI.showMessageBox({ type: 'warning', title: 'Input Validation Error', message: 'Member Selection Required', detail: 'Please select a member before saving the RD account.', buttons: ['OK'] });
+      } else {
+        setNotification({ type: 'warning', message: 'Member No is required — please select a member first' });
+      }
       return;
     }
     if (!data.accountNo) {
-      message.warning('Account No is required — please enter an account number');
+      if ((window as any).electronAPI?.showMessageBox) {
+        (window as any).electronAPI.showMessageBox({ type: 'warning', title: 'Input Validation Error', message: 'Account No Required', detail: 'Please enter an account number before saving.', buttons: ['OK'] });
+      } else {
+        setNotification({ type: 'warning', message: 'Account No is required — please enter an account number' });
+      }
       return;
     }
     if (!data.depositDate) {
-      message.warning('Deposit Date is required');
+      if ((window as any).electronAPI?.showMessageBox) {
+        (window as any).electronAPI.showMessageBox({ type: 'warning', title: 'Input Validation Error', message: 'Deposit Date Required', detail: 'Please select the deposit date before saving.', buttons: ['OK'] });
+      } else {
+        setNotification({ type: 'warning', message: 'Deposit Date is required' });
+      }
       return;
     }
     if (!data.amount) {
-      message.warning('Installment Amount is required');
+      if ((window as any).electronAPI?.showMessageBox) {
+        (window as any).electronAPI.showMessageBox({ type: 'warning', title: 'Input Validation Error', message: 'Installment Amount Required', detail: 'Please enter the monthly installment amount before saving.', buttons: ['OK'] });
+      } else {
+        setNotification({ type: 'warning', message: 'Installment Amount is required' });
+      }
       return;
     }
 
@@ -159,22 +192,26 @@ export const useRDMaster = (): RDMasterHookReturn => {
         middleName: data.middleName,
         lastName: data.lastName,
         depositDate: toISODate(data.depositDate),
+        // BUG FIX 4: openingBalance was missing from payload — backend was hardcoding openbal=0
+        openingBalance: parseFloat(data.openingBalance) || 0,
         amount: parseFloat(data.amount) || 0,
         rate: parseFloat(data.rate) || 0,
         depositPeriod: parseFloat(data.depositPeriod) || 0,
         depositUnit: data.depositUnit === 'Years' ? 2 : 1,
         maturityDate: toISODate(data.maturityDate),
         maturityAmount: parseFloat(data.maturityAmount) || 0,
+        // BUG FIX 5: only first nominee is sent — fdmaster has single nominee column set
         nominee: primaryNominee ? primaryNominee.name : undefined,
         nomineeAge: primaryNominee ? primaryNominee.age : undefined,
         nomineeAddress: primaryNominee ? primaryNominee.address : undefined,
         nomineeRelation: primaryNominee ? primaryNominee.relation : undefined,
         specialInstructions: data.specialInstructions
+        // NOTE BUG 6: recoveryThroughDemand is not persisted — no column in fdmaster
       };
 
       // Use fetch directly to avoid any apiService token issues
       const token = localStorage.getItem('accessToken');
-      const fetchResponse = await fetch(`${API_BASE_URL}/admin/rd-accounts`, {
+      const fetchResponse = await fetch(`${await getApiBaseUrl()}/admin/rd-accounts`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -186,15 +223,62 @@ export const useRDMaster = (): RDMasterHookReturn => {
       const result = await fetchResponse.json();
 
       if (fetchResponse.ok) {
-        message.success('RD Account opened successfully');
+        const fullName = [data.prefix, data.firstName, data.middleName, data.lastName].filter(Boolean).join(' ');
+        const fmtAmount = (v: string) => v ? `₹${parseFloat(v).toLocaleString('en-IN')}` : '—';
+
+        if ((window as any).electronAPI?.showMessageBox) {
+          await (window as any).electronAPI.showMessageBox({
+            type: 'info',
+            title: 'electron-react-ts',
+            message: 'RD Account Opened Successfully!',
+            detail:
+              `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+              `ACCOUNT NO            : ${data.accountNo}\n` +
+              `MEMBER DETAILS        : ${data.memberNo} - ${fullName || 'N/A'}\n` +
+              `DEPOSIT AMOUNT        : ${fmtAmount(data.amount)}\n` +
+              `DEPOSIT PERIOD        : ${data.depositPeriod} ${data.depositUnit}\n` +
+              `INTEREST RATE         : ${data.rate}%\n` +
+              (data.maturityDate ? `MATURITY DATE         : ${data.maturityDate}\n` : '') +
+              (data.maturityAmount ? `MATURITY AMOUNT       : ${fmtAmount(data.maturityAmount)}\n` : '') +
+              `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+              `✓ Saved to fdmaster (RD)\n` +
+              `✓ Pending administrative processing`,
+            buttons: ['OK'],
+            defaultId: 0,
+          });
+        } else {
+          setNotification({ type: 'success', message: 'RD Account opened successfully' });
+        }
         reset();
       } else {
-        message.error(result.message || 'Failed to open RD Account');
+        if ((window as any).electronAPI?.showMessageBox) {
+          await (window as any).electronAPI.showMessageBox({
+            type: 'error',
+            title: 'RD Account Error',
+            message: 'Failed to Open RD Account',
+            detail: result.message || 'An unexpected error occurred. Please try again.',
+            buttons: ['Try Again'],
+            defaultId: 0,
+          });
+        } else {
+          setNotification({ type: 'error', message: result.message || 'Failed to open RD Account' });
+        }
       }
 
     } catch (error: any) {
       console.error('RD Account Save Error:', error);
-      message.error(error.message || 'Error occurred during save');
+      if ((window as any).electronAPI?.showMessageBox) {
+        await (window as any).electronAPI.showMessageBox({
+          type: 'error',
+          title: 'System Connection Error',
+          message: 'Unable to Connect to Server',
+          detail: `Please check your network connection.\n\nTechnical details: ${error.message}`,
+          buttons: ['Close'],
+          defaultId: 0,
+        });
+      } else {
+        setNotification({ type: 'error', message: error.message || 'Error occurred during save' });
+      }
     }
   };
 
@@ -244,6 +328,8 @@ export const useRDMaster = (): RDMasterHookReturn => {
     removeNominee,
     updateNominee,
     save,
-    reset
+    reset,
+    notification,
+    clearNotification
   };
 };

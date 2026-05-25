@@ -26,6 +26,7 @@ export interface SavingAccountHookReturn {
     data: SavingAccountData;
     updateField: (field: keyof SavingAccountData, value: any) => void;
     addNominee: () => void;
+    removeNominee: (id: number) => void;
     updateNominee: (id: number, field: keyof SavingNominee, value: string) => void;
     save: () => void;
     reset: () => void;

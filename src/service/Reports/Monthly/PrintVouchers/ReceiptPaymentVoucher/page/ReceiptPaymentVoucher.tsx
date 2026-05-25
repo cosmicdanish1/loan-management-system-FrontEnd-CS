@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { apiService } from '../../../../../../services/api';
 import {
-  DatePicker, Select, Button, message, Spin, Tag
+  DatePicker, Select, Button, Spin, Tag
 } from 'antd';
 import {
   Printer,
@@ -16,6 +16,12 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import dayjs, { Dayjs } from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 const { Option } = Select;
 
@@ -59,7 +65,7 @@ const ReceiptPaymentVoucher: React.FC = () => {
     }
   };
 
-  const handleVoucherSelect = async (value: string) => {
+  const handleVoucherSelect = async (value: string): Promise<void> => {
     setVoucherNo(value);
     if (!value) return;
 
@@ -95,12 +101,11 @@ const ReceiptPaymentVoucher: React.FC = () => {
           amount: e.amount
         }));
         setEntries(mappedEntries);
-        message.success('Voucher loaded');
       } else {
-        message.warning('Voucher not found');
+        await showDialog('warning', 'Not Found', 'Voucher not found');
       }
     } catch (error) {
-      message.error('Error fetching voucher');
+      await showDialog('error', 'Error', 'Error fetching voucher');
     } finally {
       setIsLoading(false);
     }
@@ -279,7 +284,7 @@ const ReceiptPaymentVoucher: React.FC = () => {
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-pink-600 w-24">Vchr Type</span>
-                        <span className="font-bold text-red-700 uppercase">{vchrType === 'Receipt' ? 'DEAMND' : 'PAYMENT'}</span>
+                        <span className="font-bold text-red-700 uppercase">{vchrType === 'Receipt' ? 'DEMAND' : 'PAYMENT'}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-pink-600 w-24">Mode</span>

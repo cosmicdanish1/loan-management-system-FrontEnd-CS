@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Select, Input, Button, message, DatePicker, Modal, ConfigProvider, Tooltip } from 'antd';
+import { Select, Input, Button, DatePicker, Modal, ConfigProvider, Tooltip } from 'antd';
 import {
   Printer,
   Search,
@@ -16,6 +16,12 @@ import {
 import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
 import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 interface ShareWarrantItem {
   key: string;
@@ -40,7 +46,7 @@ const ShareWarrantPrinting: React.FC = () => {
 
   const handleSearch = useCallback(async () => {
     if (!memberFrom || !memberTo) {
-      message.error('Please enter both Member From and Member To range');
+      await showDialog('error', 'Error', 'Please enter both Member From and Member To range');
       return;
     }
 
@@ -54,17 +60,17 @@ const ShareWarrantPrinting: React.FC = () => {
         setTableData(data);
 
         if (data.length > 0) {
-          message.success(`Found ${data.length} share warrants`);
+          await showDialog('info', 'Success', `Found ${data.length} share warrants`);
         } else {
-          message.info('No share warrants found for this range');
+          await showDialog('info', 'Info', 'No share warrants found for this range');
         }
       } else {
         setTableData([]);
-        message.info('No data available for the specified criteria');
+        await showDialog('info', 'Info', 'No data available for the specified criteria');
       }
     } catch (error) {
       console.error('Error fetching share warrant data:', error);
-      message.error('Failed to retrieve share warrant information');
+      await showDialog('error', 'Error', 'Failed to retrieve share warrant information');
       setTableData([]);
     } finally {
       setLoading(false);

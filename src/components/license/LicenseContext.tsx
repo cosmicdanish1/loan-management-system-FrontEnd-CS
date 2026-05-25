@@ -44,20 +44,22 @@ function mapPayload(payload: any): LicenseState {
 }
 
 /**
- * Always fetches fresh status directly from the backend API.
- * This is the single source of truth — IPC cache is only used on
- * initial app load (before the first API call completes).
+ * Returns a LicenseState when the backend responds definitively.
+ * Returns null when the backend is unreachable / times out — callers must
+ * NOT downgrade the current status to 'not_activated' on a null result.
  */
-async function fetchFreshStatus(): Promise<LicenseState> {
+async function fetchFreshStatus(): Promise<LicenseState | null> {
   try {
     const res = await apiService.getLicenseStatus();
     if (res.success && res.data) {
       const payload = (res.data as any).data || res.data;
       return mapPayload(payload);
     }
+    // Backend responded but gave no usable data → treat as not activated
     return { ...defaultState, status: 'not_activated' };
   } catch {
-    return { ...defaultState, status: 'not_activated' };
+    // Network error / backend not ready — do NOT downgrade to not_activated
+    return null;
   }
 }
 
@@ -65,32 +67,44 @@ export const LicenseProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [state, setState] = useState<LicenseState>(defaultState);
 
   /**
-   * refresh() — always hits the backend API for a fresh result.
-   * Called on mount AND after activation.
-   * After fetching, also updates the main-process IPC cache so
-   * subsequent windows get the correct status without an extra API call.
+   * refresh() — hits the backend API directly.
+   * Only updates state when the backend gives a definitive answer.
+   * A null result (network error / backend not ready) is ignored so we never
+   * wrongly downgrade an already-active license to 'not_activated'.
    */
   const refresh = useCallback(async () => {
     const fresh = await fetchFreshStatus();
+    if (fresh === null) return; // backend unreachable — keep current state
     setState(fresh);
-
-    // Update the main-process cache so other windows benefit
-    // (fire-and-forget via a custom IPC channel if available)
     try {
       const electronAPI = (window as any).electronAPI;
       if (electronAPI?.updateLicenseCache) {
         electronAPI.updateLicenseCache(fresh);
       }
-    } catch {
-      // not in Electron or channel not available — ignore
-    }
+    } catch {}
   }, []);
 
   useEffect(() => {
-    // On mount: always fetch fresh from API — don't rely on IPC cache
-    // The IPC cache can be stale if the backend wasn't ready at launch
-    // or if activation happened after the app started.
-    refresh();
+    // On mount:
+    // 1. Immediately apply whatever the main-process cached (disk-persisted),
+    //    so the app opens instantly without waiting for the backend.
+    // 2. Always fire a background refresh so the status is confirmed / updated.
+    //    If the backend is unreachable, refresh() is a no-op (won't downgrade).
+    (async () => {
+      try {
+        const electronAPI = (window as any).electronAPI;
+        if (electronAPI?.getLicenseStatus) {
+          const cached = await electronAPI.getLicenseStatus();
+          if (cached) {
+            setState(mapPayload(cached));
+            // Don't return — still refresh in background to confirm/update status
+          }
+        }
+      } catch {}
+      // Background refresh: confirms the cached state or updates it.
+      // Safe to call even after a cache hit — null result is ignored.
+      await refresh();
+    })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

@@ -4,7 +4,7 @@ import type {
   SignatureScanningHookReturn
 } from '../interface/interface';
 import apiService from '../../../../services/api';
-import { API_BASE_URL } from '../../../../services/apiVersionConfig';
+import { API_BASE_URL, getApiBaseUrl } from '../../../../services/apiVersionConfig';
 import { message } from 'antd';
 
 export const useSignatureScanning = (): SignatureScanningHookReturn => {
@@ -29,13 +29,25 @@ export const useSignatureScanning = (): SignatureScanningHookReturn => {
     setData(prev => ({ ...prev, loading: true }));
     try {
       const response = await apiService.getMemberDetails(memberNo);
+      // TransformInterceptor wraps: { success, data: <member_master row> }
       if (response && response.success) {
+        // BUG FIX 1: member_master returns lowercase DB column names.
+        // Use mbno (not id), f_name/l_name (not firstName/lastName),
+        // signature_image_path (not signatureImagePath).
         const member = response.data;
+        const mbno: string = member.mbno;
+        const fullName: string =
+          member.fullname ||
+          `${member.f_name || ''} ${member.m_name ? member.m_name + ' ' : ''}${member.l_name || ''}`.trim();
+
         setData(prev => ({
           ...prev,
-          memberId: member.id,
-          memberName: `${member.firstName} ${member.lastName}`,
-          signatureData: member.signatureImagePath ? `${API_BASE_URL}/members/${member.id}/signature?t=${Date.now()}` : '',
+          // BUG FIX 1+2: store mbno as string, build URL using master route
+          memberId: mbno,
+          memberName: fullName,
+          signatureData: member.signature_image_path
+            ? `${API_BASE_URL}/members/master/${mbno}/signature?t=${Date.now()}`
+            : '',
           loading: false
         }));
       } else {
@@ -56,7 +68,8 @@ export const useSignatureScanning = (): SignatureScanningHookReturn => {
     }
 
     try {
-      await apiService.deleteMemberSignature(data.memberId);
+      // BUG FIX 2: use master (member_master) endpoint, not the TypeORM members endpoint
+      await apiService.deleteMemberSignatureMaster(data.memberId);
       setData(prev => ({ ...prev, signatureData: '' }));
       message.success('Signature purged');
     } catch (error) {
@@ -65,11 +78,10 @@ export const useSignatureScanning = (): SignatureScanningHookReturn => {
   }, [data.memberId]);
 
   const saveSignature = useCallback(() => {
-    // Legacy support or placeholder
-    if (data.signatureData) {
-      message.info('Signature already active');
-    }
-  }, [data.signatureData]);
+    // Signatures are saved immediately on upload — this button is a no-op for file uploads.
+    // Kept for future scanner-capture support.
+    message.info('Use the Upload File button to attach a signature');
+  }, []);
 
   const uploadFile = useCallback(async (file: File) => {
     if (!data.memberId) {
@@ -91,14 +103,16 @@ export const useSignatureScanning = (): SignatureScanningHookReturn => {
 
     setData(prev => ({ ...prev, loading: true }));
     try {
-      const response = await apiService.uploadMemberSignature(data.memberId, file);
+      // BUG FIX 2: use master (member_master) endpoint so signature is stored
+      // in member_master.signature_image_path, not in the TypeORM members table.
+      const response = await apiService.uploadMemberSignatureMaster(data.memberId, file);
       if (response.success) {
         message.success('Signature uploaded successfully');
-        // Refresh signature image
+        // Refresh signature image with cache-buster
         setData(prev => ({
           ...prev,
           loading: false,
-          signatureData: `${API_BASE_URL}/members/${data.memberId}/signature?t=${Date.now()}`
+          signatureData: `${API_BASE_URL}/members/master/${data.memberId}/signature?t=${Date.now()}`
         }));
         return true;
       } else {

@@ -21,7 +21,7 @@ import {
   Database,
   ArrowRight
 } from 'lucide-react';
-import { ConfigProvider, Spin, message } from 'antd';
+import { ConfigProvider, Spin } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../../../store';

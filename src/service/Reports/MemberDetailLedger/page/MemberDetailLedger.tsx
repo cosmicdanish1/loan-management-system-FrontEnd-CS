@@ -11,9 +11,15 @@ import {
   Calendar,
   Users
 } from 'lucide-react';
-import { ConfigProvider, Button, DatePicker, message, Spin, Radio, Input, Modal } from 'antd';
+import { ConfigProvider, Button, DatePicker, Spin, Radio, Input, Modal } from 'antd';
 import { apiService } from '../../../../services/api';
 import dayjs, { Dayjs } from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 import MemberLookup from '../../../../components/shared/MemberLookup/MemberLookup';
 
 interface LedgerEntry {
@@ -28,10 +34,10 @@ interface LedgerEntry {
 }
 
 const MemberDetailLedger: React.FC = () => {
-  const [memberNo, setMemberNo] = useState<string>('610026281');
-  const [memberName, setMemberName] = useState<string>('SANJAY KUMAR VARMA');
-  const [fromDate, setFromDate] = useState<Dayjs>(dayjs('2019-11-01'));
-  const [toDate, setToDate] = useState<Dayjs>(dayjs('2020-03-31'));
+  const [memberNo, setMemberNo] = useState<string>('');
+  const [memberName, setMemberName] = useState<string>('');
+  const [fromDate, setFromDate] = useState<Dayjs>(dayjs().startOf('month'));
+  const [toDate, setToDate] = useState<Dayjs>(dayjs());
   const [outputType, setOutputType] = useState<string>('screen');
   const [showLookup, setShowLookup] = useState<boolean>(false);
 
@@ -55,8 +61,8 @@ const MemberDetailLedger: React.FC = () => {
   const handleReset = useCallback(() => {
     setMemberNo('');
     setMemberName('');
-    setFromDate(dayjs('2019-11-01'));
-    setToDate(dayjs('2020-03-31'));
+    setFromDate(dayjs().startOf('month'));
+    setToDate(dayjs());
     setTableData([]);
     setOutputType('screen');
     setOfficeName('');
@@ -64,7 +70,7 @@ const MemberDetailLedger: React.FC = () => {
 
   const generateReport = useCallback(async () => {
     if (!memberNo || !fromDate || !toDate) {
-      message.warning('Please enter Member No and Date Range');
+      await showDialog('warning', 'Validation', 'Please enter Member No and Date Range');
       return;
     }
 
@@ -77,19 +83,9 @@ const MemberDetailLedger: React.FC = () => {
         outputType
       });
 
-      console.log('[DEBUG] Full response:', JSON.stringify(response, null, 2));
-      console.log('[DEBUG] response.success:', response.success);
-      console.log('[DEBUG] response.data:', response.data);
-      console.log('[DEBUG] response.data?.entries:', response.data?.entries);
-      console.log('[DEBUG] Array.isArray(response.data?.entries):', Array.isArray(response.data?.entries));
-      console.log('[DEBUG] response.data?.entries?.length:', response.data?.entries?.length);
-
       if (response.success && response.data) {
         const data = response.data;
-        
-        console.log('[DEBUG] Processing entries...');
-        console.log('[DEBUG] data.entries:', data.entries);
-        
+
         // Calculate running balance for each entry
         let runningBalance = 0;
         const entriesWithBalance = (data.entries || []).map((entry: any) => {
@@ -101,36 +97,27 @@ const MemberDetailLedger: React.FC = () => {
             balance: runningBalance
           };
         });
-        
-        console.log('[DEBUG] entriesWithBalance:', entriesWithBalance);
-        console.log('[DEBUG] entriesWithBalance.length:', entriesWithBalance.length);
-        console.log('[DEBUG] Setting tableData...');
-        
+
         setTableData(entriesWithBalance);
-        
-        console.log('[DEBUG] tableData set, length:', entriesWithBalance.length);
-        
+
         if (data.memberName) {
-          console.log('[DEBUG] Setting memberName:', data.memberName);
           setMemberName(data.memberName);
         }
-        
-        // Backend doesn't return officeName for detail ledger, use default
-        setOfficeName('[5]DALLI RAJHRA');
-        
+
+        setOfficeName('');
+
         if (entriesWithBalance.length > 0) {
-          message.success(`Found ${entriesWithBalance.length} transactions`);
+          await showDialog('info', 'Success', `Found ${entriesWithBalance.length} transactions`);
         } else {
-          message.info('No transactions found for this member in the selected date range');
+          await showDialog('info', 'No Data', 'No transactions found for this member in the selected date range');
         }
       } else {
-        console.log('[DEBUG] Response not successful or no data');
         setTableData([]);
-        message.error(response.error || response.message || 'Failed to generate report');
+        await showDialog('error', 'Error', response.error || response.message || 'Failed to generate report');
       }
     } catch (error) {
       console.error('[MemberDetailLedger] Error:', error);
-      message.error('Failed to generate report');
+      await showDialog('error', 'Error', 'Failed to generate report');
       setTableData([]);
     } finally {
       setIsLoading(false);
@@ -148,9 +135,9 @@ const MemberDetailLedger: React.FC = () => {
     window.print();
   }, []);
 
-  const handleExportCSV = useCallback(() => {
+  const handleExportCSV = useCallback(async () => {
     if (!tableData || tableData.length === 0) {
-      message.warning('No data to export');
+      await showDialog('warning', 'No Data', 'No data to export');
       return;
     }
 
@@ -173,7 +160,7 @@ const MemberDetailLedger: React.FC = () => {
     link.href = URL.createObjectURL(blob);
     link.download = `MemberDetailLedger_${memberNo}_${dayjs().format('YYYYMMDD')}.csv`;
     link.click();
-    message.success('CSV exported');
+    await showDialog('info', 'Success', 'CSV exported');
   }, [tableData, memberNo]);
 
   const totals = useMemo(() => {
@@ -568,11 +555,6 @@ const MemberDetailLedger: React.FC = () => {
                     <p className="text-slate-300 text-[10px] mt-1 font-semibold">
                       {memberNo ? 'No ledger entries found for this member in the selected date range' : 'Select member and generate report'}
                     </p>
-                    {memberNo && (
-                      <p className="text-slate-300 text-[9px] mt-2 font-semibold">
-                        Try: Member 610026281 (has 813 entries)
-                      </p>
-                    )}
                   </div>
                 )}
               </Spin>

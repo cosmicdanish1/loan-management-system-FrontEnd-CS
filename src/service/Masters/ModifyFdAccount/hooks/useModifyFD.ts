@@ -1,6 +1,13 @@
 import { useState, useCallback, useEffect } from 'react';
-import { message } from 'antd';
 import dayjs from 'dayjs';
+
+const notify = async (type: 'info' | 'warning' | 'error', title: string, msg: string, detail: string) => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title, message: msg, detail, buttons: ['OK'], defaultId: 0 });
+  } else {
+    alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+  }
+};
 import type { ModifyFDData, ModifyFDHookReturn, NomineeDetail } from '../interfaces/interface';
 import { apiService } from '../../../../services/api';
 
@@ -46,7 +53,7 @@ export const useModifyFD = (): ModifyFDHookReturn => {
       })
       .catch(err => {
         console.error('[ModifyFD] Failed to load FD accounts:', err);
-        message.error('Failed to load FD accounts');
+        notify('error', 'Load Error', 'Failed to Load FD Accounts', err.message || 'Unable to retrieve FD account list.');
       });
   }, []);
 
@@ -96,7 +103,7 @@ export const useModifyFD = (): ModifyFDHookReturn => {
       }
     } catch (err) {
       console.error('[ModifyFD] Failed to load FD account:', err);
-      message.error('FD Account not found');
+      notify('error', 'Load Error', 'FD Account Not Found', 'The selected account could not be loaded. Please try again.');
     }
   }, []);
 
@@ -122,7 +129,7 @@ export const useModifyFD = (): ModifyFDHookReturn => {
 
   const save = useCallback(async () => {
     if (!data.selectFD) {
-      message.warning('Please select an FD Account');
+      await notify('warning', 'Input Validation Error', 'No FD Account Selected', 'Please select an FD account from the dropdown before saving.');
       return;
     }
 
@@ -159,12 +166,25 @@ export const useModifyFD = (): ModifyFDHookReturn => {
     try {
       const response = await apiService.updateFdAccount(data.selectFD, payload);
       if (response.success) {
-        message.success('FD Account updated successfully');
+        await notify(
+          'info',
+          'electron-react-ts',
+          'FD Account Updated Successfully!',
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `ACCOUNT NO    : ${data.selectFD}\n` +
+          `CERTIFICATE   : ${data.certificateNo || '—'}\n` +
+          `FD AMOUNT     : ₹${parseFloat(data.fdAmount || '0').toLocaleString('en-IN')}\n` +
+          `RATE          : ${data.rate}%\n` +
+          `MATURITY DATE : ${data.maturityDate || '—'}\n` +
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `✓ Updated in fdmaster`
+        );
       } else {
-        message.error(response.error || 'Failed to update FD Account');
+        // BUG FIX: was response.error — apiService returns response.message, not response.error
+        await notify('error', 'FD Account Error', 'Failed to Update FD Account', response.message || 'An unexpected error occurred. Please try again.');
       }
     } catch (error: any) {
-      message.error(error.message || 'An error occurred while saving');
+      await notify('error', 'System Connection Error', 'Unable to Connect to Server', `Technical details: ${error.message}`);
     }
   }, [data]);
 

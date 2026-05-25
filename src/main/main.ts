@@ -6,15 +6,38 @@ import * as os from 'os';
 import * as https from 'https';
 import * as http from 'http';
 
+// ===== SERVER CONFIG (LAN deployment) =====
+// Dev: always localhost. Production: read IP from userData/server-config.json
+const SERVER_CONFIG_PATH = path.join(app.getPath('userData'), 'server-config.json');
+
+function readServerConfig(): { serverIP: string } | null {
+  try {
+    if (fs.existsSync(SERVER_CONFIG_PATH)) {
+      const raw = fs.readFileSync(SERVER_CONFIG_PATH, 'utf-8');
+      const parsed = JSON.parse(raw);
+      if (parsed?.serverIP && typeof parsed.serverIP === 'string') return parsed;
+    }
+  } catch { /* ignore */ }
+  return null;
+}
+
+function getBackendOrigin(): string {
+  if (isDev) return 'http://localhost:3001';
+  const cfg = readServerConfig();
+  return cfg ? `http://${cfg.serverIP}:3001` : '';   // empty → not configured
+}
+
 // ===== LICENSE CHECK (once per app launch) =====
 // Stored here in the main process so every renderer window shares the same result
 let licenseResult: any = null;
 
 function fetchLicenseFromBackend(): Promise<any> {
   return new Promise((resolve) => {
-    const backendUrl = isDev
-      ? 'http://localhost:3001/license/status'
-      : 'http://localhost:3001/license/status';
+    const origin = getBackendOrigin();
+    if (!origin) { resolve(null); return; }
+
+    // Must include the global API prefix (api/v1) used by NestJS
+    const backendUrl = `${origin}/api/v1/license/status`;
 
     const client = backendUrl.startsWith('https') ? https : http;
     const req = client.get(backendUrl, (res) => {
@@ -121,10 +144,10 @@ function createWindow(): void {
     "font-src 'self' https://fonts.gstatic.com data:",
     // Image sources
     "img-src 'self' data: blob: https:",
-    // Connect sources - allow all localhost connections in dev, restrict in prod
+    // Connect sources - allow all localhost in dev; allow any LAN IP on port 3001 in prod
     isDev
       ? "connect-src 'self' http://localhost:* ws://localhost:* wss://localhost:*"
-      : "connect-src 'self' http://localhost:3001 ws://localhost:5177",
+      : "connect-src 'self' http://*:3001 http://localhost:3001",
     // Media sources
     "media-src 'self'",
     // Object sources
@@ -261,6 +284,42 @@ ipcMain.on('app-quit-force', () => {
   app.exit(0);
 });
 
+// ===== SERVER CONFIG IPC =====
+
+// Returns the configured backend API base URL, or null if not yet configured
+ipcMain.handle('get-server-url', () => {
+  if (isDev) {
+    return { url: 'http://localhost:3001/api/v1', configured: true };
+  }
+  const cfg = readServerConfig();
+  if (cfg) {
+    return { url: `http://${cfg.serverIP}:3001/api/v1`, configured: true };
+  }
+  return { url: null, configured: false };
+});
+
+// Saves the server IP entered by the user on the setup screen
+ipcMain.handle('save-server-config', (_event, serverIP: string) => {
+  try {
+    const trimmed = (serverIP || '').trim();
+    if (!trimmed) return { success: false, error: 'IP address is required' };
+    fs.writeFileSync(SERVER_CONFIG_PATH, JSON.stringify({ serverIP: trimmed }), 'utf-8');
+    return { success: true };
+  } catch (e: any) {
+    return { success: false, error: String(e?.message ?? e) };
+  }
+});
+
+// Clears config (used from Settings → "Change Server" button)
+ipcMain.handle('clear-server-config', () => {
+  try {
+    if (fs.existsSync(SERVER_CONFIG_PATH)) fs.unlinkSync(SERVER_CONFIG_PATH);
+    return { success: true };
+  } catch (e: any) {
+    return { success: false, error: String(e?.message ?? e) };
+  }
+});
+
 // IPC Handlers for window management
 // Removed duplicate 'open-loan-app-window' handler - now using unified window system below
 
@@ -392,7 +451,6 @@ const WINDOW_CONFIGS: Record<string, {
   '/reports/account-balance': { title: 'Account Balance', frameless: false, width: 1200, height: 850 },
   '/reports/surety-register': { title: 'Surety Register', frameless: false, width: 1300, height: 900 },
   '/reports/deposit-due-date-register': { title: 'Deposit Due Date Register', frameless: false, width: 1300, height: 900 },
-  '/reports/adhoc-reports': { title: 'AdHoc Reports', frameless: false, width: 1200, height: 850 },
   '/reports/pass-book-printing': { title: 'Pass Book Printing', frameless: false, width: 1000, height: 750 },
 
   // Monthly Reports
@@ -533,6 +591,38 @@ interface WindowStates {
 
 // Path to store window states
 const WINDOW_STATES_PATH = path.join(os.homedir(), '.loan-management-window-states.json');
+
+// Path to store the daily license cache
+const LICENSE_CACHE_PATH = path.join(os.homedir(), '.loan-management-license-cache.json');
+
+interface LicenseCacheEntry {
+  date: string;
+  result: any;
+}
+
+/**
+ * Returns { result, isToday } if a cache file exists regardless of age.
+ * Callers use isToday to decide whether to skip the backend hit.
+ */
+function loadLicenseCache(): { result: any; isToday: boolean } | null {
+  try {
+    if (fs.existsSync(LICENSE_CACHE_PATH)) {
+      const cache: LicenseCacheEntry = JSON.parse(fs.readFileSync(LICENSE_CACHE_PATH, 'utf8'));
+      if (cache?.result) {
+        const today = new Date().toISOString().slice(0, 10);
+        return { result: cache.result, isToday: cache.date === today };
+      }
+    }
+  } catch {}
+  return null;
+}
+
+function saveLicenseDailyCache(result: any): void {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    fs.writeFileSync(LICENSE_CACHE_PATH, JSON.stringify({ date: today, result }, null, 2));
+  } catch {}
+}
 
 // Load saved window states
 const loadWindowStates = (): WindowStates => {
@@ -1323,12 +1413,37 @@ ipcMain.handle('get-license-status', () => {
   return licenseResult;
 });
 
+// IPC handler: renderer updates the cache after activation
+ipcMain.on('update-license-cache', (_event, data) => {
+  licenseResult = data;
+  if (data) saveLicenseDailyCache(data);
+});
+
 app.whenReady().then(async () => {
-  // Fetch license ONCE before creating any window so the result is ready
-  // when the renderer asks for it via IPC
-  console.log('[License] Checking license on app launch...');
-  licenseResult = await fetchLicenseFromBackend();
-  console.log('[License] License check complete:', licenseResult?.status ?? 'unreachable');
+  const cached = loadLicenseCache();
+
+  if (cached?.isToday) {
+    // Cache is from today — use it directly, skip backend hit
+    licenseResult = cached.result;
+    console.log('[License] Using today\'s cached status:', licenseResult?.status);
+  } else {
+    // Stale or missing cache — try backend; fall back to last known good so
+    // the user is never wrongly shown the activation screen just because the
+    // backend is slow to start.
+    if (cached?.result) {
+      licenseResult = cached.result; // optimistic fallback
+      console.log('[License] Using stale cache as startup fallback:', licenseResult?.status);
+    }
+    console.log('[License] Refreshing license status from backend...');
+    const fresh = await fetchLicenseFromBackend();
+    if (fresh) {
+      licenseResult = fresh;
+      saveLicenseDailyCache(fresh);
+      console.log('[License] License refreshed:', licenseResult?.status);
+    } else {
+      console.log('[License] Backend unreachable — retaining fallback status:', licenseResult?.status ?? 'none');
+    }
+  }
 
   createWindow()
 

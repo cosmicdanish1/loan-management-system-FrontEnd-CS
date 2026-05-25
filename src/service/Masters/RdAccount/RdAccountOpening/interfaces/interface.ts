@@ -1,3 +1,5 @@
+export type RDNotification = { type: 'success' | 'error' | 'warning'; message: string } | null;
+
 export interface NomineeDetail {
   id: string;
   name: string;
@@ -51,4 +53,6 @@ export interface RDMasterHookReturn {
   updateNominee: (id: string, field: keyof Omit<NomineeDetail, 'id'>, value: string) => void;
   save: () => void;
   reset: () => void;
+  notification: RDNotification;
+  clearNotification: () => void;
 }

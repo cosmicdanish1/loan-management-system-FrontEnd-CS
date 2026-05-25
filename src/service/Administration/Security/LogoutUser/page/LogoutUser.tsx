@@ -52,7 +52,11 @@ const LogoutUser: React.FC<LogoutUserProps> = ({
   useEffect(() => {
     const loadLoggedInUsers = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/auth/users-list`);
+        // BUG FIX 6: users-list now requires authentication — send token
+        const token = localStorage.getItem('token');
+        const res = await fetch(`${API_BASE_URL}/auth/users-list`, {
+          headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        });
         if (res.ok) {
           const data = await res.json();
           const all = data.data || data || [];
@@ -94,14 +98,27 @@ const LogoutUser: React.FC<LogoutUserProps> = ({
 
     setIsLoading(true);
     try {
-      const response = await apiService.forceLogoutUser(formData.userName);
+      // BUG FIX 8: Pass loginDate and loginTime to the API so the backend can
+      // target the specific session instead of always picking the most recent one.
+      const response = await apiService.forceLogoutUser(
+        formData.userName,
+        formData.loginDate || undefined,
+        formData.loginTime || undefined,
+      );
       if (response.success) {
         message.success(`Session Termination Successful: User "${formData.userName}" has been logged out.`);
         handleClear();
-        // Refresh session list if matrix is open
-        if (isMatrixVisible) {
-          handleShowUsers();
+        // Refresh logged-in users list
+        const token = localStorage.getItem('token');
+        const res = await fetch(`${API_BASE_URL}/auth/users-list`, {
+          headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const all = data.data || data || [];
+          setLoggedInUsers(all.filter((u: any) => u.login_status === 'Y'));
         }
+        if (isMatrixVisible) handleShowUsers();
       } else {
         message.error(`Termination Failed: ${response.error || 'Identity verification mismatch'}`);
       }

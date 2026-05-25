@@ -9,9 +9,10 @@ import {
   ShieldCheck,
   CalendarRange,
   Clock,
-  ArrowRight
+  ArrowRight,
+  Lock
 } from 'lucide-react';
-import { ConfigProvider, App, Spin } from 'antd';
+import { ConfigProvider, App, Spin, Modal } from 'antd';
 import { apiService } from '../../../../../services/api';
 
 const FinancialYearClosingContent = () => {
@@ -19,6 +20,10 @@ const FinancialYearClosingContent = () => {
   const [startDate, setStartDate] = React.useState<string>('Loading...');
   const [endDate, setEndDate] = React.useState<string>('Loading...');
   const [isLoading, setIsLoading] = React.useState(true);
+  // BUG FIX 4a: Track yearCode so the close action knows which year to finalize.
+  const [yearCode, setYearCode] = React.useState<number | null>(null);
+  const [isAlreadyClosed, setIsAlreadyClosed] = React.useState(false);
+  const [isClosing, setIsClosing] = React.useState(false);
 
   React.useEffect(() => {
     const fetchCurrentYear = async () => {
@@ -42,6 +47,8 @@ const FinancialYearClosingContent = () => {
 
           setStartDate(formatDate(rawStart));
           setEndDate(formatDate(rawEnd));
+          setYearCode(fy.yearCode ?? fy.yearcode ?? null);
+          setIsAlreadyClosed(!!(fy.closedAt || fy.closed_at));
         } else {
           message.error('Fiscal Error: Unable to determine currently active financial year.');
         }
@@ -54,6 +61,37 @@ const FinancialYearClosingContent = () => {
 
     fetchCurrentYear();
   }, []);
+
+  // BUG FIX 4b: Added close-year action — was missing entirely, making this page display-only.
+  const handleCloseYear = () => {
+    if (!yearCode) {
+      message.warning('No active financial year found to close.');
+      return;
+    }
+    Modal.confirm({
+      title: 'Close Financial Year',
+      content: `This will formally lock Financial Year ${yearCode} (${startDate} → ${endDate}). This action cannot be undone. Proceed?`,
+      okText: 'Close Year',
+      okType: 'danger',
+      cancelText: 'Cancel',
+      onOk: async () => {
+        setIsClosing(true);
+        try {
+          const response = await apiService.closeFinancialYear(yearCode);
+          if (response.success) {
+            message.success(`Financial Year ${yearCode} has been formally closed.`);
+            setIsAlreadyClosed(true);
+          } else {
+            message.error(response.error || 'Failed to close financial year.');
+          }
+        } catch (error) {
+          message.error('System Error: Unable to close financial year.');
+        } finally {
+          setIsClosing(false);
+        }
+      },
+    });
+  };
 
   const handleClose = () => {
     if (window.electron?.ipcRenderer) {
@@ -172,6 +210,36 @@ const FinancialYearClosingContent = () => {
                   </p>
                 </div>
               </div>
+            </div>
+
+            {/* BUG FIX 4b: Close Year action — was missing; page was display-only */}
+            <div className="flex gap-1.5 pt-1">
+              <button
+                onClick={handleClose}
+                disabled={isClosing}
+                className="flex-1 h-6 bg-white border-2 border-slate-200 text-slate-600 hover:bg-slate-50 font-black rounded-lg text-[8px] transition-all flex items-center justify-center"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleCloseYear}
+                disabled={isLoading || isAlreadyClosed || isClosing || !yearCode}
+                className="flex-[2] h-6 bg-slate-700 hover:bg-slate-600 disabled:bg-slate-300 disabled:text-slate-500 text-white font-black rounded-lg text-[8px] shadow-md transition-all flex items-center justify-center gap-1 transform active:scale-95 disabled:cursor-not-allowed"
+              >
+                {isClosing ? (
+                  <div className="flex items-center gap-1">
+                    <div className="animate-spin rounded-full h-2 w-2 border border-white border-t-transparent" />
+                    <span className="uppercase tracking-wider text-[7px]">Closing...</span>
+                  </div>
+                ) : (
+                  <>
+                    <Lock size={9} />
+                    <span className="uppercase tracking-wider">
+                      {isAlreadyClosed ? 'Year Already Closed' : 'Close Financial Year'}
+                    </span>
+                  </>
+                )}
+              </button>
             </div>
 
           </div>

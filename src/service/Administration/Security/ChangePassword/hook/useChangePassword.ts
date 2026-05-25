@@ -6,6 +6,7 @@ import type {
     UseChangePasswordReturn,
     PasswordRequirements
 } from '../interface/types';
+import { API_BASE_URL } from '../../../../../services/apiVersionConfig';
 
 const defaultPasswordRequirements: PasswordRequirements = {
   minLength: 8,
@@ -138,7 +139,7 @@ export const useChangePassword = (): UseChangePasswordReturn => {
 
   const submitPasswordChange = useCallback(async (): Promise<{ success: boolean; error?: string }> => {
     const validation = validateForm();
-    
+
     if (!validation.isValid) {
       return { success: false, error: 'Form validation failed' };
     }
@@ -146,19 +147,28 @@ export const useChangePassword = (): UseChangePasswordReturn => {
     setIsLoading(true);
 
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1500));
-
-      // Here you would typically call your API
-      console.log('Password change request:', {
-        userName: formData.userName,
-        // Never log actual passwords in production
-        hasCurrentPassword: !!formData.currentPassword,
-        hasNewPassword: !!formData.newPassword
+      // BUG FIX 1: Actually call the backend API — was previously only simulating
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${API_BASE_URL}/auth/change-password`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          username: formData.userName,
+          currentPassword: formData.currentPassword,
+          newPassword: formData.newPassword,
+        }),
       });
 
-      // Simulate success
-      alert('Password changed successfully!');
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        const errorMessage = errorData.message || `Server error: ${response.statusText}`;
+        setErrors({ general: errorMessage });
+        return { success: false, error: errorMessage };
+      }
+
       resetForm();
       return { success: true };
 

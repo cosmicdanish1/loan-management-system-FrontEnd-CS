@@ -1,8 +1,22 @@
 import { useState, useCallback, useMemo } from 'react';
 import dayjs from 'dayjs';
-import { message } from 'antd';
 import { VoucherPaymentData, VoucherPaymentHookReturn, ReceiptRow } from '../interface/VoucherPaymentInterfaces';
 import { apiService } from '../../../../../services/api';
+
+const showDialog = async (
+  type: 'info' | 'warning' | 'error',
+  title: string,
+  msg: string,
+  detail: string,
+) => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({
+      type, title, message: msg, detail, buttons: ['OK'], defaultId: 0,
+    });
+  } else {
+    alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+  }
+};
 
 const emptyForm = (): VoucherPaymentData => ({
   memberNo: '',
@@ -67,9 +81,20 @@ export const useVoucherPayment = (): VoucherPaymentHookReturn => {
   }, []);
 
   const handleSave = useCallback(async () => {
-    if (!formData.memberNo) { message.warning('Please enter Member No'); return; }
+    if (!formData.memberNo) {
+      await showDialog('warning', 'Input Validation Error', 'Member Required', 'Please select a member before saving.');
+      return;
+    }
     const validRows = formData.rows.filter(r => r.code && parseFloat(r.amount) > 0);
-    if (validRows.length === 0) { message.warning('Please add at least one row with code and amount'); return; }
+    if (validRows.length === 0) {
+      await showDialog('warning', 'Input Validation Error', 'No Valid Rows', 'Please add at least one row with a head code and amount greater than zero.');
+      return;
+    }
+    // BUG FIX: added total > 0 guard
+    if (totalAmount <= 0) {
+      await showDialog('warning', 'Input Validation Error', 'Invalid Total Amount', 'Total voucher amount must be greater than zero.');
+      return;
+    }
 
     setIsLoading(true);
     try {
@@ -92,19 +117,34 @@ export const useVoucherPayment = (): VoucherPaymentHookReturn => {
       const response = await apiService.saveReceiptVoucher(payload);
       if (response.success) {
         const result = response.data;
-        message.success(result?.message || `Voucher ${result?.voucherNo} saved`);
+        const vchr = result?.voucherNo || '—';
+        await showDialog(
+          'info',
+          'electron-react-ts',
+          'Voucher Payment Staged Successfully!',
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `VOUCHER NO    : ${vchr}\n` +
+          `MEMBER NO     : ${formData.memberNo} - ${formData.memberName || 'N/A'}\n` +
+          `MODE OF PAY   : ${formData.modeOfPay === 'bank' ? 'Bank/Cheque' : 'Cash'}\n` +
+          `TOTAL AMOUNT  : ₹${totalAmount.toLocaleString('en-IN')}\n` +
+          `ROWS          : ${validRows.length}\n` +
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `✓ Staged in transactions (pending pass)\n` +
+          `✓ Awaiting cashier authorization`,
+        );
         setLastSaved({
-          voucherNo: result?.voucherNo || '',
+          voucherNo: vchr,
           memberNo: formData.memberNo,
           memberName: formData.memberName,
           total: totalAmount,
         });
         setFormData(emptyForm());
       } else {
-        message.error(response.error || 'Failed to save voucher');
+        // BUG FIX: was response.error — apiService returns response.message, not response.error
+        await showDialog('error', 'Voucher Payment Error', 'Failed to Save Voucher Payment', response.message || 'An unexpected error occurred. Please try again.');
       }
     } catch (err: any) {
-      message.error(err.message || 'An error occurred');
+      await showDialog('error', 'System Connection Error', 'Unable to Connect to Server', `Technical details: ${err.message}`);
     } finally {
       setIsLoading(false);
     }

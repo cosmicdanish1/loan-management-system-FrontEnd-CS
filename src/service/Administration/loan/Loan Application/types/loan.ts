@@ -46,6 +46,7 @@ export interface FormFieldProps {
   className?: string;
   placeholder?: string;
   readOnly?: boolean;
+  maxLength?: number;
 }
 
 export interface DataTableProps<T> {

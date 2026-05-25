@@ -1,9 +1,15 @@
 import React, { useState } from 'react';
 import { FileText, Briefcase, Settings, RefreshCw, Printer, FileDown, Search, TrendingUp, Database, User, Calendar } from 'lucide-react';
-import { ConfigProvider, Button, Input, DatePicker, message, Spin, Tooltip } from 'antd';
+import { ConfigProvider, Button, Input, DatePicker, Spin, Tooltip } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 const LoanContributionsRegister: React.FC = () => {
   const [memberNo, setMemberNo] = useState<string>('');
@@ -14,7 +20,7 @@ const LoanContributionsRegister: React.FC = () => {
   const [data, setData] = useState<any>(null);
 
   const loadData = async () => {
-    if (!memberNo.trim()) { message.error('Please enter member number'); return; }
+    if (!memberNo.trim()) { await showDialog('error', 'Error', 'Please enter member number'); return; }
     setLoading(true);
     try {
       const response = await apiService.getLoanContributionsRegister({
@@ -25,13 +31,13 @@ const LoanContributionsRegister: React.FC = () => {
       if (response.success && response.data) {
         setData(response.data);
         setMemberName(response.data.memberName);
-        message.success('Loan contributions loaded successfully');
+        await showDialog('info', 'Success', 'Loan contributions loaded successfully');
       } else {
         setData(null);
-        message.error(response.error || 'Failed to load data');
+        await showDialog('error', 'Error', response.error || 'Failed to load data');
       }
     } catch (error) {
-      message.error('Failed to load data');
+      await showDialog('error', 'Error', 'Failed to load data');
       setData(null);
     } finally {
       setLoading(false);
@@ -40,9 +46,9 @@ const LoanContributionsRegister: React.FC = () => {
 
   const formatCurrency = (amount: number) => new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
   const handlePrint = () => { window.print(); };
-  const handleExportCSV = () => {
-    if (!data) { message.warning('No data to export'); return; }
-    message.success('CSV export feature coming soon');
+  const handleExportCSV = async () => {
+    if (!data) { await showDialog('warning', 'Warning', 'No data to export'); return; }
+    await showDialog('info', 'Success', 'CSV export feature coming soon');
   };
 
   return (

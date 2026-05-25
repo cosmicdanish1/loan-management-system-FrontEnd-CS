@@ -34,9 +34,42 @@
     "typescript",
     "vite"
   ],
-  "author": "",
+  "author": "Bican Pvt. Ltd",
   "license": "ISC",
-  "description": "Electron app with React, TypeScript, and SCSS",
+  "description": "Bican Loan Management System",
+  "build": {
+    "appId": "com.bicanpvt.loanmanagement",
+    "productName": "Bican Loan Management",
+    "copyright": "Copyright © 2026 Bican Pvt. Ltd",
+    "directories": {
+      "output": "release",
+      "buildResources": "buildResources"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "extraResources": [],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] }
+      ],
+      "icon": "buildResources/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Bican Loan Management",
+      "installerIcon": "buildResources/icon.ico",
+      "uninstallerIcon": "buildResources/icon.ico",
+      "installerHeaderIcon": "buildResources/icon.ico",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": null
+  },
   "dependencies": {
     "@ant-design/cssinjs": "^1.24.0",
     "@ant-design/icons": "^6.0.1",

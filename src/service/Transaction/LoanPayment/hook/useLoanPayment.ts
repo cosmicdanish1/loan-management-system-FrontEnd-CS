@@ -2,7 +2,6 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import dayjs from 'dayjs';
-import { message, Modal } from 'antd';
 import {
     LoanPaymentData,
     ModalData,
@@ -10,7 +9,42 @@ import {
     LoanCase,
     PaymentEntry
 } from '../interface/LoanPaymentInterfaces';
-import { API_ROUTES, API_BASE_URL } from '../../../../services/apiVersionConfig';
+import { API_ROUTES, API_BASE_URL, getApiBaseUrl } from '../../../../services/apiVersionConfig';
+
+// BUG FIX: removed 'message' and 'Modal' from antd — both silently fail in Electron renderer windows.
+// All notifications now use window.electronAPI?.showMessageBox (native OS dialog).
+
+const showDialog = async (
+    type: 'info' | 'warning' | 'error',
+    title: string,
+    msg: string,
+    detail: string,
+) => {
+    if ((window as any).electronAPI?.showMessageBox) {
+        await (window as any).electronAPI.showMessageBox({
+            type, title, message: msg, detail, buttons: ['OK'], defaultId: 0,
+        });
+    } else {
+        alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+    }
+};
+
+// BUG FIX: Modal.confirm is also broken in Electron — replaced with native question dialog.
+const showConfirm = async (title: string, detail: string): Promise<boolean> => {
+    if ((window as any).electronAPI?.showMessageBox) {
+        const result = await (window as any).electronAPI.showMessageBox({
+            type: 'question',
+            title: 'electron-react-ts',
+            message: title,
+            detail,
+            buttons: ['Confirm', 'Cancel'],
+            defaultId: 0,
+            cancelId: 1,
+        });
+        return result?.response === 0;
+    }
+    return window.confirm(`${title}\n\n${detail}`);
+};
 
 export const useLoanPayment = (): LoanPaymentHookReturn => {
     const [formData, setFormData] = useState<LoanPaymentData>({
@@ -74,27 +108,19 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
     const [voucherEntries, setVoucherEntries] = useState<PaymentEntry[]>([]);
     const [headList, setHeadList] = useState<{ code: string; name: string }[]>([]);
 
-    // Calculate totals whenever voucherEntries or Sanction Amount changes
     useEffect(() => {
         const sanctionAmt = parseFloat(formData.sanctionLoanAmount) || 0;
-
         let receipts = 0;
         let payments = 0;
-
         voucherEntries.forEach(entry => {
-            if (entry.rp === 'Receipt') {
-                receipts += entry.amount || 0;
-            } else if (entry.rp === 'Payment') {
-                payments += entry.amount || 0;
-            }
+            if (entry.rp === 'Receipt') receipts += entry.amount || 0;
+            else if (entry.rp === 'Payment') payments += entry.amount || 0;
         });
-
         setTotalReceipt(receipts);
         setActualAmount(sanctionAmt - receipts);
         setTotalPayment(payments);
     }, [voucherEntries, formData.sanctionLoanAmount]);
 
-    // Fetch pending loans and head list on mount
     useEffect(() => {
         fetchPendingLoans();
         fetchHeadList();
@@ -104,7 +130,7 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
         try {
             const endpoint = API_ROUTES.reports.heads();
             const token = localStorage.getItem('accessToken');
-            const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+            const response = await fetch(`${await getApiBaseUrl()}${endpoint}`, {
                 headers: token ? { Authorization: `Bearer ${token}` } : {}
             });
             if (response.ok) {
@@ -139,20 +165,15 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
         setVoucherEntries(prev => {
             const newEntries: PaymentEntry[] = [...prev];
             const entry: PaymentEntry = { ...newEntries[index] } as PaymentEntry;
-
             if (field === 'code') {
                 entry.code = value;
-                // Auto-fill name
                 const head = headList.find(h => h.code === value);
-                if (head) {
-                    entry.name = head.name;
-                }
+                if (head) entry.name = head.name;
             } else if (field === 'amount') {
                 entry.amount = parseFloat(value) || 0;
             } else {
                 (entry as any)[field] = value;
             }
-
             const updatedEntries = [...newEntries];
             updatedEntries[index] = entry;
             return updatedEntries;
@@ -168,7 +189,7 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
         try {
             const endpoint = API_ROUTES.loans.sanctioned();
             const token = localStorage.getItem('accessToken');
-            const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+            const response = await fetch(`${await getApiBaseUrl()}${endpoint}`, {
                 headers: token ? { Authorization: `Bearer ${token}` } : {}
             });
             if (response.ok) {
@@ -196,27 +217,21 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
 
     const handleLoanCaseChange = async (caseNo: string) => {
         updateField('loanCaseNo', caseNo);
-
         if (!caseNo) {
-            handleReset();
+            handleReset(true);
             return;
         }
-
         try {
             const endpoint = API_ROUTES.loans.caseDetails(caseNo);
             const token = localStorage.getItem('accessToken');
-            const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+            const response = await fetch(`${await getApiBaseUrl()}${endpoint}`, {
                 headers: token ? { Authorization: `Bearer ${token}` } : {}
             });
             if (response.ok) {
                 const result = await response.json();
-                const loanData = result.data; // Unwrap data
-
+                const loanData = result.data;
                 if (!loanData) return;
-
                 const sancAmt = loanData.sanctionedAmount || loanData.appliedAmount || '0';
-
-                // Update form data
                 setFormData(prev => ({
                     ...prev,
                     memberNo: loanData.memberNo,
@@ -224,13 +239,11 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
                     sanctionAmount: loanData.appliedAmount,
                     sanctionLoanAmount: sancAmt,
                     noOfInstallments: loanData.noOfInstallments,
-                    officeNo: loanData.officeName || loanData.officeNo, // Use name for display
+                    officeNo: loanData.officeName || loanData.officeNo,
                     subDivision: loanData.subDivision,
                     hCode: loanData.hCode,
                     hName: loanData.hName,
                 }));
-
-                // Update modal data
                 setModalData(prev => ({
                     ...prev,
                     loanCaseNo: loanData.loanCaseNo,
@@ -261,20 +274,15 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
                     surety2Office: loanData.surety2Office || '',
                     surety2LoanBalance: loanData.surety2LoanBalance || '0',
                 }));
-
-                // Populate Voucher Entries
                 const amount = parseFloat(sancAmt);
-                const newEntries: PaymentEntry[] = [
-                    {
-                        key: '1',
-                        srNo: '1',
-                        code: loanData.hCode || 'A1047',
-                        name: loanData.hName || 'LOAN ACCOUNT',
-                        rp: 'Payment',
-                        amount: amount
-                    }
-                ];
-                setVoucherEntries(newEntries);
+                setVoucherEntries([{
+                    key: '1',
+                    srNo: '1',
+                    code: loanData.hCode || 'A1047',
+                    name: loanData.hName || 'LOAN ACCOUNT',
+                    rp: 'Payment',
+                    amount: amount
+                }]);
             }
         } catch (error) {
             console.error('Error fetching loan case details:', error);
@@ -283,15 +291,12 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
 
     const openSanctionWindow = useCallback(() => {
         if ((window as any).electronAPI) {
-            (window as any).electronAPI.send('open-window', {
-                route: '/loan-sanction'
-            });
-
+            (window as any).electronAPI.send('open-window', { route: '/loan-sanction' });
             if ((window as any).electronAPI.on) {
                 (window as any).electronAPI.on('loan-sanctioned', (data: any) => {
                     if (data.loanCaseNo === formData.loanCaseNo) {
                         updateField('sanctionLoanAmount', data.sanctionedAmount);
-                        message.success(`Loan Case ${data.loanCaseNo} sanctioned successfully!`);
+                        showDialog('info', 'electron-react-ts', 'Loan Sanctioned', `Loan Case ${data.loanCaseNo} has been sanctioned for ₹${parseFloat(data.sanctionedAmount).toLocaleString('en-IN')}.`);
                         fetchPendingLoans();
                     }
                 });
@@ -318,7 +323,7 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
 
             const endpoint = API_ROUTES.loans.sanction(modalData.loanCaseNo);
             const token = localStorage.getItem('accessToken');
-            const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+            const response = await fetch(`${await getApiBaseUrl()}${endpoint}`, {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',
@@ -330,30 +335,40 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
             if (response.ok) {
                 updateField('sanctionLoanAmount', modalData.sanctionedAmount);
                 updateField('noOfInstallments', modalData.noOfInstallments);
-                message.success('Loan sanctioned successfully!');
+                await showDialog('info', 'electron-react-ts', 'Loan Sanctioned', `Loan Case ${modalData.loanCaseNo} has been sanctioned for ₹${parseFloat(modalData.sanctionedAmount).toLocaleString('en-IN')}.`);
                 closeModal();
                 fetchPendingLoans();
             } else {
                 throw new Error('Failed to save sanction');
             }
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error saving sanction:', error);
-            message.error('Failed to save sanction. Please try again.');
+            await showDialog('error', 'electron-react-ts', 'Sanction Failed', `Failed to save loan sanction.\n\nTechnical: ${error.message}`);
         }
     };
 
     const handleSave = async () => {
+        if (!formData.loanCaseNo) {
+            await showDialog('warning', 'electron-react-ts', 'Loan Case Required', 'Please select a loan case before generating the voucher.');
+            return;
+        }
+        if (!formData.sanctionLoanAmount || parseFloat(formData.sanctionLoanAmount) <= 0) {
+            await showDialog('warning', 'electron-react-ts', 'Loan Not Sanctioned', 'Please sanction the loan first before generating the payment voucher.');
+            return;
+        }
+        // BUG FIX: validate cheque fields for bank mode
+        if (formData.paymentMode === 'bank' || formData.paymentMode === 'BANK') {
+            if (!formData.chequeNo) {
+                await showDialog('warning', 'electron-react-ts', 'Cheque Number Required', 'Please enter the cheque number for bank/cheque payment mode.');
+                return;
+            }
+            if (!formData.bankName) {
+                await showDialog('warning', 'electron-react-ts', 'Bank Name Required', 'Please enter the bank name for bank/cheque payment mode.');
+                return;
+            }
+        }
+
         try {
-            if (!formData.loanCaseNo) {
-                message.warning('Please select a loan case');
-                return;
-            }
-
-            if (!formData.sanctionLoanAmount || parseFloat(formData.sanctionLoanAmount) <= 0) {
-                message.warning('Please sanction the loan first');
-                return;
-            }
-
             const voucherData = {
                 loanCaseNo: formData.loanCaseNo,
                 paymentMode: formData.paymentMode.toUpperCase(),
@@ -362,13 +377,13 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
                 chequeNo: formData.chequeNo,
                 chequeDate: formData.chequeDate ? formData.chequeDate.format('YYYY-MM-DD') : null,
                 narration: formData.narration || `Loan disbursement for case ${formData.loanCaseNo}`,
-                breakdown: voucherEntries, // Added breakdown
+                breakdown: voucherEntries,
                 createdBy: 'admin'
             };
 
             const endpoint = API_ROUTES.transactions.generateLoanVoucher();
             const token = localStorage.getItem('accessToken');
-            const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+            const response = await fetch(`${await getApiBaseUrl()}${endpoint}`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -379,20 +394,33 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
 
             if (!response.ok) {
                 const errorText = await response.text();
-                throw new Error(`Failed to generate voucher: ${response.status} - ${errorText}`);
+                throw new Error(`${response.status} — ${errorText}`);
             }
 
             const result = await response.json();
             const vNo = result.voucherNo || result.data?.voucherNo;
 
-            message.success(`Voucher ${vNo} generated. Proceed to 'Pass Transactions' to post.`);
+            await showDialog(
+                'info',
+                'electron-react-ts',
+                'Loan Voucher Generated!',
+                `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                `VOUCHER NO    : ${vNo || '—'}\n` +
+                `LOAN CASE     : ${formData.loanCaseNo}\n` +
+                `MEMBER        : ${formData.memberNo} — ${formData.memberName}\n` +
+                `AMOUNT        : ₹${parseFloat(formData.sanctionLoanAmount).toLocaleString('en-IN')}\n` +
+                `MODE          : ${formData.paymentMode.toUpperCase()}\n` +
+                `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                `✓ Voucher staged (status: PENDING)\n` +
+                `➜ Go to 'Pass Transactions' to post to ledger`
+            );
 
             fetchPendingLoans();
             handleReset(true);
 
         } catch (error: any) {
             console.error('Error saving voucher:', error);
-            message.error(`Failed to generate voucher: ${error.message}`);
+            await showDialog('error', 'electron-react-ts', 'Voucher Generation Failed', `Failed to generate loan voucher.\n\nTechnical: ${error.message}`);
         }
     };
 
@@ -417,14 +445,13 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
             });
             setVoucherEntries([]);
         };
+
         if (skipConfirm) {
             doReset();
         } else {
-            Modal.confirm({
-                title: 'Reset Form?',
-                content: 'This will clear all current inputs.',
-                onOk: doReset
-            });
+            // BUG FIX: Modal.confirm silently no-ops in Electron — replaced with native confirm dialog
+            showConfirm('Reset Form?', 'This will clear all current inputs and the voucher breakdown. Continue?')
+                .then(confirmed => { if (confirmed) doReset(); });
         }
     }, []);
 

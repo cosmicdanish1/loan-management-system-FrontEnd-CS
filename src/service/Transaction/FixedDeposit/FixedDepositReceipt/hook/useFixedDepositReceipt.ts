@@ -1,6 +1,5 @@
 import { useState, useCallback } from 'react';
 import dayjs from 'dayjs';
-import { message } from 'antd';
 import apiService from '../../../../../services/api';
 import {
     FixedDepositData,
@@ -8,40 +7,58 @@ import {
     NomineeEntry
 } from '../interface/FixedDepositReceiptInterfaces';
 
-export const useFixedDepositReceipt = (): FixedDepositHookReturn => {
-    const [formData, setFormData] = useState<FixedDepositData>({
-        memberNo: '',
-        referenceMemberNo: '',
-        prefix: '',
-        firstName: '',
-        middleName: '',
-        lastName: '',
-        fdHeadName: '',
-        isModify: false,
-        isAdjustment: false,
-        isRenewal: false,
-        certificateNo: '',
-        rate: '',
-        depositPeriod: '',
-        intCalculationMethod: '',
-        depositAmount: '',
-        maturityAmount: '',
-        depositDate: dayjs(),
-        depositUnit: 'Months',
-        maturityDate: dayjs().add(12, 'month'),
-        modeOfPayment: '',
-        intAmount: '',
-        paymentMode: 'cash',
-        chequeDate: dayjs(),
-        chequeNo: '',
-        bankName: '',
-        customerBankName: ''
-    });
+const showDialog = async (
+    type: 'info' | 'warning' | 'error',
+    title: string,
+    msg: string,
+    detail: string,
+) => {
+    if ((window as any).electronAPI?.showMessageBox) {
+        await (window as any).electronAPI.showMessageBox({
+            type, title, message: msg, detail, buttons: ['OK'], defaultId: 0,
+        });
+    } else {
+        alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+    }
+};
 
+const emptyForm = (): FixedDepositData => ({
+    memberNo: '',
+    referenceMemberNo: '',
+    prefix: '',
+    firstName: '',
+    middleName: '',
+    lastName: '',
+    fdHeadName: '',
+    fdHeadCode: 'A003',  // BUG FIX: separate code field — fdHeadName is display-only
+    isModify: false,
+    isAdjustment: false,
+    isRenewal: false,
+    certificateNo: '',
+    rate: '',
+    depositPeriod: '',
+    intCalculationMethod: '',
+    depositAmount: '',
+    maturityAmount: '',
+    depositDate: dayjs(),
+    depositUnit: 'Months',
+    maturityDate: dayjs().add(12, 'month'),
+    modeOfPayment: '',
+    intAmount: '',
+    paymentMode: 'cash',
+    chequeDate: dayjs(),
+    chequeNo: '',
+    bankName: '',
+    customerBankName: ''
+});
+
+export const useFixedDepositReceipt = (): FixedDepositHookReturn => {
+    const [formData, setFormData] = useState<FixedDepositData>(emptyForm());
+    // BUG FIX: nomineeData must be in React state — static const never reflects UI updates
+    const [nomineeData, setNomineeData] = useState<NomineeEntry[]>([]);
     const [bankBalance] = useState(0);
     const [isLoading, setIsLoading] = useState(false);
     const [showLookupModal, setShowLookupModal] = useState(false);
-    const nomineeData: NomineeEntry[] = [];
 
     const updateField = useCallback((field: keyof FixedDepositData, value: any) => {
         setFormData(prev => ({
@@ -51,13 +68,31 @@ export const useFixedDepositReceipt = (): FixedDepositHookReturn => {
     }, []);
 
     const handleSave = useCallback(async () => {
-        if (!formData.memberNo || !formData.depositAmount) {
-            message.warning('Please fill in all mandatory fields');
-            return;
+        // BUG FIX: expanded validation — rate and depositPeriod are critical for FD creation
+        if (!formData.memberNo) {
+            await showDialog('warning', 'Input Validation Error', 'Member Required', 'Please select a member before saving.');
+            return null;
+        }
+        if (!formData.depositAmount || parseFloat(formData.depositAmount) <= 0) {
+            await showDialog('warning', 'Input Validation Error', 'Invalid Deposit Amount', 'Please enter a valid deposit amount greater than zero.');
+            return null;
+        }
+        if (!formData.rate || parseFloat(formData.rate) <= 0) {
+            await showDialog('warning', 'Input Validation Error', 'Interest Rate Required', 'Please enter a valid interest rate greater than zero.');
+            return null;
+        }
+        if (!formData.depositPeriod || parseInt(formData.depositPeriod) <= 0) {
+            await showDialog('warning', 'Input Validation Error', 'Deposit Period Required', 'Please enter a valid deposit period greater than zero.');
+            return null;
+        }
+        if (!formData.depositDate) {
+            await showDialog('warning', 'Input Validation Error', 'Deposit Date Required', 'Please select a deposit date.');
+            return null;
         }
 
         setIsLoading(true);
         try {
+            const nominee = nomineeData.length > 0 ? nomineeData[0] : null;
             const payload = {
                 memberNo: parseInt(formData.memberNo),
                 prefix: formData.prefix,
@@ -77,73 +112,67 @@ export const useFixedDepositReceipt = (): FixedDepositHookReturn => {
                 paymentMode: formData.paymentMode,
                 chequeNo: formData.chequeNo,
                 bankName: formData.bankName,
-                headCode: formData.fdHeadName || 'A003',
+                // BUG FIX: use fdHeadCode (actual code field), NOT fdHeadName (display label)
+                headCode: formData.fdHeadCode || 'A003',
+                intCalMethod: formData.intCalculationMethod === 'compound' ? 2 : 1,
+                nomineeName: nominee?.name || '',
+                nomineeAge: nominee?.age?.toString() || '',
+                nomineeAddress: nominee?.address || '',
+                nomineeRelation: nominee?.relation || '',
             };
 
             const response = await apiService.createFixedDeposit(payload);
             if (response.success) {
                 const result = response.data;
-                message.success(result?.message || `FD account ${result?.accountNumber} created`);
-                
-                // Return lastSaved data for success banner
+                const accNo = result?.accountNumber || '—';
+                const vchr = result?.voucherNo || '—';
+                await showDialog(
+                    'info',
+                    'electron-react-ts',
+                    'Fixed Deposit Created Successfully!',
+                    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                    `ACCOUNT NO    : ${accNo}\n` +
+                    `CERTIFICATE   : ${formData.certificateNo || accNo}\n` +
+                    `MEMBER NO     : ${formData.memberNo} - ${formData.firstName} ${formData.lastName}\n` +
+                    `DEPOSIT AMT   : ₹${parseFloat(formData.depositAmount).toLocaleString('en-IN')}\n` +
+                    `INTEREST RATE : ${formData.rate}%\n` +
+                    `PERIOD        : ${formData.depositPeriod} ${formData.depositUnit}\n` +
+                    `MATURITY DATE : ${formData.maturityDate ? dayjs(formData.maturityDate).format('DD-MMM-YYYY') : '—'}\n` +
+                    `VOUCHER NO    : ${vchr}\n` +
+                    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                    `✓ Saved to fdmaster\n` +
+                    `✓ Ledger entries posted`,
+                );
                 return {
-                    certificateNo: formData.certificateNo || result?.accountNumber || 'N/A',
+                    certificateNo: formData.certificateNo || String(accNo),
                     memberNo: formData.memberNo,
                     amount: parseFloat(formData.depositAmount) || 0
                 };
             } else {
-                message.error(response.error || 'Failed to create Fixed Deposit');
+                // BUG FIX: was response.error — apiService returns response.message, not response.error
+                await showDialog('error', 'FD Creation Error', 'Failed to Create Fixed Deposit', response.message || 'An unexpected error occurred. Please try again.');
                 return null;
             }
-        } catch (error) {
-            console.error('Error saving FD:', error);
-            message.error('An error occurred while saving');
+        } catch (error: any) {
+            await showDialog('error', 'System Connection Error', 'Unable to Connect to Server', `Technical details: ${error.message}`);
             return null;
         } finally {
             setIsLoading(false);
         }
-    }, [formData]);
+    }, [formData, nomineeData]);
 
     const handlePrint = useCallback(() => {
         window.print();
     }, []);
 
     const handleReset = useCallback(() => {
-        setFormData({
-            memberNo: '',
-            referenceMemberNo: '',
-            prefix: '',
-            firstName: '',
-            middleName: '',
-            lastName: '',
-            fdHeadName: '',
-            isModify: false,
-            isAdjustment: false,
-            isRenewal: false,
-            certificateNo: '',
-            rate: '',
-            depositPeriod: '',
-            intCalculationMethod: '',
-            depositAmount: '',
-            maturityAmount: '',
-            depositDate: dayjs(),
-            depositUnit: 'Months',
-            maturityDate: dayjs().add(12, 'month'),
-            modeOfPayment: '',
-            intAmount: '',
-            paymentMode: 'cash',
-            chequeDate: dayjs(),
-            chequeNo: '',
-            bankName: '',
-            customerBankName: ''
-        });
+        setFormData(emptyForm());
+        setNomineeData([]);
     }, []);
 
     const handleExit = useCallback(() => {
         if (window.electron?.ipcRenderer) {
             window.electron.ipcRenderer.send('close-window');
-        } else {
-            console.log('Close window requested');
         }
     }, []);
 

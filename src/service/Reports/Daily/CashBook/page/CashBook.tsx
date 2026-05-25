@@ -18,10 +18,16 @@ import {
   BookOpen,
   Monitor
 } from 'lucide-react';
-import { ConfigProvider, Table, Button, DatePicker, message, Spin, Tag, Tooltip, Radio } from 'antd';
+import { ConfigProvider, Table, Button, DatePicker, Spin, Tag, Tooltip, Radio } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 interface VoucherEntry {
   sno: number;
@@ -71,10 +77,10 @@ const CashBook: React.FC = () => {
       if (response.success && response.data) {
         setData(response.data);
       } else {
-        message.error(response.message || 'Failed to load cash book data');
+        await showDialog('error', 'Load Failed', response.message || 'Failed to load cash book data');
       }
     } catch (err) {
-      message.error('An error occurred while fetching report');
+      await showDialog('error', 'Error', 'An error occurred while fetching report');
     } finally {
       setLoading(false);
     }
@@ -91,9 +97,9 @@ const CashBook: React.FC = () => {
     window.print();
   };
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     if (!data || !data.vouchers || data.vouchers.length === 0) {
-      message.warning('No data to export');
+      await showDialog('warning', 'No Data', 'No data to export');
       return;
     }
 
@@ -149,11 +155,9 @@ const CashBook: React.FC = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      
-      message.success('CSV exported successfully');
+      await showDialog('info', 'Exported', 'CSV exported successfully');
     } catch (error) {
-      message.error('Failed to export CSV');
-      console.error('Export error:', error);
+      await showDialog('error', 'Export Failed', 'Failed to export CSV');
     }
   };
 

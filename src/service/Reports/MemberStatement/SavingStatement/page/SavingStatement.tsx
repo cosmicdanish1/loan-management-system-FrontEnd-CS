@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import { ConfigProvider, Button, message, Spin, Input, DatePicker, Modal } from 'antd';
+import { ConfigProvider, Button, Spin, Input, DatePicker, Modal } from 'antd';
 import {
   FileText,
   Printer,
@@ -12,6 +12,12 @@ import {
 } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
 
 interface TransactionItem {
@@ -25,8 +31,8 @@ interface TransactionItem {
 }
 
 const SavingStatement: React.FC = () => {
-  const [memberNo, setMemberNo] = useState<string>('610026281');
-  const [fromDate, setFromDate] = useState<dayjs.Dayjs>(dayjs('2023-01-01'));
+  const [memberNo, setMemberNo] = useState<string>('');
+  const [fromDate, setFromDate] = useState<dayjs.Dayjs>(dayjs().startOf('year'));
   const [toDate, setToDate] = useState<dayjs.Dayjs>(dayjs());
   const [loading, setLoading] = useState(false);
   const [reportData, setReportData] = useState<any>(null);
@@ -53,7 +59,7 @@ const SavingStatement: React.FC = () => {
 
   const handleGenerate = useCallback(async () => {
     if (!memberNo) {
-      message.warning('Please enter Member Number');
+      await showDialog('warning', 'Validation', 'Please enter Member Number');
       return;
     }
 
@@ -70,17 +76,17 @@ const SavingStatement: React.FC = () => {
         setReportData(response.data);
         const txCount = response.data.transactions?.length || 0;
         if (txCount > 0) {
-          message.success(`Found ${txCount} transactions`);
+          await showDialog('info', 'Success', `Found ${txCount} transactions`);
         } else {
-          message.info('No transactions found for this period');
+          await showDialog('info', 'No Data', 'No transactions found for this period');
         }
       } else {
         setReportData(null);
-        message.error(response.error || 'Failed to generate report');
+        await showDialog('error', 'Error', response.error || 'Failed to generate report');
       }
     } catch (error) {
       console.error('Failed to generate saving statement', error);
-      message.error('Failed to generate saving statement');
+      await showDialog('error', 'Error', 'Failed to generate saving statement');
       setReportData(null);
     } finally {
       setLoading(false);
@@ -89,7 +95,7 @@ const SavingStatement: React.FC = () => {
 
   const handleReset = useCallback(() => {
     setMemberNo('');
-    setFromDate(dayjs('2023-01-01'));
+    setFromDate(dayjs().startOf('year'));
     setToDate(dayjs());
     setReportData(null);
   }, []);

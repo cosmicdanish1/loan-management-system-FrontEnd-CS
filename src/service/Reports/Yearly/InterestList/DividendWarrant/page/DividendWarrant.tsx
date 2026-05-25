@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Select, Button, Input, message, ConfigProvider, DatePicker, Pagination } from 'antd';
+import { Select, Button, Input, ConfigProvider, DatePicker, Pagination } from 'antd';
 import {
   ScrollText, Printer, Search, RefreshCcw, Download,
   MapPin, User, FileCheck, Calendar
@@ -7,6 +7,12 @@ import {
 import { apiService } from '../../../../../../services/api';
 import MemberLookupInput from '../../../../../../components/shared/MemberLookup/MemberLookupInput';
 import dayjs, { Dayjs } from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 const { Option } = Select;
 const { RangePicker } = DatePicker;
@@ -116,14 +122,14 @@ const DividendWarrant: React.FC = () => {
 
       if (response.success && response.data?.data) {
         setData(response.data.data);
-        message.success(`Loaded ${response.data.data.length} warrants`);
+        await showDialog('info', 'Success', `Loaded ${response.data.data.length} warrants`);
       } else {
         setData([]);
-        message.info('No warrants found');
+        await showDialog('info', 'Info', 'No warrants found');
       }
     } catch (error) {
       console.error(error);
-      message.error('Failed to load warrants');
+      await showDialog('error', 'Error', 'Failed to load warrants');
       setData([]);
     } finally {
       setLoading(false);
@@ -143,9 +149,9 @@ const DividendWarrant: React.FC = () => {
     setMemberNo(member.mbno);
   }, []);
 
-  const handlePrint = useCallback(() => {
+  const handlePrint = useCallback(async () => {
     if (filteredData.length === 0) {
-      message.warning('No data to print');
+      await showDialog('warning', 'Warning', 'No data to print');
       return;
     }
 
@@ -292,9 +298,9 @@ const DividendWarrant: React.FC = () => {
     printWindow.document.close();
   }, [filteredData]);
 
-  const handleExportCSV = useCallback(() => {
+  const handleExportCSV = useCallback(async () => {
     if (filteredData.length === 0) {
-      message.warning('No data to export');
+      await showDialog('warning', 'Warning', 'No data to export');
       return;
     }
 

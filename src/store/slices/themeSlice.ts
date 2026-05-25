@@ -20,6 +20,13 @@ export interface ThemeState {
     soundEffects?: boolean;
     inactivityLogout?: boolean;
     inactivityTimeoutMinutes?: number;
+
+    dashboardWidgets?: {
+        showFundInterestRate: boolean;
+        showDividendPayout: boolean;
+        showGroupInsurance: boolean;
+        showDepositInterestSlabs: boolean;
+    };
 }
 
 const initialState: ThemeState = {
@@ -41,7 +48,14 @@ const initialState: ThemeState = {
     syncAcrossWindows: true,
     soundEffects: true,
     inactivityLogout: true,
-    inactivityTimeoutMinutes: 60
+    inactivityTimeoutMinutes: 60,
+
+    dashboardWidgets: {
+        showFundInterestRate: true,
+        showDividendPayout: true,
+        showGroupInsurance: true,
+        showDepositInterestSlabs: true,
+    },
 };
 
 const themeSlice = createSlice({

@@ -1,14 +1,49 @@
 // hook/useJournalTransfer.ts
 
 import { useState, useCallback, useMemo, useEffect } from 'react';
-import { message, Modal } from 'antd';
 import {
     JournalTransferData,
     JournalTransferHookReturn,
     JournalEntry
 } from '../interface/JournalTransferInterfaces';
 import { apiService } from '../../../../services/api';
-import { API_ROUTES, API_BASE_URL } from '../../../../services/apiVersionConfig';
+import { API_ROUTES, API_BASE_URL, getApiBaseUrl } from '../../../../services/apiVersionConfig';
+
+// BUG FIX: removed 'message' and 'Modal' from antd — both silently fail in Electron renderer windows.
+// All notifications now use window.electronAPI?.showMessageBox (native OS dialog).
+
+const showDialog = async (
+    type: 'info' | 'warning' | 'error',
+    title: string,
+    msg: string,
+    detail: string,
+) => {
+    if ((window as any).electronAPI?.showMessageBox) {
+        await (window as any).electronAPI.showMessageBox({
+            type, title, message: msg, detail, buttons: ['OK'], defaultId: 0,
+        });
+    } else {
+        alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+    }
+};
+
+// BUG FIX: Modal.confirm is also broken in Electron — replaced with native question dialog.
+// Returns true if the user clicked the first button (Confirm/Yes).
+const showConfirm = async (title: string, detail: string): Promise<boolean> => {
+    if ((window as any).electronAPI?.showMessageBox) {
+        const result = await (window as any).electronAPI.showMessageBox({
+            type: 'question',
+            title: 'electron-react-ts',
+            message: title,
+            detail,
+            buttons: ['Confirm', 'Cancel'],
+            defaultId: 0,
+            cancelId: 1,
+        });
+        return result?.response === 0;
+    }
+    return window.confirm(`${title}\n\n${detail}`);
+};
 
 // Unique key generator to avoid duplicate keys when rows are added/removed
 let rowKeyCounter = 0;
@@ -45,7 +80,6 @@ export const useJournalTransfer = (): JournalTransferHookReturn => {
     const [isLoading, setIsLoading] = useState(false);
     const [headList, setHeadList] = useState<{ code: string; name: string }[]>([]);
 
-    // Fetch head list on mount for GL code → account name lookup
     useEffect(() => {
         fetchHeadList();
     }, []);
@@ -54,7 +88,7 @@ export const useJournalTransfer = (): JournalTransferHookReturn => {
         try {
             const endpoint = API_ROUTES.reports.heads();
             const token = localStorage.getItem('accessToken');
-            const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+            const response = await fetch(`${await getApiBaseUrl()}${endpoint}`, {
                 headers: token ? { Authorization: `Bearer ${token}` } : {}
             });
             if (response.ok) {
@@ -72,11 +106,11 @@ export const useJournalTransfer = (): JournalTransferHookReturn => {
 
     const totalDebit = useMemo(() =>
         data.reduce((sum, row) => sum + (parseFloat(row.debit as string) || 0), 0)
-        , [data]);
+    , [data]);
 
     const totalCredit = useMemo(() =>
         data.reduce((sum, row) => sum + (parseFloat(row.credit as string) || 0), 0)
-        , [data]);
+    , [data]);
 
     const updateField = useCallback((field: keyof JournalTransferData, value: any) => {
         setFormData(prev => ({ ...prev, [field]: value }));
@@ -88,7 +122,8 @@ export const useJournalTransfer = (): JournalTransferHookReturn => {
 
     const removeRow = useCallback((key: string) => {
         if (data.length <= 2) {
-            message.warning('Minimum 2 rows required for a journal entry');
+            // BUG FIX: was message.warning — silent in Electron
+            showDialog('warning', 'electron-react-ts', 'Minimum Rows Required', 'A journal entry requires at least 2 rows (one debit, one credit).');
             return;
         }
         setData(prev => prev.filter(row => row.key !== key));
@@ -110,8 +145,7 @@ export const useJournalTransfer = (): JournalTransferHookReturn => {
                 }
             }
 
-            // Mutual exclusion: if debit is entered, clear credit and vice versa
-            // This matches legacy app behavior - a row is either debit OR credit
+            // Mutual exclusion: a row is either debit OR credit
             if (field === 'debit' && value && parseFloat(value) > 0) {
                 updated.credit = '';
             } else if (field === 'credit' && value && parseFloat(value) > 0) {
@@ -125,27 +159,35 @@ export const useJournalTransfer = (): JournalTransferHookReturn => {
     const handleSave = async () => {
         // Validation 1: Balance check
         if (Math.abs(totalDebit - totalCredit) > 0.01) {
-            message.error(`Balanced entry required. Imbalance: ₹${Math.abs(totalDebit - totalCredit).toFixed(2)}`);
+            await showDialog(
+                'error',
+                'electron-react-ts',
+                'Entry Not Balanced',
+                `Total Debit ≠ Total Credit.\nImbalance: ₹${Math.abs(totalDebit - totalCredit).toFixed(2)}\n\nPlease ensure debits equal credits before posting.`
+            );
             return;
         }
 
         // Validation 2: Amount must be positive
         if (totalDebit <= 0) {
-            message.error('Entry amount must be greater than zero');
+            await showDialog('warning', 'electron-react-ts', 'Invalid Amount', 'Entry amount must be greater than zero.');
             return;
         }
 
         // Validation 3: Each row with an amount must have a GL code
-        const validRows = data.filter(r => (parseFloat(r.debit as string) || 0) > 0 || (parseFloat(r.credit as string) || 0) > 0);
+        const validRows = data.filter(r =>
+            (parseFloat(r.debit as string) || 0) > 0 ||
+            (parseFloat(r.credit as string) || 0) > 0
+        );
 
         if (validRows.length < 2) {
-            message.error('At least 2 rows with amounts are required for a journal entry');
+            await showDialog('warning', 'electron-react-ts', 'Insufficient Rows', 'At least 2 rows with amounts are required for a journal entry.');
             return;
         }
 
         const rowsWithoutCode = validRows.filter(r => !r.code || r.code.trim() === '');
         if (rowsWithoutCode.length > 0) {
-            message.error('All rows with amounts must have a GL Code (Head Code)');
+            await showDialog('warning', 'electron-react-ts', 'GL Code Missing', 'All rows with amounts must have a GL Code (Head Code). Please complete the missing entries.');
             return;
         }
 
@@ -153,7 +195,7 @@ export const useJournalTransfer = (): JournalTransferHookReturn => {
         if (formData.transferType === 'memberToMember') {
             const rowsWithoutMember = validRows.filter(r => !r.mbno || r.mbno.trim() === '');
             if (rowsWithoutMember.length > 0) {
-                message.error('All rows must have a Member No for Member-to-Member transfers');
+                await showDialog('warning', 'electron-react-ts', 'Member No Missing', 'All rows must have a Member No for Member-to-Member transfers.');
                 return;
             }
         }
@@ -172,26 +214,41 @@ export const useJournalTransfer = (): JournalTransferHookReturn => {
             }))
         };
 
-        Modal.confirm({
-            title: 'Confirm Journal Posting',
-            content: `Post journal entry for ₹${totalDebit.toLocaleString()}?`,
-            onOk: async () => {
-                setIsLoading(true);
-                try {
-                    const res = await apiService.postJournalTransaction(payload);
-                    if (res.success) {
-                        message.success(res.message || 'Journal Entry posted successfully!');
-                        handleReset();
-                    } else {
-                        message.error(res.message || 'Posting failed');
-                    }
-                } catch (error: any) {
-                    message.error(error.message || 'An error occurred during posting');
-                } finally {
-                    setIsLoading(false);
-                }
+        // BUG FIX: Modal.confirm silently no-ops in Electron.
+        // Replaced with native question dialog via showConfirm.
+        const confirmed = await showConfirm(
+            'Confirm Journal Posting',
+            `You are about to post a journal entry for ₹${totalDebit.toLocaleString('en-IN')}.\n\nRows: ${validRows.length}  |  Narration: ${formData.narration || '—'}\n\nThis action will immediately post to the ledger.`
+        );
+        if (!confirmed) return;
+
+        setIsLoading(true);
+        try {
+            const res = await apiService.postJournalTransaction(payload);
+            if (res.success) {
+                await showDialog(
+                    'info',
+                    'electron-react-ts',
+                    'Journal Entry Posted Successfully!',
+                    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                    `VOUCHER NO    : ${res.data?.voucherNo || '—'}\n` +
+                    `TOTAL DEBIT   : ₹${totalDebit.toLocaleString('en-IN')}\n` +
+                    `TOTAL CREDIT  : ₹${totalCredit.toLocaleString('en-IN')}\n` +
+                    `ROWS          : ${validRows.length}\n` +
+                    `NARRATION     : ${formData.narration || '—'}\n` +
+                    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                    `✓ Ledger entries posted\n` +
+                    `✓ Member balances updated (if applicable)`
+                );
+                handleReset();
+            } else {
+                await showDialog('error', 'electron-react-ts', 'Journal Posting Failed', res.message || 'An unexpected error occurred. Please try again.');
             }
-        });
+        } catch (error: any) {
+            await showDialog('error', 'electron-react-ts', 'Unable to Connect to Server', `Technical details: ${error.message}`);
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     const handleReset = useCallback(() => {

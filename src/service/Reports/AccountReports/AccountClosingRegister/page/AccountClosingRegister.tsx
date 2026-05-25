@@ -11,10 +11,16 @@ import {
   TrendingDown,
   Database
 } from 'lucide-react';
-import { ConfigProvider, Button, Select, message, Spin, Tooltip } from 'antd';
+import { ConfigProvider, Button, Select, Spin, Tooltip } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 interface ClosingItem {
   memberCode: string;
@@ -44,16 +50,16 @@ const AccountClosingRegister: React.FC = () => {
         const reportData = Array.isArray(response.data) ? response.data : [];
         setData(reportData);
         if (reportData.length > 0) {
-          message.success(`Found ${reportData.length} closed accounts`);
+          await showDialog('info', 'Success', `Found ${reportData.length} closed accounts`);
         } else {
-          message.info('No closed accounts found for this period');
+          await showDialog('info', 'No Data', 'No closed accounts found for this period');
         }
       } else {
         setData([]);
-        message.error(response.error || 'Failed to load data');
+        await showDialog('error', 'Error', response.error || 'Failed to load data');
       }
     } catch (err) {
-      message.error('An error occurred while fetching report');
+      await showDialog('error', 'Error', 'An error occurred while fetching report');
       setData([]);
     } finally {
       setLoading(false);
@@ -71,9 +77,9 @@ const AccountClosingRegister: React.FC = () => {
     window.print();
   };
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     if (!data || data.length === 0) {
-      message.warning('No data to export');
+      await showDialog('warning', 'No Data', 'No data to export');
       return;
     }
 
@@ -106,9 +112,9 @@ const AccountClosingRegister: React.FC = () => {
       link.click();
       document.body.removeChild(link);
       
-      message.success('CSV exported successfully');
+      await showDialog('info', 'Success', 'CSV exported successfully');
     } catch (error) {
-      message.error('Failed to export CSV');
+      await showDialog('error', 'Error', 'Failed to export CSV');
       console.error('Export error:', error);
     }
   };

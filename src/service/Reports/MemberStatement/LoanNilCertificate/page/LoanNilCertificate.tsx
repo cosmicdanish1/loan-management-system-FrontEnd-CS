@@ -1,12 +1,18 @@
 import React, { useState, useCallback } from 'react';
-import { ConfigProvider, Button, message, Spin, Input, Modal } from 'antd';
+import { ConfigProvider, Button, Spin, Input, Modal } from 'antd';
 import { FileText, Printer, Search, RotateCcw, Award, User, Users, CheckCircle, XCircle } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
 
 const LoanNilCertificate: React.FC = () => {
-  const [memberNo, setMemberNo] = useState<string>('610026281');
+  const [memberNo, setMemberNo] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [certificateData, setCertificateData] = useState<any>(null);
   const [showLookup, setShowLookup] = useState<boolean>(false);
@@ -30,28 +36,28 @@ const LoanNilCertificate: React.FC = () => {
 
   const handleGenerate = useCallback(async () => {
     if (!memberNo) {
-      message.warning('Please enter Member Number');
+      await showDialog('warning', 'Validation', 'Please enter Member Number');
       return;
     }
 
     setLoading(true);
     try {
       const response = await apiService.get(`/loan-nil-certificate/${memberNo}`);
-      
+
       if (response.success && response.data) {
         setCertificateData(response.data);
         if (response.data.hasActiveLoans) {
-          message.warning('Member has active loans');
+          await showDialog('warning', 'Active Loans', 'Member has active loans');
         } else {
-          message.success('Certificate generated - No active loans');
+          await showDialog('info', 'Success', 'Certificate generated - No active loans');
         }
       } else {
         setCertificateData(null);
-        message.error(response.error || 'Failed to generate certificate');
+        await showDialog('error', 'Error', response.error || 'Failed to generate certificate');
       }
     } catch (error) {
       console.error('Failed to generate certificate', error);
-      message.error('Failed to generate certificate');
+      await showDialog('error', 'Error', 'Failed to generate certificate');
       setCertificateData(null);
     } finally {
       setLoading(false);

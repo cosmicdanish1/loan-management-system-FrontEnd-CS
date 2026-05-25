@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Select, message, Button, ConfigProvider, Input, Pagination } from 'antd';
+import { Select, Button, ConfigProvider, Input, Pagination } from 'antd';
 import {
   Printer,
   FileDown,
@@ -13,6 +13,12 @@ import {
 import dayjs from 'dayjs';
 import { apiService } from '../../../../../../services/api';
 import MemberLookupInput, { MemberLookupData } from '../../../../../../components/shared/MemberLookup/MemberLookupInput';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 const { Option } = Select;
 
@@ -56,14 +62,6 @@ const InterestListCDMDSHRt: React.FC = () => {
     setLoading(true);
     try {
       const offset = (page - 1) * pageSize;
-      
-      console.log('Fetching interest list with params:', {
-        wing: selectedWing,
-        financialYear,
-        accountType,
-        limit: pageSize,
-        offset
-      });
 
       const response = await apiService.getInterestList(
         selectedWing,
@@ -72,54 +70,52 @@ const InterestListCDMDSHRt: React.FC = () => {
         undefined
       );
 
-      console.log('API Response:', response);
-
       if (response && response.success) {
         let responseData = [];
-        
+
         if (Array.isArray(response.data)) {
           responseData = response.data;
         } else if (response.data && Array.isArray(response.data.data)) {
           responseData = response.data.data;
         }
-        
+
         // Apply client-side filters
         if (selectedMemberNo) {
           responseData = responseData.filter((item: InterestData) =>
             item.memberNo === selectedMemberNo
           );
         }
-        
+
         if (searchText) {
           responseData = responseData.filter((item: InterestData) =>
             item.memberNo.toLowerCase().includes(searchText.toLowerCase()) ||
             item.memberName.toLowerCase().includes(searchText.toLowerCase())
           );
         }
-        
+
         setData(responseData);
         setCurrentPage(page);
         setTotalRecords(responseData.length);
-        
+
         // Extract unique wings
         if (page === 1 && responseData.length > 0) {
           const uniqueWings = [...new Set(responseData.map((m: any) => m.officeName).filter(Boolean))];
           setWings(uniqueWings.sort());
         }
-        
+
         if (responseData.length > 0) {
-          message.success(`Loaded ${responseData.length} interest records`);
+          await showDialog('info', 'Success', `Loaded ${responseData.length} interest records`);
         } else {
-          message.info('No interest records found for the selected criteria');
+          await showDialog('info', 'Info', 'No interest records found for the selected criteria');
         }
       } else {
         setData([]);
         setTotalRecords(0);
-        message.warning('No data found');
+        await showDialog('warning', 'Warning', 'No data found');
       }
     } catch (error: any) {
       console.error('Error fetching data:', error);
-      message.error(`Failed to load data: ${error.message || 'Unknown error'}`);
+      await showDialog('error', 'Error', `Failed to load data: ${error.message || 'Unknown error'}`);
       setData([]);
       setTotalRecords(0);
     } finally {
@@ -164,17 +160,17 @@ const InterestListCDMDSHRt: React.FC = () => {
     }).format(Math.abs(amount));
   }, []);
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
     if (data.length === 0) {
-      message.warning('No data available for printing');
+      await showDialog('warning', 'Warning', 'No data available for printing');
       return;
     }
     window.print();
   };
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     if (data.length === 0) {
-      message.warning('No data available for export');
+      await showDialog('warning', 'Warning', 'No data available for export');
       return;
     }
 
@@ -330,7 +326,6 @@ const InterestListCDMDSHRt: React.FC = () => {
             <Button
               type="primary"
               onClick={() => {
-                console.log('Search button clicked');
                 setCurrentPage(1);
                 fetchData(1);
               }}

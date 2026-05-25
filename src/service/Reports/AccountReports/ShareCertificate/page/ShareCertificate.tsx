@@ -1,11 +1,17 @@
 import React, { useState } from 'react';
 import { FileText, Award, Settings, RefreshCw, Printer, FileDown, Search, TrendingUp, Database, User } from 'lucide-react';
-import { ConfigProvider, Button, Input, Select, message, Spin, Tooltip } from 'antd';
+import { ConfigProvider, Button, Input, Select, Spin, Tooltip } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
 
 const { Option } = Select;
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 interface ShareCertificateData {
   memberNo: string;
@@ -25,7 +31,7 @@ const ShareCertificate: React.FC = () => {
 
   const loadData = async () => {
     if (!memberNo.trim()) {
-      message.error('Please enter member number');
+      await showDialog('error', 'Validation', 'Please enter member number');
       return;
     }
 
@@ -36,14 +42,14 @@ const ShareCertificate: React.FC = () => {
       if (response.success && response.data) {
         setData(response.data);
         setMemberName(response.data.memberName);
-        message.success('Share Certificate loaded successfully');
+        await showDialog('info', 'Success', 'Share Certificate loaded successfully');
       } else {
         setData(null);
-        message.error(response.error || 'Failed to load certificate');
+        await showDialog('error', 'Error', response.error || 'Failed to load certificate');
       }
     } catch (error) {
       console.error('Share Certificate Error:', error);
-      message.error('Failed to load certificate');
+      await showDialog('error', 'Error', 'Failed to load certificate');
       setData(null);
     } finally {
       setLoading(false);
@@ -56,8 +62,8 @@ const ShareCertificate: React.FC = () => {
 
   const handlePrint = () => { window.print(); };
 
-  const handleExportCSV = () => {
-    if (!data) { message.warning('No data to export'); return; }
+  const handleExportCSV = async () => {
+    if (!data) { await showDialog('warning', 'No Data', 'No data to export'); return; }
     try {
       let csvContent = 'Espat Karmchari Co-Operative Credit Society Limited\n';
       csvContent += 'SHARE CERTIFICATE\n\n';
@@ -72,9 +78,9 @@ const ShareCertificate: React.FC = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      message.success('CSV exported successfully');
+      await showDialog('info', 'Success', 'CSV exported successfully');
     } catch (error) {
-      message.error('Failed to export CSV');
+      await showDialog('error', 'Error', 'Failed to export CSV');
     }
   };
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Select, Button, Table, message, DatePicker, Spin, Empty, ConfigProvider } from 'antd';
+import { Select, Button, Table, DatePicker, Spin, Empty, ConfigProvider } from 'antd';
 import {
   Printer,
   Search,
@@ -15,6 +15,12 @@ import {
 import { motion } from 'framer-motion';
 import dayjs, { Dayjs } from 'dayjs';
 import { apiService } from '../../../../../../services/api';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 const { Option } = Select;
 
@@ -64,13 +70,13 @@ const OpenTrialBalance: React.FC = () => {
       }
     } catch (error) {
       console.error('Error fetching schedules:', error);
-      message.error('Failed to load schedules');
+      await showDialog('error', 'Error', 'Failed to load schedules');
     }
   };
 
   const handleSearch = async () => {
     if (!selectedSchedule || !fromDate || !toDate || !financialYearStart) {
-      message.error('Please select all required fields');
+      await showDialog('error', 'Error', 'Please select all required fields');
       return;
     }
 
@@ -90,15 +96,15 @@ const OpenTrialBalance: React.FC = () => {
           name: response.data.societyName,
           address: response.data.societyAddress
         });
-        message.success('Report generated successfully');
+        await showDialog('info', 'Success', 'Report generated successfully');
       } else {
         setData([]);
         setGrandTotals(null);
-        message.warning(response.error || 'No data found');
+        await showDialog('warning', 'Warning', response.error || 'No data found');
       }
     } catch (error) {
       console.error('Error executing report:', error);
-      message.error('Failed to generate report');
+      await showDialog('error', 'Error', 'Failed to generate report');
     } finally {
       setLoading(false);
     }

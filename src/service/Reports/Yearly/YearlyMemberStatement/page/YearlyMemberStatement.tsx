@@ -4,7 +4,6 @@ import {
     DatePicker,
     Radio,
     Button,
-    message,
     Spin,
     ConfigProvider
 } from 'antd';
@@ -24,6 +23,12 @@ import {
 import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
 import MemberLookupInput from '../../../../../components/shared/MemberLookup/MemberLookupInput';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 interface WingData {
     wingNo: string;
@@ -89,7 +94,7 @@ const YearlyMemberStatement: React.FC = () => {
 
     const handleGenerate = useCallback(async () => {
         if (!fromMemberNo || !toMemberNo) {
-            message.error('Please enter member range');
+            await showDialog('error', 'Error', 'Please enter member range');
             return;
         }
 
@@ -115,17 +120,17 @@ const YearlyMemberStatement: React.FC = () => {
                 }
                 setStatementData(Array.isArray(result.data) ? result.data : []);
                 if (result.data?.length > 0) {
-                    message.success(`Found ${result.data.length} records`);
+                    await showDialog('info', 'Success', `Found ${result.data.length} records`);
                 } else {
-                    message.info('No records found');
+                    await showDialog('info', 'Info', 'No records found');
                 }
             } else {
                 setStatementData([]);
-                message.warning(response.message || 'No data');
+                await showDialog('warning', 'Warning', response.message || 'No data');
             }
         } catch (error) {
             console.error('Error:', error);
-            message.error('Failed to generate report');
+            await showDialog('error', 'Error', 'Failed to generate report');
             setStatementData([]);
         } finally {
             setLoading(false);
@@ -156,9 +161,9 @@ const YearlyMemberStatement: React.FC = () => {
         window.print();
     }, []);
 
-    const handleExportCSV = useCallback(() => {
+    const handleExportCSV = useCallback(async () => {
         if (!statementData || statementData.length === 0) {
-            message.warning('No data to export');
+            await showDialog('warning', 'Warning', 'No data to export');
             return;
         }
 
@@ -186,9 +191,9 @@ const YearlyMemberStatement: React.FC = () => {
             link.click();
             document.body.removeChild(link);
 
-            message.success('CSV exported');
+            await showDialog('info', 'Success', 'CSV exported');
         } catch (error) {
-            message.error('Export failed');
+            await showDialog('error', 'Error', 'Export failed');
             console.error('Export error:', error);
         }
     }, [statementData, societyInfo, fromDate, toDate]);

@@ -1,12 +1,30 @@
 // hook/useGenerate.ts
 
 import { useState, useCallback } from 'react';
-import { message } from 'antd';
 import { apiService } from '../../../../../services/api';
 import {
     DemandGenerationData,
     GenerateHookReturn
 } from '../interface/GenerateInterfaces';
+
+// BUG FIX: removed 'message' from antd — silently fails in Electron renderer windows.
+// message.loading / message.success keyed API also requires App context absent in Electron.
+// All notifications now use window.electronAPI?.showMessageBox (native OS dialog).
+
+const showDialog = async (
+    type: 'info' | 'warning' | 'error',
+    title: string,
+    msg: string,
+    detail: string,
+) => {
+    if ((window as any).electronAPI?.showMessageBox) {
+        await (window as any).electronAPI.showMessageBox({
+            type, title, message: msg, detail, buttons: ['OK'], defaultId: 0,
+        });
+    } else {
+        alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+    }
+};
 
 export const useGenerate = (): GenerateHookReturn => {
     const [formData, setFormData] = useState<DemandGenerationData>({
@@ -16,12 +34,10 @@ export const useGenerate = (): GenerateHookReturn => {
         from: '',
         to: ''
     });
+    const [isGenerating, setIsGenerating] = useState(false);
 
     const updateField = useCallback((field: keyof DemandGenerationData, value: string) => {
-        setFormData(prev => ({
-            ...prev,
-            [field]: value
-        }));
+        setFormData(prev => ({ ...prev, [field]: value }));
     }, []);
 
     const resetForm = useCallback(() => {
@@ -36,13 +52,18 @@ export const useGenerate = (): GenerateHookReturn => {
 
     const generateDemand = useCallback(async () => {
         if (!formData.divisionRO) {
-            message.warning('Please select an Administrative Unit');
+            await showDialog('warning', 'electron-react-ts', 'Administrative Unit Required', 'Please select an Administrative Unit (Division/RO) before generating the demand list.');
+            return;
+        }
+        // BUG FIX: validate year — empty/invalid year causes the backend to silently generate for month=0, year=NaN
+        const yearNum = parseInt(formData.year);
+        if (!formData.year || isNaN(yearNum) || yearNum < 2000 || yearNum > 2100) {
+            await showDialog('warning', 'electron-react-ts', 'Invalid Year', 'Please enter a valid 4-digit year (e.g. 2025).');
             return;
         }
 
+        setIsGenerating(true);
         try {
-            message.loading({ content: 'Initiating Demand Generation...', key: 'gen' });
-
             const response = await apiService.generateDemand({
                 month: formData.month,
                 year: formData.year,
@@ -52,13 +73,27 @@ export const useGenerate = (): GenerateHookReturn => {
             });
 
             if (response.success) {
-                message.success({ content: response.message || 'Demand Generation Successful', key: 'gen' });
+                await showDialog(
+                    'info',
+                    'electron-react-ts',
+                    'Demand Generation Successful!',
+                    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                    `MONTH         : ${formData.month}\n` +
+                    `YEAR          : ${formData.year}\n` +
+                    `DIVISION / RO : ${formData.divisionRO}\n` +
+                    (formData.from ? `FROM MEMBER   : ${formData.from}\n` : '') +
+                    (formData.to   ? `TO MEMBER     : ${formData.to}\n`   : '') +
+                    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                    `${response.data?.message || response.message || 'Demand generated successfully.'}`
+                );
             } else {
-                message.error({ content: response.message || 'Demand Generation Failed', key: 'gen' });
+                await showDialog('error', 'electron-react-ts', 'Demand Generation Failed', response.message || 'An unexpected error occurred. Please try again.');
             }
-        } catch (error) {
+        } catch (error: any) {
             console.error(error);
-            message.error({ content: 'Error during process execution', key: 'gen' });
+            await showDialog('error', 'electron-react-ts', 'Unable to Connect to Server', `Technical details: ${error.message}`);
+        } finally {
+            setIsGenerating(false);
         }
     }, [formData]);
 
@@ -70,6 +105,7 @@ export const useGenerate = (): GenerateHookReturn => {
 
     return {
         formData,
+        isGenerating,
         updateField,
         resetForm,
         generateDemand,

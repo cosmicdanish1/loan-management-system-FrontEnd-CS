@@ -1,10 +1,24 @@
 // hook/useFdRdSbEntry.ts
 
 import { useState, useCallback } from 'react';
-import { message } from 'antd';
 import dayjs from 'dayjs';
 import { FdRdSbEntryData, FdRdSbEntryHookReturn, EntryType } from '../interface/FdRdSbEntryInterfaces';
 import { apiService } from '../../../../../services/api';
+
+const showDialog = async (
+  type: 'info' | 'warning' | 'error',
+  title: string,
+  msg: string,
+  detail: string,
+) => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({
+      type, title, message: msg, detail, buttons: ['OK'], defaultId: 0,
+    });
+  } else {
+    alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+  }
+};
 
 const emptyForm = (entryType: EntryType = 'FD'): FdRdSbEntryData => ({
   entryType,
@@ -28,11 +42,9 @@ export const useFdRdSbEntry = (): FdRdSbEntryHookReturn => {
   const updateField = useCallback((field: keyof FdRdSbEntryData, value: any) => {
     setFormData(prev => {
       const updated = { ...prev, [field]: value };
-      // When entry type changes, clear account-related fields and reload accounts
       if (field === 'entryType' && prev.memberNo) {
         updated.accountNo = '';
         updated.accounts = [];
-        // Trigger account reload
         loadAccounts(prev.memberNo, value as EntryType);
       }
       return updated;
@@ -74,17 +86,28 @@ export const useFdRdSbEntry = (): FdRdSbEntryHookReturn => {
   }, [formData.entryType, loadAccounts]);
 
   const handleSave = useCallback(async () => {
-    if (!formData.memberNo) { message.warning('Please select a member'); return; }
-    if (!formData.accountNo && formData.entryType === 'FD') { message.warning('Please select an FD account'); return; }
-    if (!formData.amount || parseFloat(formData.amount) <= 0) { message.warning('Please enter a valid amount'); return; }
-    if (!formData.transDate) { message.warning('Please select a transaction date'); return; }
+    if (!formData.memberNo) {
+      await showDialog('warning', 'Input Validation Error', 'Member Required', 'Please select a member before saving.');
+      return;
+    }
+    if (!formData.accountNo && formData.entryType === 'FD') {
+      await showDialog('warning', 'Input Validation Error', 'FD Account Required', 'Please select an FD account before saving.');
+      return;
+    }
+    if (!formData.amount || parseFloat(formData.amount) <= 0) {
+      await showDialog('warning', 'Input Validation Error', 'Invalid Amount', 'Please enter a valid amount greater than zero.');
+      return;
+    }
+    if (!formData.transDate) {
+      await showDialog('warning', 'Input Validation Error', 'Date Required', 'Please select a transaction date.');
+      return;
+    }
 
     setIsLoading(true);
     try {
       const payload = {
         entryType: formData.entryType,
         memberNo: parseInt(formData.memberNo),
-        // FD: use the selected FD account number; RD/SB: always 0 (legacy pattern)
         accountNo: formData.entryType === 'FD' && formData.accountNo ? parseInt(formData.accountNo) : 0,
         transDate: formData.transDate,
         transType: formData.transType,
@@ -97,7 +120,24 @@ export const useFdRdSbEntry = (): FdRdSbEntryHookReturn => {
 
       const response = await apiService.saveFdRdSbEntry(payload);
       if (response.success) {
-        message.success(response.data?.message || `${formData.entryType} entry saved successfully`);
+        const result = response.data;
+        const transNo = result?.transNo || '—';
+        const vchr = result?.voucherNo || formData.receiptVchrNo || '—';
+        await showDialog(
+          'info',
+          'electron-react-ts',
+          `${formData.entryType} Entry Saved Successfully!`,
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `ENTRY TYPE  : ${formData.entryType}\n` +
+          `MEMBER NO   : ${formData.memberNo} - ${formData.memberName || 'N/A'}\n` +
+          `TRANS TYPE  : ${formData.transType === 'CR' ? 'Credit (Deposit)' : 'Debit (Withdrawal)'}\n` +
+          `AMOUNT      : ₹${parseFloat(formData.amount).toLocaleString('en-IN')}\n` +
+          `VOUCHER NO  : ${vchr}\n` +
+          `TRANS NO    : ${transNo}\n` +
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `✓ Saved to ledger\n` +
+          `✓ Cash/Bank account updated`,
+        );
         // Clear form but keep entry type and member
         setFormData(prev => ({
           ...emptyForm(prev.entryType),
@@ -106,10 +146,11 @@ export const useFdRdSbEntry = (): FdRdSbEntryHookReturn => {
           accounts: prev.accounts,
         }));
       } else {
-        message.error(response.error || 'Failed to save entry');
+        // BUG FIX: was response.error — apiService returns response.message, not response.error
+        await showDialog('error', 'Entry Save Error', 'Failed to Save Entry', response.message || 'An unexpected error occurred. Please try again.');
       }
     } catch (err: any) {
-      message.error(err.message || 'An error occurred');
+      await showDialog('error', 'System Connection Error', 'Unable to Connect to Server', `Technical details: ${err.message}`);
     } finally {
       setIsLoading(false);
     }

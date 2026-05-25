@@ -1,7 +1,14 @@
 import { useState, useCallback } from 'react';
 import type { DesignationData, DesignationHookReturn } from '../interfaces/interface';
 import { apiService } from '../../../../services/api';
-import { message } from 'antd';
+
+const notify = async (type: 'info' | 'warning' | 'error', title: string, msg: string, detail: string) => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title, message: msg, detail, buttons: ['OK'], defaultId: 0 });
+  } else {
+    alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+  }
+};
 
 export const useDesignationMaster = (): DesignationHookReturn => {
   const [formData, setFormData] = useState<DesignationData>({
@@ -10,39 +17,81 @@ export const useDesignationMaster = (): DesignationHookReturn => {
     level: ''
   });
 
+  // BUG FIX: track whether this code already exists in DB so we can route create vs update.
+  // Previously handleSave always called createDesignation — entering an existing code
+  // caused a DB unique constraint 500 error instead of updating the record.
+  const [isExisting, setIsExisting] = useState(false);
+
   const handleChange = useCallback((field: keyof DesignationData, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }));
+    setFormData(prev => ({ ...prev, [field]: value }));
+    if (field === 'code') setIsExisting(false); // reset mode when code changes
+  }, []);
+
+  // Called on blur of the Code field — load if exists so user sees current values
+  const fetchDesignation = useCallback(async (code: string) => {
+    if (!code) return;
+    try {
+      const response = await apiService.getDesignation(code);
+      if (response.success && response.data) {
+        const d = (response.data as any).data || response.data;
+        setFormData({
+          code: d.code || code,
+          name: d.name || d.designationName || '',
+          level: d.level != null ? d.level.toString() : ''
+        });
+        setIsExisting(true);
+      }
+    } catch {
+      // Code not found — new record, keep user's input
+      setIsExisting(false);
+    }
   }, []);
 
   const handleSave = useCallback(async () => {
     if (!formData.code || !formData.name) {
-      message.error('Code and Name are required');
+      await notify('warning', 'Input Validation Error', 'Code and Name Required', 'Please enter both Designation Code and Name before saving.');
       return;
     }
 
     try {
-      const response = await apiService.createDesignation({
+      const dto = {
         code: formData.code,
         name: formData.name,
         level: formData.level ? parseInt(formData.level) : undefined
-      });
+      };
+
+      let response;
+      if (isExisting) {
+        response = await apiService.updateDesignation(formData.code, dto);
+      } else {
+        response = await apiService.createDesignation(dto);
+      }
 
       if (response.success) {
-        message.success('Designation created successfully');
+        await notify(
+          'info',
+          'electron-react-ts',
+          `Designation ${isExisting ? 'Updated' : 'Created'} Successfully!`,
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `CODE   : ${formData.code}\n` +
+          `NAME   : ${formData.name}\n` +
+          `LEVEL  : ${formData.level || '—'}\n` +
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `✓ ${isExisting ? 'Updated' : 'Saved to'} designation master`
+        );
         setFormData({ code: '', name: '', level: '' });
+        setIsExisting(false);
       } else {
-        message.error(response.message || 'Failed to create designation');
+        await notify('error', 'Designation Error', `Failed to ${isExisting ? 'Update' : 'Create'} Designation`, response.message || 'An unexpected error occurred.');
       }
     } catch (error: any) {
-      message.error(error.message || 'Error creating designation');
+      await notify('error', 'System Connection Error', 'Unable to Connect to Server', `Technical details: ${error.message}`);
     }
-  }, [formData]);
+  }, [formData, isExisting]);
 
   const handleCancel = useCallback(() => {
-    setFormData({ code: "", name: "", level: "" });
+    setFormData({ code: '', name: '', level: '' });
+    setIsExisting(false);
   }, []);
 
   const handleExit = useCallback(() => {
@@ -54,6 +103,7 @@ export const useDesignationMaster = (): DesignationHookReturn => {
   return {
     formData,
     handleChange,
+    fetchDesignation,
     handleSave,
     handleCancel,
     handleExit

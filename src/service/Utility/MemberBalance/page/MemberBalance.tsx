@@ -22,8 +22,8 @@ import {
   ArrowUpRight,
   ArrowDownRight
 } from 'lucide-react';
-import { ConfigProvider, Spin, message, Empty, Tooltip } from 'antd';
-import { API_ROUTES, API_BASE_URL } from '../../../../services/apiVersionConfig';
+import { ConfigProvider, Spin } from 'antd';
+import { API_ROUTES, API_BASE_URL, getApiBaseUrl } from '../../../../services/apiVersionConfig';
 
 interface BalanceItem {
   code: string;
@@ -129,7 +129,7 @@ const MemberBalance: React.FC = () => {
     try {
       const endpoint = API_ROUTES.members.balance(memberNoToSearch);
       const token = localStorage.getItem('accessToken');
-      const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      const response = await fetch(`${await getApiBaseUrl()}${endpoint}`, {
         headers: {
           ...(token && { 'Authorization': `Bearer ${token}` }),
           'Content-Type': 'application/json'

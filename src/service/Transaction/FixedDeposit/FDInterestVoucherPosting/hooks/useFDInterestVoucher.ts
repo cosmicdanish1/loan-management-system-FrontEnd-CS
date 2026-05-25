@@ -1,5 +1,4 @@
 import { useState, useCallback } from 'react';
-import { message } from 'antd';
 import { validateFDInterestVoucherForm } from '../utils/validation';
 import { apiService } from '../../../../../services/api';
 import type {
@@ -8,6 +7,21 @@ import type {
   FDDetails,
   UseFDInterestVoucherReturn
 } from '../types/fdInterestVoucher.types';
+
+const showDialog = async (
+  type: 'info' | 'warning' | 'error',
+  title: string,
+  msg: string,
+  detail: string,
+) => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({
+      type, title, message: msg, detail, buttons: ['OK'], defaultId: 0,
+    });
+  } else {
+    alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+  }
+};
 
 const initialVoucher: FDVoucher = {
   voucherNo: '',
@@ -79,7 +93,7 @@ export const useFDInterestVoucher = (): UseFDInterestVoucherReturn => {
 
   const validateForm = useCallback((): boolean => {
     const validation = validateFDInterestVoucherForm(formData);
-    
+
     if (validation.isValid) {
       setErrors({});
       return true;
@@ -104,24 +118,57 @@ export const useFDInterestVoucher = (): UseFDInterestVoucherReturn => {
   }, []);
 
   const handlePrint = useCallback(async () => {
-    if (!validateForm()) return;
+    if (!validateForm()) {
+      await showDialog('warning', 'Input Validation Error', 'Form Incomplete', 'Please fill in all required fields before posting the interest voucher.');
+      return;
+    }
+
+    // BUG FIX: Build the correct payload matching postFdInterestVoucher's expected shape.
+    // Previously spread { ...fdVoucher, ...fdDetails, totalAmount, transDate: new Date() }
+    // which sent wrong keys: accNo (not accountNumber), calcIntt (not interestAmount),
+    // memberNo as string (backend expects number), and totalAmount always 0.
+    // All critical fields arrived as undefined — ledger entries had null amounts.
+    const interestAmount = parseFloat(formData.fdVoucher.calcIntt || formData.fdDetails.fdInterest || '0');
+    if (interestAmount <= 0) {
+      await showDialog('warning', 'Input Validation Error', 'Invalid Interest Amount', 'Calculated interest must be greater than zero before posting.');
+      return;
+    }
+
+    const payload = {
+      memberNo: parseInt(formData.fdVoucher.memberNo),       // must be number
+      accountNumber: parseInt(formData.fdVoucher.accNo),     // accNo = fdmaster.account_number
+      certNo: formData.fdVoucher.certNo,
+      interestAmount,                                         // was calcIntt with wrong key name
+      transDate: formData.fdVoucher.transDate || new Date().toISOString().split('T')[0],
+      narration: formData.fdVoucher.narration || 'FD Interest Posted',
+    };
+
     try {
-      const payload = {
-        ...formData.fdVoucher,
-        ...formData.fdDetails,
-        fdOption: formData.fdOption,
-        totalAmount: formData.totalAmount,
-        transDate: new Date()
-      };
       const res = await apiService.createInterestVoucher(payload);
       if (res.success) {
-        message.success('FD Interest Voucher posted successfully');
+        const result = res.data;
+        const vchr = result?.voucherNo || '—';
+        await showDialog(
+          'info',
+          'electron-react-ts',
+          'FD Interest Voucher Posted Successfully!',
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `VOUCHER NO      : ${vchr}\n` +
+          `MEMBER NO       : ${formData.fdVoucher.memberNo}\n` +
+          `CERTIFICATE NO  : ${formData.fdVoucher.certNo}\n` +
+          `ACCOUNT NO      : ${formData.fdVoucher.accNo}\n` +
+          `INTEREST AMOUNT : ₹${interestAmount.toLocaleString('en-IN')}\n` +
+          `TRANS DATE      : ${payload.transDate}\n` +
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `✓ Ledger entries posted (CR A003 / DR interest expense)\n` +
+          `✓ FD master updated (lastintpaydate, intpaid)`,
+        );
         resetForm();
       } else {
-        message.error((res as any).message || 'Failed to post voucher');
+        await showDialog('error', 'FD Interest Posting Error', 'Failed to Post Interest Voucher', res.message || 'An unexpected error occurred. Please try again.');
       }
     } catch (err: any) {
-      message.error(err.message || 'Error posting voucher');
+      await showDialog('error', 'System Connection Error', 'Unable to Connect to Server', `Technical details: ${err.message}`);
     }
   }, [formData, validateForm, resetForm]);
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { DatePicker, message, Button, ConfigProvider, Select, InputNumber, Input, Pagination } from 'antd';
+import { DatePicker, Button, ConfigProvider, Select, InputNumber, Input, Pagination } from 'antd';
 import {
   Printer,
   FileDown,
@@ -12,6 +12,12 @@ import {
 } from 'lucide-react';
 import dayjs, { Dayjs } from 'dayjs';
 import { apiService } from '../../../../../../services/api';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 const { Option } = Select;
 
@@ -53,22 +59,13 @@ const DividendReport: React.FC = () => {
 
   const fetchData = async (page: number = 1) => {
     if (dividendRate <= 0 || dividendRate > 100) {
-      message.warning('Please enter a valid dividend rate between 0.1% and 100%');
+      await showDialog('warning', 'Warning', 'Please enter a valid dividend rate between 0.1% and 100%');
       return;
     }
 
     setLoading(true);
     try {
       const offset = (page - 1) * pageSize;
-      
-      console.log('Fetching dividend report with params:', {
-        wing: selectedWing,
-        office: selectedOffice,
-        financialYear,
-        dividendRate,
-        limit: pageSize,
-        offset
-      });
 
       const response = await apiService.getDividendReport(
         selectedWing,
@@ -77,17 +74,15 @@ const DividendReport: React.FC = () => {
         dividendRate
       );
 
-      console.log('API Response:', response);
-
       if (response && response.success) {
         let responseData = [];
-        
+
         if (Array.isArray(response.data)) {
           responseData = response.data;
         } else if (response.data && Array.isArray(response.data.data)) {
           responseData = response.data.data;
         }
-        
+
         // Apply client-side search filter
         if (searchText) {
           responseData = responseData.filter((item: DividendData) =>
@@ -95,11 +90,11 @@ const DividendReport: React.FC = () => {
             item.memberName.toLowerCase().includes(searchText.toLowerCase())
           );
         }
-        
+
         setData(responseData);
         setCurrentPage(page);
         setTotalRecords(responseData.length);
-        
+
         // Extract unique wings and offices
         if (page === 1 && responseData.length > 0) {
           const uniqueWings = [...new Set(responseData.map((m: any) => m.wing).filter(Boolean))];
@@ -107,20 +102,20 @@ const DividendReport: React.FC = () => {
           setWings(uniqueWings.sort());
           setOffices(uniqueOffices.sort());
         }
-        
+
         if (responseData.length > 0) {
-          message.success(`Loaded ${responseData.length} dividend records`);
+          await showDialog('info', 'Success', `Loaded ${responseData.length} dividend records`);
         } else {
-          message.info('No dividend records found');
+          await showDialog('info', 'Info', 'No dividend records found');
         }
       } else {
         setData([]);
         setTotalRecords(0);
-        message.warning('No data found');
+        await showDialog('warning', 'Warning', 'No data found');
       }
     } catch (error: any) {
       console.error('Error fetching data:', error);
-      message.error(`Failed to load data: ${error.message || 'Unknown error'}`);
+      await showDialog('error', 'Error', `Failed to load data: ${error.message || 'Unknown error'}`);
       setData([]);
       setTotalRecords(0);
     } finally {
@@ -135,17 +130,17 @@ const DividendReport: React.FC = () => {
     }).format(Math.abs(amount));
   }, []);
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
     if (data.length === 0) {
-      message.warning('No data available for printing');
+      await showDialog('warning', 'Warning', 'No data available for printing');
       return;
     }
     window.print();
   };
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     if (data.length === 0) {
-      message.warning('No data available for export');
+      await showDialog('warning', 'Warning', 'No data available for export');
       return;
     }
 
@@ -287,7 +282,6 @@ const DividendReport: React.FC = () => {
             <Button
               type="primary"
               onClick={() => {
-                console.log('Calculate button clicked');
                 setCurrentPage(1);
                 fetchData(1);
               }}

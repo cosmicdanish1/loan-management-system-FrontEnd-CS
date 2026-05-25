@@ -10,11 +10,17 @@ import {
   Users,
   ChevronDown
 } from 'lucide-react';
-import { ConfigProvider, Button, DatePicker, message, Spin, Select } from 'antd';
+import { ConfigProvider, Button, DatePicker, Spin, Select } from 'antd';
 import { apiService } from '../../../../services/api';
 import dayjs, { Dayjs } from 'dayjs';
 
 const { Option } = Select;
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 interface JottingItem {
   memberNo: string;
@@ -74,13 +80,13 @@ const JottingReport: React.FC = () => {
       }
     } catch (error) {
       console.error('Failed to fetch initial data', error);
-      message.error('Failed to load dropdown data');
+      await showDialog('error', 'Error', 'Failed to load dropdown data');
     }
   }, []);
 
   const handleGenerateReport = useCallback(async () => {
     if (!selectedHead || !asOnDate) {
-      message.warning('Please select Head Code and As On Date');
+      await showDialog('warning', 'Validation', 'Please select Head Code and As On Date');
       return;
     }
 
@@ -100,17 +106,17 @@ const JottingReport: React.FC = () => {
         const data = Array.isArray(response.data) ? response.data : [];
         setReportData(data);
         if (data.length > 0) {
-          message.success(`Found ${data.length} records`);
+          await showDialog('info', 'Success', `Found ${data.length} records`);
         } else {
-          message.info('No records found for the selected criteria');
+          await showDialog('info', 'No Data', 'No records found for the selected criteria');
         }
       } else {
         setReportData([]);
-        message.error(response.error || 'Failed to generate report');
+        await showDialog('error', 'Error', response.error || 'Failed to generate report');
       }
     } catch (error) {
       console.error('Report generation failed', error);
-      message.error('Failed to generate report');
+      await showDialog('error', 'Error', 'Failed to generate report');
       setReportData([]);
     } finally {
       setLoading(false);
@@ -137,9 +143,9 @@ const JottingReport: React.FC = () => {
     window.print();
   }, []);
 
-  const handleExportCSV = useCallback(() => {
+  const handleExportCSV = useCallback(async () => {
     if (!reportData || reportData.length === 0) {
-      message.warning('No data to export');
+      await showDialog('warning', 'No Data', 'No data to export');
       return;
     }
 
@@ -162,7 +168,7 @@ const JottingReport: React.FC = () => {
     link.href = URL.createObjectURL(blob);
     link.download = `JottingReport_${selectedHead}_${dayjs().format('YYYYMMDD')}.csv`;
     link.click();
-    message.success('CSV exported');
+    await showDialog('info', 'Success', 'CSV exported');
   }, [reportData, selectedHead]);
 
   const totals = useMemo(() => {

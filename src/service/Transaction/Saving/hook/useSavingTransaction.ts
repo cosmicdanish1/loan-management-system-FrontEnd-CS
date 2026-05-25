@@ -1,7 +1,6 @@
 // hook/useSavingTransaction.ts
 
 import { useState, useCallback } from 'react';
-import { message } from 'antd';
 import dayjs from 'dayjs';
 import {
     SavingTransactionData,
@@ -9,6 +8,21 @@ import {
     SavingTransactionHookReturn
 } from '../interface/SavingTransactionInterfaces';
 import { apiService } from '../../../../services/api';
+
+const showDialog = async (
+    type: 'info' | 'warning' | 'error',
+    title: string,
+    msg: string,
+    detail: string,
+) => {
+    if ((window as any).electronAPI?.showMessageBox) {
+        await (window as any).electronAPI.showMessageBox({
+            type, title, message: msg, detail, buttons: ['OK'], defaultId: 0,
+        });
+    } else {
+        alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+    }
+};
 
 const emptyForm = (): SavingTransactionData => ({
     voucherNo: '',
@@ -43,7 +57,6 @@ export const useSavingTransaction = (): SavingTransactionHookReturn => {
     const updateField = useCallback((field: keyof SavingTransactionData, value: any) => {
         setFormData(prev => {
             const updated = { ...prev, [field]: value };
-            // Calculate actual amount when amount changes
             if (field === 'amount') {
                 updated.actualAmount = parseFloat(value) || 0;
             }
@@ -60,7 +73,6 @@ export const useSavingTransaction = (): SavingTransactionHookReturn => {
 
         setIsLoadingAccount(true);
         try {
-            // Fetch account details and transaction history
             const response = await apiService.getSavingAccountDetails(accountNo);
             if (response.success && response.data) {
                 const account = response.data;
@@ -78,12 +90,12 @@ export const useSavingTransaction = (): SavingTransactionHookReturn => {
                 }));
                 setTransactionHistory(account.transactionHistory || []);
             } else {
-                message.warning('Account not found');
+                await showDialog('warning', 'electron-react-ts', 'Account Not Found', `No active savings account found for A/C No: ${accountNo}`);
                 setFormData(prev => ({ ...emptyForm(), accountNo, transDate: prev.transDate, transactionType: prev.transactionType }));
                 setTransactionHistory([]);
             }
         } catch (err: any) {
-            message.error(err.message || 'Failed to fetch account details');
+            await showDialog('error', 'electron-react-ts', 'Failed to Fetch Account', `Could not retrieve account details.\n\nTechnical: ${err.message}`);
             setFormData(prev => ({ ...emptyForm(), accountNo, transDate: prev.transDate, transactionType: prev.transactionType }));
             setTransactionHistory([]);
         } finally {
@@ -92,15 +104,40 @@ export const useSavingTransaction = (): SavingTransactionHookReturn => {
     }, []);
 
     const handleSave = useCallback(async () => {
-        if (!formData.accountNo) { message.warning('Please enter A/C No'); return; }
-        if (!formData.amount || parseFloat(formData.amount) <= 0) { message.warning('Please enter amount'); return; }
-        if (!formData.narration) { message.warning('Please enter narration'); return; }
+        if (!formData.accountNo) {
+            await showDialog('warning', 'electron-react-ts', 'Account Required', 'Please enter a Savings Account No before saving.');
+            return;
+        }
+        if (!formData.amount || parseFloat(formData.amount) <= 0) {
+            await showDialog('warning', 'electron-react-ts', 'Invalid Amount', 'Please enter a valid transaction amount greater than zero.');
+            return;
+        }
+        if (!formData.narration) {
+            await showDialog('warning', 'electron-react-ts', 'Narration Required', 'Please enter a narration for this transaction.');
+            return;
+        }
+        // BUG FIX: validate cheque fields for bank mode
+        if (formData.paymentMode === 'bank') {
+            if (!formData.chequeNo) {
+                await showDialog('warning', 'electron-react-ts', 'Cheque Number Required', 'Please enter the cheque number for bank/cheque payment mode.');
+                return;
+            }
+            if (!formData.bankName) {
+                await showDialog('warning', 'electron-react-ts', 'Bank Name Required', 'Please enter the bank name for bank/cheque payment mode.');
+                return;
+            }
+        }
 
-        // Validate withdrawal
+        // Validate withdrawal against withdrawable balance
         if (formData.transactionType === 'withdrawal') {
             const amount = parseFloat(formData.amount);
             if (amount > formData.withdrawableBalance) {
-                message.error(`Insufficient withdrawable balance. Available: ₹${formData.withdrawableBalance.toFixed(2)}`);
+                await showDialog(
+                    'error',
+                    'electron-react-ts',
+                    'Insufficient Balance',
+                    `Withdrawable balance is ₹${formData.withdrawableBalance.toFixed(2)}.\nRequested amount ₹${amount.toFixed(2)} exceeds this limit.`
+                );
                 return;
             }
         }
@@ -115,7 +152,8 @@ export const useSavingTransaction = (): SavingTransactionHookReturn => {
                 amount: parseFloat(formData.amount),
                 paymentMode: formData.paymentMode,
                 chequeNo: formData.paymentMode === 'bank' ? formData.chequeNo : '',
-                chequeDate: formData.paymentMode === 'bank' && formData.chequeDate ? dayjs(formData.chequeDate).format('YYYY-MM-DD') : null,
+                chequeDate: formData.paymentMode === 'bank' && formData.chequeDate
+                    ? dayjs(formData.chequeDate).format('YYYY-MM-DD') : null,
                 bankName: formData.paymentMode === 'bank' ? formData.bankName : '',
                 narration: formData.narration,
             };
@@ -123,16 +161,30 @@ export const useSavingTransaction = (): SavingTransactionHookReturn => {
             const response = await apiService.saveSavingTransaction(payload);
             if (response.success) {
                 const result = response.data;
-                message.success(result?.message || `${formData.transactionType === 'deposit' ? 'Deposit' : 'Withdrawal'} saved successfully`);
+                const txnLabel = formData.transactionType === 'deposit' ? 'Deposit' : 'Withdrawal';
+                await showDialog(
+                    'info',
+                    'electron-react-ts',
+                    `${txnLabel} Saved Successfully!`,
+                    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                    `VOUCHER NO    : ${result?.voucherNo || '—'}\n` +
+                    `ACCOUNT NO    : ${formData.accountNo}\n` +
+                    `TYPE          : ${txnLabel}\n` +
+                    `AMOUNT        : ₹${parseFloat(formData.amount).toLocaleString('en-IN')}\n` +
+                    `MODE          : ${formData.paymentMode === 'bank' ? 'Bank/Cheque' : 'Cash'}\n` +
+                    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                    `✓ Ledger entries posted (DR + CR)\n` +
+                    `✓ Account balance updated`
+                );
                 setLastSaved({
                     voucherNo: result?.voucherNo || '',
                     accountNo: formData.accountNo,
                     amount: parseFloat(formData.amount),
                     type: formData.transactionType,
                 });
-                // Refresh account details
+                // Refresh account details to show new balance
                 await handleAccountNoChange(formData.accountNo);
-                // Reset form but keep account
+                // Reset form but keep account context
                 setFormData(prev => ({
                     ...emptyForm(),
                     accountNo: prev.accountNo,
@@ -147,10 +199,11 @@ export const useSavingTransaction = (): SavingTransactionHookReturn => {
                     operators: prev.operators,
                 }));
             } else {
-                message.error(response.error || 'Failed to save transaction');
+                // BUG FIX: was response.error — TransformInterceptor has no .error field; use response.message
+                await showDialog('error', 'electron-react-ts', 'Transaction Failed', response.message || 'An unexpected error occurred. Please try again.');
             }
         } catch (err: any) {
-            message.error(err.message || 'An error occurred');
+            await showDialog('error', 'electron-react-ts', 'Unable to Connect to Server', `Technical details: ${err.message}`);
         } finally {
             setIsLoading(false);
         }

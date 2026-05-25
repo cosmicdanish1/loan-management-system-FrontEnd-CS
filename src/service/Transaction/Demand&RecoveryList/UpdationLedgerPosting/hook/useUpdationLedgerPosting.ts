@@ -1,13 +1,31 @@
 // hook/useUpdationLedgerPosting.ts
 
 import { useState, useCallback, useEffect } from 'react';
-import { message } from 'antd';
 import { apiService } from '../../../../../services/api';
 import {
     PostingFormData,
     LedgerRecord,
     UpdationLedgerPostingHookReturn
 } from '../interface/UpdationLedgerPostingInterfaces';
+
+// BUG FIX: removed 'message' from antd — silently fails in Electron renderer windows.
+// message.loading / message.success with key-based API also requires App context absent in Electron.
+// All notifications now use window.electronAPI?.showMessageBox (native OS dialog).
+
+const showDialog = async (
+    type: 'info' | 'warning' | 'error',
+    title: string,
+    msg: string,
+    detail: string,
+) => {
+    if ((window as any).electronAPI?.showMessageBox) {
+        await (window as any).electronAPI.showMessageBox({
+            type, title, message: msg, detail, buttons: ['OK'], defaultId: 0,
+        });
+    } else {
+        alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+    }
+};
 
 export const useUpdationLedgerPosting = (): UpdationLedgerPostingHookReturn => {
     const [formData, setFormData] = useState<PostingFormData>({
@@ -32,68 +50,73 @@ export const useUpdationLedgerPosting = (): UpdationLedgerPostingHookReturn => {
             } else {
                 setRecords([]);
             }
-        } catch (error) {
+        } catch (error: any) {
             console.error(error);
-            message.error('Failed to fetch ledger summary');
+            await showDialog('error', 'electron-react-ts', 'Failed to Fetch Summary', `Could not retrieve ledger posting summary.\n\nTechnical: ${error.message}`);
         }
     }, [formData.month, formData.year, formData.branch]);
 
-    // Fetch on mount or filter change
     useEffect(() => {
         fetchSummary();
     }, [fetchSummary]);
 
     const updateField = useCallback((field: keyof PostingFormData, value: any) => {
-        setFormData(prev => ({
-            ...prev,
-            [field]: value
-        }));
+        setFormData(prev => ({ ...prev, [field]: value }));
     }, []);
 
     const handleSearch = useCallback(() => {
-        // Just reload summary for now, member range filtering logic if implemented in backend 
-        // would require passing fromMember/toMember to getSummary
         fetchSummary();
-        message.info('Refreshed summary');
     }, [fetchSummary]);
 
     const handlePosting = useCallback(async () => {
         if (!formData.head) {
-            message.warning('Please select a Head before posting.');
+            await showDialog('warning', 'electron-react-ts', 'Head Required', 'Please select a GL Head before posting.');
             return;
         }
 
         const selectedRecs = records.filter(r => selectedRecordKeys.includes(r.id));
         if (selectedRecs.length === 0) {
-            message.warning('Please select at least one record (row) to verify.');
+            await showDialog('warning', 'electron-react-ts', 'No Records Selected', 'Please select at least one record (row) to post.');
             return;
         }
 
-        const calculatedTotal = selectedRecs.reduce((sum, r) => sum + Number(r.balance), 0); // Assuming balance is shortfall/payable?
-        // Logic interpretation needed: What ARE we posting? Receipt amount or Reco?
-        // Assuming we are posting "Received" totals? Or just triggering the update.
-        // Let's pass the total amount entered by user for verification.
+        // BUG FIX: totalOfficeAmount was never validated — sending 0 to backend causes silent failure
+        // (backend returns success: false for totalAmount <= 0 but the old code showed generic error with no detail).
+        const totalAmt = Number(formData.totalOfficeAmount);
+        if (!formData.totalOfficeAmount || isNaN(totalAmt) || totalAmt <= 0) {
+            await showDialog('warning', 'electron-react-ts', 'Total Amount Required', 'Please enter a valid Total Office Amount (> 0) before posting to the General Ledger.');
+            return;
+        }
 
         try {
-            message.loading({ content: 'Posting Updates...', key: 'post' });
-
             const response = await apiService.postLedgerUpdate({
                 month: formData.month,
                 year: formData.year,
                 head: formData.head,
-                totalAmount: Number(formData.totalOfficeAmount) || 0,
+                totalAmount: totalAmt,
                 recordCount: selectedRecordKeys.length
             });
 
             if (response.success) {
-                message.success({ content: response.message || 'Ledger Posting Successful', key: 'post' });
-                fetchSummary(); // Refresh
+                await showDialog(
+                    'info',
+                    'electron-react-ts',
+                    'Ledger Posting Successful!',
+                    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                    `HEAD          : ${formData.head}\n` +
+                    `MONTH / YEAR  : ${formData.month} ${formData.year}\n` +
+                    `TOTAL AMOUNT  : ₹${totalAmt.toLocaleString('en-IN')}\n` +
+                    `RECORDS       : ${selectedRecordKeys.length}\n` +
+                    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                    `✓ DR and CR entries posted to General Ledger`
+                );
+                fetchSummary();
                 setSelectedRecordKeys([]);
             } else {
-                message.error({ content: 'Posting Failed', key: 'post' });
+                await showDialog('error', 'electron-react-ts', 'Ledger Posting Failed', response.message || 'Posting was rejected by the server. Please check inputs and try again.');
             }
-        } catch (error) {
-            message.error({ content: 'Error during posting', key: 'post' });
+        } catch (error: any) {
+            await showDialog('error', 'electron-react-ts', 'Unable to Connect to Server', `Technical details: ${error.message}`);
         }
     }, [formData, selectedRecordKeys, records, fetchSummary]);
 

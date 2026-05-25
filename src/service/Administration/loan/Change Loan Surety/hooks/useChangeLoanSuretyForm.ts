@@ -57,10 +57,10 @@ export const useChangeLoanSuretyForm = () => {
 
     setIsLoadingCases(true);
     try {
-      console.log('🔍 Searching for loans for member:', memberNo);
-      // Use V2 API for member loan cases
-      const endpoint = API_ROUTES.loans.memberCases(memberNo);
-      logApiVersion('Member Loan Cases', endpoint.includes('/v2/'));
+      console.log('🔍 Searching for ALL loans (pending + active) for member:', memberNo);
+      // Use suretyCases endpoint — returns ALL loan cases (pending + disbursed/active)
+      const endpoint = API_ROUTES.loans.suretyCases(memberNo);
+      logApiVersion('Member Surety Cases', endpoint.includes('/v2/'));
       const response = await fetch(`${API_BASE_URL}${endpoint}`);
       if (response.ok) {
         const result = await response.json();
@@ -69,13 +69,16 @@ export const useChangeLoanSuretyForm = () => {
         setLoanCases(cases);
 
         if (cases.length === 1) {
-          fetchLoanDetails(cases[0].loanCaseNo || cases[0].loancaseno);
+          // Single case — auto-select it immediately, then fetch details
+          const singleCaseNo = String(cases[0].loanCaseNo || cases[0].loancaseno);
+          setFormData(prev => ({ ...prev, loanCaseNo: singleCaseNo }));
+          fetchLoanDetails(singleCaseNo);
         } else if (cases.length === 0) {
           if (window.electronAPI?.showMessageBox) {
             window.electronAPI.showMessageBox({
               type: 'info',
               title: 'Loan Search',
-              message: 'No active loan applications found for this member.',
+              message: 'No loan applications found for this member.',
               buttons: ['OK']
             });
           }
@@ -315,9 +318,12 @@ ${dbUpdates}${suretyUpdate}
         }
       };
 
-      window.electronAPI.ipcRenderer?.on('member-selected', handleMemberBroadcast);
+      // ipcRenderer.on() returns a cleanup fn that removes the internal subscription
+      // wrapper. Calling it is the only correct way to remove a specific listener
+      // without touching listeners registered by other components.
+      const cleanup = window.electronAPI.ipcRenderer?.on('member-selected', handleMemberBroadcast);
       return () => {
-        window.electronAPI.ipcRenderer?.removeAllListeners('member-selected');
+        if (typeof cleanup === 'function') cleanup();
       };
     }
   }, [isLookupOpen, fetchMemberLoans]);

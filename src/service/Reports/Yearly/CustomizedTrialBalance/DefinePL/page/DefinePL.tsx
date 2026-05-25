@@ -1,8 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Input, Button, Card, Typography, Table, Checkbox, message, Select, Row, Col, Space } from 'antd';
+import { Input, Button, Card, Typography, Table, Checkbox, Select, Row, Col, Space } from 'antd';
 import { SettingOutlined, PlusOutlined, SaveOutlined, FileAddOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { apiService } from '../../../../../../services/api';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 const { Text, Title } = Typography;
 const { Option } = Select;
@@ -73,11 +79,11 @@ const DefinePL: React.FC = () => {
         });
         setTableData(newTableData);
         setSelectedScheduleId(id);
-        message.success(`Loaded schedule: ${schedule.schedule_name}`);
+        await showDialog('info', 'Success', `Loaded schedule: ${schedule.schedule_name}`);
       }
     } catch (error) {
       console.error('Error loading schedule details:', error);
-      message.error('Failed to load schedule details');
+      await showDialog('error', 'Error', 'Failed to load schedule details');
     } finally {
       setLoading(false);
     }
@@ -133,12 +139,12 @@ const DefinePL: React.FC = () => {
     }));
 
     setTableData(resetData);
-    message.info('Form reset');
+    showDialog('info', 'Info', 'Form reset');
   };
 
   const handleSave = async () => {
     if (!scheduleName || !templateName) {
-      message.error('Please enter Schedule Name and Template Name');
+      await showDialog('error', 'Error', 'Please enter Schedule Name and Template Name');
       return;
     }
 
@@ -147,7 +153,7 @@ const DefinePL: React.FC = () => {
     );
 
     if (validRows.length === 0) {
-      message.error('Please add at least one valid row with Particulars and Range');
+      await showDialog('error', 'Error', 'Please add at least one valid row with Particulars and Range');
       return;
     }
 
@@ -168,14 +174,14 @@ const DefinePL: React.FC = () => {
       );
 
       if (response.success) {
-        message.success(`P&L Schedule saved successfully! ${validRows.length} line items added.`);
+        await showDialog('info', 'Success', `P&L Schedule saved successfully! ${validRows.length} line items added.`);
         fetchSchedules();
       } else {
-        message.error('Failed to save schedule.');
+        await showDialog('error', 'Error', 'Failed to save schedule.');
       }
     } catch (error) {
       console.error('Error saving schedule:', error);
-      message.error('Failed to save schedule.');
+      await showDialog('error', 'Error', 'Failed to save schedule.');
     } finally {
       setSaving(false);
     }

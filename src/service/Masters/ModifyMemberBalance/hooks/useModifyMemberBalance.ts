@@ -1,6 +1,13 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { message } from 'antd';
 import type { MemberBalanceData, MemberBalanceHookReturn, Wing } from '../interfaces/interface';
+
+const notify = async (type: 'info' | 'warning' | 'error', title: string, msg: string, detail: string) => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title, message: msg, detail, buttons: ['OK'], defaultId: 0 });
+  } else {
+    alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+  }
+};
 import { apiService } from '../../../../services/api';
 
 const emptyForm = (): MemberBalanceData => ({
@@ -90,7 +97,7 @@ export const useModifyMemberBalance = (): MemberBalanceHookReturn => {
       }
     } catch (err) {
       console.error('[ModifyMemberBalance] Failed to fetch funds:', err);
-      message.error('Failed to load member balances');
+      notify('error', 'Load Error', 'Failed to Load Member Balances', 'Could not retrieve balance data for this member. Please try again.');
     }
   }, []);
 
@@ -122,7 +129,7 @@ export const useModifyMemberBalance = (): MemberBalanceHookReturn => {
 
   const save = useCallback(async () => {
     if (!memberNo || !memberNo.trim()) {
-      message.warning('Please select a member first');
+      await notify('warning', 'Input Validation Error', 'No Member Selected', 'Please select a member before saving balances.');
       return;
     }
 
@@ -144,19 +151,32 @@ export const useModifyMemberBalance = (): MemberBalanceHookReturn => {
     try {
       const response = await apiService.updateMemberFunds(parseInt(memberNo), payload);
       if (response.success) {
-        message.success('Member balance saved successfully');
+        await notify(
+          'info',
+          'electron-react-ts',
+          'Member Balance Saved Successfully!',
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `MEMBER NO         : ${memberNo}\n` +
+          `MEMBER NAME       : ${memberName || '—'}\n` +
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `SHARES OP.BAL     : ${formData.shareOpBal}\n` +
+          `MD OP.BAL         : ${formData.mdOpBal}\n` +
+          `CD OP.BAL         : ${formData.cdOpBal}\n` +
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `✓ Updated in fundsmaster`
+        );
       } else {
-        message.error(response.error || 'Failed to save balance');
+        // BUG FIX: was response.error — apiService returns response.message, not response.error
+        await notify('error', 'Member Balance Error', 'Failed to Save Balance', response.message || 'An unexpected error occurred. Please try again.');
       }
     } catch (error: any) {
-      message.error(error.message || 'An error occurred');
+      await notify('error', 'System Connection Error', 'Unable to Connect to Server', `Technical details: ${error.message}`);
     }
-  }, [formData, memberNo]);
+  }, [formData, memberNo, memberName]);
 
   const reset = useCallback(() => {
     if (memberNo) {
       loadMember(memberNo, memberName);
-      message.info('Reverted to saved values');
     } else {
       setFormData(emptyForm());
     }

@@ -1,8 +1,14 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import { ConfigProvider, Button, message, Spin, Input, Modal } from 'antd';
+import { ConfigProvider, Button, Spin, Input, Modal } from 'antd';
 import { FileText, Printer, Search, RotateCcw, Shield, User, Users } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
 
 interface SuretyRecord {
@@ -18,8 +24,8 @@ interface SuretyRecord {
 }
 
 const SuretyRegisterReport: React.FC = () => {
-  const [memberFrom, setMemberFrom] = useState<string>('610026281');
-  const [memberTo, setMemberTo] = useState<string>('610026290');
+  const [memberFrom, setMemberFrom] = useState<string>('');
+  const [memberTo, setMemberTo] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [reportData, setReportData] = useState<SuretyRecord[]>([]);
   const [showLookup, setShowLookup] = useState<boolean>(false);
@@ -49,34 +55,31 @@ const SuretyRegisterReport: React.FC = () => {
 
   const handleGenerate = useCallback(async () => {
     if (!memberFrom || !memberTo) {
-      message.warning('Please enter From and To Member Numbers');
+      await showDialog('warning', 'Validation', 'Please enter From and To Member Numbers');
       return;
     }
 
     setLoading(true);
     try {
       const response = await apiService.get('/surety-register', {
-        params: {
-          memberFrom,
-          memberTo
-        }
+        params: { memberFrom, memberTo }
       });
 
       if (response.success && response.data) {
         const data = Array.isArray(response.data) ? response.data : [];
         setReportData(data);
         if (data.length > 0) {
-          message.success(`Found ${data.length} surety records`);
+          await showDialog('info', 'Success', `Found ${data.length} surety records`);
         } else {
-          message.info('No surety records found in this range');
+          await showDialog('info', 'No Data', 'No surety records found in this range');
         }
       } else {
         setReportData([]);
-        message.error(response.error || 'Failed to generate report');
+        await showDialog('error', 'Error', response.error || 'Failed to generate report');
       }
     } catch (error) {
       console.error('Failed to generate surety register', error);
-      message.error('Failed to generate surety register');
+      await showDialog('error', 'Error', 'Failed to generate surety register');
       setReportData([]);
     } finally {
       setLoading(false);

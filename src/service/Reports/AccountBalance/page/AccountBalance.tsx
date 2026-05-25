@@ -8,9 +8,15 @@ import {
   Users,
   User
 } from 'lucide-react';
-import { ConfigProvider, Button, message, Spin, Input, Modal } from 'antd';
+import { ConfigProvider, Button, Spin, Input, Modal } from 'antd';
 import { apiService } from '../../../../services/api';
 import dayjs from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 import MemberLookup from '../../../../components/shared/MemberLookup/MemberLookup';
 
 interface BalanceItem {
@@ -51,7 +57,7 @@ const AccountBalance: React.FC = () => {
 
   const handleGenerate = useCallback(async () => {
     if (!accountNoFrom || !accountNoTo) {
-      message.warning('Please enter From and To Account Numbers');
+      await showDialog('warning', 'Validation', 'Please enter From and To Account Numbers');
       return;
     }
 
@@ -68,17 +74,17 @@ const AccountBalance: React.FC = () => {
         const data = Array.isArray(response.data) ? response.data : [];
         setReportData(data);
         if (data.length > 0) {
-          message.success(`Found ${data.length} members`);
+          await showDialog('info', 'Success', `Found ${data.length} members`);
         } else {
-          message.info('No members found in this range');
+          await showDialog('info', 'No Data', 'No members found in this range');
         }
       } else {
         setReportData([]);
-        message.error(response.error || 'Failed to generate report');
+        await showDialog('error', 'Error', response.error || 'Failed to generate report');
       }
     } catch (error) {
       console.error('Failed to generate report', error);
-      message.error('Failed to generate report');
+      await showDialog('error', 'Error', 'Failed to generate report');
       setReportData([]);
     } finally {
       setLoading(false);
@@ -102,9 +108,9 @@ const AccountBalance: React.FC = () => {
     window.print();
   }, []);
 
-  const handleExportCSV = useCallback(() => {
+  const handleExportCSV = useCallback(async () => {
     if (!reportData || reportData.length === 0) {
-      message.warning('No data to export');
+      await showDialog('warning', 'No Data', 'No data to export');
       return;
     }
 
@@ -125,7 +131,7 @@ const AccountBalance: React.FC = () => {
     link.href = URL.createObjectURL(blob);
     link.download = `AccountBalance_${accountNoFrom}_${accountNoTo}_${dayjs().format('YYYYMMDD')}.csv`;
     link.click();
-    message.success('CSV exported');
+    await showDialog('info', 'Success', 'CSV exported');
   }, [reportData, accountNoFrom, accountNoTo]);
 
   const totals = useMemo(() => {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { message } from 'antd';
 import { apiService } from '../../../../../services/api';
-import { API_BASE_URL } from '../../../../../services/apiVersionConfig';
+import { API_BASE_URL, getApiBaseUrl } from '../../../../../services/apiVersionConfig';
 
 export interface PassRdAccountData {
     memberNo: string;
@@ -85,8 +85,11 @@ export const usePassRdAccount = () => {
 
         try {
             const payload = {
-                memberNo: parseFloat(formData.memberNo) || undefined,
-                accountNumber: parseFloat(formData.accountNo),
+                // BUG FIX: parseFloat('610033068') = 610033068 is ok but misleading for integers;
+                // more critically parseFloat('') = NaN and NaN||undefined = undefined (silently drops memberNo).
+                // parseInt is correct for member/account numbers.
+                memberNo: parseInt(formData.memberNo, 10) || undefined,
+                accountNumber: parseInt(formData.accountNo, 10),
                 depositDate: formData.depositDate || null,
                 depositPeriod: parseFloat(formData.depositPeriod) || 0,
                 depositUnit: formData.depositUnit === 'Years' ? 2 : 1,
@@ -97,7 +100,7 @@ export const usePassRdAccount = () => {
             };
 
             const token = localStorage.getItem('accessToken');
-            const response = await fetch(`${API_BASE_URL}/admin/rd-accounts/${formData.accountNo}`, {
+            const response = await fetch(`${await getApiBaseUrl()}/admin/rd-accounts/${formData.accountNo}`, {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',

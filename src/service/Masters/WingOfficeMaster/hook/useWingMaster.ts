@@ -1,7 +1,15 @@
 import { useState, useCallback } from 'react';
-import { message } from 'antd';
 import type { WingMasterData, WingMasterHookReturn } from '../interface/interface';
 import { apiService } from '../../../../services/api';
+
+const notify = async (type: 'info' | 'warning' | 'error', title: string, message: string, detail: string) => {
+    if ((window as any).electronAPI?.showMessageBox) {
+        await (window as any).electronAPI.showMessageBox({ type, title, message, detail, buttons: ['OK'], defaultId: 0 });
+    } else {
+        alert(`[${type.toUpperCase()}] ${message}\n\n${detail}`);
+    }
+};
+
 export const useWingMaster = (): WingMasterHookReturn => {
   const [data, setData] = useState<WingMasterData>({
     wingCode: '',
@@ -9,11 +17,14 @@ export const useWingMaster = (): WingMasterHookReturn => {
     state: '1'
   });
 
+  // Track whether the wing was loaded from DB (edit mode) or is new (create mode)
+  const [isExisting, setIsExisting] = useState(false);
+
   const updateWingCode = useCallback((value: string) => {
     setData(prev => ({ ...prev, wingCode: value }));
+    setIsExisting(false); // reset mode when code changes
   }, []);
 
-  // Auto-detect wing when code is entered
   const fetchWing = useCallback(async (code: string) => {
     if (!code) return;
     try {
@@ -25,7 +36,8 @@ export const useWingMaster = (): WingMasterHookReturn => {
           name: wing.wingName || wing.wname || '',
           state: wing.state || wing.winstate?.toString() || '1'
         }));
-        message.success(`Wing ${code} loaded`);
+        setIsExisting(true);
+        await notify('info', 'Wing Loaded', `Wing ${code} Loaded`, `Wing "${wing.wingName || wing.wname}" is loaded for editing.`);
       }
     } catch { /* not found — user can create new */ }
   }, []);
@@ -40,7 +52,7 @@ export const useWingMaster = (): WingMasterHookReturn => {
 
   const handleOK = useCallback(async () => {
     if (!data.wingCode || !data.name) {
-      message.warning('Wing Code and Name are required');
+      await notify('warning', 'Input Validation Error', 'Wing Code and Name Required', 'Please enter both Wing Code and Wing Name before saving.');
       return;
     }
 
@@ -51,44 +63,39 @@ export const useWingMaster = (): WingMasterHookReturn => {
         state: data.state
       };
 
-      // Check if exists first? Or just try to create?
-      // Ideally we differentiate Create vs Update.
-      // Assuming "Code" is PK. If it exists, Update. Else Create.
-      // Since we don't have a dedicated "Mode" state, we might try Create first, or fetch.
-      // For Simplicity in this "Master" form which usually implies "Add/Edit" mixed:
-      // We'll try to fetch to check existence, or use an upsert logic if supported.
-      // Here, we'll try a GET first.
-      let exists = false;
-      try {
-        const check = await apiService.getWing(data.wingCode);
-        if (check.success && check.data) exists = true;
-      } catch { }
-
+      // BUG FIX: use isExisting flag (set by fetchWing) instead of a second GET call (TOCTOU race).
       let response;
-      if (exists) {
+      if (isExisting) {
         response = await apiService.updateWing(data.wingCode, payload);
       } else {
         response = await apiService.createWing(payload);
       }
 
       if (response.success) {
-        message.success('Wing Master saved successfully');
+        await notify(
+          'info',
+          'electron-react-ts',
+          'Wing Master Saved Successfully!',
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `WING CODE   : ${data.wingCode}\n` +
+          `WING NAME   : ${data.name}\n` +
+          `STATE       : ${data.state === '1' ? 'Active' : 'Inactive'}\n` +
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `✓ ${isExisting ? 'Updated' : 'Created'} in wing master`
+        );
       } else {
-        message.error(response.message || 'Failed to save Wing');
+        await notify('error', 'Wing Master Error', 'Failed to Save Wing', response.message || 'An unexpected error occurred.');
       }
 
     } catch (error: any) {
       console.error('Wing Master save error:', error);
-      message.error(error.message || 'Error occurred while saving');
+      await notify('error', 'System Connection Error', 'Unable to Connect to Server', `Technical details: ${error.message}`);
     }
-  }, [data]);
+  }, [data, isExisting]);
 
   const handleCancel = useCallback(() => {
-    setData({
-      wingCode: '',
-      name: '',
-      state: '1'
-    });
+    setData({ wingCode: '', name: '', state: '1' });
+    setIsExisting(false);
   }, []);
 
   return {

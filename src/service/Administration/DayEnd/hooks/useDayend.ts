@@ -117,15 +117,17 @@ export const useDayend = (): UseDayendReturn => {
 
           if (response.ok) {
             const data = await response.json();
-            const status = data.status || data.data?.status;
+            // FIX BUG 2: DayEndStatus enum values are lowercase ('completed', 'failed').
+            // Compare case-insensitively to be safe against any future casing changes.
+            const status = (data.status || data.data?.status || '').toLowerCase();
             console.log(`📊 Poll attempt ${attempts}: status = ${status}`);
 
-            if (status === 'COMPLETED') {
+            if (status === 'completed') {
               clearInterval(interval);
-              resolve('COMPLETED');
-            } else if (status === 'FAILED') {
+              resolve('completed');
+            } else if (status === 'failed') {
               clearInterval(interval);
-              reject(new Error(data.errorMessage || 'Day-end process failed'));
+              reject(new Error(data.errorMessage || data.data?.errorMessage || 'Day-end process failed'));
             }
           }
         } catch (pollErr) {
@@ -172,7 +174,8 @@ export const useDayend = (): UseDayendReturn => {
       console.log(`✅ Day-end initiated. Process ID: ${processId}, Status: ${result.status}`);
 
       // If already completed (sync), skip polling
-      if (result.status === 'COMPLETED') {
+      // FIX BUG 2: enum value is lowercase 'completed', not 'COMPLETED'
+      if ((result.status || '').toLowerCase() === 'completed') {
         await refreshData();
         if (window.electronAPI?.showMessageBox) {
           await window.electronAPI.showMessageBox({

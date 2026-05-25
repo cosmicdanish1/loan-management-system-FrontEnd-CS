@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { DatePicker, message, Button, ConfigProvider, Checkbox, Input, Tabs } from 'antd';
+import { DatePicker, Button, ConfigProvider, Checkbox, Input, Tabs } from 'antd';
 import {
   Printer,
   FileDown,
@@ -13,6 +13,12 @@ import {
 } from 'lucide-react';
 import dayjs, { Dayjs } from 'dayjs';
 import { apiService } from '../../../../../services/api';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 const { TabPane } = Tabs;
 
@@ -58,18 +64,20 @@ const PLBalanceSheet: React.FC = () => {
   const fetchBalanceSheet = async () => {
     setLoading(true);
     try {
-      const response = await apiService.getBalanceSheet(toDate?.format('YYYY-MM-DD'));
-      console.log('Balance Sheet Response:', response);
+      const response = await apiService.getBalanceSheet(
+        fromDate?.format('YYYY-MM-DD'),
+        toDate?.format('YYYY-MM-DD')
+      );
 
       if (response.success && response.data) {
         setData(response.data);
       } else {
         setData(null);
-        message.warning('No balance sheet data found');
+        await showDialog('warning', 'No Data', 'No balance sheet data found');
       }
     } catch (error) {
       console.error('Error fetching balance sheet data:', error);
-      message.error('Failed to load balance sheet data');
+      await showDialog('error', 'Fetch Error', 'Failed to load balance sheet data');
       setData(null);
     } finally {
       setLoading(false);
@@ -88,9 +96,9 @@ const PLBalanceSheet: React.FC = () => {
     setActiveTab('4'); // Switch to Balance Sheet tab
   };
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
     if (!data) {
-      message.warning('No data available for printing');
+      await showDialog('warning', 'No Data', 'No data available for printing');
       return;
     }
     window.print();

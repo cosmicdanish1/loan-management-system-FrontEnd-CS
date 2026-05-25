@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Radio, message, DatePicker, ConfigProvider, Button, Spin, Tooltip } from 'antd';
+import { Radio, DatePicker, ConfigProvider, Button, Spin, Tooltip } from 'antd';
 import {
   Printer,
   FileDown,
@@ -15,6 +15,12 @@ import {
 } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
 import dayjs, { Dayjs } from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 interface CashBookData {
   key: string;
@@ -50,7 +56,7 @@ const CashBookMonthly: React.FC = () => {
       }
     } catch (error) {
       console.error('Error fetching cash book data:', error);
-      message.error('Failed to fetch data from server');
+      await showDialog('error', 'Fetch Error', 'Failed to fetch data from server');
       setData([]);
     } finally {
       setLoading(false);
@@ -76,9 +82,9 @@ const CashBookMonthly: React.FC = () => {
     window.print();
   };
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     if (data.length === 0) {
-      message.warning('No data to export');
+      await showDialog('warning', 'No Data', 'No data to export');
       return;
     }
 
@@ -111,9 +117,9 @@ const CashBookMonthly: React.FC = () => {
       link.click();
       document.body.removeChild(link);
       
-      message.success('CSV exported successfully');
+      await showDialog('info', 'Export Done', 'CSV exported successfully');
     } catch (error) {
-      message.error('Failed to export CSV');
+      await showDialog('error', 'Export Error', 'Failed to export CSV');
       console.error('Export error:', error);
     }
   };

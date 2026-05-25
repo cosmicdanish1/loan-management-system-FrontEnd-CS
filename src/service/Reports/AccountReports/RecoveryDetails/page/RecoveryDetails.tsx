@@ -1,9 +1,15 @@
 import React, { useState } from 'react';
 import { FileText, DollarSign, Settings, RefreshCw, Printer, FileDown, Search, TrendingDown, Database, User, Calendar } from 'lucide-react';
-import { ConfigProvider, Button, Input, Select, message, Spin, Tooltip } from 'antd';
+import { ConfigProvider, Button, Input, Select, Spin, Tooltip } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 const { Option } = Select;
 
@@ -40,20 +46,20 @@ const RecoveryDetails: React.FC = () => {
   const [data, setData] = useState<RecoveryData | null>(null);
 
   const loadData = async () => {
-    if (!memberNo.trim()) { message.error('Please enter member number'); return; }
+    if (!memberNo.trim()) { await showDialog('error', 'Error', 'Please enter member number'); return; }
     setLoading(true);
     try {
       const response = await apiService.getRecoveryDetails({ memberNo: memberNo.trim(), month, year });
       if (response.success && response.data) {
         setData(response.data);
         setMemberName(response.data.memberName);
-        message.success('Recovery details loaded successfully');
+        await showDialog('info', 'Success', 'Recovery details loaded successfully');
       } else {
         setData(null);
-        message.error(response.error || 'Failed to load data');
+        await showDialog('error', 'Error', response.error || 'Failed to load data');
       }
     } catch (error) {
-      message.error('Failed to load data');
+      await showDialog('error', 'Error', 'Failed to load data');
       setData(null);
     } finally {
       setLoading(false);
@@ -62,8 +68,8 @@ const RecoveryDetails: React.FC = () => {
 
   const formatCurrency = (amount: number) => new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
   const handlePrint = () => { window.print(); };
-  const handleExportCSV = () => {
-    if (!data) { message.warning('No data to export'); return; }
+  const handleExportCSV = async () => {
+    if (!data) { await showDialog('warning', 'Warning', 'No data to export'); return; }
     try {
       let csvContent = 'Espat Karmchari Co-Operative Credit Society Limited\nRECOVERY DETAILS\n\n';
       csvContent += `Member No,${data.memberNo}\nMember Name,"${data.memberName}"\nPeriod,${data.period}\n\n`;
@@ -86,9 +92,9 @@ const RecoveryDetails: React.FC = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      message.success('CSV exported successfully');
+      await showDialog('info', 'Success', 'CSV exported successfully');
     } catch (error) {
-      message.error('Failed to export CSV');
+      await showDialog('error', 'Error', 'Failed to export CSV');
     }
   };
 

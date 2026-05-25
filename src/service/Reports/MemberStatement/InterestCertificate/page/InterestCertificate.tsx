@@ -1,10 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Row, Col, Input, Button, Typography, Space, message, DatePicker, Table, Radio, Divider, Tag } from 'antd';
+import { Card, Row, Col, Input, Button, Typography, Space, DatePicker, Table, Radio, Divider, Tag } from 'antd';
 import { SearchOutlined, PrinterOutlined, PercentageOutlined, DesktopOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
 
 const { Title, Text } = Typography;
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 const InterestCertificate: React.FC = () => {
   const [memberNumber, setMemberNumber] = useState<string>('');
@@ -36,7 +42,7 @@ const InterestCertificate: React.FC = () => {
 
   const fetchCertificate = async () => {
     if (!memberNumber) {
-      message.warning('Please enter member number');
+      await showDialog('warning', 'Validation', 'Please enter member number');
       return;
     }
     setLoading(true);
@@ -49,9 +55,9 @@ const InterestCertificate: React.FC = () => {
       const responseData = (response as any).data || response;
       setData(responseData);
       if (responseData.memberName) setMemberName(responseData.memberName);
-      message.success('Interest calculations retrieved');
+      await showDialog('info', 'Success', 'Interest calculations retrieved');
     } catch (error) {
-      message.error('Failed to fetch interest data');
+      await showDialog('error', 'Error', 'Failed to fetch interest data');
     } finally {
       setLoading(false);
     }

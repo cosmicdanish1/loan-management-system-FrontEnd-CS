@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { DatePicker, Radio, message, Select, Button, ConfigProvider, Spin, Tooltip } from 'antd';
+import { DatePicker, Radio, Select, Button, ConfigProvider, Spin, Tooltip } from 'antd';
 import {
   Printer,
   FileDown,
@@ -16,6 +16,12 @@ import {
 } from 'lucide-react';
 import dayjs, { Dayjs } from 'dayjs';
 import { apiService } from '../../../../../services/api';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 const { Option } = Select;
 
@@ -56,17 +62,17 @@ const DetailLedger: React.FC = () => {
       }
     } catch (error) {
       console.error('Error fetching head list:', error);
-      message.error('Failed to load account heads');
+      await showDialog('error', 'Load Error', 'Failed to load account heads');
     }
   };
 
   const fetchLedgerData = async () => {
     if (!selectedHead) {
-      message.warning('Please select an account head');
+      await showDialog('warning', 'Validation', 'Please select an account head');
       return;
     }
     if (!fromDate || !toDate) {
-      message.warning('Please select date range');
+      await showDialog('warning', 'Validation', 'Please select date range');
       return;
     }
 
@@ -83,11 +89,11 @@ const DetailLedger: React.FC = () => {
         setHeadName(response.data.headName || '');
       } else {
         setData([]);
-        message.error('Failed to load ledger data');
+        await showDialog('error', 'Load Error', 'Failed to load ledger data');
       }
     } catch (error) {
       console.error('Error fetching ledger data:', error);
-      message.error('An error occurred while fetching data');
+      await showDialog('error', 'Fetch Error', 'An error occurred while fetching data');
       setData([]);
     } finally {
       setLoading(false);
@@ -114,9 +120,9 @@ const DetailLedger: React.FC = () => {
     window.print();
   };
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     if (data.length === 0) {
-      message.warning('No data to export');
+      await showDialog('warning', 'No Data', 'No data to export');
       return;
     }
 
@@ -150,9 +156,9 @@ const DetailLedger: React.FC = () => {
       link.click();
       document.body.removeChild(link);
       
-      message.success('CSV exported successfully');
+      await showDialog('info', 'Export Done', 'CSV exported successfully');
     } catch (error) {
-      message.error('Failed to export CSV');
+      await showDialog('error', 'Export Error', 'Failed to export CSV');
       console.error('Export error:', error);
     }
   };

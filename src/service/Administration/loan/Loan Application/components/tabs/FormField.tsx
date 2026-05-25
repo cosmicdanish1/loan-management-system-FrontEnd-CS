@@ -13,7 +13,8 @@ const FormField: React.FC<FormFieldProps> = ({
   required = false,
   options = [],
   placeholder,
-  readOnly = false
+  readOnly = false,
+  maxLength,
 }) => {
   const baseInputClasses = `
     w-full px-2 py-1.5 text-sm border border-slate-300 bg-white rounded
@@ -60,6 +61,7 @@ const FormField: React.FC<FormFieldProps> = ({
             className={`${baseInputClasses} h-16 resize-none`}
             required={required}
             rows={2}
+            maxLength={maxLength}
           />
         );
 
@@ -91,6 +93,7 @@ const FormField: React.FC<FormFieldProps> = ({
               readOnly={readOnly}
               className={`${baseInputClasses} ${readOnly ? 'bg-slate-50 cursor-pointer' : ''} ${name === 'memberNo' ? 'pr-8' : ''}`}
               required={required}
+              maxLength={maxLength}
             />
             {name === 'memberNo' && (
               <div

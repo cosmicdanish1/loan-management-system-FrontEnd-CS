@@ -10,10 +10,16 @@ import {
   BookOpen,
   Calendar
 } from 'lucide-react';
-import { ConfigProvider, Button, DatePicker, message, Spin, Radio } from 'antd';
+import { ConfigProvider, Button, DatePicker, Spin, Radio } from 'antd';
 import { apiService } from '../../../../../services/api';
 import dayjs, { Dayjs } from 'dayjs';
 import MemberLookupInput from '../../../../../components/shared/MemberLookup/MemberLookupInput';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 interface TransactionItem {
   key: string;
@@ -63,7 +69,7 @@ const MemberStatement: React.FC = () => {
 
   const handleGenerate = useCallback(async () => {
     if (!accountNumber) {
-      message.error('Please enter Member Number');
+      await showDialog('error', 'Error', 'Please enter Member Number');
       return;
     }
 
@@ -83,14 +89,14 @@ const MemberStatement: React.FC = () => {
         if (data.memberName) setMemberName(data.memberName);
 
         if ((data.transactions?.length || 0) > 0 || (data.summary?.length || 0) > 0) {
-          message.success('Statement generated');
+          await showDialog('info', 'Success', 'Statement generated');
         } else {
-          message.info('No records found');
+          await showDialog('info', 'Info', 'No records found');
         }
       }
     } catch (error) {
       console.error('Error:', error);
-      message.error('Failed to generate statement');
+      await showDialog('error', 'Error', 'Failed to generate statement');
     } finally {
       setLoading(false);
     }
@@ -107,9 +113,9 @@ const MemberStatement: React.FC = () => {
     window.print();
   }, []);
 
-  const handleExportCSV = useCallback(() => {
+  const handleExportCSV = useCallback(async () => {
     if (!summaryData || summaryData.length === 0) {
-      message.warning('No data to export');
+      await showDialog('warning', 'Warning', 'No data to export');
       return;
     }
 
@@ -129,7 +135,7 @@ const MemberStatement: React.FC = () => {
     link.href = URL.createObjectURL(blob);
     link.download = `MemberStatement_${accountNumber}_${dayjs().format('YYYYMMDD')}.csv`;
     link.click();
-    message.success('CSV exported');
+    await showDialog('info', 'Success', 'CSV exported');
   }, [summaryData, accountNumber]);
 
   const totals = useMemo(() => {

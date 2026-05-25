@@ -19,12 +19,26 @@ import {
   ArrowRight,
   Info
 } from 'lucide-react';
-import { ConfigProvider, Table, Button, Input, Select, DatePicker, message, Spin, Tag, Tooltip, Divider, Card, Row, Col } from 'antd';
+import { ConfigProvider, Table, Button, Input, Select, Spin, Tag, Tooltip } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../services/api';
 import dayjs from 'dayjs';
 
 const { Option } = Select;
+
+const showDialog = async (
+  type: 'info' | 'warning' | 'error',
+  msg: string,
+  detail: string,
+): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({
+      type, title: 'electron-react-ts', message: msg, detail, buttons: ['OK'], defaultId: 0,
+    });
+  } else {
+    alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+  }
+};
 
 interface StatementData {
   key: string;
@@ -42,6 +56,7 @@ const InterestReceivableReceivedStatement: React.FC = () => {
   const [data, setData] = useState<StatementData[]>([]);
   const [wings, setWings] = useState<any[]>([]);
   const [offices, setOffices] = useState<any[]>([]);
+  const stableId = React.useRef(Math.random().toString(16).slice(2, 10).toUpperCase());
 
   const [filters, setFilters] = useState({
     fromMonth: dayjs().subtract(6, 'month').month() + 1,
@@ -88,7 +103,7 @@ const InterestReceivableReceivedStatement: React.FC = () => {
           setOffices(officeRes.data);
         }
       } catch (err) {
-        message.error('Failed to fetch offices');
+        await showDialog('error', 'Fetch Error', 'Failed to fetch offices for the selected wing.');
       }
     }
   }, []);
@@ -109,13 +124,13 @@ const InterestReceivableReceivedStatement: React.FC = () => {
       if (response.success && response.data) {
         setData(response.data);
         if (response.data.length === 0) {
-          message.info('No records found for the selected criteria');
+          await showDialog('info', 'No Records Found', 'No records found for the selected criteria. Try adjusting the date range or filters.');
         }
       } else {
-        message.error(response.message || 'Failed to fetch statement data');
+        await showDialog('error', 'Fetch Failed', response.message || 'Failed to fetch statement data.');
       }
     } catch (err) {
-      message.error('An error occurred while fetching statement');
+      await showDialog('error', 'Connection Error', 'An error occurred while fetching the statement. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -128,9 +143,9 @@ const InterestReceivableReceivedStatement: React.FC = () => {
     }).format(amount);
   }, []);
 
-  const handleExportExcel = useCallback(() => {
+  const handleExportExcel = useCallback(async () => {
     if (data.length === 0) {
-      message.warning('No data to export');
+      await showDialog('warning', 'No Data', 'No data available to export. Please generate a statement first.');
       return;
     }
     const headers = ['Month/Demand Cycle', 'Interest Receivable', 'Interest Received', 'Variance'];
@@ -505,7 +520,7 @@ const InterestReceivableReceivedStatement: React.FC = () => {
             <span className="text-[7px] font-black text-slate-300 uppercase tracking-tight">Report Version 4.8.2</span>
             <div className="w-px h-2.5 bg-blue-100" />
             <div className="bg-blue-50 px-1.5 py-0.5 rounded text-[7px] font-bold text-slate-400 uppercase tabular-nums tracking-wider">
-              ID: {Math.random().toString(16).slice(2, 10).toUpperCase()}
+              ID: {stableId.current}
             </div>
           </div>
         </div>

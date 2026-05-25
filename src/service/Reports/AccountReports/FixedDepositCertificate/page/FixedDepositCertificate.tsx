@@ -11,12 +11,18 @@ import {
   Database,
   User
 } from 'lucide-react';
-import { ConfigProvider, Button, Input, Select, message, Spin, Tooltip } from 'antd';
+import { ConfigProvider, Button, Input, Select, Spin, Tooltip } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
 
 const { Option } = Select;
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 interface FDCertificateData {
   accountNo: string;
@@ -42,33 +48,28 @@ const FixedDepositCertificate: React.FC = () => {
 
   const loadData = async () => {
     if (!memberNo.trim()) {
-      message.error('Please enter member number');
+      await showDialog('error', 'Validation', 'Please enter member number');
       return;
     }
 
     setLoading(true);
     try {
-      const requestData: any = {
-        memberNo: memberNo.trim()
-      };
-      
-      if (accountNo.trim()) {
-        requestData.accountNo = accountNo.trim();
-      }
+      const requestData: any = { memberNo: memberNo.trim() };
+      if (accountNo.trim()) { requestData.accountNo = accountNo.trim(); }
 
       const response = await apiService.getFixedDepositCertificate(requestData);
 
       if (response.success && response.data) {
         setData(response.data);
         setMemberName(response.data.memberName);
-        message.success('FD Certificate loaded successfully');
+        await showDialog('info', 'Success', 'FD Certificate loaded successfully');
       } else {
         setData(null);
-        message.error(response.error || 'Failed to load certificate');
+        await showDialog('error', 'Error', response.error || 'Failed to load certificate');
       }
     } catch (error) {
       console.error('FD Certificate Error:', error);
-      message.error('Failed to load certificate');
+      await showDialog('error', 'Error', 'Failed to load certificate');
       setData(null);
     } finally {
       setLoading(false);
@@ -86,9 +87,9 @@ const FixedDepositCertificate: React.FC = () => {
     window.print();
   };
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     if (!data) {
-      message.warning('No data to export');
+      await showDialog('warning', 'No Data', 'No data to export');
       return;
     }
 
@@ -122,9 +123,9 @@ const FixedDepositCertificate: React.FC = () => {
       link.click();
       document.body.removeChild(link);
       
-      message.success('CSV exported successfully');
+      await showDialog('info', 'Success', 'CSV exported successfully');
     } catch (error) {
-      message.error('Failed to export CSV');
+      await showDialog('error', 'Error', 'Failed to export CSV');
       console.error('Export error:', error);
     }
   };

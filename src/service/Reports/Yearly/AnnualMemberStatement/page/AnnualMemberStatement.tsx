@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Select, Button, message, DatePicker, ConfigProvider, Tooltip } from 'antd';
+import { Select, Button, DatePicker, ConfigProvider, Tooltip } from 'antd';
 import {
   FileText,
   Printer,
@@ -14,6 +14,12 @@ import {
 } from 'lucide-react';
 import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 interface DivisionData {
   divNo: number;
@@ -62,18 +68,18 @@ const AnnualMemberStatement: React.FC = () => {
 
   const handleGenerate = useCallback(async () => {
     if (!selectedDivision) {
-      message.error('Please select Division/RO');
+      await showDialog('error', 'Error', 'Please select Division/RO');
       return;
     }
 
     setLoading(true);
     try {
       const formattedDate = asOnDate.format('YYYY-MM-DD');
-      
+
       // Find the selected division to get wing info
       const division = divisions.find(d => d.officeNo.toString() === selectedDivision);
       const wingNo = division?.wingNo || '';
-      
+
       const response = await apiService.getAnnualMemberStatement(
         wingNo,
         selectedDivision,
@@ -85,17 +91,17 @@ const AnnualMemberStatement: React.FC = () => {
         setStatementData(data);
 
         if (data.length > 0) {
-          message.success(`Generated ${data.length} member statements`);
+          await showDialog('info', 'Success', `Generated ${data.length} member statements`);
         } else {
-          message.info('No statement records found for selected filters');
+          await showDialog('info', 'Info', 'No statement records found for selected filters');
         }
       } else {
         setStatementData([]);
-        message.info('No results returned from the financial server');
+        await showDialog('info', 'Info', 'No results returned from the financial server');
       }
     } catch (error) {
       console.error('Error generating statement:', error);
-      message.error('Financial operation failed: Network or Server Error');
+      await showDialog('error', 'Error', 'Financial operation failed: Network or Server Error');
       setStatementData([]);
     } finally {
       setLoading(false);

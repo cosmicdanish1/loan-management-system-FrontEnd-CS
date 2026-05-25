@@ -24,13 +24,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   ConfigProvider,
   Switch,
-  message,
   Spin,
   Button,
   Input,
   Badge,
   Empty,
-  Modal
 } from 'antd';
 
 interface BackupInfo {
@@ -47,6 +45,31 @@ interface DatabaseInfo {
   database: string;
   username: string;
 }
+
+const showDialog = async (
+  type: 'info' | 'warning' | 'error',
+  msg: string,
+  detail: string,
+): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({
+      type, title: 'electron-react-ts', message: msg, detail, buttons: ['OK'], defaultId: 0,
+    });
+  } else {
+    alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+  }
+};
+
+const showConfirm = async (title: string, detail: string): Promise<boolean> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    const result = await (window as any).electronAPI.showMessageBox({
+      type: 'question', title: 'electron-react-ts', message: title, detail,
+      buttons: ['Confirm', 'Cancel'], defaultId: 0, cancelId: 1,
+    });
+    return result?.response === 0;
+  }
+  return window.confirm(`${title}\n\n${detail}`);
+};
 
 const DatabaseBackup: React.FC = () => {
   // States
@@ -79,7 +102,7 @@ const DatabaseBackup: React.FC = () => {
         loadBackupList()
       ]);
     } catch (err) {
-      message.error('Failed to initialize backup utility');
+      await showDialog('error', 'Initialization Error', 'Failed to initialize backup utility. Please refresh and try again.');
     } finally {
       setIsLoading(false);
     }
@@ -91,7 +114,7 @@ const DatabaseBackup: React.FC = () => {
       if (response.success && response.data) {
         setConnectionStatus(response.data.connected ? 'connected' : 'disconnected');
         if (!response.data.connected) {
-          message.warning(response.data.message || 'Database connection issue');
+          await showDialog('warning', 'Connection Warning', response.data.message || 'Database connection issue detected. Backup may fail.');
         }
       } else {
         setConnectionStatus('disconnected');
@@ -129,7 +152,7 @@ const DatabaseBackup: React.FC = () => {
 
   const handleBackup = useCallback(async () => {
     if (connectionStatus !== 'connected') {
-      message.error('Database connection is not available');
+      await showDialog('error', 'Connection Unavailable', 'Database connection is not available. Please check connection status before proceeding.');
       return;
     }
 
@@ -158,17 +181,14 @@ const DatabaseBackup: React.FC = () => {
       setBackupProgress(100);
 
       if (response.success && response.data) {
-        message.success('Database backup completed successfully!');
+        localStorage.setItem('lastBackupDate', new Date().toISOString());
+        await showDialog('info', 'Backup Successful', 'Database backup completed successfully!');
         await loadBackupList();
       } else {
-        throw new Error(response.error || 'Backup failed');
+        throw new Error(response.message || 'Backup failed');
       }
     } catch (error) {
-      Modal.error({
-        title: 'Backup Failed',
-        content: error instanceof Error ? error.message : 'An unknown error occurred during backup.',
-        width: 500
-      });
+      await showDialog('error', 'Backup Failed', error instanceof Error ? error.message : 'An unknown error occurred during backup.');
     } finally {
       setTimeout(() => {
         setIsBackingUp(false);
@@ -178,29 +198,26 @@ const DatabaseBackup: React.FC = () => {
   }, [connectionStatus, destinationPath, backupOptions, loadBackupList]);
 
   const handleCleanup = useCallback(async () => {
-    Modal.confirm({
-      title: 'Cleanup Old Backups',
-      content: 'This will delete backups older than 30 days. Are you sure you want to proceed?',
-      okText: 'Yes, Clean Up',
-      cancelText: 'Cancel',
-      okButtonProps: { danger: true },
-      onOk: async () => {
-        try {
-          setIsLoading(true);
-          const response = await apiService.cleanupOldBackups();
-          if (response.success) {
-            message.success(response.data.message || 'Cleanup completed');
-            await loadBackupList();
-          } else {
-            message.error(response.error || 'Cleanup failed');
-          }
-        } catch (err) {
-          message.error('Failed to cleanup old backups');
-        } finally {
-          setIsLoading(false);
-        }
+    const confirmed = await showConfirm(
+      'Cleanup Old Backups',
+      'This will permanently delete backups older than 30 days. This action cannot be undone.'
+    );
+    if (!confirmed) return;
+
+    setIsLoading(true);
+    try {
+      const response = await apiService.cleanupOldBackups();
+      if (response.success) {
+        await showDialog('info', 'Cleanup Complete', response.data?.message || 'Old backups have been removed successfully.');
+        await loadBackupList();
+      } else {
+        await showDialog('error', 'Cleanup Failed', response.message || 'Cleanup operation failed.');
       }
-    });
+    } catch (err) {
+      await showDialog('error', 'Cleanup Error', 'Failed to cleanup old backups. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   }, [loadBackupList]);
 
   const formatFileSize = useCallback((bytes: number): string => {

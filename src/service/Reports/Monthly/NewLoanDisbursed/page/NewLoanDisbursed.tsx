@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { DatePicker, message, Select, Button, ConfigProvider } from 'antd';
+import { DatePicker, Select, Button, ConfigProvider } from 'antd';
 import {
   Printer,
   FileDown,
@@ -12,6 +12,12 @@ import {
 } from 'lucide-react';
 import dayjs, { Dayjs } from 'dayjs';
 import { apiService } from '../../../../../services/api';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 const { Option } = Select;
 
@@ -50,7 +56,6 @@ const NewLoanDisbursed: React.FC = () => {
   const fetchLoanTypes = async () => {
     try {
       const response = await apiService.getLoanTypes();
-      console.log('Loan Types Response:', response);
       if (response.success && Array.isArray(response.data)) {
         setLoanTypes(response.data);
       } else if (Array.isArray(response)) {
@@ -64,7 +69,7 @@ const NewLoanDisbursed: React.FC = () => {
 
   const fetchLoanData = async () => {
     if (!fromDate || !toDate) {
-      message.warning('Please select date range');
+      await showDialog('warning', 'Validation', 'Please select date range');
       return;
     }
 
@@ -75,7 +80,6 @@ const NewLoanDisbursed: React.FC = () => {
         toDate.format('YYYY-MM-DD'),
         selectedLoanType || undefined
       );
-      console.log('New Loan Disbursed Response:', response);
 
       if (response.success && response.data && Array.isArray(response.data.data)) {
         const formattedData = response.data.data.map((item: any, index: number) => ({
@@ -94,11 +98,11 @@ const NewLoanDisbursed: React.FC = () => {
         setData(formattedData);
       } else {
         setData([]);
-        message.warning('No loan disbursement data found');
+        await showDialog('warning', 'No Data', 'No loan disbursement data found');
       }
     } catch (error) {
       console.error('Error fetching loan data:', error);
-      message.error('Failed to load loan disbursement data');
+      await showDialog('error', 'Fetch Error', 'Failed to load loan disbursement data');
       setData([]);
     } finally {
       setLoading(false);
@@ -119,17 +123,17 @@ const NewLoanDisbursed: React.FC = () => {
     }).format(amount);
   }, []);
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
     if (data.length === 0) {
-      message.warning('No data available for printing');
+      await showDialog('warning', 'No Data', 'No data available for printing');
       return;
     }
     window.print();
   };
 
-  const exportToCSV = () => {
+  const exportToCSV = async () => {
     if (data.length === 0) {
-      message.warning('No data available for export');
+      await showDialog('warning', 'No Data', 'No data available for export');
       return;
     }
 

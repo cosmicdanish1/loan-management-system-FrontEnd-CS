@@ -1,10 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Row, Col, Input, Button, Typography, Divider, Tag, Space, message, Descriptions, Badge, Statistic } from 'antd';
+import { Card, Row, Col, Input, Button, Typography, Divider, Tag, Space, Descriptions, Badge, Statistic } from 'antd';
 import { UserOutlined, SearchOutlined, ProfileOutlined, PrinterOutlined, IdcardOutlined, EnvironmentOutlined, TransactionOutlined, SecurityScanOutlined, VerifiedOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
 
 const { Title, Text } = Typography;
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 interface MemberProfileData {
   memberNo: string;
@@ -53,11 +59,11 @@ const NewShareCertificate: React.FC = () => {
     };
   }, []);
 
-  const handleMemberLookup = () => {
+  const handleMemberLookup = async () => {
     if (window.electronAPI && window.electronAPI.openNewWindow) {
       window.electronAPI.openNewWindow('/common/member-lookup');
     } else {
-      message.warning('Member Lookup is only available in Electron app');
+      await showDialog('warning', 'Not Available', 'Member Lookup is only available in Electron app');
     }
   };
 
@@ -68,7 +74,7 @@ const NewShareCertificate: React.FC = () => {
       const data = (response as any).data || response;
       if (data) setProfile(data);
     } catch (error) {
-      message.error('Member profile not found');
+      await showDialog('error', 'Error', 'Member profile not found');
       setProfile(null);
     } finally {
       setLoading(false);

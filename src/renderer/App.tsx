@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { HashRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { Spin } from 'antd';
 import { AuthProvider } from '../auth/context/AuthContext';
@@ -8,6 +8,7 @@ import { AnalyticsErrorBoundary } from '../components/analytics/AnalyticsErrorBo
 import { LicenseProvider } from '../components/license/LicenseContext';
 import LicenseGate from '../components/license/LicenseGate';
 import LicenseWarningBanner from '../components/license/LicenseWarningBanner';
+import ServerSetup from '../pages/setup/ServerSetup';
 
 // Lazy load pages
 const LoginPage = lazy(() => import('../pages/LoginPage'));
@@ -90,7 +91,6 @@ const JottingReport = lazy(() => import('../service/Reports/JottingReport/page/J
 const AccountBalance = lazy(() => import('../service/Reports/AccountBalance/page/AccountBalance'));
 const SuretyRegisterReport = lazy(() => import('../service/Reports/MemberStatement/SuretyRegisterReport/page/SuretyRegisterReport'));
 const DepositDueDateRegister = lazy(() => import('../service/Reports/DepositDueDateRegister/page/DepositDueDateRegister'));
-const AdHocReports = lazy(() => import('../service/Reports/AdHocReports/page/AdHocReports'));
 const PassBookPrinting = lazy(() => import('../service/Reports/PassBookPrinting/page/PassBookPrinting'));
 
 // Lazy load daily report components
@@ -196,7 +196,30 @@ const PrintMembersDemandList = lazy(() => import('../service/Transaction/Demand&
 const ChangeMemberOffice = lazy(() => import('../service/Transaction/Demand&RecoveryList/ChangeMemberOffice/page/ChangeMemberOffice'));
 const ModifyShortRecovery = lazy(() => import('../service/Transaction/Demand&RecoveryList/ModifyShortRecovery/page/ModifyShortRecovery'));
 
+// ─── Server-config guard (LAN deployment) ─────────────────────────────────
+// In dev this resolves instantly (localhost, always configured).
+// On a client PC, if server-config.json doesn't exist yet the user sees
+// the ServerSetup screen instead of the normal app.
+type ConfigState = 'checking' | 'configured' | 'unconfigured';
+
 const App: React.FC = () => {
+  const [configState, setConfigState] = useState<ConfigState>('checking');
+
+  useEffect(() => {
+    const eAPI = (window as any).electronAPI;
+    if (!eAPI?.getServerUrl) {
+      // Running in a plain browser / no Electron — skip guard
+      setConfigState('configured');
+      return;
+    }
+    eAPI.getServerUrl().then((result: { url: string | null; configured: boolean }) => {
+      setConfigState(result?.configured ? 'configured' : 'unconfigured');
+    }).catch(() => setConfigState('configured')); // fail-safe: let the app open
+  }, []);
+
+  if (configState === 'checking') return <Loading />;
+  if (configState === 'unconfigured') return <ServerSetup />;
+
   return (
     <AnalyticsErrorBoundary componentName="App">
       <LicenseProvider>
@@ -270,7 +293,6 @@ const App: React.FC = () => {
                   <Route path="/reports/account-balance" element={<AccountBalance />} />
                   <Route path="/reports/surety-register" element={<SuretyRegisterReport />} />
                   <Route path="/reports/deposit-due-date-register" element={<DepositDueDateRegister />} />
-                  <Route path="/reports/adhoc-reports" element={<AdHocReports />} />
 
                   {/* Reports - Account Reports */}
                   <Route path="/reports/account-reports/account-closing-register" element={<AccountClosingRegister />} />

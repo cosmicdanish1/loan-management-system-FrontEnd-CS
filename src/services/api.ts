@@ -1,5 +1,12 @@
 // API service for communicating with the backend
-const API_BASE_URL = 'http://localhost:3001/api/v1';
+// URL resolution is handled by serverConfig.ts (single source of truth)
+import { getApiBaseUrl } from './serverConfig';
+
+/** Returns true once the server URL has been configured (used by App startup guard) */
+export async function isServerConfigured(): Promise<boolean> {
+  const url = await getApiBaseUrl();
+  return url !== 'http://localhost:3001/api/v1' || location.hostname === 'localhost';
+}
 
 export interface ApiResponse<T = any> {
   success: boolean;
@@ -41,19 +48,23 @@ export interface DepositLoanSlabData {
 }
 
 class ApiService {
-  private baseURL: string;
   private token: string | null = null;
 
-  constructor(baseURL: string = API_BASE_URL) {
-    this.baseURL = baseURL;
+  constructor() {
     this.token = localStorage.getItem('accessToken');
+  }
+
+  /** Resolves the base URL — awaits config load on first call, instant after that */
+  private async getBaseURL(): Promise<string> {
+    return getApiBaseUrl();
   }
 
   public async request<T>(
     endpoint: string,
     options: RequestInit = {}
   ): Promise<ApiResponse<T>> {
-    const url = `${this.baseURL}${endpoint}`;
+    const baseURL = await this.getBaseURL();
+    const url = `${baseURL}${endpoint}`;
 
     // Ensure we have the freshest token from localStorage if internal state is missing
     const currentToken = this.token || localStorage.getItem('accessToken');
@@ -366,7 +377,8 @@ class ApiService {
   }
 
   async exportEMISchedulePDF(loanCaseNo: string): Promise<Blob> {
-    const url = `${this.baseURL}/loans/master/${loanCaseNo}/emi-schedule/export`;
+    const baseURL = await this.getBaseURL();
+    const url = `${baseURL}/loans/master/${loanCaseNo}/emi-schedule/export`;
     const config: RequestInit = {
       headers: {
         ...(this.token && { Authorization: `Bearer ${this.token}` }),
@@ -1977,6 +1989,22 @@ class ApiService {
     });
   }
 
+  // Signature Scanning — member_master (legacy) routes
+  async uploadMemberSignatureMaster(mbno: string, file: File): Promise<ApiResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.request(`/members/master/${mbno}/signature`, {
+      method: 'POST',
+      body: formData,
+    });
+  }
+
+  async deleteMemberSignatureMaster(mbno: string): Promise<ApiResponse> {
+    return this.request(`/members/master/${mbno}/signature`, {
+      method: 'DELETE',
+    });
+  }
+
   // Pass Transactions
   async getPendingVouchers(): Promise<ApiResponse<any[]>> {
     return this.request<any[]>('/transactions/vouchers/pending');
@@ -2185,30 +2213,42 @@ class ApiService {
   }
 
   async getFinancialYears(): Promise<ApiResponse<any[]>> {
-    return this.request<any[]>('/utilities/financial-year/current');
+    // BUG FIX 1a: Was calling /current (same as getCurrentFinancialYear). Now calls the list endpoint.
+    return this.request<any[]>('/admin/financial-year/list');
   }
 
   async getCurrentFinancialYear(): Promise<ApiResponse<any>> {
-    return this.request<any>('/utilities/financial-year/current');
+    // BUG FIX 1b: Was calling /utilities/financial-year/current — backend is at /admin/financial-year/current.
+    return this.request<any>('/admin/financial-year/current');
   }
 
   async initiateYearTransfer(yearCode: number): Promise<ApiResponse> {
-    return this.request('/utilities/financial-year/transfer-entries', {
+    // BUG FIX 1c: Was calling /utilities/financial-year/transfer-entries — wrong prefix.
+    return this.request('/admin/financial-year/transfer-entries', {
       method: 'POST',
       body: JSON.stringify({ yearCode }),
     });
   }
 
   async manualBalanceTransfer(transferData: any): Promise<ApiResponse> {
-    return this.request('/utilities/balance-transfer', {
+    // BUG FIX 1d: Was calling /utilities/balance-transfer — backend is at /admin/financial-year/balance-transfer.
+    return this.request('/admin/financial-year/balance-transfer', {
       method: 'POST',
       body: JSON.stringify(transferData),
     });
   }
 
   async initiatePLYearEndProcess(): Promise<ApiResponse> {
-    return this.request('/utilities/financial-year/transfer-entries', {
+    // BUG FIX 1e: Was calling transfer-entries endpoint (wrong!) — now calls the dedicated pl-year-end-process route.
+    return this.request('/admin/financial-year/pl-year-end-process', {
       method: 'POST',
+    });
+  }
+
+  async closeFinancialYear(yearCode: number): Promise<ApiResponse> {
+    return this.request('/admin/financial-year/close-year', {
+      method: 'POST',
+      body: JSON.stringify({ yearCode }),
     });
   }
 

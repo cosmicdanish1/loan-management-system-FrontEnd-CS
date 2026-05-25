@@ -18,7 +18,8 @@ const validSendChannels = [
   'reset-window-states',
   'update-settings',
   'member-selected',
-  'loan-sanctioned'
+  'loan-sanctioned',
+  'update-license-cache'
 ];
 
 const validReceiveChannels = [
@@ -34,7 +35,10 @@ const validInvokeChannels = [
   'get-window-states',
   'print-content',
   'show-message-box',
-  'get-license-status'
+  'get-license-status',
+  'get-server-url',
+  'save-server-config',
+  'clear-server-config'
 ];
 
 // Validate IPC channel names
@@ -179,9 +183,23 @@ contextBridge.exposeInMainWorld('electronAPI', {
     return secureIpcRenderer.invoke('show-message-box', options);
   },
 
-  // License status — fetched once in main process on app launch
+  // License status — fetched once per day; cached on disk in main process
   getLicenseStatus: (): Promise<any> => {
     return secureIpcRenderer.invoke('get-license-status');
+  },
+
+  // Server config — LAN deployment: get/save/clear the backend server IP
+  getServerUrl: (): Promise<{ url: string | null; configured: boolean }> => {
+    return secureIpcRenderer.invoke('get-server-url');
+  },
+  saveServerConfig: (serverIP: string): Promise<{ success: boolean; error?: string }> => {
+    return secureIpcRenderer.invoke('save-server-config', serverIP);
+  },
+  clearServerConfig: (): Promise<{ success: boolean; error?: string }> => {
+    return secureIpcRenderer.invoke('clear-server-config');
+  },
+  updateLicenseCache: (data: any) => {
+    secureIpcRenderer.send('update-license-cache', data);
   },
 
   // Generic send method for settings and other features

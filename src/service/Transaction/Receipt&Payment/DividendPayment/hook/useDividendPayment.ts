@@ -1,12 +1,26 @@
 import { useState, useCallback, useEffect } from 'react';
 import dayjs from 'dayjs';
-import { message } from 'antd';
 import {
     DividendPaymentData,
     DividendPaymentHookReturn,
     DividendEntry
 } from '../interface/DividendPaymentInterfaces';
 import { apiService } from '../../../../../services/api';
+
+const showDialog = async (
+    type: 'info' | 'warning' | 'error',
+    title: string,
+    msg: string,
+    detail: string,
+) => {
+    if ((window as any).electronAPI?.showMessageBox) {
+        await (window as any).electronAPI.showMessageBox({
+            type, title, message: msg, detail, buttons: ['OK'], defaultId: 0,
+        });
+    } else {
+        alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+    }
+};
 
 export const useDividendPayment = (): DividendPaymentHookReturn => {
     const [formData, setFormData] = useState<DividendPaymentData>({
@@ -58,24 +72,22 @@ export const useDividendPayment = (): DividendPaymentHookReturn => {
                 const total = entries.reduce((sum, item) => sum + item.dividend, 0);
                 setActualAmount(total);
 
-                if (entries.length > 0) {
-                    message.success(`Found ${entries.length} pending dividend(s)`);
-                } else {
-                    message.info('No pending dividends for this member');
+                if (entries.length === 0) {
+                    await showDialog('info', 'electron-react-ts', 'No Pending Dividends', 'No pending dividends were found for this member.');
                 }
             } else {
                 setData([]);
                 setActualAmount(0);
             }
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error fetching dividends:', error);
-            message.error('Failed to fetch pending dividends');
+            await showDialog('error', 'Load Error', 'Failed to Fetch Dividends', `Could not retrieve pending dividends. Technical details: ${error.message}`);
         } finally {
             setIsLoading(false);
         }
     }, []);
 
-    // Debounce fetch
+    // Debounce fetch on memberNo change
     useEffect(() => {
         const timer = setTimeout(() => {
             if (formData.memberNo) {
@@ -87,20 +99,39 @@ export const useDividendPayment = (): DividendPaymentHookReturn => {
 
     const handleSave = useCallback(async () => {
         if (!formData.memberNo) {
-            message.warning('Member number is required');
+            await showDialog('warning', 'Input Validation Error', 'Member Required', 'Please select a member before processing dividend payment.');
             return;
         }
-
         if (data.length === 0) {
-            message.warning('No pending dividends to pay');
+            await showDialog('warning', 'Input Validation Error', 'No Pending Dividends', 'There are no pending dividends to pay for this member.');
             return;
+        }
+        // BUG FIX: validate amount > 0 to prevent saving ₹0 dividend records
+        if (actualAmount <= 0) {
+            await showDialog('warning', 'Input Validation Error', 'Invalid Dividend Amount', 'Total dividend amount must be greater than zero.');
+            return;
+        }
+        // BUG FIX: validate cheque fields when bank mode selected
+        if (formData.paymentMode === 'bank') {
+            if (!formData.chequeNo) {
+                await showDialog('warning', 'Input Validation Error', 'Cheque Number Required', 'Please enter the cheque number for bank/cheque payment mode.');
+                return;
+            }
+            if (!formData.bankName) {
+                await showDialog('warning', 'Input Validation Error', 'Bank Name Required', 'Please enter the bank name for bank/cheque payment mode.');
+                return;
+            }
         }
 
         setIsLoading(true);
         try {
             const payload = {
                 memberNo: formData.memberNo,
-                vouchers: data.map(d => d.wrNo),
+                // BUG FIX: was `vouchers: data.map(d => d.wrNo)` — sent wrNo strings but backend
+                // expects `dividendIds: number[]` for `WHERE id = ANY($5)`. With the wrong key,
+                // dividendIds arrived as undefined and the UPDATE dividend_master never executed,
+                // leaving all dividends permanently "unpaid" in the DB.
+                dividendIds: data.map(d => d.id),
                 totalAmount: actualAmount,
                 paymentMode: formData.paymentMode,
                 chequeNo: formData.paymentMode === 'bank' ? formData.chequeNo : null,
@@ -112,14 +143,31 @@ export const useDividendPayment = (): DividendPaymentHookReturn => {
             const response = await apiService.processDividendPayment(payload);
 
             if (response.success) {
-                message.success('Dividend payment processed successfully!');
+                const result = response.data;
+                const vchr = result?.voucherNo || '—';
+                await showDialog(
+                    'info',
+                    'electron-react-ts',
+                    'Dividend Payment Processed Successfully!',
+                    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                    `VOUCHER NO    : ${vchr}\n` +
+                    `MEMBER NO     : ${formData.memberNo}\n` +
+                    `TOTAL AMOUNT  : ₹${actualAmount.toLocaleString('en-IN')}\n` +
+                    `MODE OF PAY   : ${formData.paymentMode === 'bank' ? 'Bank/Cheque' : 'Cash'}\n` +
+                    `DIVIDENDS     : ${data.length} record(s) marked paid\n` +
+                    (formData.paymentMode === 'bank' && formData.chequeNo ? `CHEQUE NO     : ${formData.chequeNo}\n` : '') +
+                    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                    `✓ Saved to ledger\n` +
+                    `✓ Dividend records marked as paid`,
+                );
                 handleReset();
             } else {
-                message.error(response.error || 'Payment processing failed');
+                // BUG FIX: was response.error — apiService returns response.message, not response.error
+                await showDialog('error', 'Dividend Payment Error', 'Payment Processing Failed', response.message || 'An unexpected error occurred. Please try again.');
             }
-        } catch (error) {
+        } catch (error: any) {
             console.error('Save error:', error);
-            message.error('System error during payment processing');
+            await showDialog('error', 'System Connection Error', 'Unable to Connect to Server', `Technical details: ${error.message}`);
         } finally {
             setIsLoading(false);
         }

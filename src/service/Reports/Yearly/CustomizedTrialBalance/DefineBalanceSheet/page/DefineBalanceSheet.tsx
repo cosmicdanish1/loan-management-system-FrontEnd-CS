@@ -13,8 +13,14 @@ import {
   Info,
   Briefcase
 } from 'lucide-react';
-import { ConfigProvider, Input, Button, Table, message, Select, Spin, Checkbox } from 'antd';
+import { ConfigProvider, Input, Button, Table, Select, Spin, Checkbox } from 'antd';
 import { apiService } from '../../../../../../services/api';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 const { Option } = Select;
 
@@ -84,11 +90,11 @@ const DefineBalanceSheet: React.FC = () => {
         });
         setTableData(newTableData);
         setSelectedScheduleId(id);
-        message.success(`Loaded schedule: ${schedule.schedule_name}`);
+        await showDialog('info', 'Success', `Loaded schedule: ${schedule.schedule_name}`);
       }
     } catch (error) {
       console.error('Error loading schedule:', error);
-      message.error('Failed to load schedule');
+      await showDialog('error', 'Error', 'Failed to load schedule');
     } finally {
       setLoading(false);
     }
@@ -96,7 +102,7 @@ const DefineBalanceSheet: React.FC = () => {
 
   const handleSave = async () => {
     if (!scheduleName || !templateName) {
-      message.error('Please enter Schedule Name and Template Name');
+      await showDialog('error', 'Error', 'Please enter Schedule Name and Template Name');
       return;
     }
 
@@ -105,7 +111,7 @@ const DefineBalanceSheet: React.FC = () => {
     );
 
     if (validRows.length === 0) {
-      message.error('Please add at least one valid row');
+      await showDialog('error', 'Error', 'Please add at least one valid row');
       return;
     }
 
@@ -126,14 +132,14 @@ const DefineBalanceSheet: React.FC = () => {
       );
 
       if (response.success) {
-        message.success(`Balance Sheet Schedule saved successfully!`);
+        await showDialog('info', 'Success', `Balance Sheet Schedule saved successfully!`);
         fetchSchedules();
       } else {
-        message.error('Failed to save schedule');
+        await showDialog('error', 'Error', 'Failed to save schedule');
       }
     } catch (error) {
       console.error('Error saving:', error);
-      message.error('Failed to save schedule');
+      await showDialog('error', 'Error', 'Failed to save schedule');
     } finally {
       setSaving(false);
     }
@@ -169,7 +175,7 @@ const DefineBalanceSheet: React.FC = () => {
       codeTo: '',
       selected: false
     })));
-    message.info('Form reset');
+    showDialog('info', 'Info', 'Form reset');
   };
 
   const columns = [

@@ -1,6 +1,7 @@
 // components/RDMasterForm.tsx
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
+import dayjs from 'dayjs';
 import {
   ConfigProvider,
   Input,
@@ -8,8 +9,7 @@ import {
   DatePicker,
   Table,
   Checkbox,
-  Modal,
-  message
+  Modal
 } from 'antd';
 import {
   Landmark,
@@ -32,7 +32,7 @@ import { useSelector } from 'react-redux';
 import { RootState } from '../../../../../store';
 import type { RDMasterHookReturn } from '../interfaces/interface';
 import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
-import { API_BASE_URL } from '../../../../../services/apiVersionConfig';
+import { API_BASE_URL, getApiBaseUrl } from '../../../../../services/apiVersionConfig';
 
 const { Option } = Select;
 const { TextArea } = Input;
@@ -58,9 +58,12 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
   updateRecoveryThroughDemand,
   updateSpecialInstructions,
   addNominee,
+  removeNominee,   // BUG FIX 5: was missing — nominees had no delete button
   updateNominee,
   save,
-  reset
+  reset,
+  notification,
+  clearNotification
 }) => {
   const [showMemberLookup, setShowMemberLookup] = useState(false);
 
@@ -70,24 +73,38 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
     }
   };
 
+  // BUG FIX 8: both fetch calls were missing Authorization header — would fail with 401
+  const fetchMemberDetails = async (memberNo: string | number) => {
+    const token = localStorage.getItem('accessToken');
+    const response = await fetch(`${await getApiBaseUrl()}/members/details/${memberNo}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!response.ok) return null;
+    const result = await response.json();
+    return result.data || result;
+  };
+
   // When a member is selected from the lookup, populate name fields
   const handleMemberSelect = async (member: any) => {
     const memberNo = member.memberNo || member.mbno || member.memberNumber || '';
     updateMemberNo(String(memberNo));
 
-    // Try to load full member details to populate name fields
     try {
-      const response = await fetch(`${API_BASE_URL}/members/details/${memberNo}`);
-      if (response.ok) {
-        const result = await response.json();
-        const d = result.data || result;
+      const d = await fetchMemberDetails(memberNo);
+      if (d) {
         updatePrefix(d.prefix || '');
         updateFirstName(d.f_name || d.firstName || '');
         updateMiddleName(d.m_name || d.middleName || '');
         updateLastName(d.l_name || d.lastName || '');
+      } else {
+        // Fallback: use data from lookup result directly
+        const name = member.memberName || member.fullname || '';
+        const parts = name.split(' ');
+        updateFirstName(parts[0] || '');
+        updateMiddleName(parts.length > 2 ? parts[1] : '');
+        updateLastName(parts[parts.length - 1] || '');
       }
     } catch {
-      // Fallback: use data from lookup result directly
       const name = member.memberName || member.fullname || '';
       const parts = name.split(' ');
       updateFirstName(parts[0] || '');
@@ -96,17 +113,14 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
     }
 
     setShowMemberLookup(false);
-    message.success(`Member ${memberNo} loaded`);
   };
 
   // When member no is typed manually and user presses Enter or blurs
   const handleMemberNoBlur = async () => {
     if (!data.memberNo) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/members/details/${data.memberNo}`);
-      if (response.ok) {
-        const result = await response.json();
-        const d = result.data || result;
+      const d = await fetchMemberDetails(data.memberNo);
+      if (d) {
         updatePrefix(d.prefix || '');
         updateFirstName(d.f_name || d.firstName || '');
         updateMiddleName(d.m_name || d.middleName || '');
@@ -117,12 +131,13 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
     }
   };
 
-  const nomineeColumns = [
+  // useMemo prevents nomineeColumns from being recreated on every keystroke (lag fix)
+  const nomineeColumns = useMemo(() => [
     {
       title: <span className="uppercase tracking-wide text-[7px] text-amber-800 font-black">Nominee Name</span>,
       dataIndex: 'name',
       key: 'name',
-      width: '25%',
+      width: '24%',
       render: (text: string, record: any) => (
         <Input
           value={text}
@@ -135,7 +150,7 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
       title: <span className="uppercase tracking-wide text-[7px] text-amber-800 font-black">Address</span>,
       dataIndex: 'address',
       key: 'address',
-      width: '35%',
+      width: '33%',
       render: (text: string, record: any) => (
         <Input
           value={text}
@@ -148,7 +163,7 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
       title: <span className="uppercase tracking-wide text-[7px] text-amber-800 font-black text-center block">Age</span>,
       dataIndex: 'age',
       key: 'age',
-      width: '20%',
+      width: '18%',
       align: 'center' as const,
       render: (text: string, record: any) => (
         <Input
@@ -162,7 +177,7 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
       title: <span className="uppercase tracking-wide text-[7px] text-amber-800 font-black text-center block">Relation</span>,
       dataIndex: 'relation',
       key: 'relation',
-      width: '20%',
+      width: '18%',
       align: 'center' as const,
       render: (text: string, record: any) => (
         <Input
@@ -172,7 +187,22 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
         />
       ),
     },
-  ];
+    {
+      // BUG FIX 5: removeNominee was never wired up — no delete button existed
+      title: <span className="uppercase tracking-wide text-[7px] text-amber-800 font-black text-center block">Del</span>,
+      key: 'delete',
+      width: '7%',
+      align: 'center' as const,
+      render: (_: any, record: any) => (
+        <button
+          onClick={() => removeNominee(record.id)}
+          className="w-4 h-4 flex items-center justify-center rounded bg-rose-100 hover:bg-rose-500 text-rose-500 hover:text-white transition-all"
+        >
+          <X size={8} />
+        </button>
+      ),
+    },
+  ], [updateNominee, removeNominee]);
 
   const themeState = useSelector((state: RootState) => state.theme);
 
@@ -214,6 +244,25 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Notification Banner */}
+        {notification && (
+          <div className={`px-3 py-1.5 flex items-center justify-between gap-2 border-b-2 shrink-0 ${
+            notification.type === 'success'
+              ? 'bg-emerald-50 border-emerald-400 text-emerald-800'
+              : notification.type === 'error'
+              ? 'bg-rose-50 border-rose-400 text-rose-800'
+              : 'bg-amber-50 border-amber-400 text-amber-800'
+          }`}>
+            <span className="text-[8px] font-black uppercase tracking-wide">{notification.message}</span>
+            <button
+              onClick={clearNotification}
+              className="ml-2 text-current opacity-60 hover:opacity-100 transition-opacity flex-shrink-0"
+            >
+              <X size={10} />
+            </button>
+          </div>
+        )}
 
         {/* Workspace - Ultra-Compact */}
         <div className="flex-1 overflow-auto p-1.5 bg-slate-50">
@@ -294,7 +343,9 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
                 <div className="p-1.5 grid grid-cols-2 gap-x-2 gap-y-1.5 flex-1">
                   <div className="space-y-0.5">
                     <label className="text-[7px] font-black text-slate-600 uppercase tracking-wide ml-0.5">Deposit Date</label>
+                    {/* BUG FIX 7: no value prop — picker showed empty despite state initialised to today */}
                     <DatePicker
+                      value={data.depositDate ? dayjs(data.depositDate) : null}
                       className="w-full h-6 bg-slate-50 border-2 border-slate-300 rounded text-[9px] font-black ultra-compact-datepicker"
                       onChange={(date) => updateDepositDate(date ? date.format('YYYY-MM-DD') : '')}
                       format="DD-MMM-YY"
@@ -335,7 +386,9 @@ const RDMasterForm: React.FC<RDMasterFormProps> = ({
                 <div className="p-1.5 grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1">
                   <div className="space-y-0.5">
                     <label className="text-[7px] font-black text-slate-600 uppercase tracking-wide ml-0.5">Maturity Date</label>
+                    {/* BUG FIX 7: same missing value binding on maturity date picker */}
                     <DatePicker
+                      value={data.maturityDate ? dayjs(data.maturityDate) : null}
                       className="w-full h-6 bg-slate-50 border-2 border-slate-300 rounded text-[9px] font-black ultra-compact-datepicker"
                       onChange={(date) => updateMaturityDate(date ? date.format('YYYY-MM-DD') : '')}
                       format="DD-MMM-YY"

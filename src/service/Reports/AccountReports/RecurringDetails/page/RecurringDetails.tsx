@@ -1,9 +1,15 @@
 import React, { useState } from 'react';
 import { FileText, Repeat, Settings, RefreshCw, Printer, FileDown, Search, TrendingUp, Database, User } from 'lucide-react';
-import { ConfigProvider, Button, Input, message, Spin, Tooltip } from 'antd';
+import { ConfigProvider, Button, Input, Spin, Tooltip } from 'antd';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 interface RDItem {
   key: string;
@@ -26,7 +32,7 @@ const RecurringDetails: React.FC = () => {
   const [data, setData] = useState<RDItem[]>([]);
 
   const loadData = async () => {
-    if (!memberNo.trim()) { message.error('Please enter member number'); return; }
+    if (!memberNo.trim()) { await showDialog('error', 'Error', 'Please enter member number'); return; }
     setLoading(true);
     try {
       const response = await apiService.getRecurringDetails({ memberNo: memberNo.trim() });
@@ -35,16 +41,16 @@ const RecurringDetails: React.FC = () => {
         setData(items);
         if (items.length > 0) {
           setMemberName(items[0].memberName);
-          message.success(`Found ${items.length} RD accounts`);
+          await showDialog('info', 'Success', `Found ${items.length} RD accounts`);
         } else {
-          message.info('No RD accounts found');
+          await showDialog('info', 'No Data', 'No RD accounts found');
         }
       } else {
         setData([]);
-        message.error(response.error || 'Failed to load data');
+        await showDialog('error', 'Error', response.error || 'Failed to load data');
       }
     } catch (error) {
-      message.error('Failed to load data');
+      await showDialog('error', 'Error', 'Failed to load data');
       setData([]);
     } finally {
       setLoading(false);
@@ -53,8 +59,8 @@ const RecurringDetails: React.FC = () => {
 
   const formatCurrency = (amount: number) => new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
   const handlePrint = () => { window.print(); };
-  const handleExportCSV = () => {
-    if (!data || data.length === 0) { message.warning('No data to export'); return; }
+  const handleExportCSV = async () => {
+    if (!data || data.length === 0) { await showDialog('warning', 'No Data', 'No data to export'); return; }
     try {
       let csvContent = 'Espat Karmchari Co-Operative Credit Society Limited\nRECURRING DEPOSIT DETAILS\n\n';
       csvContent += 'Account No,Member No,Member Name,Start Date,Maturity Date,Monthly Amount,Paid,Missed,Total Deposited,Status\n';
@@ -69,9 +75,9 @@ const RecurringDetails: React.FC = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      message.success('CSV exported successfully');
+      await showDialog('info', 'Success', 'CSV exported successfully');
     } catch (error) {
-      message.error('Failed to export CSV');
+      await showDialog('error', 'Error', 'Failed to export CSV');
     }
   };
 

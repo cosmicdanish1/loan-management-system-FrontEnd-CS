@@ -1,7 +1,6 @@
 // hook/useImportDemandList.ts
 
 import { useState, useCallback } from 'react';
-import { message, Modal } from 'antd';
 import {
     ImportConfig,
     DemandListItem,
@@ -9,6 +8,41 @@ import {
     ImportType
 } from '../interface/ImportDemandListInterfaces';
 import { apiService } from '../../../../../services/api';
+
+// BUG FIX: removed 'message' and 'Modal' from antd — both silently fail in Electron renderer windows.
+// All notifications now use window.electronAPI?.showMessageBox (native OS dialog).
+
+const showDialog = async (
+    type: 'info' | 'warning' | 'error',
+    title: string,
+    msg: string,
+    detail: string,
+) => {
+    if ((window as any).electronAPI?.showMessageBox) {
+        await (window as any).electronAPI.showMessageBox({
+            type, title, message: msg, detail, buttons: ['OK'], defaultId: 0,
+        });
+    } else {
+        alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+    }
+};
+
+// BUG FIX: Modal.confirm is also broken in Electron — replaced with native question dialog.
+const showConfirm = async (title: string, detail: string): Promise<boolean> => {
+    if ((window as any).electronAPI?.showMessageBox) {
+        const result = await (window as any).electronAPI.showMessageBox({
+            type: 'question',
+            title: 'electron-react-ts',
+            message: title,
+            detail,
+            buttons: ['Confirm', 'Cancel'],
+            defaultId: 0,
+            cancelId: 1,
+        });
+        return result?.response === 0;
+    }
+    return window.confirm(`${title}\n\n${detail}`);
+};
 
 export const useImportDemandList = (): ImportDemandListHookReturn => {
     const [importConfig, setImportConfig] = useState<ImportConfig>({
@@ -32,13 +66,11 @@ export const useImportDemandList = (): ImportDemandListHookReturn => {
         setIsUploading(true);
         setUploadProgress(0);
 
-        // Simulated progress for UI feel
         const interval = setInterval(() => {
             setUploadProgress(prev => (prev < 90 ? prev + 10 : prev));
         }, 100);
 
         try {
-            // Real API call for preview - passing importType as well
             const response = await apiService.previewDemandImport(
                 importConfig.monthStr,
                 importConfig.yearStr,
@@ -51,19 +83,30 @@ export const useImportDemandList = (): ImportDemandListHookReturn => {
                 setTimeout(() => {
                     clearInterval(interval);
                     setIsUploading(false);
-                    setCurrentStep(1); // Move to preview
+                    setCurrentStep(1);
                 }, 300);
             } else {
                 throw new Error(response.message || 'Verification failed');
             }
-        } catch (error) {
+        } catch (error: any) {
             clearInterval(interval);
             setIsUploading(false);
-            message.error('File verification failed. Could not fetch data from database or invalid file format.');
+            // BUG FIX: was message.error — silent in Electron
+            await showDialog(
+                'error',
+                'electron-react-ts',
+                'File Verification Failed',
+                `Could not fetch preview data from the database.\n\nTechnical: ${error.message}`
+            );
         }
     }, [updateConfig, importConfig.monthStr, importConfig.yearStr, importConfig.importType]);
 
     const handleProcess = useCallback(async () => {
+        if (previewData.length === 0) {
+            await showDialog('warning', 'electron-react-ts', 'No Data to Process', 'Preview data is empty. Please select a valid file first.');
+            return;
+        }
+
         setIsUploading(true);
         setUploadProgress(0);
 
@@ -81,37 +124,56 @@ export const useImportDemandList = (): ImportDemandListHookReturn => {
 
             if (response.success) {
                 setUploadProgress(100);
-                setTimeout(() => {
+                setTimeout(async () => {
                     clearInterval(interval);
                     setIsUploading(false);
-                    setCurrentStep(2); // Complete
+                    setCurrentStep(2);
+                    await showDialog(
+                        'info',
+                        'electron-react-ts',
+                        'Import Completed Successfully!',
+                        `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                        `MONTH         : ${importConfig.monthStr}\n` +
+                        `YEAR          : ${importConfig.yearStr}\n` +
+                        `IMPORT TYPE   : ${importConfig.importType}\n` +
+                        `RECORDS       : ${previewData.length}\n` +
+                        `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+                        `✓ Demand list imported and saved`
+                    );
                 }, 400);
             } else {
                 throw new Error(response.message || 'Processing failed');
             }
-        } catch (error) {
+        } catch (error: any) {
             clearInterval(interval);
             setIsUploading(false);
-            message.error('Processing failed. Backend rejected the demand list.');
+            // BUG FIX: was message.error — silent in Electron
+            await showDialog(
+                'error',
+                'electron-react-ts',
+                'Import Processing Failed',
+                `The backend rejected the demand list.\n\nTechnical: ${error.message}`
+            );
         }
-    }, [importConfig.monthStr, importConfig.yearStr, previewData, importConfig.importType]);
+    }, [importConfig.monthStr, importConfig.yearStr, importConfig.importType, previewData]);
 
-    const handleReset = useCallback(() => {
-        Modal.confirm({
-            title: 'Reset Progress?',
-            content: 'This will clear all current progress and uploaded data.',
-            onOk: () => {
-                setImportConfig(prev => ({
-                    ...prev,
-                    file: null,
-                    importType: 'LOAN_SHARES'
-                }));
-                setPreviewData([]);
-                setIsUploading(false);
-                setUploadProgress(0);
-                setCurrentStep(0);
-            }
-        });
+    const handleReset = useCallback(async () => {
+        // BUG FIX: Modal.confirm silently no-ops in Electron — replaced with native confirm dialog.
+        const confirmed = await showConfirm(
+            'Reset Progress?',
+            'This will clear all current progress and uploaded data. Continue?'
+        );
+        if (!confirmed) return;
+
+        setImportConfig(prev => ({
+            ...prev,
+            file: null,
+            importType: 'LOAN_SHARES'
+        }));
+        setPreviewData([]);
+        setIsUploading(false);
+        setUploadProgress(0);
+        setCurrentStep(0);
     }, []);
 
     const handleExit = useCallback(() => {

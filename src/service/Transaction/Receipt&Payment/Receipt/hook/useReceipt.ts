@@ -1,8 +1,22 @@
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import dayjs from 'dayjs';
-import { message } from 'antd';
 import { ReceiptData, ReceiptHookReturn, ReceiptRow } from '../interfaces/ReceiptInterfaces';
 import { apiService } from '../../../../../services/api';
+
+const showDialog = async (
+  type: 'info' | 'warning' | 'error',
+  title: string,
+  msg: string,
+  detail: string,
+) => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({
+      type, title, message: msg, detail, buttons: ['OK'], defaultId: 0,
+    });
+  } else {
+    alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+  }
+};
 
 const emptyForm = (): ReceiptData => ({
   memberNo: '',
@@ -98,7 +112,6 @@ export const useReceipt = (): ReceiptHookReturn => {
   const loadMemberBalances = useCallback(async (memberNo: string, memberName: string, officeNo: string) => {
     setIsLoadingMember(true);
     try {
-      // Get loan balances from loan_master
       const response = await apiService.get(`/utilities/member/balance?memberNo=${memberNo}`);
       const data = response?.data;
 
@@ -144,18 +157,33 @@ export const useReceipt = (): ReceiptHookReturn => {
   }, []);
 
   const handleSave = useCallback(async () => {
-    if (!formData.memberNo) { message.warning('Please enter Member No'); return; }
+    if (!formData.memberNo) {
+      await showDialog('warning', 'Input Validation Error', 'Member Required', 'Please select a member before saving.');
+      return;
+    }
     const validRows = formData.rows.filter(r => r.code && parseFloat(r.amount) > 0);
-    if (validRows.length === 0) { message.warning('Please add at least one row with code and amount'); return; }
+    if (validRows.length === 0) {
+      await showDialog('warning', 'Input Validation Error', 'No Valid Rows', 'Please add at least one row with a head code and amount greater than zero.');
+      return;
+    }
+    if (totalAmount <= 0) {
+      await showDialog('warning', 'Input Validation Error', 'Invalid Total Amount', 'Total receipt amount must be greater than zero.');
+      return;
+    }
 
     setIsLoading(true);
     try {
+      // BUG FIX: cash mode must DR A1001 (CINH), not A1008 (bank).
+      // Previously bankCode always defaulted to 'A1008' even for cash receipts,
+      // causing cash collections to be posted to the bank account in the ledger.
+      const resolvedBankCode = formData.modeOfPay === 'cash' ? 'A1001' : (formData.bankCode || 'A1008');
+
       const payload = {
         memberNo: parseInt(formData.memberNo),
         voucherNo: formData.voucherNo || '',
         transDate: formData.transDate,
         modeOfPay: formData.modeOfPay === 'bank' ? 'B' : 'C',
-        bankCode: formData.bankCode || 'A1008',
+        bankCode: resolvedBankCode,
         narration: formData.narration || '',
         rows: validRows.map(r => ({
           code: r.code,
@@ -167,19 +195,35 @@ export const useReceipt = (): ReceiptHookReturn => {
       const response = await apiService.saveReceipt(payload);
       if (response.success) {
         const result = response.data;
-        message.success(result?.message || `Receipt ${result?.voucherNo} saved`);
+        const vchr = result?.voucherNo || '—';
+        await showDialog(
+          'info',
+          'electron-react-ts',
+          'Receipt Saved Successfully!',
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `VOUCHER NO    : ${vchr}\n` +
+          `MEMBER NO     : ${formData.memberNo} - ${formData.memberName || 'N/A'}\n` +
+          `TRANS DATE    : ${formData.transDate}\n` +
+          `MODE OF PAY   : ${formData.modeOfPay === 'bank' ? 'Bank/Cheque' : 'Cash'}\n` +
+          `TOTAL AMOUNT  : ₹${totalAmount.toLocaleString('en-IN')}\n` +
+          `ROWS          : ${validRows.length}\n` +
+          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+          `✓ Saved to ledger\n` +
+          `✓ ${formData.modeOfPay === 'cash' ? 'Cash account (A1001)' : 'Bank account'} debited`,
+        );
         setLastSaved({
-          voucherNo: result?.voucherNo || '',
+          voucherNo: vchr,
           memberNo: formData.memberNo,
           memberName: formData.memberName,
           total: totalAmount,
         });
         setFormData(emptyForm());
       } else {
-        message.error(response.error || 'Failed to save receipt');
+        // BUG FIX: was response.error — apiService returns response.message, not response.error
+        await showDialog('error', 'Receipt Error', 'Failed to Save Receipt', response.message || 'An unexpected error occurred. Please try again.');
       }
     } catch (err: any) {
-      message.error(err.message || 'An error occurred');
+      await showDialog('error', 'System Connection Error', 'Unable to Connect to Server', `Technical details: ${err.message}`);
     } finally {
       setIsLoading(false);
     }

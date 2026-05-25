@@ -244,8 +244,7 @@ const navConfig: NavItem[] = [
           { title: '7. Lien Account Information', action: 'LIEN_ACCOUNT_INFORMATION' },
         ]
       },
-      { title: '13. AdHoc Reports', action: 'ADHOC_REPORTS' },
-      { title: '14. Pass Book Printing', action: 'PASS_BOOK_PRINTING' },
+      { title: '13. Pass Book Printing', action: 'PASS_BOOK_PRINTING' },
     ]
   },
   {
@@ -485,7 +484,6 @@ const Navbar: React.FC = () => {
       'ACCOUNT_BALANCE': { route: '/reports/account-balance', electronMethod: 'openNewWindow' },
       'SURETY_REGISTER': { route: '/reports/surety-register', electronMethod: 'openNewWindow' },
       'DEPOSIT_DUE_DATE_REGISTER': { route: '/reports/deposit-due-date-register', electronMethod: 'openNewWindow' },
-      'ADHOC_REPORTS': { route: '/reports/adhoc-reports', electronMethod: 'openNewWindow' },
       'PASS_BOOK_PRINTING': { route: '/reports/pass-book-printing', electronMethod: 'openNewWindow' },
 
       // Daily Reports

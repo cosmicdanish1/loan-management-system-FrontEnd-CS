@@ -18,7 +18,11 @@ export const API_VERSION_FLAGS = {
     USE_V2_LOAN_CASES: true,
 };
 
-// Base URLs - Using primary routes now
+// Base URLs - dynamic; reads server IP from Electron config in production
+// Always import getApiBaseUrl and use: const base = await getApiBaseUrl();
+export { getApiBaseUrl, getApiBaseUrlSync } from './serverConfig';
+
+/** @deprecated Use getApiBaseUrl() instead — hardcoded URL breaks LAN deployment */
 export const API_BASE_URL = 'http://localhost:3001/api/v1';
 export const API_V2_PREFIX = ''; // Removed prefix as V2 is now primary
 
@@ -52,6 +56,8 @@ export const API_ROUTES = {
         // Change Surety endpoints
         changeSurety: (caseNo: string) => `/loans/surety/${caseNo}`,
         getSureties: (caseNo: string) => `/loans/surety/${caseNo}`,
+        // Returns all loan cases (pending + active/disbursed) for a member — used by surety form
+        suretyCases: (memberNo: string) => `/loans/member/${memberNo}/surety-cases`,
     },
 
     // Transaction routes

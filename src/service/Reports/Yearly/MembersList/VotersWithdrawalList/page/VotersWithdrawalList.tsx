@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { DatePicker, message, Button, ConfigProvider, Select, Input, Pagination } from 'antd';
+import { DatePicker, Button, ConfigProvider, Select, Input, Pagination } from 'antd';
 import {
   Users,
   Printer,
@@ -12,6 +12,12 @@ import {
 } from 'lucide-react';
 import dayjs, { Dayjs } from 'dayjs';
 import { apiService } from '../../../../../../services/api';
+
+const showDialog = async (type: 'info' | 'warning' | 'error', title: string, detail: string): Promise<void> => {
+  if ((window as any).electronAPI?.showMessageBox) {
+    await (window as any).electronAPI.showMessageBox({ type, title: 'electron-react-ts', message: title, detail, buttons: ['OK'], defaultId: 0 });
+  }
+};
 
 const { Option } = Select;
 
@@ -44,7 +50,6 @@ const VotersWithdrawalList: React.FC = () => {
 
   // Load initial data and filters on mount
   useEffect(() => {
-    console.log('Component mounted, fetching initial data...');
     fetchData(1);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -71,15 +76,6 @@ const VotersWithdrawalList: React.FC = () => {
     setLoading(true);
     try {
       const offset = (page - 1) * pageSize;
-      
-      console.log('Fetching voters list with params:', {
-        division: selectedDivision,
-        branch: selectedBranch,
-        memberStatus: selectedMemberList,
-        sortBy: sortBy,
-        limit: pageSize,
-        offset: offset
-      });
 
       const response = await apiService.getVotersList(
         selectedDivision,
@@ -91,14 +87,9 @@ const VotersWithdrawalList: React.FC = () => {
         searchText
       );
 
-      console.log('API Response:', response);
-      console.log('Response type:', typeof response);
-      console.log('Response.data type:', typeof response?.data);
-      console.log('Response.success:', response?.success);
-
       if (response && response.success) {
         let responseData = [];
-        
+
         // Handle different response structures
         if (Array.isArray(response.data)) {
           responseData = response.data;
@@ -107,43 +98,35 @@ const VotersWithdrawalList: React.FC = () => {
         } else if (response.data) {
           responseData = [response.data];
         }
-        
-        console.log('Processed responseData:', responseData.length, 'records');
-        
+
         setData(responseData);
         setCurrentPage(page);
-        
+
         // Get total count from metadata
         const totalCount = response.metadata?.totalCount || response.data?.metadata?.totalCount || responseData.length;
         setTotalRecords(totalCount);
-        console.log('Total records:', totalCount);
-        
+
         // Extract unique divisions and branches from the data (only on first load)
         if (page === 1 && responseData.length > 0) {
           const uniqueDivisions = [...new Set(responseData.map((m: any) => m.officeName).filter(Boolean))];
           const uniqueBranches = [...new Set(responseData.map((m: any) => String(m.officeNo)).filter(Boolean))];
-          console.log('Divisions:', uniqueDivisions);
-          console.log('Branches:', uniqueBranches);
           setDivisions(uniqueDivisions.sort());
           setBranches(uniqueBranches.sort());
         }
-        
+
         if (responseData.length > 0) {
-          message.success(`Loaded ${responseData.length} records (Page ${page})`);
+          await showDialog('info', 'Success', `Loaded ${responseData.length} records (Page ${page})`);
         } else {
-          message.info('No records found matching the criteria');
+          await showDialog('info', 'Info', 'No records found matching the criteria');
         }
       } else {
-        console.log('Response failed or no success flag');
-        console.log('Full response:', JSON.stringify(response, null, 2));
         setData([]);
         setTotalRecords(0);
-        message.warning('No data found or API error');
+        await showDialog('warning', 'Warning', 'No data found or API error');
       }
     } catch (error: any) {
       console.error('Error fetching data:', error);
-      console.error('Error details:', error.response || error.message);
-      message.error(`Failed to load data: ${error.message || 'Unknown error'}`);
+      await showDialog('error', 'Error', `Failed to load data: ${error.message || 'Unknown error'}`);
       setData([]);
       setTotalRecords(0);
     } finally {
@@ -158,17 +141,17 @@ const VotersWithdrawalList: React.FC = () => {
     }).format(Math.abs(amount));
   }, []);
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
     if (data.length === 0) {
-      message.warning('No data available for printing');
+      await showDialog('warning', 'Warning', 'No data available for printing');
       return;
     }
     window.print();
   };
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     if (data.length === 0) {
-      message.warning('No data available for export');
+      await showDialog('warning', 'Warning', 'No data available for export');
       return;
     }
 
@@ -305,7 +288,6 @@ const VotersWithdrawalList: React.FC = () => {
             <Button
               type="primary"
               onClick={() => {
-                console.log('Load Data button clicked');
                 setCurrentPage(1);
                 fetchData(1);
               }}
@@ -318,6 +300,7 @@ const VotersWithdrawalList: React.FC = () => {
           </div>
 
           {/* Summary Cards */}
+
           <div className="p-4 border-t border-slate-200 space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-emerald-50 p-3 rounded-lg border border-emerald-200">
@@ -487,19 +470,19 @@ const VotersWithdrawalList: React.FC = () => {
                               newPageSize,
                               offset,
                               searchText
-                            ).then(response => {
+                            ).then(async response => {
                               if (response.success && response.data) {
                                 const responseData = Array.isArray(response.data) ? response.data : response.data.data || [];
                                 setData(responseData);
                                 if (response.metadata && response.metadata.totalCount) {
                                   setTotalRecords(response.metadata.totalCount);
                                 }
-                                message.success(`Loaded ${responseData.length} records`);
+                                await showDialog('info', 'Success', `Loaded ${responseData.length} records`);
                               }
                               setLoading(false);
-                            }).catch(error => {
+                            }).catch(async error => {
                               console.error('Error:', error);
-                              message.error('Failed to load data');
+                              await showDialog('error', 'Error', 'Failed to load data');
                               setLoading(false);
                             });
                           } else {
