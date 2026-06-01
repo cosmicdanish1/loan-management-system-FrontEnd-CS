@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { OfficeMasterHookReturn } from '../interface/interface';
-import { API_BASE_URL } from '../../../../services/apiVersionConfig';
+import { API_BASE_URL, getApiBaseUrl } from '../../../../services/apiVersionConfig';
 
 const { Option } = Select;
 const { TextArea } = Input;
@@ -32,7 +32,7 @@ const OfficeMaster: React.FC<OfficeMasterHookReturn> = ({
     const loadDivisions = async () => {
       try {
         const token = localStorage.getItem('accessToken');
-        const response = await fetch(`${API_BASE_URL}/utilities/divisions`, {
+        const response = await fetch(`${await getApiBaseUrl()}/utilities/divisions`, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
         if (response.ok) {
@@ -64,7 +64,7 @@ const OfficeMaster: React.FC<OfficeMasterHookReturn> = ({
     if (!data.branchNo) return;
     try {
       const token = localStorage.getItem('accessToken');
-      const response = await fetch(`${API_BASE_URL}/admin/offices/${data.branchNo}`, {
+      const response = await fetch(`${await getApiBaseUrl()}/admin/offices/${data.branchNo}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (response.ok) {

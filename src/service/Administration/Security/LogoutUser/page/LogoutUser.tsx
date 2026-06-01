@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { ConfigProvider, message, Modal, Table, Button, Badge } from 'antd';
 import { apiService } from '../../../../../services/api';
-import { API_BASE_URL } from '../../../../../services/apiVersionConfig';
+import { API_BASE_URL, getApiBaseUrl } from '../../../../../services/apiVersionConfig';
 
 interface LogoutUserProps {
   className?: string;
@@ -54,7 +54,7 @@ const LogoutUser: React.FC<LogoutUserProps> = ({
       try {
         // BUG FIX 6: users-list now requires authentication — send token
         const token = localStorage.getItem('token');
-        const res = await fetch(`${API_BASE_URL}/auth/users-list`, {
+        const res = await fetch(`${await getApiBaseUrl()}/auth/users-list`, {
           headers: token ? { 'Authorization': `Bearer ${token}` } : {},
         });
         if (res.ok) {
@@ -110,7 +110,7 @@ const LogoutUser: React.FC<LogoutUserProps> = ({
         handleClear();
         // Refresh logged-in users list
         const token = localStorage.getItem('token');
-        const res = await fetch(`${API_BASE_URL}/auth/users-list`, {
+        const res = await fetch(`${await getApiBaseUrl()}/auth/users-list`, {
           headers: token ? { 'Authorization': `Bearer ${token}` } : {},
         });
         if (res.ok) {

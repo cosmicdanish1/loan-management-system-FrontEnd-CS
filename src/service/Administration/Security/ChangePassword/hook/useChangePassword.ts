@@ -6,7 +6,7 @@ import type {
     UseChangePasswordReturn,
     PasswordRequirements
 } from '../interface/types';
-import { API_BASE_URL } from '../../../../../services/apiVersionConfig';
+import { API_BASE_URL, getApiBaseUrl } from '../../../../../services/apiVersionConfig';
 
 const defaultPasswordRequirements: PasswordRequirements = {
   minLength: 8,
@@ -149,7 +149,7 @@ export const useChangePassword = (): UseChangePasswordReturn => {
     try {
       // BUG FIX 1: Actually call the backend API — was previously only simulating
       const token = localStorage.getItem('token');
-      const response = await fetch(`${API_BASE_URL}/auth/change-password`, {
+      const response = await fetch(`${await getApiBaseUrl()}/auth/change-password`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

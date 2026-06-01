@@ -4,7 +4,7 @@ import type {
   SignatureScanningHookReturn
 } from '../interface/interface';
 import apiService from '../../../../services/api';
-import { API_BASE_URL, getApiBaseUrl } from '../../../../services/apiVersionConfig';
+import { API_BASE_URL, getApiBaseUrl, getApiBaseUrlSync } from '../../../../services/apiVersionConfig';
 import { message } from 'antd';
 
 export const useSignatureScanning = (): SignatureScanningHookReturn => {
@@ -46,7 +46,7 @@ export const useSignatureScanning = (): SignatureScanningHookReturn => {
           memberId: mbno,
           memberName: fullName,
           signatureData: member.signature_image_path
-            ? `${API_BASE_URL}/members/master/${mbno}/signature?t=${Date.now()}`
+            ? `${getApiBaseUrlSync()}/members/master/${mbno}/signature?t=${Date.now()}`
             : '',
           loading: false
         }));
@@ -112,7 +112,7 @@ export const useSignatureScanning = (): SignatureScanningHookReturn => {
         setData(prev => ({
           ...prev,
           loading: false,
-          signatureData: `${API_BASE_URL}/members/master/${data.memberId}/signature?t=${Date.now()}`
+          signatureData: `${getApiBaseUrlSync()}/members/master/${data.memberId}/signature?t=${Date.now()}`
         }));
         return true;
       } else {

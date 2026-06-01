@@ -5,7 +5,7 @@ import NomineeDetailsTab from '../components/tabs/NomineeDetailsTab';
 import LoanAgainstDepositTab from '../components/tabs/LoanAgainstDepositTab';
 import { useLoanApplication } from '../hooks';
 import type { LoanDetails, NomineeDetail, FDRDetail } from '../types';
-import { API_ROUTES, API_BASE_URL } from '../../../../../services/apiVersionConfig';
+import { API_ROUTES, API_BASE_URL, getApiBaseUrl } from '../../../../../services/apiVersionConfig';
 
 const LoanApplication: React.FC = () => {
   const {
@@ -34,7 +34,7 @@ const LoanApplication: React.FC = () => {
     setIsLoadingLoanCases(true);
     try {
       const endpoint = API_ROUTES.loans.memberCases(memberNo);
-      const url = `${API_BASE_URL}${endpoint}`;
+      const url = `${await getApiBaseUrl()}${endpoint}`;
       console.log('Fetch URL:', url);
 
       const response = await fetch(url);
@@ -78,7 +78,7 @@ const LoanApplication: React.FC = () => {
           // Fetch detailed member information
           console.log(`🔍 Fetching detailed member info for: ${memberData.memberNo}`);
           const endpoint = API_ROUTES.members.details(memberData.memberNo);
-          const response = await fetch(`${API_BASE_URL}${endpoint}`);
+          const response = await fetch(`${await getApiBaseUrl()}${endpoint}`);
 
           if (response.ok) {
             const result = await response.json();
@@ -336,7 +336,7 @@ const LoanApplication: React.FC = () => {
       console.log('Data:', JSON.stringify(loanApplicationData, null, 2));
 
       // Save to backend
-      const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      const response = await fetch(`${await getApiBaseUrl()}${endpoint}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

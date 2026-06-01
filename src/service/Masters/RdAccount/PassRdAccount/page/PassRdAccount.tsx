@@ -28,7 +28,7 @@ import { motion } from 'framer-motion';
 import dayjs from 'dayjs';
 import { usePassRdAccount } from '../hooks/usePassRdAccount';
 import MemberLookup from '../../../../../components/shared/MemberLookup/MemberLookup';
-import { API_BASE_URL } from '../../../../../services/apiVersionConfig';
+import { API_BASE_URL, getApiBaseUrl } from '../../../../../services/apiVersionConfig';
 
 const { Option } = Select;
 const { TextArea } = Input;
@@ -56,7 +56,7 @@ const PassRdAccount: React.FC = () => {
     setLoadingAccounts(true);
     try {
       const token = localStorage.getItem('accessToken');
-      const response = await fetch(`${API_BASE_URL}/admin/rd-accounts?memberNo=${memberNo}`, {
+      const response = await fetch(`${await getApiBaseUrl()}/admin/rd-accounts?memberNo=${memberNo}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (response.ok) {

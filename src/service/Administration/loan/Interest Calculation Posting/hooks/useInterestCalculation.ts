@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import dayjs from 'dayjs';
 import type { InterestCalculationData, MemberRecord } from '../types/types';
-import { API_BASE_URL } from '../../../../../services/apiVersionConfig';
+import { API_BASE_URL, getApiBaseUrl } from '../../../../../services/apiVersionConfig';
 import { message } from 'antd';
 
 export const useInterestCalculation = () => {
@@ -23,7 +23,7 @@ export const useInterestCalculation = () => {
   useEffect(() => {
     const fetchCurrentRate = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/interest/current-rate`);
+        const response = await fetch(`${await getApiBaseUrl()}/interest/current-rate`);
         if (response.ok) {
           const data = await response.json();
           setFormData(prev => ({ ...prev, interestRate: data.rate }));
@@ -74,8 +74,8 @@ export const useInterestCalculation = () => {
       };
 
       const endpoint = formData.calcInterestFor === 'yearly_fund_process'
-        ? `${API_BASE_URL}/interest/preview-yearly-fund`
-        : `${API_BASE_URL}/interest/preview-calculation`;
+        ? `${await getApiBaseUrl()}/interest/preview-yearly-fund`
+        : `${await getApiBaseUrl()}/interest/preview-calculation`;
 
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -129,8 +129,8 @@ export const useInterestCalculation = () => {
       };
 
       const endpoint = formData.calcInterestFor === 'yearly_fund_process'
-        ? `${API_BASE_URL}/interest/process-yearly-fund`
-        : `${API_BASE_URL}/interest/update-saving-interest`;
+        ? `${await getApiBaseUrl()}/interest/process-yearly-fund`
+        : `${await getApiBaseUrl()}/interest/update-saving-interest`;
 
       const response = await fetch(endpoint, {
         method: 'POST',

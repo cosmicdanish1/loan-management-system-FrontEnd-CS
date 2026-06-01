@@ -7,24 +7,51 @@ import * as https from 'https';
 import * as http from 'http';
 
 // ===== SERVER CONFIG (LAN deployment) =====
-// Dev: always localhost. Production: read IP from userData/server-config.json
-const SERVER_CONFIG_PATH = path.join(app.getPath('userData'), 'server-config.json');
+// Priority: server-config.json (any location) → localhost fallback in dev → empty in prod
+//
+// We scan MULTIPLE paths so it works whether launched from IDE, bat file, or packaged .exe
+// userData  = C:\Users\<name>\AppData\Roaming\electron-react-ts  (production + dev)
+// cwd       = project root when launched from terminal / VS Code
+// appPath   = Electron's app directory (inside asar in prod, project root in dev)
+// __dirname = dist/main/ folder inside build output
+
+const SERVER_CONFIG_FILENAME = 'server-config.json';
+const SERVER_CONFIG_PATH = path.join(app.getPath('userData'), SERVER_CONFIG_FILENAME);
 
 function readServerConfig(): { serverIP: string } | null {
-  try {
-    if (fs.existsSync(SERVER_CONFIG_PATH)) {
-      const raw = fs.readFileSync(SERVER_CONFIG_PATH, 'utf-8');
-      const parsed = JSON.parse(raw);
-      if (parsed?.serverIP && typeof parsed.serverIP === 'string') return parsed;
-    }
-  } catch { /* ignore */ }
+  // BUG FIX: scan multiple candidate paths so dev-mode LAN testing works
+  // regardless of how Electron was launched (terminal, bat, IDE, packaged)
+  const candidates = [
+    SERVER_CONFIG_PATH,                                              // userData (primary, production)
+    path.join(process.cwd(), SERVER_CONFIG_FILENAME),               // project root (dev terminal)
+    path.join(app.getAppPath(), SERVER_CONFIG_FILENAME),            // app.getAppPath() (dev)
+    path.join(__dirname, SERVER_CONFIG_FILENAME),                   // dist/main/
+    path.join(__dirname, '..', SERVER_CONFIG_FILENAME),             // dist/
+    path.join(__dirname, '..', '..', SERVER_CONFIG_FILENAME),       // project root
+  ];
+
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate)) {
+        const raw = fs.readFileSync(candidate, 'utf-8');
+        const parsed = JSON.parse(raw);
+        if (parsed?.serverIP && typeof parsed.serverIP === 'string') {
+          return parsed;
+        }
+      }
+    } catch { /* try next */ }
+  }
   return null;
 }
 
 function getBackendOrigin(): string {
-  if (isDev) return 'http://localhost:3001';
+  // BUG FIX: check config FIRST — even in dev mode.
+  // Without this, dev mode on a client PC always routes to localhost
+  // instead of the configured server IP, breaking LAN testing.
   const cfg = readServerConfig();
-  return cfg ? `http://${cfg.serverIP}:3001` : '';   // empty → not configured
+  if (cfg) return `http://${cfg.serverIP}:3001`;
+  if (isDev) return 'http://localhost:3001';
+  return '';   // empty → not configured, show setup screen
 }
 
 // ===== LICENSE CHECK (once per app launch) =====
@@ -144,9 +171,11 @@ function createWindow(): void {
     "font-src 'self' https://fonts.gstatic.com data:",
     // Image sources
     "img-src 'self' data: blob: https:",
-    // Connect sources - allow all localhost in dev; allow any LAN IP on port 3001 in prod
+    // Connect sources
+    // BUG FIX: dev mode must also allow http://*:3001 so LAN IPs work when
+    // a developer or client PC is connecting to a remote server in dev mode.
     isDev
-      ? "connect-src 'self' http://localhost:* ws://localhost:* wss://localhost:*"
+      ? "connect-src 'self' http://localhost:* ws://localhost:* wss://localhost:* http://*:3001"
       : "connect-src 'self' http://*:3001 http://localhost:3001",
     // Media sources
     "media-src 'self'",
@@ -286,14 +315,16 @@ ipcMain.on('app-quit-force', () => {
 
 // ===== SERVER CONFIG IPC =====
 
-// Returns the configured backend API base URL, or null if not yet configured
+// Returns the configured backend API base URL, or null if not yet configured.
+// BUG FIX: config check MUST come before isDev check — otherwise dev mode
+// always returns localhost and breaks LAN connectivity from a developer/client machine.
 ipcMain.handle('get-server-url', () => {
-  if (isDev) {
-    return { url: 'http://localhost:3001/api/v1', configured: true };
-  }
   const cfg = readServerConfig();
   if (cfg) {
     return { url: `http://${cfg.serverIP}:3001/api/v1`, configured: true };
+  }
+  if (isDev) {
+    return { url: 'http://localhost:3001/api/v1', configured: true };
   }
   return { url: null, configured: false };
 });

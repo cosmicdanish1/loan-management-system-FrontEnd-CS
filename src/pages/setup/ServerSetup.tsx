@@ -80,7 +80,7 @@ export default function ServerSetup() {
               <path d="M8 21h8M12 17v4" />
             </svg>
           </div>
-          <h1 style={styles.title}>Bican Loan Management</h1>
+          <h1 style={styles.title}>Fibe Loan Management</h1>
           <p style={styles.subtitle}>First-time setup — connect to your server</p>
         </div>
 

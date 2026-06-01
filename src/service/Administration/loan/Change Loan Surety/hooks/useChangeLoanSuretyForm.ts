@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from 'react';
 import type { FormData } from '../type/types';
-import { API_ROUTES, API_BASE_URL, logApiVersion } from '../../../../../services/apiVersionConfig';
+import { API_ROUTES, API_BASE_URL, getApiBaseUrl, logApiVersion } from '../../../../../services/apiVersionConfig';
 
 export const useChangeLoanSuretyForm = () => {
   const [formData, setFormData] = useState<FormData>({
@@ -28,7 +28,7 @@ export const useChangeLoanSuretyForm = () => {
     try {
       const endpoint = API_ROUTES.loans.caseDetails(caseNo);
       logApiVersion('Loan Details', endpoint.includes('/v2/'));
-      const response = await fetch(`${API_BASE_URL}${endpoint}`);
+      const response = await fetch(`${await getApiBaseUrl()}${endpoint}`);
       if (response.ok) {
         const result = await response.json();
         const data = result.data || result;
@@ -61,7 +61,7 @@ export const useChangeLoanSuretyForm = () => {
       // Use suretyCases endpoint — returns ALL loan cases (pending + disbursed/active)
       const endpoint = API_ROUTES.loans.suretyCases(memberNo);
       logApiVersion('Member Surety Cases', endpoint.includes('/v2/'));
-      const response = await fetch(`${API_BASE_URL}${endpoint}`);
+      const response = await fetch(`${await getApiBaseUrl()}${endpoint}`);
       if (response.ok) {
         const result = await response.json();
         const data = result.data || result;
@@ -152,7 +152,7 @@ export const useChangeLoanSuretyForm = () => {
         // Use V2 API for changing sureties
         const endpoint = API_ROUTES.loans.changeSurety(formData.loanCaseNo);
         logApiVersion('Change Surety', endpoint.includes('/v2/'));
-        const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+        const response = await fetch(`${await getApiBaseUrl()}${endpoint}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

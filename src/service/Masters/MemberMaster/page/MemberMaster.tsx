@@ -287,7 +287,7 @@ const MemberMaster: React.FC = () => {
     try {
       showNotification('info', `Loading member details for ${memberNo}...`);
 
-      const response = await fetch(`${API_BASE_URL}/members/details/${memberNo}`, {
+      const response = await fetch(`${await getApiBaseUrl()}/members/details/${memberNo}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('accessToken') || ''}` }
       });
 

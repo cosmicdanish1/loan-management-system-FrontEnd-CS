@@ -5,8 +5,10 @@
   "scripts": {
     "predev": "node scripts/ensure-dist.js",
     "dev": "concurrently \"npm run dev:vite\" \"npm run dev:electron\"",
+    "dev:full": "concurrently --names \"BACKEND,VITE,ELECTRON\" --prefix-colors \"green,cyan,yellow\" \"npm run dev:backend\" \"npm run dev:vite\" \"npm run dev:electron\"",
+    "dev:backend": "cd ../backend && npm run start:dev",
     "dev:vite": "vite --port 5177",
-    "dev:electron": "wait-on tcp:5177 && cross-env IS_DEV=true electron .",
+    "dev:electron": "wait-on tcp:5177 && wait-on tcp:3001 && cross-env IS_DEV=true electron .",
     "build": "npm run build:vite && npm run build:electron",
     "build:main": "tsc -p tsconfig.electron.json",
     "build:preload": "tsc src/main/preload.ts --outDir dist/main --module commonjs --esModuleInterop true --sourceMap true --declaration false --skipLibCheck true",
@@ -34,13 +36,13 @@
     "typescript",
     "vite"
   ],
-  "author": "Bican Pvt. Ltd",
+  "author": "Paperwhite Technology",
   "license": "ISC",
-  "description": "Bican Loan Management System",
+  "description": "Fibe Loan Management System",
   "build": {
-    "appId": "com.bicanpvt.loanmanagement",
-    "productName": "Bican Loan Management",
-    "copyright": "Copyright © 2026 Bican Pvt. Ltd",
+    "appId": "com.paperwhite.fibeloan",
+    "productName": "Fibe Loan Management",
+    "copyright": "Copyright © 2026 Paperwhite Technology",
     "directories": {
       "output": "release",
       "buildResources": "buildResources"
@@ -62,10 +64,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Bican Loan Management",
-      "installerIcon": "buildResources/icon.ico",
-      "uninstallerIcon": "buildResources/icon.ico",
-      "installerHeaderIcon": "buildResources/icon.ico",
+      "shortcutName": "Fibe Loan Management",
       "deleteAppDataOnUninstall": false
     },
     "publish": null

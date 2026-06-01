@@ -9,7 +9,7 @@ import {
 import { ConfigProvider, Spin } from 'antd';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../../../store';
-import { API_BASE_URL } from '../../../../services/apiVersionConfig';
+import { API_BASE_URL, getApiBaseUrl } from '../../../../services/apiVersionConfig';
 
 interface SearchResult {
   id: string;
@@ -59,7 +59,7 @@ const Find: React.FC = () => {
       const backendType = typeMapping[searchType] || 'all';
       
       // Use correct parameter name 'q' instead of 'query'
-      const searchUrl = `${API_BASE_URL}/search/global?q=${encodeURIComponent(searchQuery)}&type=${backendType}&limit=100`;
+      const searchUrl = `${await getApiBaseUrl()}/search/global?q=${encodeURIComponent(searchQuery)}&type=${backendType}&limit=100`;
       const response = await fetch(searchUrl, {
         headers: {
           'Authorization': `Bearer ${token}`,

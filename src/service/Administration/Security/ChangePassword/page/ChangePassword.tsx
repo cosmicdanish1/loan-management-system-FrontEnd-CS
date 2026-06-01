@@ -19,7 +19,7 @@ import {
   Database
 } from 'lucide-react';
 import { ConfigProvider, Tooltip, message } from 'antd';
-import { API_BASE_URL } from '../../../../../services/apiVersionConfig';
+import { API_BASE_URL, getApiBaseUrl } from '../../../../../services/apiVersionConfig';
 
 interface ChangePasswordProps {
   className?: string;
@@ -68,7 +68,7 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({
   useEffect(() => {
     const loadUsers = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/auth/users-list`);
+        const res = await fetch(`${await getApiBaseUrl()}/auth/users-list`);
         if (res.ok) {
           const data = await res.json();
           setUsers(data.data || data || []);
@@ -131,7 +131,7 @@ const ChangePassword: React.FC<ChangePasswordProps> = ({
     if (!validateForm()) return;
     setIsLoading(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/auth/change-password`, {
+      const response = await fetch(`${await getApiBaseUrl()}/auth/change-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

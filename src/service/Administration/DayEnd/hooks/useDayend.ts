@@ -1,7 +1,7 @@
 // hooks/useDayend.ts
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import type { DayendData, UseDayendReturn } from '../interface/dayend';
-import { API_BASE_URL } from '../../../../services/apiVersionConfig';
+import { API_BASE_URL, getApiBaseUrl } from '../../../../services/apiVersionConfig';
 
 // Helper function to get current date in YYYY-MM-DD format
 const getCurrentDate = (): string => {
@@ -48,7 +48,7 @@ export const useDayend = (): UseDayendReturn => {
       console.log('📤 FRONTEND: Fetching day-end data from backend...');
 
       // Call the backend API to get day-end summary
-      const response = await fetch(`${API_BASE_URL}/admin/day-end/summary`, {
+      const response = await fetch(`${await getApiBaseUrl()}/admin/day-end/summary`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -111,7 +111,7 @@ export const useDayend = (): UseDayendReturn => {
       const interval = setInterval(async () => {
         attempts++;
         try {
-          const response = await fetch(`${API_BASE_URL}/admin/day-end/processes/${processId}`, {
+          const response = await fetch(`${await getApiBaseUrl()}/admin/day-end/processes/${processId}`, {
             headers: { 'Content-Type': 'application/json' },
           });
 
@@ -150,7 +150,7 @@ export const useDayend = (): UseDayendReturn => {
 
       console.log('📤 FRONTEND: Initiating day-end process...');
 
-      const response = await fetch(`${API_BASE_URL}/admin/day-end/initiate`, {
+      const response = await fetch(`${await getApiBaseUrl()}/admin/day-end/initiate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
