@@ -34,7 +34,8 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose, isModal 
         setError(null);
         try {
             const endpoint = API_ROUTES.members.lookup();
-            const url = new URL(`${await getApiBaseUrl()}${endpoint}`);
+            const base = await getApiBaseUrl();
+            const url = new URL(`${base}${endpoint}`, base.startsWith('/') ? window.location.origin : undefined);
             if (search.trim()) {
                 url.searchParams.append('search', search.trim());
             }

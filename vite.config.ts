@@ -1,6 +1,23 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
+import { existsSync, readFileSync } from 'fs';
+
+function getBackendOrigin() {
+  const fallback = 'http://localhost:3001';
+  const configPath = resolve(__dirname, 'server-config.json');
+
+  try {
+    if (!existsSync(configPath)) return fallback;
+    const parsed = JSON.parse(readFileSync(configPath, 'utf-8'));
+    const serverIP = typeof parsed?.serverIP === 'string' ? parsed.serverIP.trim() : '';
+    return serverIP ? `http://${serverIP}:3001` : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+const backendOrigin = getBackendOrigin();
 
 export default defineConfig({
   plugins: [react()],
@@ -23,8 +40,15 @@ export default defineConfig({
     port: 5177,
     strictPort: true,
     headers: {
-      'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' http://localhost:* ws://localhost:* wss://localhost:*; font-src 'self' data:; object-src 'none'; base-uri 'self';",
+      'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' http://localhost:* ws://localhost:* wss://localhost:* http://*:3001; font-src 'self' data:; object-src 'none'; base-uri 'self';",
       'X-Frame-Options': 'SAMEORIGIN'
+    },
+    proxy: {
+      '/api': {
+        target: backendOrigin,
+        changeOrigin: true,
+        secure: false,
+      },
     },
     hmr: {
       protocol: 'ws',

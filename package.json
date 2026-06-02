@@ -8,7 +8,7 @@
     "dev:full": "concurrently --names \"BACKEND,VITE,ELECTRON\" --prefix-colors \"green,cyan,yellow\" \"npm run dev:backend\" \"npm run dev:vite\" \"npm run dev:electron\"",
     "dev:backend": "cd ../backend && npm run start:dev",
     "dev:vite": "vite --port 5177",
-    "dev:electron": "wait-on tcp:5177 && wait-on tcp:3001 && cross-env IS_DEV=true electron .",
+    "dev:electron": "wait-on tcp:5177 && node scripts/wait-for-backend.js && cross-env IS_DEV=true electron .",
     "build": "npm run build:vite && npm run build:electron",
     "build:main": "tsc -p tsconfig.electron.json",
     "build:preload": "tsc src/main/preload.ts --outDir dist/main --module commonjs --esModuleInterop true --sourceMap true --declaration false --skipLibCheck true",

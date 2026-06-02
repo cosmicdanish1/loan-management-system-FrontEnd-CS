@@ -3,7 +3,7 @@
  *
  * Single source of truth for the backend base URL.
  *
- * - Dev (laptop):   always returns http://localhost:3001/api/v1
+ * - Dev/browser:    reads /server-config.json when present, then localhost
  * - Production (client PC): reads server IP saved by the first-run
  *   ServerSetup screen from userData/server-config.json via Electron IPC.
  *
@@ -13,9 +13,24 @@
  */
 
 const DEV_FALLBACK = 'http://localhost:3001/api/v1';
+const BROWSER_DEV_PROXY = '/api/v1';
+const BROWSER_CONFIG_PATH = '/server-config.json';
 
 let _resolvedUrl: string = DEV_FALLBACK;
 let _ready = false;
+
+async function readBrowserServerConfig(): Promise<string | null> {
+  try {
+    const response = await fetch(BROWSER_CONFIG_PATH, { cache: 'no-store' });
+    if (!response.ok) return null;
+
+    const parsed = await response.json();
+    const serverIP = typeof parsed?.serverIP === 'string' ? parsed.serverIP.trim() : '';
+    return serverIP ? BROWSER_DEV_PROXY : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Kicked off immediately on module load — resolves in <1ms in dev,
@@ -29,14 +44,26 @@ const _initPromise: Promise<void> = (async () => {
       const result: { url: string | null; configured: boolean } =
         await eAPI.getServerUrl();
       if (result?.url) {
-        _resolvedUrl = result.url;
+        // In Electron dev mode the renderer is served from Vite (localhost).
+        // Direct cross-origin requests to the LAN backend are blocked by CORS,
+        // so use the Vite proxy path instead — it forwards without CORS issues.
+        const isViteDev = window.location.hostname === 'localhost' && !!window.location.port;
+        _resolvedUrl = isViteDev ? BROWSER_DEV_PROXY : result.url;
         _ready = true;
         return;
       }
     }
   } catch {
-    /* Not running inside Electron — keep localhost fallback */
+    /* Not running inside Electron — try browser-served config below */
   }
+
+  const browserUrl = await readBrowserServerConfig();
+  if (browserUrl) {
+    _resolvedUrl = browserUrl;
+    _ready = true;
+    return;
+  }
+
   _resolvedUrl = DEV_FALLBACK;
   _ready = true;
 })();

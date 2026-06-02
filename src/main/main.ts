@@ -73,8 +73,9 @@ function fetchLicenseFromBackend(): Promise<any> {
       res.on('end', () => {
         try {
           const parsed = JSON.parse(data);
-          // Unwrap TransformInterceptor envelope: { success, data: { ... } }
-          resolve(parsed?.data ?? parsed);
+          // Backend returns double-wrapped: { data: { data: { status, ... } } }
+          const unwrapped = parsed?.data?.data ?? parsed?.data ?? parsed;
+          resolve(unwrapped);
         } catch {
           resolve(null);
         }
